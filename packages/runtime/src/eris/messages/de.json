@@ -319,5 +319,12 @@
   "eris.setup.done": "Das waren alle Berechtigungen.",
   "eris.setup.later": "Sagen Sie jederzeit „Eris einrichten“, dann mache ich hier weiter.",
   "eris.setup.offer": "Sollen wir die Berechtigungen durchgehen, die meine anderen Funktionen brauchen?",
-  "eris.setup.title": "Eris einrichten: Berechtigungen durchgehen"
+  "eris.setup.title": "Eris einrichten: Berechtigungen durchgehen",
+  "eris.task.stopped": "Aufgabe {n} angehalten: {line}",
+  "eris.task.notStopped": "Aufgabe {n} war schon fertig: {line}",
+  "eris.task.working": "Aufgabe {n} läuft: {now}",
+  "eris.task.started": "Aufgabe {n} hat gerade begonnen: {line}",
+  "eris.task.waiting": "Aufgabe {n} wartet auf deine Antwort: {line}",
+  "eris.task.which": "Welche? {list}",
+  "eris.task.item": "{n}. {line}"
 }

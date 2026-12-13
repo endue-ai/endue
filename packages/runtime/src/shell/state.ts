@@ -11,6 +11,7 @@ import type { Helper } from "../eris/delegation";
 import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
 import type { ErisState } from "../eris/states";
+import type { ErisTask } from "../eris/tasks";
 import type { Session } from "../modes/model";
 import { baseMode } from "../modes/profiles";
 import type { Desktop, DesktopId, DesktopRef, Mode } from "../modes/types";
@@ -131,6 +132,10 @@ export interface DeskState {
   /** The runs Eris handed out with her desk.agents.* tools, so their screens say so. */
   erisRuns: string[];
   helpers: Helper[];
+  /** Every line she took to her loop, running side by side, and the last few that ended (ADR 0728). */
+  erisTasks: ErisTask[];
+  /** Whether the task panel is out at the right (ADR 0728). */
+  taskPanel: boolean;
   /**
    * The windows Eris looks at or uses now (ADR 0271, `eris/visiting.ts`), each with how brightly
    * its frame glows, 0 to 1.
@@ -254,6 +259,8 @@ export function emptyState(lang: Lang): DeskState {
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],
+    erisTasks: [],
+    taskPanel: false,
     erisWindows: [],
     drawer: [],
     adopted: [],

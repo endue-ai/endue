@@ -25,6 +25,7 @@ import { helperFace } from "./faces";
 import { PROGRESS_COMMAND } from "./progress";
 import type { TurnWatch } from "./progress-board";
 import type { Avoid, Box } from "./said";
+import { trackTask } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
 
@@ -205,8 +206,11 @@ export function mountTurns(
         }));
       card.begin(line, waiting.length > 1 ? waiting : [], spoken);
       watch?.()?.begin(spoken);
+      // Every turn is a task of hers, whichever the card follows (ADR 0728).
+      const task = trackTask(ctx.store, line, spoken, () => ctx.ticker.now());
       return {
         step: (step) => {
+          task.step(step);
           // Her word on how far along she is shows as the card's progress, and her check as the
           // parts she checked, not as rows.
           const own = step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND;
@@ -214,6 +218,7 @@ export function mountTurns(
         },
         hooks: {
           started: (id) => {
+            task.named(id);
             if (!live()) return;
             turnId = id;
             if (stopAsked) void ctx.bridge.brain.stop?.(id);
@@ -224,10 +229,12 @@ export function mountTurns(
             if (soFar.trim()) watch?.()?.answering();
           },
           needs: (approvalId, waiting) => {
+            task.waiting(waiting);
             if (live()) card.needs(approvalId, waiting);
           },
         },
         end: (reply) => {
+          task.end(reply);
           // Each request's end is counted, done, stopped or failed (ADR 0666).
           const reason = reply.reason;
           countMetric(

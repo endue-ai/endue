@@ -13,8 +13,9 @@
  * pause, an unfinished one after a longer one. Her answer is spoken by `talk-speak.ts` (ADR 0611),
  * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Kept
  * listening (a long press, ADR 0711) opens her ear again after every line, and a listen that hears
- * no words ends without a line of hers. Time comes in through `toggle(now)` and `update(now)`, so
- * tests drive it frame by frame. A question back (`say`) is her reply; the answer is the next line.
+ * no words ends without a line of hers. A click while she thinks lets that line's turn go on and
+ * opens her ear: its answer comes `later` (ADR 0728). Time comes in through `toggle(now)` and
+ * `update(now)`. A question back (`say`) is her reply; the answer is the next line.
  */
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
@@ -66,6 +67,9 @@ export class Talk {
   #cutIn = false;
   /** The work a cut-in stopped, said once nothing follows the cut-in (ADR 0612). */
   #stopped: string | undefined;
+  /** The turn whose line went to the brain, and turns the person moved on from as they thought. */
+  #sent = -1;
+  readonly #detached = new Set<number>();
   readonly #speaker: Speaker;
 
   constructor(deps: TalkDeps) {
@@ -90,15 +94,13 @@ export class Talk {
 
   /**
    * A click: ask for the microphone and listen; while listening, stop and answer; while the
-   * question is open, nothing (one question at a time); otherwise start over.
+   * question is open, nothing; while a line she sent thinks, it goes on and she listens.
    */
   toggle(now: number): void {
     this.#now = now;
     if (this.#phase === "asking") return;
-    if (this.#phase === "listening") {
-      this.#think(now, now);
-      return;
-    }
+    if (this.#phase === "listening") return this.#think(now, now);
+    if (this.#phase === "thinking" && this.#sent === this.#turn) this.#detached.add(this.#turn);
     this.#stop();
     this.#listen(now);
   }
@@ -302,12 +304,14 @@ export class Talk {
       // "계속해" after a cut-in, or "다시 말해": her answer, with no brain (ADR 0612).
       if (line && this.#speaker.again(said, line)) return;
       if (line) this.#speaker.toBrain(said);
+      if (line) this.#sent = turn;
       const reply: Reply = line
         ? await this.#deps
             .answer(line, (soFar) => this.#speaker.soFar(said, soFar), ear?.voice?.())
             .catch((): Reply => ({ text: lines.FAILED_LINES[lang], reason: "failed" }))
         : { text: lines.NOTHING_LINES[lang] };
       if (turn === this.#turn) this.#speaker.answered(said, reply);
+      else if (this.#detached.delete(turn)) this.#deps.later?.(reply);
     })();
   }
 
