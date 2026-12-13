@@ -83,6 +83,40 @@
   border-radius: var(--desk-radius-full);
   animation: eris-moon-think calc(var(--motion-slow) * 6) linear infinite;
 }
+/* The message itself on the thread (moon-message.ts): a speech badge that flies out in her gold
+   with what she asks, and back in the star's colour with the answer, like an errand's spark
+   (errand.css), smaller. */
+.eris-moon-message {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-eris-shade);
+  background: radial-gradient(
+    circle,
+    var(--desk-eris-white) 0%,
+    var(--desk-eris-gold-light) 55%,
+    var(--desk-eris) 100%
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--desk-eris) 60%, transparent);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.eris-moon-message[data-leg="back"] {
+  background: radial-gradient(
+    circle,
+    var(--desk-eris-white) 0%,
+    color-mix(in srgb, var(--desk-star) 70%, var(--desk-eris-white)) 55%,
+    var(--desk-star) 100%
+  );
+  box-shadow: 0 0 12px color-mix(in srgb, var(--desk-star) 60%, transparent);
+}
+.eris-moon-message > svg { width: 9px; height: 9px; }
+
 @keyframes eris-moon-in {
   from { opacity: 0; }
   to { opacity: 1; }

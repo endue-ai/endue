@@ -153,8 +153,8 @@ pub const PARTS: &[SystemPart] = &[
     },
     SystemPart {
         id: "desk.eris-flow",
-        holds: "the threads between Eris and the agents she works with, and their faces beside \
-                her, one box each: drawn over the windows, they hear nothing",
+        holds: "the threads between Eris and the agents she works with, the messages on them and \
+                their faces beside her, one box each: drawn over the windows, they hear nothing",
         level: Level::Bar,
     },
     SystemPart {

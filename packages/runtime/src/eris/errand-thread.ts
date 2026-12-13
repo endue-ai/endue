@@ -17,14 +17,20 @@ const PIECES = 24;
 /** Room around the way for the line's width and its glow. */
 const ROOM = 8;
 
-/** Where a spark thrown from `from` to `to` is, `t` of the way there (0 to 1). */
-export function arc(from: Point, to: Point, t: number): Point {
-  const lift = Math.sin(Math.PI * t) * Math.min(60, Math.abs(to.x - from.x) / 4);
+/**
+ * Where a spark thrown from `from` to `to` is, `t` of the way there (0 to 1); `bend` scales how far
+ * the arc lifts (1 for an errand's).
+ */
+export function arc(from: Point, to: Point, t: number, bend = 1): Point {
+  const lift = Math.sin(Math.PI * t) * Math.min(60, Math.abs(to.x - from.x) / 4) * bend;
   return { x: from.x + (to.x - from.x) * t, y: from.y + (to.y - from.y) * t - lift };
 }
 
-/** The thread from `from` to `to`, in their host's coordinates; its marks run from `from`. */
-export function threadOf(doc: Document, from: Point, to: Point): SVGSVGElement {
+/**
+ * The thread from `from` to `to`, in their host's coordinates; its marks run from `from`. `bend`
+ * as `arc`'s.
+ */
+export function threadOf(doc: Document, from: Point, to: Point, bend = 1): SVGSVGElement {
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("class", "errand-thread");
   svg.setAttribute("aria-hidden", "true");
@@ -33,18 +39,19 @@ export function threadOf(doc: Document, from: Point, to: Point): SVGSVGElement {
     path.setAttribute("class", part);
     svg.append(path);
   }
-  return shapeThread(svg, from, to);
+  return shapeThread(svg, from, to, bend);
 }
 
 /**
  * Lay `svg` from `from` to `to` again, in place: a thread's ends move with Eris and with the window
  * it leads to, frame by frame, and a frame where neither moved changes nothing.
  */
-export function shapeThread(svg: SVGSVGElement, from: Point, to: Point): SVGSVGElement {
-  const key = [from.x, from.y, to.x, to.y].map((n) => n.toFixed(1)).join(" ");
+export function shapeThread(svg: SVGSVGElement, from: Point, to: Point, bend = 1): SVGSVGElement {
+  const ends = [from.x, from.y, to.x, to.y].map((n) => n.toFixed(1)).join(" ");
+  const key = bend === 1 ? ends : `${ends} ${bend}`;
   if (svg.dataset.way === key) return svg;
   svg.dataset.way = key;
-  const way = Array.from({ length: PIECES + 1 }, (_, i) => arc(from, to, i / PIECES));
+  const way = Array.from({ length: PIECES + 1 }, (_, i) => arc(from, to, i / PIECES, bend));
   const left = Math.min(...way.map((p) => p.x)) - ROOM;
   const top = Math.min(...way.map((p) => p.y)) - ROOM;
   const width = Math.max(...way.map((p) => p.x)) + ROOM - left;

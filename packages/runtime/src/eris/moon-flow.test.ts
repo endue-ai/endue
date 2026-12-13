@@ -20,6 +20,9 @@ describe("the talk between Eris and her agents", () => {
       ["b", "out"],
     ]);
     expect(legs(flows.update([moon("b")], OUT_MS + 10 + BACK_MS))).toEqual([["b", "there"]]);
+    // How long each has been on its leg: where its message is.
+    const at = flows.update([], OUT_MS + 10 + BACK_MS + 300);
+    expect(at.map((m) => [m.id, m.leg, m.legMs])).toEqual([["b", "back", 0]]);
   });
 
   it("an_agent_that_asked_her_something_and_was_answered_goes_out_again", () => {

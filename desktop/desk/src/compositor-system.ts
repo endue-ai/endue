@@ -29,9 +29,9 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   ["desk.canvas", ".map-strip"],
   ["desk.safe", '[data-layer="system"] .safe-badge'],
   ["desk.eris", ".eris"],
-  // The threads between Eris and the agents she works with, and their faces beside her
-  // (eris/moon-flow.ts), one box each: drawn over the windows, they hear nothing.
-  ["desk.eris-flow", ".eris-moon-thread, .eris-moon-face", "every"],
+  // The threads between Eris and the agents she works with, the messages on them and the faces
+  // beside her (eris/moon-flow.ts), one box each: drawn over the windows, they hear nothing.
+  ["desk.eris-flow", ".eris-moon-thread, .eris-moon-message, .eris-moon-face", "every"],
   // The agents' floating profiles on the desk, one box each: drawn above the windows, they hear the
   // pointer.
   ["desk.floats", ".agent-float", "every"],
