@@ -7,10 +7,6 @@ import { takeDesk } from "../wm/view";
 import { mountComposer, wayOf } from "./Composer";
 import type { ShellCtx } from "./context";
 import { Store, sampleState } from "./state";
-import { AGENT_LINE } from "./talk-address";
-
-/** An agent's window that takes the line. */
-const prevent = (e: Event) => e.preventDefault();
 
 /** Any desk snapshot: what the composer sends with every line. */
 const DESK = expect.objectContaining({ screen: expect.any(Object), windows: expect.any(Array) });
@@ -26,11 +22,13 @@ describe("the talk line", () => {
   const notify = vi.fn();
   const erisSay = vi.fn();
   const commands = vi.fn(() => [] as { id: string; title: string; keywords: string[] }[]);
+  const run = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
     brainSay.mockReset().mockResolvedValue({ text: "Hello" });
     commands.mockReset().mockReturnValue([]);
+    run.mockReset().mockResolvedValue(undefined);
     store = new Store(sampleState("en", 0));
     wm = testWindowManager();
     wm.connect((published) => takeDesk(store, published));
@@ -41,7 +39,7 @@ describe("the talk line", () => {
       store,
       wm,
       runtime: {
-        commands: { list: commands, has: () => false },
+        commands: { list: commands, has: () => false, define: () => () => {}, run },
         notify,
         shortcuts: { focused: null },
       },
@@ -71,8 +69,17 @@ describe("the talk line", () => {
     input.dispatchEvent(new Event("input", { bubbles: true }));
   }
 
-  /** The talk line goes to directory agent Mira, whose profile floats (ADR 0460). */
-  function chooseMira() {
+  /** The talk line goes to local agent Claude Code, whose profile floats (ADR 0460). */
+  function chooseClaude() {
+    store.set({
+      localAgents: [{ id: "claude", name: "Claude Code" } as never],
+      talkTo: "local:claude",
+      floats: [{ view: "local:claude" }],
+    });
+  }
+
+  /** Directory agent Mira is called up: its profile floats, but the line cannot go to it. */
+  function callMira() {
     store.set((s) => ({
       agents: [...s.agents, { id: "mira", name: "Mira", status: "active" } as never],
       talkTo: "agent:mira",
@@ -234,13 +241,13 @@ describe("the talk line", () => {
   });
 
   it("with an agent chosen, the line's own option names it", () => {
-    chooseMira();
+    chooseClaude();
     ctx.tr = ((key: string, vars?: Record<string, string>) =>
       vars ? `${key} ${JSON.stringify(vars)}` : key) as ShellCtx["tr"];
     commands.mockReturnValue([{ id: "hello", title: "Hello", keywords: ["hello"] }]);
     type("hello");
-    expect(shown()).toEqual(["Hello", 'sayToAgent {"agent":"Mira","x":"hello"}']);
-    // A plain line to Mira lists nothing either.
+    expect(shown()).toEqual(["Hello", 'sayToAgent {"agent":"Claude Code","x":"hello"}']);
+    // A plain line to Claude Code lists nothing either.
     commands.mockReturnValue([]);
     type("are you there?");
     expect(shown()).toEqual([]);
@@ -259,35 +266,80 @@ describe("the talk line", () => {
   });
 
   it("a_line_to_an_agent_does_not_reach_brain_say", async () => {
-    await wm.edit([{ op: "adopt", id: "agent:mira", title: "Mira" }]);
-    chooseMira();
-    const heard = vi.fn((e: Event) => e.preventDefault());
-    document.addEventListener(AGENT_LINE, heard);
-    try {
-      type("are you there?");
-      key("Enter");
-      await vi.waitFor(() => expect(heard).toHaveBeenCalledOnce());
-      const line = heard.mock.calls[0]?.[0] as CustomEvent | undefined;
-      expect(line?.detail).toEqual({
-        agent: "mira",
-        view: "agent:mira",
-        text: "are you there?",
-      });
-      expect(brainSay).not.toHaveBeenCalled();
-      expect(notify).not.toHaveBeenCalled();
-    } finally {
-      document.removeEventListener(AGENT_LINE, heard);
-    }
+    chooseClaude();
+    type("are you there?");
+    key("Enter");
+    await vi.waitFor(() =>
+      expect(run).toHaveBeenCalledWith("desk.agents.ask", {
+        agent: "claude",
+        prompt: "are you there?",
+      }),
+    );
+    expect(brainSay).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    // Sent, the line is empty and folded.
+    expect(input.value).toBe("");
+    expect(store.get().composer).toMatchObject({ open: false, text: "" });
   });
 
-  it("a_line_no_agent_window_takes_stays_in_the_talk_line", async () => {
-    chooseMira();
+  it("an_agent_that_cannot_take_a_line_is_no_address_and_the_line_goes_to_eris", async () => {
+    // An agent of the directory is written to in its window (ADR 0729): called up, it floats, but
+    // the line still goes to Eris, and nothing comes back to the field.
+    callMira();
     type("summarize this");
     key("Enter");
-    await vi.waitFor(() => expect(notify).toHaveBeenCalledOnce());
-    await vi.waitFor(() => expect(input.value).toBe("summarize this"));
-    expect(store.get().composer).toMatchObject({ open: true, text: "summarize this" });
-    // Its window opens, where the person can write to it for now.
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
+    expect(brainSay.mock.calls[0]?.[0]).toBe("summarize this");
+    expect(run).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    expect(input.value).toBe("");
+    expect(store.get().composer).toMatchObject({ open: false, text: "" });
+  });
+
+  const labels = () =>
+    [...root.querySelectorAll(".composer-list:not([hidden]) .composer-label")].map(
+      (o) => o.textContent,
+    );
+
+  it("at_lists_who_the_line_goes_to_and_a_pick_leaves_the_line_open_and_empty", () => {
+    store.set((s) => ({
+      localAgents: [{ id: "claude", name: "Claude Code" } as never],
+      agents: [...s.agents, { id: "mira", name: "Mira", status: "active" } as never],
+      spaceAgents: [...s.spaceAgents, "mira"],
+    }));
+    type("@");
+    // Eris first, then the agents the desk lists, then her helpers.
+    expect(labels()[0]).toBe("en:erisLabel");
+    expect(labels()).toContain("Claude Code");
+    expect(labels()).toContain("Mira");
+    // The words after the @ narrow it.
+    type("@clau");
+    expect(labels()).toEqual(["Claude Code"]);
+    key("Enter");
+    expect(store.get()).toMatchObject({
+      talkTo: "local:claude",
+      floats: [{ view: "local:claude" }],
+    });
+    // The line stays open, empty, with the caret in it, for what to say.
+    expect(input.value).toBe("");
+    expect(store.get().composer).toMatchObject({ open: true, text: "" });
+    expect(document.activeElement).toBe(input);
+    // Eris's row sends the line to her again.
+    type("@eris");
+    key("Enter");
+    expect(store.get().talkTo).toBeNull();
+  });
+
+  it("an_agent_that_cannot_take_a_line_says_so_in_its_row_and_a_pick_opens_its_window", async () => {
+    store.set((s) => ({
+      agents: [...s.agents, { id: "mira", name: "Mira", status: "active" } as never],
+      spaceAgents: [...s.spaceAgents, "mira"],
+    }));
+    type("@mira");
+    expect(labels()).toEqual(["Mira"]);
+    expect(root.querySelector(".composer-detail")?.textContent).toBe("en:talkInWindow");
+    key("Enter");
+    // Its window opens, where the person writes to it; the line does not go there.
     await vi.waitFor(() =>
       expect(
         Object.values(store.get().wm.windows)
@@ -295,6 +347,41 @@ describe("the talk line", () => {
           .map((w) => w.id),
       ).toContain("agent:mira"),
     );
+    expect(store.get().talkTo).toBeNull();
+    expect(store.get().composer.open).toBe(false);
+  });
+
+  it("a_line_that_starts_with_at_and_names_nobody_is_a_plain_line", async () => {
+    type("@nobody at all");
+    expect(shown()).toEqual([]);
+    key("Enter");
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
+    expect(brainSay.mock.calls[0]?.[0]).toBe("@nobody at all");
+  });
+
+  it("send_shows_once_the_field_holds_words_and_does_what_enter_does", async () => {
+    const send = root.querySelector(".composer-send") as HTMLButtonElement;
+    expect(send.hidden).toBe(true);
+    type("   ");
+    expect(send.hidden).toBe(true);
+    type("hello");
+    expect(send.hidden).toBe(false);
+    send.click();
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
+    expect(brainSay.mock.calls[0]?.[0]).toBe("hello");
+    expect(input.value).toBe("");
+    expect(send.hidden).toBe(true);
+  });
+
+  it("the_composer_says_when_its_list_shows", () => {
+    const composer = root.querySelector(".composer") as HTMLElement;
+    expect(composer.hasAttribute("data-listed")).toBe(false);
+    commands.mockReturnValue([{ id: "hello", title: "Hello", keywords: ["hello"] }]);
+    type("hello");
+    expect(composer.hasAttribute("data-listed")).toBe(true);
+    commands.mockReturnValue([]);
+    type("a plain line");
+    expect(composer.hasAttribute("data-listed")).toBe(false);
   });
 
   it("a_failed_line_keeps_what_a_sweep_handed_it_and_try_again_sends_it_as_it_was", async () => {
@@ -335,10 +422,10 @@ describe("the talk line", () => {
   });
 
   it("a_sent_line_flies_to_the_agent_it_goes_to", async () => {
-    chooseMira();
+    chooseClaude();
     const float = document.createElement("div");
     float.className = "agent-float";
-    float.dataset.view = "agent:mira";
+    float.dataset.view = "local:claude";
     const face = document.createElement("span");
     face.className = "agent-float-anchor";
     const rect = { left: 100, top: 200, width: 44, height: 44, right: 144, bottom: 244 };
@@ -346,17 +433,12 @@ describe("the talk line", () => {
     face.getClientRects = () => [rect] as unknown as DOMRectList;
     float.append(face);
     root.append(float);
-    document.addEventListener(AGENT_LINE, prevent);
-    try {
-      type("hello");
-      key("Enter");
-      // The line fades where it stands; a trail in the star's colour leaves for the agent's face.
-      expect(root.querySelector(".absorb")).not.toBeNull();
-      expect(root.querySelectorAll('.trail[data-tone="star"]')).toHaveLength(1);
-      expect(wayOf(root, "agent:mira", { x: 0, y: 0 })(1)).toEqual({ x: 122, y: 222 });
-    } finally {
-      document.removeEventListener(AGENT_LINE, prevent);
-    }
+    type("hello");
+    key("Enter");
+    // The line fades where it stands; a trail in the star's colour leaves for the agent's face.
+    expect(root.querySelector(".absorb")).not.toBeNull();
+    expect(root.querySelectorAll('.trail[data-tone="star"]')).toHaveLength(1);
+    expect(wayOf(root, "local:claude", { x: 0, y: 0 })(1)).toEqual({ x: 122, y: 222 });
   });
 
   it("with_no_address_it_flies_to_eris", async () => {

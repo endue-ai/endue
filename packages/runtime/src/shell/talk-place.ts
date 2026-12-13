@@ -39,8 +39,9 @@ export function pillSize(state: State, vw: number, vh?: number): { w: number; h:
     vw <= 480
       ? Math.max(0, vw - 2 * MARGIN)
       : Math.min(vw - 280, vh === undefined ? Infinity : vw - 2 * besideStrip(vh));
-  // Open, two rows (ADR 0407); under the pointer one row, wider; at rest the orb, hint, chip and key.
-  if (state === "edit") return { w: Math.min(640, room), h: 96 };
+  // Open, still one row, a control taller (ADR 0729); under the pointer wider; at rest the face,
+  // hint and key.
+  if (state === "edit") return { w: Math.min(640, room), h: 48 };
   return { w: Math.min(state === "hover" ? 560 : 440, room), h: 40 };
 }
 
@@ -69,8 +70,8 @@ export function placeAt(cx: number, by: number, size: { vw: number; vh: number }
   return { x: share(cx, size.vw), y: share(by, size.vh) };
 }
 
-/** Presses that do something of their own: typing, the buttons, the chip, the lists. */
-const OWN = "input, .talk-agent-button, .talk-agent-list, .composer-list, .talk-chip, .talk-mic";
+/** Presses that do something of their own: typing, the row's button, what is over the line. */
+const OWN = "input, .talk-over, .talk-mic, .composer-send";
 
 /**
  * Make the pill movable. `state` reads the pill's state from its `data-state` (TalkChrome sets it);

@@ -1,10 +1,11 @@
 /**
  * Who the next line on the talk line goes to (ADR 0460, after ADR 0407): Eris by default, or the
  * agent the person chose, on the agent bar, by its floating profile (`agent-floats.ts`), in the talk
- * line's list of agents or with `Alt+Up`. It never follows a window: what the desk shows reaches
- * Eris as it always has (`desk-view.ts`), and an agent at work shows the windows it looks at with a
- * link of its own (`agent-links.ts`). The choice is `talkTo` in the store, the view that opens the
- * agent's window; an agent the desk no longer lists, or whose profile was put away, gives Eris.
+ * line's list (`@`, talk-choices.ts) or with `Alt+Up`. It never follows a window: what the desk
+ * shows reaches Eris as it always has (`desk-view.ts`), and an agent at work shows the windows it
+ * looks at with a link of its own (`agent-links.ts`). The choice is `talkTo` in the store, the view
+ * that opens the agent's window; an agent the desk no longer lists, whose profile was put away, or
+ * that cannot take a line (`canTake`, ADR 0729) gives Eris.
  */
 import { type AgentRef, agentOfView, knownAgent } from "./agent-ref";
 import type { DeskState } from "./state";
@@ -20,10 +21,11 @@ export type TalkAddress =
 export const ERIS: TalkAddress = { kind: "eris" };
 
 /**
- * The event a line to an endue agent is sent as, on the document: `{ agent, view, text }`. The
- * agent's window takes it (and calls `preventDefault`) once it holds a conversation (FT-03).
+ * Whether the talk line can hand agent `ref` a line (ADR 0729): a local agent runs it
+ * (`desk.agents.ask`). An endue agent or one of the directory is written to in its own window, so
+ * the line never goes there: it would have nowhere to arrive.
  */
-export const AGENT_LINE = "desk:talk-agent-line";
+export const canTake = (ref: AgentRef): boolean => ref.kind === "local";
 
 /** The address of agent `ref`. */
 export const addressOf = (ref: AgentRef): TalkAddress => ({
@@ -47,18 +49,24 @@ export function whereIs(s: DeskState, id: string): string | undefined {
   return s.drawer.some((d) => d.placement?.id === id || d.id === id) ? "drawer" : undefined;
 }
 
-/** The address now: the agent chosen while it floats and the desk lists it, else Eris. */
+/**
+ * The address now: the agent chosen while it floats, the desk lists it and it can take a line,
+ * else Eris.
+ */
 export function currentAddress(s: DeskState): TalkAddress {
   const ref = agentOfView(s.talkTo);
-  if (!ref || !knownAgent(s, ref) || !s.floats.some((f) => f.view === ref.view)) return ERIS;
-  return addressOf(ref);
+  if (!ref || !canTake(ref) || !knownAgent(s, ref)) return ERIS;
+  return s.floats.some((f) => f.view === ref.view) ? addressOf(ref) : ERIS;
 }
 
-/** Eris, then the floating agents in the order they were called up: what `Alt+Up` goes through. */
+/**
+ * Eris, then the floating agents that can take a line, in the order they were called up: what
+ * `Alt+Up` goes through.
+ */
 export function cycleOf(s: DeskState): TalkAddress[] {
   const floating = s.floats.flatMap((f) => {
     const ref = agentOfView(f.view);
-    return ref && knownAgent(s, ref) ? [addressOf(ref)] : [];
+    return ref && canTake(ref) && knownAgent(s, ref) ? [addressOf(ref)] : [];
   });
   return [ERIS, ...floating];
 }

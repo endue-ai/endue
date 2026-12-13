@@ -30,7 +30,8 @@ test("Eris has idle, hover and editing states with keyboard and pointer input", 
   await page.getByRole("button", { name: "Talk to Eris", exact: true }).click();
   await step(page, 240);
   await expect(pill).toHaveAttribute("data-state", "edit");
-  await expect(pill).toHaveCSS("height", "96px");
+  // Open, it is the same capsule, a control taller (ADR 0729).
+  await expect(pill).toHaveCSS("height", "48px");
   await expect(page.locator(".composer-input")).toBeFocused();
   await page.screenshot({ path: info.outputPath("talk-edit.png") });
   await page.keyboard.type("hello pond");

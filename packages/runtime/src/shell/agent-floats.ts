@@ -2,7 +2,8 @@
  * The agents' profiles floating on the desk (ADR 0460): an agent called up on the agent bar, or in
  * the talk line's list, floats beside its row like Eris floats over the desk, its face, its name
  * and its state's ring (working, or waiting for an answer). A press on a profile makes the talk line
- * go to that agent and opens it with the caret in it; the chosen one is ringed. Its open button, or
+ * go to that agent and opens it with the caret in it; the chosen one is ringed. An agent the line
+ * cannot hand a line (ADR 0729) opens its window on a press instead. Its open button, or
  * a double press, opens the agent's window; its close button puts the profile away, and the talk
  * line goes to Eris again if it went there. A profile is dragged anywhere and stays where it was
  * put. While the agent works a star twinkles at its face's corner; with reduced motion it stands
@@ -28,6 +29,7 @@ import { attr, h, listen } from "./dom";
 import { draggable } from "./drag";
 import { icon } from "./icons";
 import type { AgentFloat, DeskState } from "./state";
+import { canTake, currentAddress } from "./talk-address";
 
 /** A profile's box: its face, and its name under it. */
 export const FLOAT = { w: 96, h: 76, face: 44 };
@@ -181,8 +183,13 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     const offs = [
       listen(el, "click", (e) => {
         if (!own(e)) return;
-        chooseTalk(ctx, view);
-        openTalk(ctx);
+        // An agent the talk line cannot hand a line (ADR 0729) is written to in its window.
+        const r = ref();
+        if (r && !canTake(r)) openAgent(ctx, r);
+        else {
+          chooseTalk(ctx, view);
+          openTalk(ctx);
+        }
       }),
       listen(el, "dblclick", (e) => {
         const r = ref();
@@ -240,7 +247,9 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
   const paint = (s: DeskState, f: AgentFloat, one: Shown, ref: AgentRef) => {
     const label = agentLabel(s, ref);
     const presence = agentPresence(s, ref);
-    const chosen = s.talkTo === f.view;
+    const now = currentAddress(s);
+    const chosen = now.kind === "agent" && now.view === f.view;
+    const takes = canTake(ref);
     const word = ctx.tr(
       presence === "working"
         ? "agentWorking"
@@ -256,8 +265,9 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       one.face.dataset.drawn = label;
       one.face.replaceChildren(agentFace(s, ref, 22));
     }
-    attr(one.face, "aria-label", `${ctx.tr("talkToLaunch", { x: label })} · ${word}`);
-    attr(one.face, "aria-pressed", String(chosen));
+    const press = ctx.tr(takes ? "talkToLaunch" : "floatOpen", { x: label });
+    attr(one.face, "aria-label", `${press} · ${word}`);
+    attr(one.face, "aria-pressed", takes ? String(chosen) : null);
     one.name.textContent = label;
     attr(one.open, "aria-label", ctx.tr("floatOpen", { x: label }));
     attr(one.close, "aria-label", ctx.tr("floatClose", { x: label }));

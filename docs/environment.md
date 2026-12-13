@@ -44,6 +44,7 @@ read counts as unset, and one line in the log says so.
 | `DESK_ENDUE_TOKEN` | text | none | The endue ID access token that desk-platform's `score_decisions` example asks endue AI's decision relay with. |
 | `DESK_FULL_PIPELINE` | all or renderers or none | none | Which processes wait for every stage of Chromium's pipeline before they draw, in a development build. |
 | `DESK_INIT` | path | ~/.desk/init.yaml | The init.yaml the desk starts with. |
+| `DESK_KEYCHAIN` | file or os | file | Where a development build keeps its secrets: `file` (keychain.json in the data folder, so a new build never asks for the keychain password) or `os` (the OS keychain, as a release does). |
 | `DESK_LOGIN_ITEMS` | path | none | The folder a development build keeps its login item in. |
 | `DESK_PROBE_TRACE` | path | none | The file the surface probe writes Chromium's trace to. |
 | `DESK_PROBE_TRACE_CATEGORIES` | text | the frame pipeline | What Chromium's trace of the surface probe holds. |

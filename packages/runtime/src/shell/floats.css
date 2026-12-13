@@ -116,11 +116,5 @@
 .agent-float-open:hover,
 .agent-float-close:hover { color: var(--desk-text); }
 
-/* The talk line's faces: the chip's and the list's. */
-.talk-chip-face,
-.talk-agent-face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-full); }
-.talk-chip-face { width: 14px; height: 14px; font-size: calc(var(--text-xs) * 0.75); font-weight: 600; }
-.talk-agent-face { width: 18px; height: 18px; font-size: var(--text-xs); font-weight: 600; }
-.talk-agent-face .talk-orb { width: 18px; height: 18px; }
-.talk-agent-item { display: flex; align-items: center; gap: var(--space-2); }
-.talk-agent-item[aria-pressed="true"] { background: var(--desk-hover); }
+/* The face on the talk line's chip of the agent the next line goes to. */
+.talk-chip-face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-full); width: 14px; height: 14px; font-size: calc(var(--text-xs) * 0.75); font-weight: 600; }

@@ -127,8 +127,10 @@ shortcuts = []
 stdio = ["dep:libc"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
-## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
+## Linux (zbus, pure Rust crypto), a fake (ADR 0239), and a private file for development builds
+## (ADR 0730).
 keychain = [
+  "dep:serde_json",
   "dep:keyring-core",
   "dep:apple-native-keyring-store",
   "dep:windows-native-keyring-store",

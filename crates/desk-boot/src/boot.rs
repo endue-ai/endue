@@ -185,8 +185,13 @@ pub fn boot(input: BootInput) -> Booted {
     // DESK_ENDUE_PLATFORM_URL / DESK_ENDUE_AUTH_URL say otherwise.
     let mut account = AccountOptions::from_env();
     account.file = Some(data.join("account.json"));
-    // Its tokens in the OS keychain (ADR 0239); without one, the private file as before.
-    let keychain: Option<Arc<dyn desk_core::account::Keychain>> =
+    // Its tokens in the OS keychain (ADR 0239); without one, the private file as before. A
+    // development build keeps them in keychain.json instead (ADR 0730), unless DESK_KEYCHAIN=os.
+    let keychain: Option<Arc<dyn desk_core::account::Keychain>> = if dev_file_keychain() {
+        Some(Arc::new(desk_sys::keychain::file::FileKeychain::new(
+            data.join("keychain.json"),
+        )))
+    } else {
         match desk_sys::keychain::os(desk_sys::keychain::SERVICE) {
             Ok(keychain) => Some(Arc::new(keychain)),
             Err(err) => {
@@ -195,7 +200,8 @@ pub fn boot(input: BootInput) -> Booted {
                 Channel::Boot.warn(said).say();
                 None
             }
-        };
+        }
+    };
     account.keychain = keychain.clone();
     // The desk's own key for the account's connectors, in the same keychain alone (ADR 0407).
     core = core.with_account_connectors(keychain.clone());
@@ -355,6 +361,12 @@ pub fn dev_var(var: desk_env::Path) -> Option<std::ffi::OsString> {
     } else {
         None
     }
+}
+
+/// Whether this build keeps its secrets in a file rather than the OS keychain (ADR 0730): a
+/// development build does, unless DESK_KEYCHAIN=os; a release never reads the variable.
+fn dev_file_keychain() -> bool {
+    cfg!(debug_assertions) && desk_env::DESK_KEYCHAIN.get() != Some("os")
 }
 
 /// The desk's own folders (the data folder, `~/.desk`), made when missing and kept to their owner

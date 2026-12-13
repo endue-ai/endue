@@ -153,14 +153,15 @@
 .composer-option:hover,
 .composer-option.is-selected { background: var(--desk-hover); }
 
-/* The talk line (ADR 0254, ADR 0407). At rest and under the pointer one row, every part on its
-   centre line: [orb] [Talk to Eris] [chip] … [key]. Under the pointer, or with the keyboard on it,
-   it widens to 560 from its centre and the chip takes the room; under the pointer the grip leads the
-   row. Open, two rows, the field first (ADR 0555): [orb] [field] [agents] [microphone] [key] over
-   [grip] [chip] … [who answers ▾]; the grip keeps its cell and shows under the pointer only (ER-03).
-   The compositor draws it above the canvas map (`desk.talk`). No part is placed by offsets. It is
-   a pill while buttons have corners and square where the design system or the theme makes them
-   square (Blueprint, Amber CRT): a square button's radius times anything is 0. */
+/* The talk line (ADR 0254, ADR 0407, ADR 0729): one capsule, folded and open, every part on its
+   centre line. At rest [face] [Talk to …] … [key]; under the pointer, or with the keyboard on it, it
+   widens to 560 from its centre, and under the pointer the grip leads the row. Open, still one
+   row, a control taller: [grip] [face] [field] [microphone, or Send once the field holds words];
+   the grip keeps its cell and shows under the pointer only (ER-03). What goes with the next line,
+   the list and her question sit over it (talk-over.css). The compositor draws it above the canvas
+   map (`desk.talk`). No part is placed by offsets. It is a pill while buttons have corners and
+   square where the design system or the theme makes them square (Blueprint, Amber CRT): a square
+   button's radius times anything is 0. */
 .talk-pill {
   --talk-hover-width: calc(var(--desk-control-md) * 14);
   display: flex;
@@ -184,21 +185,20 @@
 }
 .talk-pill.is-open {
   display: grid;
-  grid-template-columns: var(--talk-orb) minmax(0, 1fr) auto auto auto;
-  grid-template-rows: var(--desk-control-md) var(--space-6);
-  grid-template-areas: "orb field agents mic key" "grip chip who who who";
+  grid-template-columns: auto var(--talk-orb) minmax(0, 1fr) auto;
+  grid-template-areas: "grip orb field act";
+  align-items: center;
   gap: var(--space-2);
   width: min(640px, var(--talk-room));
-  height: auto;
-  /* 96 high with its border: 11 + 40 + 8 + 24 + 11, and 1 + 1. */
-  padding: calc(var(--space-3) - 1px) var(--space-3);
-  border-radius: min(var(--radius-lg), calc(var(--desk-button-radius) * 999));
+  /* A control taller than at rest, the field's 40 inside it: still the capsule it was. */
+  height: var(--desk-control-lg);
+  padding: 0 var(--space-2);
   border-color: var(--desk-accent);
 }
 @media (prefers-reduced-motion: reduce) { .talk-pill { transition: none; } }
 [data-motion="reduce"] .talk-pill { transition: none; }
 .talk-pill .composer-hint { display: none; }
-/* Folded, the field stays focusable but takes no room; open, it is row 2's middle. */
+/* Folded, the field stays focusable but takes no room; open, it is the row's middle. */
 .talk-pill .composer-field {
   position: absolute;
   width: 1px;
@@ -238,8 +238,6 @@
   white-space: nowrap;
 }
 .talk-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-/* With an agent chosen its chip names it: the hint would say it twice (the button still does). */
-.talk-pill[data-address="agent"] .talk-hint { display: none; }
 /* Eris at the size of a control (eris/orb.ts, ADR 0570): the dots of her outer shell, the mesh of
    her middle one and its gold face, in her gold over the glow of her core. */
 .talk-orb {
@@ -257,34 +255,17 @@
 [data-motion="reduce"] .talk-orb g { animation: none; }
 @media (prefers-reduced-motion: reduce) { .talk-orb g { animation: none; } }
 .talk-field-orb { display: none; grid-area: orb; }
-.talk-pill.is-open .talk-field-orb { display: flex; }
-/* The chip: the agent the next line goes to (ADR 0460), with its face (floats.css). Cut at 180 at
-   rest; the whole name under the pointer and open, as far as the row has room. */
-/* At rest it follows the hint, before the key, though it comes after the field's row in the tab
-   order. */
-.talk-chip { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; grid-area: chip; justify-self: start; order: 1; }
-.talk-chip[hidden] { display: none; }
-.talk-chip-pin { min-width: 0; max-width: 180px; }
-.talk-pill:is([data-state="hover"], .is-open) .talk-chip-pin { max-width: 100%; }
-.talk-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-chip-clear { flex: none; width: var(--control-xs); height: var(--control-xs); border-color: transparent; background: transparent; }
+.talk-pill.is-open .talk-field-orb { display: grid; }
 /* The key: the shell's keycaps (`.kbd`), one per key; a sequence's chords a little apart. */
-.talk-shortcut { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); grid-area: key; margin-left: auto; order: 2; }
+.talk-shortcut { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); margin-left: auto; order: 2; }
 .talk-chord { display: inline-flex; gap: var(--space-1); }
 .talk-grip { display: none; grid-area: grip; color: var(--desk-text-muted); cursor: grab; text-align: center; }
 .talk-pill[data-pointer] .talk-grip { display: block; order: -1; }
 .talk-pill.is-open .talk-grip { display: block; visibility: hidden; }
 .talk-pill.is-open[data-pointer] .talk-grip,
 .talk-grip:focus-visible { visibility: visible; }
-/* Who answers: a quiet button that opens the agents, as + does. */
-.talk-who { grid-area: who; justify-self: end; max-width: 100%; min-width: 0; color: var(--desk-text-muted); }
-.talk-who-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-who > svg { flex: none; }
-.talk-agent-button { grid-area: agents; }
-.talk-mic { grid-area: mic; }
 /* Kept listening (ADR 0711): the microphone in her colour while a long press keeps her ear open. */
 .talk-mic[data-kept] { color: var(--desk-eris); }
-.talk-agent-list { position: absolute; bottom: calc(100% + var(--space-3)); left: 0; width: 252px; max-height: 280px; overflow: auto; padding: var(--space-1); }
 /* Moved by the person (talk-place.ts): drawn at its own left and bottom, gliding there when it grows
    near an edge, but never while dragged. High up, its lists open below it. */
 .talk-pill.is-placed {
@@ -294,8 +275,6 @@
     border-radius var(--motion-base) var(--desk-easing), left var(--motion-base) ease, bottom var(--motion-base) ease;
 }
 .talk-pill.is-moving { transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing), border-radius var(--motion-base) var(--desk-easing); }
-.talk-pill.is-high .composer-list { top: calc(100% + var(--space-2)); bottom: auto; }
-.talk-pill.is-high .talk-agent-list { top: calc(100% + var(--space-3)); bottom: auto; }
 
 /* Clear of the map's strip, 12 past it, and of the talk pill at rest, 16 past its half (440 / 2,
    issue 297); the pill under the pointer is drawn over them. While the line is open it reaches the
@@ -317,8 +296,12 @@
 }
 .running > li { display: flex; min-width: 0; }
 .bottom:has(.composer.is-open:not(.is-placed)) .running {
-  bottom: calc(var(--space-5) + 96px + var(--space-2));
+  bottom: calc(var(--space-5) + var(--desk-control-lg) + var(--space-2));
   max-width: calc(100% - var(--running-right) - var(--bar-reach));
+}
+/* Over what goes with the next line, when the open line carries some (talk-over.css). */
+.bottom:has(.composer.is-open[data-with]:not(.is-placed)) .running {
+  bottom: calc(var(--space-5) + var(--desk-control-lg) + var(--control-xs) + 2 * var(--space-2));
 }
 /* Where the pill at rest would leave them less than 120 beside it (an app under 1188 wide, or under
    1324 in one under 734 high, whose map sits 92 from the right: scale.css), they rise above it as

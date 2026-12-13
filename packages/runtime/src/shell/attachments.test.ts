@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
-import { Attachments, addFiles, fromSnapshot, MOST } from "./attachments";
+import { ATTACH, Attachments, addFiles, fromSnapshot, MOST } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
 import { Store, sampleState } from "./state";
@@ -20,6 +20,7 @@ describe("what the person hands Eris with the next line (ED-12)", () => {
   let store: Store;
   let attached: Attachments;
   let picked: string | null;
+  const defined = new Map<string, () => unknown>();
   const brainSay = vi.fn();
 
   beforeEach(() => {
@@ -35,7 +36,17 @@ describe("what the person hands Eris with the next line (ED-12)", () => {
     const ctx = {
       store,
       wm,
-      runtime: { commands: { list: () => [], has: () => false }, notify: vi.fn() },
+      runtime: {
+        commands: {
+          list: () => [],
+          has: () => false,
+          define: (id: string, spec: { run: () => unknown }) => {
+            defined.set(id, spec.run);
+            return () => defined.delete(id);
+          },
+        },
+        notify: vi.fn(),
+      },
       bridge: { brain: { say: brainSay } },
       eris: { say: vi.fn(), setState: vi.fn() },
       ticker: { animate: () => Promise.resolve() },
@@ -86,11 +97,14 @@ describe("what the person hands Eris with the next line (ED-12)", () => {
   });
 
   it("attach_picks_a_file_that_goes_by_its_path", async () => {
-    root.querySelector<HTMLButtonElement>(".attach-button")?.click();
-    await vi.waitFor(() => expect(chips()).toEqual(["plan.md"]));
+    // The line has no Attach button: the command the list offers picks the file (ADR 0729).
+    expect(root.querySelector(".attach-button")).toBeNull();
+    await defined.get(ATTACH)?.();
+    expect(chips()).toEqual(["plan.md"]);
+    // The caret is back in the line, for what to say about it.
+    expect(document.activeElement).toBe(input);
     picked = null;
-    root.querySelector<HTMLButtonElement>(".attach-button")?.click();
-    await Promise.resolve();
+    await defined.get(ATTACH)?.();
     expect(chips()).toEqual(["plan.md"]);
   });
 

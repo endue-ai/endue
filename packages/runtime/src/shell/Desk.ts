@@ -75,6 +75,7 @@ import { paneViews } from "./panes";
 import { mountRail } from "./Rail";
 import { byRole } from "./roles";
 import { type DeskState, emptyState, Store } from "./state";
+import { mountTaskPanel } from "./task-panel";
 import { Ticker } from "./ticker";
 import { isFollowing, showApp, takeAndFollow } from "./windows";
 
@@ -261,7 +262,15 @@ export function mountDesk(options: DeskOptions): Desk {
   // The rail and the bottom edge fill their roles until desk.roles names another provider (ADR 0104).
   const settings = ctx.runtime.settings;
   parts.push(
-    byRole(modeLayer, "role:rail", settings, (at) => mountRail(at, ctx, options.core)),
+    // Eris's task panel slides in beside the rail, which moves over for it (ADR 0729).
+    byRole(modeLayer, "role:rail", settings, (at) => {
+      const offRail = mountRail(at, ctx, options.core);
+      const offTasks = mountTaskPanel(at, ctx);
+      return () => {
+        offTasks();
+        offRail();
+      };
+    }),
     byRole(modeLayer, "role:dock", settings, (at) => mountBottom(at, ctx)),
     // The canvas map under the right rail is the compositor's (#54, ADR 0161).
     mountSurfaces(modeLayer, ctx, options.windowPages),
