@@ -1,8 +1,8 @@
 //! Secrets in the OS keychain (ADR 0239): one string under a service and an account, read, written
 //! and deleted. `os(service)` is keyring-core over the login Keychain on macOS, Credential Manager on
 //! Windows and the Secret Service on Linux; `fake` keeps secrets in memory for tests, here and in the
-//! crates above. A keychain that does not answer (no Secret Service, a locked or missing store) is
-//! `unsupported`, so the caller can keep the secret elsewhere; any other failure is `io_error`.
+//! crates above; `file` keeps them in one private file, for development builds (ADR 0730). A
+//! keychain that does not answer (no Secret Service, a locked or missing store) is `unsupported`, so the caller can keep the secret elsewhere; any other failure is `io_error`.
 
 use std::fmt;
 use std::sync::Arc;
@@ -12,6 +12,7 @@ use keyring_core::{CredentialStore, Entry};
 use crate::{Error, ErrorCode};
 
 pub mod fake;
+pub mod file;
 
 /// The service the desk's secrets are kept under: the app identifier.
 pub const SERVICE: &str = "ai.endue.desktop";
