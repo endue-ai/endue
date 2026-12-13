@@ -37,6 +37,8 @@ const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> 
   ['[data-layer="system"] .sidebar', "left"],
   ['[data-layer="system"] .account-bar', "left"],
   [".rail", "right"],
+  // Eris's task button over the rail goes with it (ADR 0729).
+  [".task-dock", "right"],
   // The map's strip with its Drawer and origin buttons: the compositor slides the map by its shift.
   [".map-strip", "right"],
   ['[data-layer="system"] .modes', "top"],

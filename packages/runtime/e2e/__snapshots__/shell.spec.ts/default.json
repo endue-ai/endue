@@ -1368,6 +1368,49 @@
      }
     },
     {
+     "tag": "div",
+     "class": "popover task-dock",
+     "style": {
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "icon-button task-dock-button",
+       "aria-label": "Eris 작업 보기",
+       "aria-expanded": "false",
+       "box": [
+        1380,
+        263,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "tasks"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "aside",
+     "class": "popover task-panel",
+     "aria-label": "Eris 작업",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(42, 40, 36)",
+      "color": "rgb(243, 241, 236)",
+      "border": "solid rgb(50, 48, 43)"
+     }
+    },
+    {
      "tag": "footer",
      "class": "bottom",
      "children": [

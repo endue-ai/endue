@@ -8,6 +8,7 @@ import "./chrome.css";
 import "./bottom.css";
 import "./talk-over.css";
 import "./talk-ask.css";
+import "./task-panel.css";
 import "./attachments.css";
 import "./floats.css";
 import "../system/system.css";
