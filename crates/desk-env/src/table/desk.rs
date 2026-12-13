@@ -62,6 +62,9 @@ variables! { Development, DEVELOPMENT:
     DESK_FULL_PIPELINE: Words["all", "renderers", "none"] = "none";
     /// The init.yaml the desk starts with.
     DESK_INIT: Path = "~/.desk/init.yaml";
+    /// Where a development build keeps its secrets: `file` (keychain.json in the data folder, so a
+    /// new build never asks for the keychain password) or `os` (the OS keychain, as a release does).
+    DESK_KEYCHAIN: Words["file", "os"] = "file";
     /// The folder a development build keeps its login item in.
     DESK_LOGIN_ITEMS: Path;
     /// The file the surface probe writes Chromium's trace to.
