@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the desk opens the microphone's page of the system's settings",
+  "instance": { "id": 42, "method": "system.accessOpen", "params": { "need": "microphone" } }
+}

@@ -316,6 +316,8 @@
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
         { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "system.schema.json#/$defs/SystemAccessRequest" },
+        { "$ref": "system.schema.json#/$defs/SystemAccessOpenRequest" },
         { "$ref": "routines.schema.json#/$defs/RoutinesListRequest" },
         { "$ref": "routines.schema.json#/$defs/RoutinesSetRequest" },
         { "$ref": "routines.schema.json#/$defs/RoutinesRemoveRequest" },

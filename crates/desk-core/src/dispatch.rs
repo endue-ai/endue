@@ -338,6 +338,8 @@ impl Core {
             R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
             R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
             R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
+            R::SystemAccess(r) => (r.id, self.system_access(caller, r.params)),
+            R::SystemAccessOpen(r) => (r.id, self.system_access_open(caller, r.params)),
             R::RoutinesList(r) => (r.id, self.routines_list(caller, r.params)),
             R::RoutinesSet(r) => (r.id, self.routines_set(caller, r.params)),
             R::RoutinesRemove(r) => (r.id, self.routines_remove(caller, r.params)),

@@ -16,8 +16,9 @@
  * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
  * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Response time (ADR
  * 0611) shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
- * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes these:
- * an agent writes its own settings, never the desk's.
+ * phrases she should hear as the person says them (`eris-words.ts`). What Eris needs (ADR 0643)
+ * lists the system's permissions and what each one is for (`eris-needs.ts`). Only the person
+ * changes these: an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -39,6 +40,7 @@ import { mountFeedSettings } from "./eris-feed";
 import { mountKeepsSettings } from "./eris-keeps";
 import { erisLatency } from "./eris-latency";
 import { mountMetricsSettings } from "./eris-metrics";
+import { mountNeedsSettings } from "./eris-needs";
 import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
 import { mountProtocolSettings } from "./eris-protocols";
@@ -253,6 +255,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const keeps = mountKeepsSettings(commands, language);
   // The names and phrases she should hear as the person says them (ADR 0696).
   const words = mountWordSettings(settings, language);
+  // The system's permissions she uses, where the desk can read them (ADR 0643).
+  const needs = mountNeedsSettings(commands, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -282,6 +286,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     progress.el,
     metrics.el,
     keeps.el,
+    ...(needs.el ? [needs.el] : []),
     ...(options.more ?? []),
     // How quickly she answered (ADR 0611).
     erisLatency(language),
@@ -299,6 +304,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       metrics.dispose();
       keeps.dispose();
       words.dispose();
+      needs.dispose();
     },
   };
 }
