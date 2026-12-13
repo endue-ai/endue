@@ -201,3 +201,23 @@ describe("what Eris asks", () => {
     expect(d.said).toEqual(["Shall Codex do a?", "Shall Codex do a?"]);
   });
 });
+
+describe("the question in front, for the talk line (ADR 0725)", () => {
+  it("tells who listens when a question is put, answered, dropped or cleared", () => {
+    const d = desk();
+    const asks = asksFor(d.store);
+    const told = vi.fn();
+    offs.push(asks.onFront(told));
+    asks.add(ask("a"));
+    const added = told.mock.calls.length;
+    expect(added).toBeGreaterThan(0);
+    expect(asks.asked()?.ask.id).toBe("a");
+    asks.clear();
+    expect(told.mock.calls.length).toBeGreaterThan(added);
+    const cleared = told.mock.calls.length;
+    asks.put(ask("a"));
+    expect(told.mock.calls.length).toBeGreaterThan(cleared);
+    asks.drop("a");
+    expect(asks.asked()).toBeUndefined();
+  });
+});
