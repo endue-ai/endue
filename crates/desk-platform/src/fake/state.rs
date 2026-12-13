@@ -134,6 +134,7 @@ impl State {
             pictures: BTreeMap::new(),
             answers: BTreeMap::new(),
             replies: BTreeMap::new(),
+            levels: BTreeMap::new(),
             voice_words: String::new(),
             clock: 0,
         }

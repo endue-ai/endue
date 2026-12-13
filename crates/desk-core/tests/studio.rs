@@ -14,6 +14,8 @@ mod board;
 mod chat;
 #[path = "studio/community.rs"]
 mod community;
+#[path = "studio/conditions.rs"]
+mod conditions;
 #[path = "studio/documents.rs"]
 mod documents;
 #[path = "studio/faces.rs"]
