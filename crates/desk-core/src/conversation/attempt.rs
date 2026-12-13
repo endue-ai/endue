@@ -6,7 +6,8 @@ mod check;
 use std::sync::Weak;
 
 use desk_brain::{
-    BrainErrorCode, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest, TurnRequest,
+    BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest,
+    TurnRequest,
 };
 use desk_bridge::{BrainTurnKind, BrainTurnTool};
 
@@ -14,11 +15,12 @@ use check::Check;
 
 use super::images::Pictures;
 use super::window::{Window, fit};
-use super::{Conversation, Held, State, Stop, lease_stop, stop};
+use super::{Conversation, Held, State, Stop};
 use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
 use crate::desk_context::{self, Line};
 use crate::eris_lines::{LAST_ANSWER, MAX_SAME_FAILURES, MAX_STEPS};
+use crate::lease::LeaseError;
 
 impl Conversation {
     /// The next turn opens a new session: the person went on in another conversation (ADR 0506).
@@ -80,13 +82,23 @@ impl Conversation {
 
         let routed = self.tools.get().and_then(Weak::upgrade);
         if let Some(tools) = &routed {
-            tools.session(sink.turn, &self.options.mode, &session);
+            tools.session(
+                sink.turn,
+                &self.options.mode,
+                &self.conversation_session(&session),
+            );
             tools.heard(sink.turn, line.text);
         }
         let said = line.desk.map(|desk| match &routed {
             Some(tools) => tools.describe(desk),
             None => desk_context::render(desk, &|_| Vec::new()),
         });
+        // A turn beside another reads first what was said before it (ADR 0727).
+        let said = match (line.primer, said) {
+            (Some(primer), Some(desk)) => Some(format!("{primer}\n\n{desk}")),
+            (Some(primer), None) => Some(primer.to_owned()),
+            (None, said) => said,
+        };
         let request = TurnRequest {
             lease_id: lease_id.clone(),
             message: desk_context::message(
@@ -246,4 +258,33 @@ fn failure_line(output: &serde_json::Value) -> Option<String> {
         .or(error.as_str())?;
     let line = text.lines().map(str::trim).find(|l| !l.is_empty())?;
     Some(line.chars().take(200).collect())
+}
+
+/// Map a refused call onto what the turn does next.
+pub(super) fn stop(state: &mut State, failure: BrainFailure) -> Stop {
+    state.why = Some(failure.clone());
+    match failure.code() {
+        None if matches!(failure, BrainFailure::Unreachable(_)) => Stop::Unreachable,
+        Some(BrainErrorCode::NotFound) => {
+            // The brain no longer knows the session: start a new one.
+            state.store.set_session(None);
+            Stop::Again
+        }
+        Some(
+            BrainErrorCode::LeaseHeld | BrainErrorCode::LeaseLost | BrainErrorCode::LeaseExpired,
+        ) => {
+            let error = state.lease.refused(failure);
+            lease_stop(state, error)
+        }
+        Some(BrainErrorCode::Unauthorized) => Stop::SignedOut,
+        _ => Stop::Failed,
+    }
+}
+
+pub(super) fn lease_stop(state: &mut State, error: LeaseError) -> Stop {
+    match error {
+        LeaseError::ReadOnly { .. } => Stop::ReadOnly,
+        LeaseError::Expired | LeaseError::NoSession => Stop::Again,
+        LeaseError::Brain(failure) => stop(state, failure),
+    }
 }

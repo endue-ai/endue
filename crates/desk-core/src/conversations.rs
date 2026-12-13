@@ -293,6 +293,19 @@ impl Conversations {
         ))
     }
 
+    /// What a turn that runs beside another reads first (ADR 0727): the conversation so far, and
+    /// that the work of the turns still running goes on without it.
+    pub(crate) fn beside(&self, id: &str) -> Option<String> {
+        let summary = self.summary(id)?;
+        let lines = summary.split_once('\n').map_or("", |(_, lines)| lines);
+        let lines = lines.strip_suffix(')').unwrap_or(lines);
+        Some(format!(
+            "(You are answering this line in a session of its own, while an earlier request of the \
+             person's still runs in another. Do not do that request again; it finishes on its own. \
+             What was said in the conversation, oldest first:\n{lines})"
+        ))
+    }
+
     /// The list's shape of `entry`.
     pub(crate) fn described(&self, entry: &Entry, found: Option<String>) -> BrainConversation {
         BrainConversation {

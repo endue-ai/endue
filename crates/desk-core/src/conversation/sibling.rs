@@ -47,6 +47,7 @@ impl Conversation {
                 crate::core_files_gesture::PERSON_TURN.set(false);
                 let line = Line {
                     text: &text,
+                    primer: None,
                     desk: None,
                     language: None,
                     attached: &[],

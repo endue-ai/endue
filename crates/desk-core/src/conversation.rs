@@ -4,16 +4,17 @@
 mod attempt;
 mod held;
 mod images;
+mod lanes;
 mod sibling;
 mod window;
 
 use std::mem;
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::thread;
 use std::time::Duration;
 
-use desk_brain::{Brain, BrainErrorCode, BrainFailure, LeaseHolder};
+use desk_brain::{Brain, BrainFailure, LeaseHolder};
 use desk_bridge::{BrainName, BrainTurnKind, BrainTurnReason};
 
 pub use crate::brain_options::{BrainMode, BrainOptions};
@@ -36,6 +37,12 @@ pub(crate) struct Conversation {
     pub(crate) turns: Arc<AtomicU64>,
     pub(crate) asks: Arc<AtomicU64>,
     tools: OnceLock<Weak<dyn Tools>>,
+    /// A lane's conversation: the one whose session was taken when its turn came (ADR 0727).
+    lane_of: OnceLock<Weak<Conversation>>,
+    /// How many of this conversation's turns run on lanes now.
+    lanes: AtomicUsize,
+    /// This conversation's session as its last turn opened it, read without the session's lock.
+    session_seen: Mutex<Option<String>>,
 }
 
 /// Where a turn goes when its brain cannot be reached (ADR 0094, amended for FT-01): the brains
@@ -119,6 +126,9 @@ impl Conversation {
             turns,
             asks,
             tools: OnceLock::new(),
+            lane_of: OnceLock::new(),
+            lanes: AtomicUsize::new(0),
+            session_seen: Mutex::new(None),
         })
     }
 
@@ -145,13 +155,15 @@ impl Conversation {
                 crate::core_files_gesture::PERSON_TURN.set(said.person);
                 let line = Line {
                     text: &text,
+                    primer: said.primer.as_deref(),
                     desk: said.desk.as_ref(),
                     language,
                     attached: &said.attached,
                 };
                 // A short line may run without the brain (ADR 0472).
+                // While another turn holds the session, this one runs beside it (ADR 0727).
                 if !this.tools().is_some_and(|tools| tools.quick(&id, &text)) {
-                    this.run(&id, line, fallback.as_ref(), None);
+                    this.run_free(&id, line, fallback.as_ref());
                 }
                 this.tools().inspect(|tools| tools.ended(&id));
             });
@@ -370,34 +382,5 @@ impl Conversation {
         self.state
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
-    }
-}
-
-/// Map a refused call onto what the turn does next.
-fn stop(state: &mut State, failure: BrainFailure) -> Stop {
-    state.why = Some(failure.clone());
-    match failure.code() {
-        None if matches!(failure, BrainFailure::Unreachable(_)) => Stop::Unreachable,
-        Some(BrainErrorCode::NotFound) => {
-            // The brain no longer knows the session: start a new one.
-            state.store.set_session(None);
-            Stop::Again
-        }
-        Some(
-            BrainErrorCode::LeaseHeld | BrainErrorCode::LeaseLost | BrainErrorCode::LeaseExpired,
-        ) => {
-            let error = state.lease.refused(failure);
-            lease_stop(state, error)
-        }
-        Some(BrainErrorCode::Unauthorized) => Stop::SignedOut,
-        _ => Stop::Failed,
-    }
-}
-
-fn lease_stop(state: &mut State, error: LeaseError) -> Stop {
-    match error {
-        LeaseError::ReadOnly { .. } => Stop::ReadOnly,
-        LeaseError::Expired | LeaseError::NoSession => Stop::Again,
-        LeaseError::Brain(failure) => stop(state, failure),
     }
 }
