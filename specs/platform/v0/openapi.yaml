@@ -366,6 +366,68 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/AgentConnectorBinding" }
         default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: bindAgentConnector
+      tags: [agents]
+      summary: Bind one of the person's connections to the agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentConnectorBindRequest" }
+      responses:
+        "201":
+          description: The new binding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentConnectorBinding" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/connectors/{binding_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/BindingId"
+    patch:
+      operationId: updateAgentConnector
+      tags: [agents]
+      summary: Turn a connection bound to the agent on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillUpdateRequest" }
+      responses:
+        "200":
+          description: The binding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentConnectorBinding" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: unbindAgentConnector
+      tags: [agents]
+      summary: Take a connection off the agent; the person keeps it
+      responses:
+        "204": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/connections:
+    get:
+      operationId: listConnections
+      tags: [agents]
+      summary: The person's connections
+      description: >-
+        The person's connections to services, each with its type, name and status; the inspector
+        offers those not yet on the agent. endue asks for 200.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: The connections.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectionList" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/traits:
     parameters:
       - $ref: "#/components/parameters/AgentId"
@@ -458,6 +520,37 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AgentOsDeviceList" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/os-devices/{device_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: device_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    put:
+      operationId: attachAgentOsDevice
+      tags: [agents]
+      summary: Attach a device to the agent, or make it the default of its kind
+      description: Idempotent; is_default true makes it the device the agent uses for its kind.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentOsDeviceAttachRequest" }
+      responses:
+        "200":
+          description: The device as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentOsDeviceAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: detachAgentOsDevice
+      tags: [agents]
+      summary: Detach a device from the agent; endue OS keeps it
+      responses:
+        "204": { description: Detached. }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/workspaces:
     parameters:
@@ -2447,6 +2540,44 @@ components:
           items: { $ref: "#/components/schemas/ChannelPairing" }
         total: { type: integer, minimum: 0 }
       required: [pairings]
+    AgentOsDeviceAttachRequest:
+      description: The name the agent calls the device by, and whether it is the default of its kind.
+      type: object
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 80 }
+        is_default: { type: boolean }
+      additionalProperties: false
+    AgentOsDeviceAnswer:
+      description: One attached device, as a change left it.
+      type: object
+      properties:
+        device: { $ref: "#/components/schemas/AgentOsDevice" }
+      required: [device]
+    AgentConnectorBindRequest:
+      description: One of the person's connections, by its id.
+      type: object
+      properties:
+        connection_id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      required: [connection_id]
+      additionalProperties: false
+    Connection:
+      description: One of the person's connections, as far as endue reads it.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        connection_type_id: { type: string }
+        display_name: { type: string }
+        status: { type: string }
+      required: [id]
+    ConnectionList:
+      description: The person's connections.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Connection" }
+        total: { type: integer, minimum: 0 }
+      required: [items]
     AgentOsDevice:
       description: >-
         An endue OS device attached to the agent. kind is the tool it is driven with (workspace for

@@ -16,9 +16,11 @@ import { type InspectControl, type InspectPart, inspectControl, savedOf } from "
 import { type MemoryControl, memoryControl } from "./memory-control";
 import { memoryPart } from "./memory-view";
 import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
+import { type ResourcesControl, resourcesControl } from "./resources-control";
+import { connectorsPart, devicesPart } from "./resources-view";
 import "./inspect.css";
 
-const TITLES: Record<InspectPart, BoardKey> = {
+const TITLES: Record<Exclude<InspectPart, "connectors">, BoardKey> = {
   profile: "profile",
   prompt: "prompt",
   model: "model",
@@ -27,10 +29,11 @@ const TITLES: Record<InspectPart, BoardKey> = {
   trait: "traits",
   tools: "tools",
   skills: "skillsUnread",
+  devices: "devicesTitle",
 };
 
 /** The parts that change row by row: they have no Save. */
-const ROWS: InspectPart[] = ["memory", "trait", "tools", "skills"];
+const ROWS: InspectPart[] = ["memory", "trait", "tools", "skills", "connectors", "devices"];
 
 export interface StudioInspector {
   el: HTMLElement;
@@ -106,12 +109,28 @@ export function studioInspector(
     return abilities;
   };
 
+  /** The Connectors and Devices parts' control (ADR 0745). */
+  let resources: ResourcesControl | undefined;
+  const resourcesOf = () => {
+    if (!resources && edit?.resources)
+      resources = resourcesControl(edit.resources, agentId, {
+        kept: () => keepAgent(ctx, agentId),
+        changed: () => draw(),
+      });
+    return resources;
+  };
+
   function body(part: InspectPart): Child[] {
     if (part === "memory") {
       const m = memoryOf();
       return m ? memoryPart(ctx, m) : [];
     }
     const f = facets();
+    if ((part === "connectors" || part === "devices") && f) {
+      const r = resourcesOf();
+      if (!r) return [];
+      return part === "connectors" ? connectorsPart(ctx, f, r) : devicesPart(ctx, f, r);
+    }
     if ((part === "trait" || part === "tools" || part === "skills") && f) {
       const a = abilitiesOf();
       if (!a) return [];
@@ -150,7 +169,10 @@ export function studioInspector(
       memory.dispose();
       memory = undefined;
     }
-    if (!part) abilities = undefined;
+    if (!part) {
+      abilities = undefined;
+      resources = undefined;
+    }
     if (!part || !control) {
       drawnFrom = [];
       el.replaceChildren();
@@ -160,7 +182,10 @@ export function studioInspector(
     const from = [
       part,
       part === "memory" ? memoryOf()?.state() : undefined,
-      ROWS.includes(part) && part !== "memory" ? abilitiesOf()?.state() : undefined,
+      part === "trait" || part === "tools" || part === "skills"
+        ? abilitiesOf()?.state()
+        : undefined,
+      part === "connectors" || part === "devices" ? resourcesOf()?.state() : undefined,
       s.busy,
       s.failure,
       s.saved,
@@ -182,7 +207,7 @@ export function studioInspector(
         h(
           "h2",
           { class: "studio-insp-title", id: `studio-insp-title-${agentId}` },
-          boardText(lang, TITLES[part]),
+          part === "connectors" ? text(ctx, "sideConnectors") : boardText(lang, TITLES[part]),
         ),
         h(
           "button",

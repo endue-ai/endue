@@ -40,6 +40,9 @@ pub struct OsDevice {
     pub kind: String,
     #[serde(default, deserialize_with = "nullable")]
     pub alias: String,
+    /// The device the agent uses for its kind unless it is told another.
+    #[serde(default)]
+    pub is_default: bool,
     #[serde(default)]
     pub workspace_id: Option<String>,
 }

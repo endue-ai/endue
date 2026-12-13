@@ -1,0 +1,1 @@
+{ "target": "AgentConnectorBindRequest", "description": "one of the person's connections", "instance": { "connection_id": "conn_1" } }

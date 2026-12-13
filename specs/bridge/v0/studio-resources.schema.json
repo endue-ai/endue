@@ -1,0 +1,339 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-resources.schema.json",
+  "title": "endue bridge v0: what an endue AI agent reaches, changed in its window's Studio",
+  "description": "What the window's Studio inspector changes of what an agent reaches, as endue.ai's Connectors and Devices panels change it (ADR 0745): a connection on the agent turned on or off (studio.connectors.update) or taken off (studio.connectors.remove), the person's connections (studio.connections.list) and one bound to the agent (studio.connectors.add); an attached device made the default of its kind (studio.devices.default) or detached (studio.devices.remove). Connecting a service and attaching a device happen on endue.ai.",
+  "$defs": {
+    "StudioConnectorsUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.connectors.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConnectorsUpdateParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsUpdateParams": {
+      "description": "Parameters of studio.connectors.update: turn a connection on the agent on or off.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "bindingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "bindingId",
+        "enabled",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsUpdateResult": {
+      "description": "Result of studio.connectors.update: the connector as it now stands.",
+      "type": "object",
+      "properties": {
+        "connector": {
+          "$ref": "studio.schema.json#/$defs/StudioConnector"
+        }
+      },
+      "required": [
+        "connector"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.connectors.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConnectorBindingParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorBindingParams": {
+      "description": "Parameters of studio.connectors.remove: the connection to take off the agent; the person keeps it.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "bindingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "bindingId",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsRemoveResult": {
+      "description": "Result of studio.connectors.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnection": {
+      "description": "One of the person's connections to a service: its id, its name, its type (gmail, notion, ...) and how it stands.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectionsListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.connections.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConnectionsListParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectionsListParams": {
+      "description": "Parameters of studio.connections.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectionsListResult": {
+      "description": "Result of studio.connections.list: the person's connections.",
+      "type": "object",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioConnection"
+          }
+        }
+      },
+      "required": [
+        "connections"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsAddRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.connectors.add"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConnectorsAddParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsAddParams": {
+      "description": "Parameters of studio.connectors.add: bind one of the person's connections to the agent.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "connectionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "connectionId",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioConnectorsAddResult": {
+      "description": "Result of studio.connectors.add: the new connector on the agent.",
+      "type": "object",
+      "properties": {
+        "connector": {
+          "$ref": "studio.schema.json#/$defs/StudioConnector"
+        }
+      },
+      "required": [
+        "connector"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDevicesDefaultRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.devices.default"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDeviceParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDeviceParams": {
+      "description": "Parameters of studio.devices.default and studio.devices.remove: one of the endue OS devices attached to the agent (not a workspace).",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "deviceId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "deviceId",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDevicesDefaultResult": {
+      "description": "Result of studio.devices.default: the device as it now stands.",
+      "type": "object",
+      "properties": {
+        "device": {
+          "$ref": "studio.schema.json#/$defs/StudioDevice"
+        }
+      },
+      "required": [
+        "device"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDevicesRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.devices.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDeviceParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioDevicesRemoveResult": {
+      "description": "Result of studio.devices.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

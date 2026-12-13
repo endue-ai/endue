@@ -236,6 +236,23 @@ function studioShell(
         addSkill: async (agentId, skillId) =>
           (await on("studio.skills.add")({ agentId, skillId, scope }, "desk")).skill,
       },
+      resources: {
+        connector: async (agentId, bindingId, enabled) =>
+          (await on("studio.connectors.update")({ agentId, bindingId, enabled, scope }, "desk"))
+            .connector,
+        async removeConnector(agentId, bindingId) {
+          await on("studio.connectors.remove")({ agentId, bindingId, scope }, "desk");
+        },
+        connections: async () =>
+          (await on("studio.connections.list")({ scope }, "desk")).connections,
+        addConnector: async (agentId, connectionId) =>
+          (await on("studio.connectors.add")({ agentId, connectionId, scope }, "desk")).connector,
+        defaultDevice: async (agentId, deviceId) =>
+          (await on("studio.devices.default")({ agentId, deviceId, scope }, "desk")).device,
+        async removeDevice(agentId, deviceId) {
+          await on("studio.devices.remove")({ agentId, deviceId, scope }, "desk");
+        },
+      },
       memories: {
         list: async (agentId, query, page) =>
           on("studio.memories.list")(

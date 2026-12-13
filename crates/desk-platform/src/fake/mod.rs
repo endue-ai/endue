@@ -20,6 +20,7 @@ mod chat;
 mod connectors;
 mod media;
 mod memories;
+mod resources;
 mod routes;
 mod side;
 mod spaces;

@@ -67,16 +67,7 @@ pub(crate) fn devices(attached: Vec<OsDevice>, workspaces: Vec<Workspace>) -> Ve
     let devices = attached
         .into_iter()
         .filter(|d| d.workspace_id.as_deref().is_none_or(str::is_empty) && fits(&d.device_id))
-        .map(|d| StudioDevice {
-            kind: match d.kind.as_str() {
-                "chrome" => StudioDeviceKind::Chrome,
-                "android" => StudioDeviceKind::Android,
-                _ => StudioDeviceKind::Computer,
-            },
-            name: cut(d.alias.trim(), 200),
-            workspace: false,
-            id: d.device_id,
-        });
+        .map(device);
     let workspaces = workspaces
         .into_iter()
         .filter(|w| fits(&w.id))
@@ -88,9 +79,25 @@ pub(crate) fn devices(attached: Vec<OsDevice>, workspaces: Vec<Workspace>) -> Ve
             },
             name: cut(w.name.trim(), 200),
             workspace: true,
+            is_default: None,
             id: w.id,
         });
     devices.chain(workspaces).collect()
+}
+
+/// One of the person's endue OS devices attached to the agent, as a device row.
+pub(crate) fn device(d: OsDevice) -> StudioDevice {
+    StudioDevice {
+        kind: match d.kind.as_str() {
+            "chrome" => StudioDeviceKind::Chrome,
+            "android" => StudioDeviceKind::Android,
+            _ => StudioDeviceKind::Computer,
+        },
+        name: cut(d.alias.trim(), 200),
+        workspace: false,
+        is_default: Some(d.is_default),
+        id: d.device_id,
+    }
 }
 
 /// The live memories of the page read, and how many of them are rules.

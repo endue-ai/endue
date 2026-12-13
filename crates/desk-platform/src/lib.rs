@@ -32,6 +32,7 @@ mod memories;
 mod messages;
 mod pictures;
 mod question;
+mod resources;
 mod routines;
 mod run;
 mod schedule;
@@ -73,6 +74,7 @@ pub use question::{
     Answered, PlanLine, Question, QuestionAnswer, QuestionKind, QuestionOption, QuestionPlan,
     QuestionStep, StepAnswer,
 };
+pub use resources::{Connection, MAX_CONNECTIONS};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
 pub use topics::{MAX_TOPICS, Topic};

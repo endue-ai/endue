@@ -28,6 +28,8 @@ mod faces;
 mod memories;
 #[path = "studio/projects.rs"]
 mod projects;
+#[path = "studio/resources.rs"]
+mod resources;
 #[path = "studio/rows.rs"]
 mod rows;
 #[path = "studio/side.rs"]

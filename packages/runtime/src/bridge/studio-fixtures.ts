@@ -6,6 +6,7 @@ import type {
   StudioAgent,
   StudioAgentsFacetsResult,
   StudioCatalogAgent,
+  StudioConnector,
   StudioConversation,
   StudioIdentity,
   StudioPersonality,
@@ -33,6 +34,8 @@ export interface StudioRecord {
   traits?: StudioTrait[];
   /** The skills bound to it (ADR 0744). */
   skills?: StudioSkill[];
+  /** The person's connections bound to it (ADR 0745). */
+  connectors?: StudioConnector[];
 }
 
 /** What endue AI answers for an agent with no channel, key or device, nothing kept or made. */
