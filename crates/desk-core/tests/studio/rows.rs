@@ -95,12 +95,15 @@ fn facets_read_every_row_of_the_board() {
         json!([{ "id": "key_1", "name": "Shop", "expiresAt": "2027-01-01T00:00:00Z",
             "lastUsedAt": "2026-11-02T06:00:00Z", "createdAt": "2026-11-01T09:00:00Z" }])
     );
-    // The workspace's own device is the workspace, counted once.
+    // The workspace's own device is the workspace, counted once; an attached device says whether
+    // it is the default of its kind (ADR 0745).
     assert_eq!(
         facets["devices"],
         json!([
-            { "id": "dev_1", "kind": "computer", "name": "My Mac", "workspace": false },
-            { "id": "dev_2", "kind": "android", "name": "Pixel", "workspace": false },
+            { "id": "dev_1", "kind": "computer", "name": "My Mac", "workspace": false,
+              "isDefault": true },
+            { "id": "dev_2", "kind": "android", "name": "Pixel", "workspace": false,
+              "isDefault": false },
             { "id": "wsp_1", "kind": "chrome", "name": "Research", "workspace": true }
         ])
     );

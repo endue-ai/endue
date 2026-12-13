@@ -78,6 +78,10 @@ pub struct State {
     pub routines: Vec<Value>,
     /// The person's installed skills (`GET /api/v1/me/skills`), as endue AI answers each one.
     pub installed_skills: Vec<Value>,
+    /// The person's connections to services (`GET /api/v1/connections`).
+    pub connections: Vec<Value>,
+    /// The endue OS devices attached to agents (`agent_id` names each one's agent).
+    pub os_devices: Vec<Value>,
     /// Agents' memories, as ai-agent-service keeps them (`agent_id` names each one's agent), the
     /// newest first (`fake/memories.rs`).
     pub memories: Vec<Value>,
@@ -134,6 +138,8 @@ impl State {
             routines: Vec::new(),
             memories: Vec::new(),
             installed_skills: Vec::new(),
+            connections: Vec::new(),
+            os_devices: Vec::new(),
             spaces: Vec::new(),
             account: FakeAccount::default(),
             connectors: FakeConnectors::default(),

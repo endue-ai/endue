@@ -911,6 +911,10 @@
         },
         "workspace": {
           "type": "boolean"
+        },
+        "isDefault": {
+          "description": "The device the agent uses for its kind unless it is told another.",
+          "type": "boolean"
         }
       },
       "required": ["id", "kind", "name", "workspace"],

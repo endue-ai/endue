@@ -245,6 +245,12 @@ impl Core {
             R::StudioSkillsRemove(r) => (r.id, self.studio_skills_remove(caller, r.params)),
             R::StudioSkillsInstalled(r) => (r.id, self.studio_skills_installed(caller, r.params)),
             R::StudioSkillsAdd(r) => (r.id, self.studio_skills_add(caller, r.params)),
+            R::StudioConnectorsUpdate(r) => (r.id, self.studio_connectors_update(caller, r.params)),
+            R::StudioConnectorsRemove(r) => (r.id, self.studio_connectors_remove(caller, r.params)),
+            R::StudioConnectionsList(r) => (r.id, self.studio_connections_list(caller, r.params)),
+            R::StudioConnectorsAdd(r) => (r.id, self.studio_connectors_add(caller, r.params)),
+            R::StudioDevicesDefault(r) => (r.id, self.studio_devices_default(caller, r.params)),
+            R::StudioDevicesRemove(r) => (r.id, self.studio_devices_remove(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

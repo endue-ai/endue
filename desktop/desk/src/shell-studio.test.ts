@@ -235,6 +235,37 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("the inspector changes an agent's connectors and devices (ADR 0745)", async () => {
+    const connector = { id: "cbind_1", connectionId: "conn_1", enabled: true, name: "Gmail" };
+    const device = { id: "dev_1", kind: "computer" as const, name: "MacBook", workspace: false };
+    const { studio, calls } = setup({
+      "studio.connectors.update": () => ({ connector }),
+      "studio.connectors.remove": () => ({ removed: true }),
+      "studio.connections.list": () => ({ connections: [{ id: "conn_1", name: "Gmail" }] }),
+      "studio.connectors.add": () => ({ connector }),
+      "studio.devices.default": () => ({ device: { ...device, isDefault: true } }),
+      "studio.devices.remove": () => ({ removed: true }),
+    });
+    const resources = studio.edit?.resources;
+    if (!resources) throw new Error("no resources");
+    await resources.connector("ag_1", "cbind_1", false);
+    await resources.removeConnector("ag_1", "cbind_1");
+    expect(await resources.connections()).toEqual([{ id: "conn_1", name: "Gmail" }]);
+    expect(await resources.addConnector("ag_1", "conn_1")).toEqual(connector);
+    expect((await resources.defaultDevice("ag_1", "dev_1")).isDefault).toBe(true);
+    await resources.removeDevice("ag_1", "dev_1");
+    expect(calls().map((c) => c.method)).toEqual([
+      "studio.connectors.update",
+      "studio.connectors.remove",
+      "studio.connections.list",
+      "studio.connectors.add",
+      "studio.devices.default",
+      "studio.devices.remove",
+    ]);
+    expect(calls()[3]?.params).toEqual({ agentId: "ag_1", connectionId: "conn_1", scope: STUDIO });
+    expect(calls()[4]?.params).toEqual({ agentId: "ag_1", deviceId: "dev_1", scope: STUDIO });
+  });
+
   test("the inspector changes an agent's traits and skills (ADR 0744)", async () => {
     const skill = { id: "bind_1", skillId: "local_sk_1", name: "Mail triage", enabled: true };
     const { studio, calls } = setup({

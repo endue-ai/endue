@@ -193,6 +193,9 @@ fn valid_answers_read_into_the_client_types() {
             "SkillInstallationListEnvelope" => {
                 reads::<Envelope<Vec<serde_json::Value>>>(vector);
             }
+            "ConnectionList" => reads::<Items<desk_platform::Connection>>(vector),
+            // What an agent reaches: its bodies are checked in `tests/resources.rs`.
+            "AgentConnectorBindRequest" | "AgentOsDeviceAttachRequest" => {}
             // What an agent can do: its bodies and answers are checked in `tests/abilities.rs`.
             "AgentTraitUpsertRequest"
             | "AgentSkillRegisterRequest"

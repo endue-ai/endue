@@ -12,6 +12,7 @@ import {
   type StubHandlers,
   type StudioAgent,
   type StudioCatalogAgent,
+  type StudioConnection,
   type StudioConversation,
   type StudioInstalledSkill,
   type StudioPrompt,
@@ -29,6 +30,7 @@ import {
   slugOf,
 } from "./studio-fixtures";
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
+import { resourceHandlers, sampleConnections } from "./studio-resources";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
 
@@ -61,6 +63,8 @@ export interface StudioStub {
   memories: StudioMemories;
   /** The person's installed skills (ADR 0744); tests edit them in place. */
   installed: StudioInstalledSkill[];
+  /** The person's connections to services (ADR 0745); tests edit them in place. */
+  connections: StudioConnection[];
   /** Sign the stub in or out, as account.signIn and account.signOut would. */
   setSignedIn(signedIn: boolean): void;
 }
@@ -84,6 +88,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       : sampleSide(epoch);
   const memories: StudioMemories = options.agents === false ? {} : sampleMemories(epoch);
   const installed = sampleInstalled();
+  const connections = sampleConnections();
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
   );
@@ -262,7 +267,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
             active: rev === active?.rev,
           })),
         skills: copy(record.skills ?? []),
-        connectors: [],
+        connectors: copy(record.connectors ?? []),
         traits: copy(record.traits ?? [{ key: "personality", enabled: true }]),
         ...copy(record.rows ?? EMPTY_ROWS),
         ...(memories[agentId]?.length ? { memory: memoryCounts(memories, agentId) } : {}),
@@ -360,6 +365,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ...sideHandlers(side, conversations, gate, now),
     ...memoryHandlers(memories, gate, now),
     ...abilityHandlers(find, installed, gate, now),
+    ...resourceHandlers(find, connections, gate),
   };
 
   return {
@@ -372,6 +378,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     side,
     memories,
     installed,
+    connections,
     setSignedIn: (next) => {
       signedIn = next;
     },

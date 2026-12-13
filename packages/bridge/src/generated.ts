@@ -5166,6 +5166,12 @@ export type BridgeRequest =
   | StudioSkillsRemoveRequest
   | StudioSkillsInstalledRequest
   | StudioSkillsAddRequest
+  | StudioConnectorsUpdateRequest
+  | StudioConnectorsRemoveRequest
+  | StudioConnectionsListRequest
+  | StudioConnectorsAddRequest
+  | StudioDevicesDefaultRequest
+  | StudioDevicesRemoveRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -11482,6 +11488,114 @@ export interface StudioChatAnswerResult {
   conversationId: StudioAgentId;
 }
 
+export interface StudioConnectorsUpdateRequest {
+  id: RequestId;
+  method: "studio.connectors.update";
+  params: StudioConnectorsUpdateParams;
+}
+
+/** Parameters of studio.connectors.update: turn a connection on the agent on or off. */
+export interface StudioConnectorsUpdateParams {
+  agentId: StudioAgentId;
+  bindingId: string;
+  enabled: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.connectors.update: the connector as it now stands. */
+export interface StudioConnectorsUpdateResult {
+  connector: StudioConnector;
+}
+
+export interface StudioConnectorsRemoveRequest {
+  id: RequestId;
+  method: "studio.connectors.remove";
+  params: StudioConnectorBindingParams;
+}
+
+/** Parameters of studio.connectors.remove: the connection to take off the agent; the person keeps it. */
+export interface StudioConnectorBindingParams {
+  agentId: StudioAgentId;
+  bindingId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.connectors.remove. */
+export interface StudioConnectorsRemoveResult {
+  removed: boolean;
+}
+
+/** One of the person's connections to a service: its id, its name, its type (gmail, notion, ...) and how it stands. */
+export interface StudioConnection {
+  id: string;
+  name: string;
+  type?: string;
+  status?: string;
+}
+
+export interface StudioConnectionsListRequest {
+  id: RequestId;
+  method: "studio.connections.list";
+  params: StudioConnectionsListParams;
+}
+
+/** Parameters of studio.connections.list. */
+export interface StudioConnectionsListParams {
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.connections.list: the person's connections. */
+export interface StudioConnectionsListResult {
+  connections: StudioConnection[];
+}
+
+export interface StudioConnectorsAddRequest {
+  id: RequestId;
+  method: "studio.connectors.add";
+  params: StudioConnectorsAddParams;
+}
+
+/** Parameters of studio.connectors.add: bind one of the person's connections to the agent. */
+export interface StudioConnectorsAddParams {
+  agentId: StudioAgentId;
+  connectionId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.connectors.add: the new connector on the agent. */
+export interface StudioConnectorsAddResult {
+  connector: StudioConnector;
+}
+
+export interface StudioDevicesDefaultRequest {
+  id: RequestId;
+  method: "studio.devices.default";
+  params: StudioDeviceParams;
+}
+
+/** Parameters of studio.devices.default and studio.devices.remove: one of the endue OS devices attached to the agent (not a workspace). */
+export interface StudioDeviceParams {
+  agentId: StudioAgentId;
+  deviceId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.devices.default: the device as it now stands. */
+export interface StudioDevicesDefaultResult {
+  device: StudioDevice;
+}
+
+export interface StudioDevicesRemoveRequest {
+  id: RequestId;
+  method: "studio.devices.remove";
+  params: StudioDeviceParams;
+}
+
+/** Result of studio.devices.remove. */
+export interface StudioDevicesRemoveResult {
+  removed: boolean;
+}
+
 export interface StudioTopicsCreateRequest {
   id: RequestId;
   method: "studio.topics.create";
@@ -12593,6 +12707,8 @@ export interface StudioDevice {
   kind: StudioDeviceKind;
   name: string;
   workspace: boolean;
+  /** The device the agent uses for its kind unless it is told another. */
+  isDefault?: boolean;
 }
 
 /** What the agent remembers, counted over its newest 200 memories, archived ones left out: how many, how many of them are rules (procedural), and whether it has more than were counted. No memory's content crosses the bridge. */
@@ -14522,6 +14638,21 @@ export interface BridgeMethodMap {
     result: StudioSkillsInstalledResult;
   };
   "studio.skills.add": { params: StudioSkillsAddParams; result: StudioSkillsAddResult };
+  "studio.connectors.update": {
+    params: StudioConnectorsUpdateParams;
+    result: StudioConnectorsUpdateResult;
+  };
+  "studio.connectors.remove": {
+    params: StudioConnectorBindingParams;
+    result: StudioConnectorsRemoveResult;
+  };
+  "studio.connections.list": {
+    params: StudioConnectionsListParams;
+    result: StudioConnectionsListResult;
+  };
+  "studio.connectors.add": { params: StudioConnectorsAddParams; result: StudioConnectorsAddResult };
+  "studio.devices.default": { params: StudioDeviceParams; result: StudioDevicesDefaultResult };
+  "studio.devices.remove": { params: StudioDeviceParams; result: StudioDevicesRemoveResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14948,6 +15079,12 @@ export const BRIDGE_METHODS = [
   "studio.skills.remove",
   "studio.skills.installed",
   "studio.skills.add",
+  "studio.connectors.update",
+  "studio.connectors.remove",
+  "studio.connections.list",
+  "studio.connectors.add",
+  "studio.devices.default",
+  "studio.devices.remove",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

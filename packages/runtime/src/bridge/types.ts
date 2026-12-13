@@ -22,9 +22,12 @@ import type {
   StudioChatSendParams,
   StudioChatSendResult,
   StudioCommitmentStatus,
+  StudioConnection,
+  StudioConnector,
   StudioConversation,
   StudioConversationsListResult,
   StudioConversationsReadResult,
+  StudioDevice,
   StudioInstalledSkill,
   StudioMemoriesCreateParams,
   StudioMemoriesListResult,
@@ -334,6 +337,24 @@ export interface StudioEditBridge {
   memories?: StudioMemoryBridge;
   /** What the agent can do (ADR 0744); absent on an older host, where the Agents app opens it. */
   abilities?: StudioAbilitiesBridge;
+  /** What the agent reaches (ADR 0745); absent on an older host, where the Agents app opens it. */
+  resources?: StudioResourcesBridge;
+}
+
+/** What an agent reaches, changed in its window's inspector (ADR 0745). */
+export interface StudioResourcesBridge {
+  /** Turn a connection on the agent on or off. */
+  connector(agentId: string, bindingId: string, enabled: boolean): Promise<StudioConnector>;
+  /** Take a connection off the agent; the person keeps it. */
+  removeConnector(agentId: string, bindingId: string): Promise<void>;
+  /** The person's connections to services. */
+  connections(): Promise<StudioConnection[]>;
+  /** Bind one of the person's connections to the agent. */
+  addConnector(agentId: string, connectionId: string): Promise<StudioConnector>;
+  /** Make an attached device the default of its kind. */
+  defaultDevice(agentId: string, deviceId: string): Promise<StudioDevice>;
+  /** Detach a device from the agent; endue OS keeps it. */
+  removeDevice(agentId: string, deviceId: string): Promise<void>;
 }
 
 /** What an agent can do, changed in its window's inspector (ADR 0744). */

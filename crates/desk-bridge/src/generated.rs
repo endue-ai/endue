@@ -8226,6 +8226,12 @@ pub enum BridgeRequest {
     StudioSkillsRemove(StudioSkillsRemoveRequest),
     StudioSkillsInstalled(StudioSkillsInstalledRequest),
     StudioSkillsAdd(StudioSkillsAddRequest),
+    StudioConnectorsUpdate(StudioConnectorsUpdateRequest),
+    StudioConnectorsRemove(StudioConnectorsRemoveRequest),
+    StudioConnectionsList(StudioConnectionsListRequest),
+    StudioConnectorsAdd(StudioConnectorsAddRequest),
+    StudioDevicesDefault(StudioDevicesDefaultRequest),
+    StudioDevicesRemove(StudioDevicesRemoveRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -17936,6 +17942,160 @@ pub struct StudioChatAnswerResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioConnectorsUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioConnectorsUpdateRequestMethod,
+    pub params: StudioConnectorsUpdateParams,
+}
+
+/// Parameters of studio.connectors.update: turn a connection on the agent on or off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsUpdateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "bindingId")]
+    pub binding_id: String,
+    pub enabled: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.connectors.update: the connector as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsUpdateResult {
+    pub connector: StudioConnector,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioConnectorsRemoveRequestMethod,
+    pub params: StudioConnectorBindingParams,
+}
+
+/// Parameters of studio.connectors.remove: the connection to take off the agent; the person keeps it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorBindingParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "bindingId")]
+    pub binding_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.connectors.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsRemoveResult {
+    pub removed: bool,
+}
+
+/// One of the person's connections to a service: its id, its name, its type (gmail, notion, ...) and how it stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnection {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectionsListRequest {
+    pub id: RequestId,
+    pub method: StudioConnectionsListRequestMethod,
+    pub params: StudioConnectionsListParams,
+}
+
+/// Parameters of studio.connections.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectionsListParams {
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.connections.list: the person's connections.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectionsListResult {
+    pub connections: Vec<StudioConnection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsAddRequest {
+    pub id: RequestId,
+    pub method: StudioConnectorsAddRequestMethod,
+    pub params: StudioConnectorsAddParams,
+}
+
+/// Parameters of studio.connectors.add: bind one of the person's connections to the agent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsAddParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "connectionId")]
+    pub connection_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.connectors.add: the new connector on the agent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConnectorsAddResult {
+    pub connector: StudioConnector,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDevicesDefaultRequest {
+    pub id: RequestId,
+    pub method: StudioDevicesDefaultRequestMethod,
+    pub params: StudioDeviceParams,
+}
+
+/// Parameters of studio.devices.default and studio.devices.remove: one of the endue OS devices attached to the agent (not a workspace).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDeviceParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "deviceId")]
+    pub device_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.devices.default: the device as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDevicesDefaultResult {
+    pub device: StudioDevice,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDevicesRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioDevicesRemoveRequestMethod,
+    pub params: StudioDeviceParams,
+}
+
+/// Result of studio.devices.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDevicesRemoveResult {
+    pub removed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioTopicsCreateRequest {
     pub id: RequestId,
     pub method: StudioTopicsCreateRequestMethod,
@@ -19752,6 +19912,9 @@ pub struct StudioDevice {
     pub kind: StudioDeviceKind,
     pub name: String,
     pub workspace: bool,
+    /// The device the agent uses for its kind unless it is told another.
+    #[serde(rename = "isDefault", default, skip_serializing_if = "Option::is_none")]
+    pub is_default: Option<bool>,
 }
 
 /// What the agent remembers, counted over its newest 200 memories, archived ones left out: how many, how many of them are rules (procedural), and whether it has more than were counted. No memory's content crosses the bridge.
@@ -25405,6 +25568,54 @@ pub enum StudioChatAnswerRequestMethod {
     StudioChatAnswer,
 }
 
+/// The `method` of [`StudioConnectorsUpdateRequest`]: always `"studio.connectors.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConnectorsUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.connectors.update")]
+    StudioConnectorsUpdate,
+}
+
+/// The `method` of [`StudioConnectorsRemoveRequest`]: always `"studio.connectors.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConnectorsRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.connectors.remove")]
+    StudioConnectorsRemove,
+}
+
+/// The `method` of [`StudioConnectionsListRequest`]: always `"studio.connections.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConnectionsListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.connections.list")]
+    StudioConnectionsList,
+}
+
+/// The `method` of [`StudioConnectorsAddRequest`]: always `"studio.connectors.add"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConnectorsAddRequestMethod {
+    #[default]
+    #[serde(rename = "studio.connectors.add")]
+    StudioConnectorsAdd,
+}
+
+/// The `method` of [`StudioDevicesDefaultRequest`]: always `"studio.devices.default"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDevicesDefaultRequestMethod {
+    #[default]
+    #[serde(rename = "studio.devices.default")]
+    StudioDevicesDefault,
+}
+
+/// The `method` of [`StudioDevicesRemoveRequest`]: always `"studio.devices.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioDevicesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.devices.remove")]
+    StudioDevicesRemove,
+}
+
 /// The `method` of [`StudioTopicsCreateRequest`]: always `"studio.topics.create"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioTopicsCreateRequestMethod {
@@ -26503,6 +26714,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-question.schema.json",
         include_str!("../../../specs/bridge/v0/studio-question.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-resources.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-resources.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-side.schema.json",

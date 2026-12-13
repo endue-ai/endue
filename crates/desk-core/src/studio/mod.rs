@@ -21,6 +21,7 @@ pub(crate) mod map_catalog;
 mod memories;
 mod picture;
 mod projects;
+mod resources;
 mod rows;
 mod serve;
 mod side;

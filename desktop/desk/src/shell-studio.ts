@@ -128,6 +128,23 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         addSkill: async (agentId, skillId) =>
           (await core.call("studio.skills.add", { agentId, skillId, ...STUDIO })).skill,
       },
+      resources: {
+        connector: async (agentId, bindingId, enabled) =>
+          (await core.call("studio.connectors.update", { agentId, bindingId, enabled, ...STUDIO }))
+            .connector,
+        async removeConnector(agentId, bindingId) {
+          await core.call("studio.connectors.remove", { agentId, bindingId, ...STUDIO });
+        },
+        connections: async () => (await core.call("studio.connections.list", STUDIO)).connections,
+        addConnector: async (agentId, connectionId) =>
+          (await core.call("studio.connectors.add", { agentId, connectionId, ...STUDIO }))
+            .connector,
+        defaultDevice: async (agentId, deviceId) =>
+          (await core.call("studio.devices.default", { agentId, deviceId, ...STUDIO })).device,
+        async removeDevice(agentId, deviceId) {
+          await core.call("studio.devices.remove", { agentId, deviceId, ...STUDIO });
+        },
+      },
       memories: {
         list: (agentId, query, page) =>
           core.call("studio.memories.list", {

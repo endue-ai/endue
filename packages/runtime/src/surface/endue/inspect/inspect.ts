@@ -1,7 +1,8 @@
 /**
  * An endue agent's Studio inspector in its window (ADR 0742): which part is open, what the person
  * has written in it and not saved, and saving it to endue AI as endue.ai's inspector does. Profile,
- * Prompt, Model, Settings and Memory (ADR 0743, its own control) open here; any other part still
+ * Prompt, Model, Settings, Memory (ADR 0743), Trait, Built-in tools, Skills (ADR 0744), Connectors
+ * and Devices (ADR 0745) open here, the last ones with their own controls; any other part still
  * opens the Agents app's Studio. A draft
  * holds only the fields the person changed, so the rest show what endue AI has; a save sends only
  * those, then the agent and its facets are read again and the draft goes.
@@ -17,12 +18,15 @@ export type InspectPart =
   | "memory"
   | "trait"
   | "tools"
-  | "skills";
+  | "skills"
+  | "connectors"
+  | "devices";
 
 /** What the host changes beyond the agent's profile and settings. */
 export interface InspectHost {
   memories?: boolean;
   abilities?: boolean;
+  resources?: boolean;
 }
 
 /**
@@ -39,6 +43,7 @@ export function inspectPart(
   if (section === "memory" && host.memories) return "memory";
   if ((section === "trait" || section === "tools" || section === "skills") && host.abilities)
     return section;
+  if ((section === "connectors" || section === "devices") && host.resources) return section;
   return undefined;
 }
 
@@ -176,6 +181,7 @@ export function inspectControl(
       const part = inspectPart(section, {
         memories: !!edit.memories,
         abilities: !!edit.abilities,
+        resources: !!edit.resources,
       });
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });
