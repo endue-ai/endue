@@ -536,6 +536,32 @@ paths:
         "204":
           description: Revoked.
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/media:
+    post:
+      operationId: uploadMedia
+      tags: [conversations]
+      summary: Upload one file to the person's media, to go with a line
+      description: >-
+        The raw body is the file (at most 50 MiB), its Content-Type the file's media type; x-filename
+        names it (URI-encoded), x-agent-id the agent it is for and x-topic-id, in a topic, the topic.
+        endue.ai's multipart upload is the same operation. The answer names the media; its id goes
+        with the line as one of the turn's attachments.
+      parameters:
+        - { name: x-filename, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 1024 } }
+        - { name: x-agent-id, in: header, required: false, schema: { $ref: "#/components/schemas/ConversationIdentifier" } }
+        - { name: x-topic-id, in: header, required: false, schema: { $ref: "#/components/schemas/ConversationIdentifier" } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: The media, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/artifacts:
     get:
       operationId: listArtifacts
@@ -1269,6 +1295,12 @@ components:
         environment: { enum: [workspace, chrome] }
         device_id: { type: string, minLength: 1, maxLength: 128 }
         output_format: { enum: [document, presentation, spreadsheet, app, word, pdf] }
+        attachments:
+          description: The ids of the media uploaded for this line (uploadMedia).
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ConversationIdentifier" }
         interaction_response: { $ref: "#/components/schemas/InteractionResponse" }
         client_message_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         stream: { const: true }
@@ -1449,6 +1481,24 @@ components:
       properties:
         is_error: { type: boolean }
         presentation: { $ref: "#/components/schemas/RunPresentation" }
+        attachments:
+          description: The media a person's line carried, by id (an object with an id, or the id); the desk counts them.
+          type: array
+          items: {}
+    MediaEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            filename: { type: string }
+            mime: { type: string }
+            size_bytes: { type: integer, minimum: 0 }
+            status: { type: string }
+          required: [id]
+      required: [data]
     RunPresentation:
       description: >-
         The run's summary as it stands (on run_presentation, and on the final answer's

@@ -7,6 +7,7 @@
  */
 import type { StudioApprovalLevel, StudioChatEventData } from "@endue-ai/bridge";
 import type { StudioThreadBridge } from "../../../bridge/types";
+import { type Attachment, wire } from "../../../shell/attachments";
 import type { ShellCtx } from "../../../shell/context";
 import { loadEndue } from "../../../system/endue";
 import { afterAnswer, answeredBy, freshPicks, type Picks } from "./ask";
@@ -18,7 +19,8 @@ export interface ThreadControl {
   thread(): Thread;
   /** The conversation shown; `undefined` is a new chat, in `topicId` when given (a new thread). */
   select(conversationId: string | undefined, topicId?: string): void;
-  send(text: string): Promise<void>;
+  /** Send the person's line, with the files they attached (ADR 0740). */
+  send(text: string, files?: readonly Attachment[]): Promise<void>;
   stop(): Promise<void>;
   retry(): Promise<void>;
   /** Read the page before the oldest message held. */
@@ -110,7 +112,7 @@ export function threadControl(
     }
   }
 
-  async function send(text: string) {
+  async function send(text: string, files: readonly Attachment[] = []) {
     const mine = generation;
     const line = text.trim();
     if (disposed || !line || (t.run && t.run.state !== "failed")) return;
@@ -120,7 +122,7 @@ export function threadControl(
     unconfirmed = { line, id, generation: mine };
     const fresh = t.conversationId === undefined;
     if (fresh) early = [];
-    set(sent(t, line, `local_${id}`, iso(ctx.wall())), "messages");
+    set(sent(t, line, `local_${id}`, iso(ctx.wall()), files.length), "messages");
     try {
       const result = await bridge.send({
         agentId,
@@ -128,6 +130,7 @@ export function threadControl(
         ...(t.conversationId ? { conversationId: t.conversationId } : {}),
         ...(fresh && t.topicId ? { topicId: t.topicId } : {}),
         ...(spaceId ? {} : lineConditions(conditions, models.models, fresh)),
+        ...(files.length && !spaceId ? { attachments: files.map(wire) } : {}),
         text: line,
         messageId: id,
       });

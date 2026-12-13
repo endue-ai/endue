@@ -84,10 +84,11 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
   const input = composer(
     ctx,
     {
-      send: (line) => {
+      send: (line, files) => {
         const t = control?.thread();
         const topic = t && !t.conversationId ? t.topicId : undefined;
-        void control?.send(line).then(() => {
+        void control?.send(line, files).then(() => {
+          if (control.failure()) input.giveBack(files);
           pin();
           if (topic) lists?.made(topic);
         });

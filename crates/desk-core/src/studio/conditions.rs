@@ -69,6 +69,7 @@ pub(crate) fn conditions(
             }
             .to_owned()
         }),
+        attachments: Vec::new(),
     })
 }
 

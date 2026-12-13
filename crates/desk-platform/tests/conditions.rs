@@ -60,6 +60,7 @@ fn a_turn_carries_its_conditions() {
         environment: Some(Environment::Chrome),
         device_id: Some("res_1".into()),
         output_format: Some("presentation".into()),
+        ..Conditions::default()
     };
     platform
         .stream_turn_with(

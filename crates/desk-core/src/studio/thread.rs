@@ -243,6 +243,7 @@ impl Core {
                     run_id: m.run_id.as_deref().and_then(id_of),
                     work: m.work.map(work),
                     question: m.question.map(super::answer::question),
+                    attachments: (m.attachments > 0).then(|| u64::from(m.attachments)),
                 })
             })
             .take(100)
@@ -273,13 +274,18 @@ impl Core {
             .transpose()?;
         let text = words(&params.text, "text", 8000)?;
         let message = message_id_of(&params.message_id)?;
-        let conditions = super::conditions::conditions(
+        let mut conditions = super::conditions::conditions(
             params.model.as_deref(),
             params.environment,
             params.device_id.as_deref(),
             params.output_format,
         )?;
         let platform = self.platform_for(caller, params.scope)?;
+        // The files go up first, so a refused or failed one starts no conversation (ADR 0740).
+        if let Some(given) = params.attachments.as_deref() {
+            conditions.attachments =
+                self.upload_attachments(&platform, caller, &agent_id, topic.as_deref(), given)?;
+        }
         let conversation = match (given, space_id.as_deref()) {
             (expected, Some(space_id)) => {
                 let space = platform.space(space_id).map_err(failed)?;

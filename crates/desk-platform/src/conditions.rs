@@ -40,6 +40,8 @@ pub struct Conditions {
     pub device_id: Option<String>,
     /// `document`, `presentation`, `spreadsheet`, `app`, `word` or `pdf`.
     pub output_format: Option<String>,
+    /// The media uploaded for the line, by id (`upload_media`, ADR 0740).
+    pub attachments: Vec<String>,
 }
 
 impl Conditions {
@@ -55,6 +57,9 @@ impl Conditions {
         }
         if let Some(format) = &self.output_format {
             body["output_format"] = json!(format);
+        }
+        if !self.attachments.is_empty() {
+            body["attachments"] = json!(self.attachments);
         }
     }
 }

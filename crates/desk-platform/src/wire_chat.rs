@@ -100,6 +100,9 @@ pub struct RowMetadata {
     pub is_error: Option<bool>,
     #[serde(default, deserialize_with = "lenient")]
     pub presentation: Option<RunPresentation>,
+    /// The media a person's line carried; only how many is read.
+    #[serde(default, deserialize_with = "lenient")]
+    pub attachments: Vec<Value>,
 }
 
 /// `RunPresentation`: the run's summary as it stands; a newer `revision` replaces an older one.
