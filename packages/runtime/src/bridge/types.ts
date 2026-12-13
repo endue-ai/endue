@@ -12,6 +12,7 @@ import type {
   StudioAgentsFacetsResult,
   StudioAgentsModelsResult,
   StudioAgentsPictureResult,
+  StudioAgentsUpdateParams,
   StudioApprovalLevel,
   StudioChatAnswerParams,
   StudioChatAnswerResult,
@@ -24,11 +25,13 @@ import type {
   StudioConversationsListResult,
   StudioConversationsReadResult,
   StudioMessagesListResult,
+  StudioPrompt,
   StudioRoutinesListResult,
   StudioSideSection,
   StudioSpace,
   StudioSpacesCreateParams,
   StudioSpacesGetResult,
+  StudioSwitch,
   StudioTopic,
 } from "@endue-ai/bridge";
 import type { LocalAgentsBridge } from "./local-agent-types";
@@ -298,8 +301,27 @@ export interface StudioShellBridge {
   thread?: StudioThreadBridge;
   /** An agent's topics and routines (ADR 0411); absent on an older host, whose side lists conversations only. */
   side?: StudioSideBridge;
+  /** An agent's Studio changed in its window (ADR 0742); absent on an older host. */
+  edit?: StudioEditBridge;
   /** Open one of endue.ai's pages (an https URL) in the system browser. */
   open(url: string): Promise<void>;
+}
+
+/** What an agent's profile and settings change to: only what changed. */
+export type StudioAgentChange = Omit<StudioAgentsUpdateParams, "agentId" | "scope">;
+
+/** An agent's Studio changed in its window, as endue.ai's inspector changes it (ADR 0742). */
+export interface StudioEditBridge {
+  /** Change the agent's profile, model or visibility; the agent as it now stands. */
+  update(agentId: string, change: StudioAgentChange): Promise<StudioAgent>;
+  /** Save new instructions, or put an earlier revision back in force; the revision in force. */
+  prompt(agentId: string, change: { content: string } | { restore: number }): Promise<StudioPrompt>;
+  /** The models the agent may use, and endue AI's default. */
+  models(agentId: string): Promise<StudioAgentsModelsResult>;
+  /** Turn the agent on or off. */
+  status(agentId: string, status: StudioSwitch): Promise<StudioAgent>;
+  /** Delete the agent; endue AI keeps it 30 days. */
+  remove(agentId: string): Promise<void>;
 }
 
 /** A delegated task as the core keeps it (brain.delegations.*, ADR 0507). */

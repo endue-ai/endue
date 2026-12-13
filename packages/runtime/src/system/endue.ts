@@ -5,6 +5,7 @@
  * host without studio.*, the state is off and the agent bar keeps the directory. Signing in or out
  * reads again.
  */
+import type { StudioAgent } from "@endue-ai/bridge";
 import type { Ctx } from "../shell/actions";
 import { openView } from "../shell/windows";
 import {
@@ -124,6 +125,21 @@ export async function readFacets(ctx: Ctx, id: string, again = false): Promise<v
     .facets(id)
     .then((value) => ({ state: "ready", value }), failed);
   set(ctx, (e) => ({ facets: { ...e.facets, [id]: read } }));
+}
+
+/**
+ * The agent as a change left it (ADR 0742): it takes its place in the list, and its facets are read
+ * again without the board going back to reading.
+ */
+export async function keepAgent(ctx: Ctx, id: string, agent?: StudioAgent): Promise<void> {
+  if (agent) set(ctx, (e) => ({ agents: e.agents.map((a) => (a.id === id ? agent : a)) }));
+  const value = await ctx.bridge.studio?.facets(id).catch(() => undefined);
+  if (value) set(ctx, (e) => ({ facets: { ...e.facets, [id]: { state: "ready", value } } }));
+}
+
+/** A deleted agent leaves the list (ADR 0742). */
+export function dropAgent(ctx: Ctx, id: string): void {
+  set(ctx, (e) => ({ agents: e.agents.filter((a) => a.id !== id) }));
 }
 
 /** Read what one space is doing, unless a read is under way or done; `again` reads anyway. */

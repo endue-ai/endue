@@ -1,0 +1,57 @@
+/* An endue agent's Studio inspector (ADR 0742): a floating panel over the right of the window's
+   Studio tab, on the desk's tokens. From 760 px of window the board makes room for it; narrower,
+   it lies over the board and takes the width it can. */
+.thread-main { position: relative; container: thread-main / inline-size; }
+@container thread-main (min-width: 760px) {
+  .has-inspector > .thread-studio { margin-right: calc(380px + var(--space-2)); }
+}
+.studio-inspector {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  width: min(380px, calc(100% - 2 * var(--space-2)));
+  border: var(--desk-border-width) solid var(--desk-menu-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-card);
+  box-shadow: var(--desk-menu-shadow);
+  color: var(--desk-text);
+}
+.studio-inspector[hidden] { display: none; }
+.studio-inspector:focus { outline: none; }
+.studio-insp-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: var(--space-2); padding: var(--space-3) var(--space-3) var(--space-2) var(--space-4); }
+.studio-insp-title { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.studio-insp-body { display: flex; flex: 1; flex-direction: column; gap: var(--space-4); min-height: 0; padding: var(--space-2) var(--space-4) var(--space-4); overflow-y: auto; }
+.studio-insp-field,
+.studio-insp-group { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; border: 0; }
+.studio-insp-label { font-size: var(--text-sm); font-weight: 500; }
+.studio-insp-hint { color: var(--desk-text-muted); font-size: var(--text-xs); line-height: 1.5; }
+p.studio-insp-hint { margin: 0; }
+.studio-insp-value { overflow-wrap: anywhere; font-size: var(--text-sm); }
+.studio-insp-field .input { box-sizing: border-box; min-width: 0; }
+.studio-insp-area.input { height: auto; min-height: 0; padding-block: var(--space-2); resize: vertical; font: inherit; line-height: 1.5; }
+.studio-insp-more summary { color: var(--desk-text-muted); font-size: var(--text-xs); cursor: pointer; }
+.studio-insp-more[open] summary { margin-bottom: var(--space-2); }
+.studio-insp-choice { display: flex; align-items: flex-start; gap: var(--space-2); padding: var(--space-1) 0; }
+.studio-insp-choice-text { display: grid; gap: 2px; }
+.studio-insp-group .btn { justify-self: start; }
+.studio-insp-danger { padding-top: var(--space-3); border-top: var(--desk-border-width) solid var(--desk-border); }
+.studio-insp-delete { color: var(--desk-danger-text); }
+.studio-insp-body > * { flex: none; }
+.studio-insp-rev { align-self: flex-start; }
+.studio-insp-history { display: grid; gap: var(--space-2); }
+.studio-insp-history h3 { margin: 0; }
+.studio-insp-revs { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.studio-insp-revrow { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.studio-insp-revrow .btn,
+.studio-insp-revrow .tag { justify-self: start; }
+.studio-insp-revhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); }
+.studio-insp-preview { overflow: hidden; color: var(--desk-text-muted); font-size: var(--text-xs); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.studio-insp-foot { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: var(--desk-border-width) solid var(--desk-border); }
+.studio-insp-foot p { flex: 1 1 100%; margin: 0; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.studio-insp-failed { color: var(--desk-danger-text); }
+.studio-insp-saved { color: var(--desk-success-text); }
+.studio-insp-actions { display: flex; gap: var(--space-2); }
