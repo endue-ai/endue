@@ -183,6 +183,8 @@ fn valid_answers_read_into_the_client_types() {
             // Requests: the client's own bodies are checked below.
             // An agent's models are read field by field (`conditions.rs`): checked in `tests/conditions.rs`.
             "AgentModels" => {}
+            // An upload's answer is read for its id (`media.rs`): checked in `tests/media.rs`.
+            "MediaEnvelope" => {}
             "CreateAgentRequest"
             | "AgentConversationInput"
             | "ConversationPatch"
@@ -385,6 +387,11 @@ fn chat_vectors_read_into_the_clients_types() {
             json!({ "agent_id": "ag_1", "approval_level": "allow_all" }),
         ),
         ("ConversationPatch", json!({ "approval_level": "ask" })),
+        (
+            "AgentConversationTurn",
+            json!({ "agent_id": "ag_1", "content": "Sum these", "stream": true,
+                    "client_message_id": "m_1", "attachments": ["med_1", "med_2"] }),
+        ),
     ];
     for (target, body) in bodies {
         assert!(validator(target).is_valid(&body), "{target}: {body}");

@@ -42,6 +42,13 @@ pub struct ChatMessage {
     /// The question this answer stopped the run on, answered or not.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub question: Option<Question>,
+    /// How many files the person's line carried (ADR 0740).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub attachments: u32,
+}
+
+fn is_zero(n: &u32) -> bool {
+    *n == 0
 }
 
 /// One page of a conversation's messages, oldest first.
@@ -152,7 +159,7 @@ pub(crate) fn fold(items: &[Value]) -> Vec<ChatMessage> {
             .then(|| row.interaction.as_ref().and_then(|i| i.question()))
             .flatten();
         let text = row.content.clone().filter(|t| !t.trim().is_empty());
-        if text.is_none() && question.is_none() {
+        if text.is_none() && question.is_none() && row.metadata.attachments.is_empty() {
             continue;
         }
         let text = text.unwrap_or_default();
@@ -169,6 +176,11 @@ pub(crate) fn fold(items: &[Value]) -> Vec<ChatMessage> {
             run_id: run,
             work: None,
             question,
+            attachments: if role == ChatRole::User {
+                u32::try_from(row.metadata.attachments.len().min(100)).unwrap_or(0)
+            } else {
+                0
+            },
         });
     }
     for tool in &tools {

@@ -12,6 +12,7 @@ import type { ShellCtx } from "../../../shell/context";
 import { h, render } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
 import { text } from "../parts";
+import { type Attachment, composerFiles } from "./attach";
 import { summary } from "./conditions";
 import { type ConditionsPort, conditionsRows } from "./conditions-view";
 
@@ -26,6 +27,8 @@ export interface ComposerState {
 
 export interface Composer {
   el: HTMLElement;
+  /** Files a send that failed gives back (ADR 0740). */
+  giveBack(files: readonly Attachment[]): void;
   update(state: ComposerState): void;
   /** Draw the conditions' panel and line again after a choice (ADR 0730). */
   conditionsChanged(): void;
@@ -37,7 +40,12 @@ const MAX_FIELD = 200;
 
 export function composer(
   ctx: ShellCtx,
-  act: { send(text: string): void; stop(): void; openWeb(): void; copyLink(): void },
+  act: {
+    send(text: string, files: Attachment[]): void;
+    stop(): void;
+    openWeb(): void;
+    copyLink(): void;
+  },
   conditions?: ConditionsPort,
 ): Composer {
   let state: ComposerState = { name: "", fresh: true, running: false, blocked: "" };
@@ -57,9 +65,15 @@ export function composer(
     if (!line || state.blocked) return;
     field.value = "";
     grow();
-    act.send(line);
+    act.send(line, files.model.take());
   };
   field.addEventListener("input", grow);
+  const zone = h("div", { class: "thread-compose" });
+  const attachNote = h("p", { class: "thread-blocked", hidden: true, "data-attach-note": "" });
+  const files = composerFiles(ctx, field, zone, () => {
+    attachNote.hidden = !files.note();
+    attachNote.textContent = files.note();
+  });
   field.addEventListener("keydown", (e) => {
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
       e.preventDefault();
@@ -69,6 +83,20 @@ export function composer(
   const menu = h(
     "div",
     { class: "thread-menu", role: "menu", hidden: true },
+    h(
+      "button",
+      {
+        class: "menu-item",
+        type: "button",
+        role: "menuitem",
+        "data-action": "attach-file",
+        onClick: () => {
+          close();
+          void files.pick();
+        },
+      },
+      text(ctx, "attachFile"),
+    ),
     h(
       "button",
       {
@@ -213,14 +241,15 @@ export function composer(
     h("kbd", { class: "thread-kbd" }, "Enter"),
     h("span", { "data-keys": "line" }),
   );
-  const el = h(
-    "div",
-    { class: "thread-compose" },
+  const el = zone;
+  el.append(
     note,
+    attachNote,
     said,
     h(
       "div",
       { class: "thread-composer" },
+      files.chips,
       field,
       h(
         "div",
@@ -236,6 +265,7 @@ export function composer(
   );
   return {
     el,
+    giveBack: (back) => files.model.restore(back),
     update(next) {
       state = next;
       const name = next.name;
@@ -258,6 +288,7 @@ export function composer(
     focus: () => field.focus(),
     dispose() {
       void ear?.close();
+      files.dispose();
     },
   };
 }

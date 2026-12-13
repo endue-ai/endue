@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "at most 10 files go with one line",
+  "instance": {
+    "id": 24,
+    "method": "studio.chat.send",
+    "params": {
+      "agentId": "ag_fixture",
+      "text": "Too many",
+      "messageId": "desk_0123456789ef",
+      "attachments": [
+        { "path": "/a/1" }, { "path": "/a/2" }, { "path": "/a/3" }, { "path": "/a/4" },
+        { "path": "/a/5" }, { "path": "/a/6" }, { "path": "/a/7" }, { "path": "/a/8" },
+        { "path": "/a/9" }, { "path": "/a/10" }, { "path": "/a/11" }
+      ],
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

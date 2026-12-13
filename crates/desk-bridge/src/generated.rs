@@ -15470,6 +15470,9 @@ pub struct StudioMessage {
     pub work: Option<StudioWork>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub question: Option<StudioQuestion>,
+    /// How many files the person's line carried (ADR 0740).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<u64>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -15547,6 +15550,9 @@ pub struct StudioChatSendParams {
         skip_serializing_if = "Option::is_none"
     )]
     pub approval_level: Option<StudioApprovalLevel>,
+    /// Files that go with the line (ADR 0740), as brain.say takes them: by path, which the core reads (at most 50 MiB), or as bytes (at most 5 MiB). The core uploads each to the person's endue AI media before the line leaves.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<BrainAttachment>>,
     pub scope: StudioManagePermission,
 }
 

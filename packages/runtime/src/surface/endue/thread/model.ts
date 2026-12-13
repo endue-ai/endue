@@ -67,8 +67,14 @@ export function withPage(t: Thread, page: StudioMessagesListResult, older: boole
 }
 
 /** The person's line, shown at once, and the run it starts. */
-export function sent(t: Thread, text: string, id: string, at: string): Thread {
-  const mine: StudioMessage = { id, role: "user", text, createdAt: at };
+export function sent(t: Thread, text: string, id: string, at: string, files = 0): Thread {
+  const mine: StudioMessage = {
+    id,
+    role: "user",
+    text,
+    createdAt: at,
+    ...(files ? { attachments: files } : {}),
+  };
   return {
     ...t,
     messages: [...t.messages, mine].slice(-KEEP),

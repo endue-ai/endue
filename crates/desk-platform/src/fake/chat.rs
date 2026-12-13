@@ -41,6 +41,7 @@ pub(super) fn answer(state: &mut State, seen: &Seen, parts: &[&str]) -> Option<A
         return None;
     }
     Some(match *parts {
+        ["api", "v1", "media"] => media(state, seen),
         ["api", "v1", "ai", "conversations"] => {
             let agent = seen.body["agent_id"].as_str().unwrap_or_default();
             if !state
@@ -79,6 +80,39 @@ pub(super) fn answer(state: &mut State, seen: &Seen, parts: &[&str]) -> Option<A
         }
         _ => return None,
     })
+}
+
+/// endue.ai's raw upload: the bytes with their media type and `x-filename`, for an agent.
+fn media(state: &State, seen: &Seen) -> Answer {
+    let header = |name: &str| {
+        seen.headers
+            .get(name)
+            .map(String::as_str)
+            .unwrap_or_default()
+    };
+    if seen.raw.is_empty() || header("x-filename").is_empty() || header("content-type").is_empty() {
+        return error(
+            400,
+            "BAD_REQUEST",
+            "Expected a file with its name and media type",
+        );
+    }
+    let agent = header("x-agent-id");
+    if !agent.is_empty() && state.agent(agent).is_none() {
+        return error(404, "NOT_FOUND", "Agent not found");
+    }
+    let n = state
+        .seen
+        .iter()
+        .filter(|s| s.path == "/api/v1/media")
+        .count();
+    (
+        201,
+        Some(json!({ "success": true, "data": {
+            "id": format!("med_desk_{n}"), "filename": header("x-filename"),
+            "mime": header("content-type"), "size_bytes": seen.raw.len(), "status": "ready"
+        } })),
+    )
 }
 
 /// One conversation's routes: itself, its messages, read, cancel, attach and runs.

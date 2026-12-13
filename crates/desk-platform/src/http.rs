@@ -119,7 +119,7 @@ impl Platform {
             .map(|reply| reply.body)
     }
 
-    fn request(
+    pub(crate) fn request(
         &self,
         method: Method,
         path: &str,
@@ -157,7 +157,7 @@ impl Platform {
         }
     }
 
-    fn authenticated(&self, mut request: Request, max: u64) -> Result<Response> {
+    pub(crate) fn authenticated(&self, mut request: Request, max: u64) -> Result<Response> {
         let token = self.tokens.token().ok_or_else(PlatformError::signed_out)?;
         let mut reply = Self::once(&mut request, &token, max)?;
         if reply.status == 401

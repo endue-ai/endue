@@ -8,6 +8,8 @@ mod support;
 
 #[path = "studio/answer.rs"]
 mod answer;
+#[path = "studio/attach.rs"]
+mod attach;
 #[path = "studio/board.rs"]
 mod board;
 #[path = "studio/chat.rs"]

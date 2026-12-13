@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "a line with a picked file by its path and a pasted picture as bytes",
+  "instance": {
+    "id": 23,
+    "method": "studio.chat.send",
+    "params": {
+      "agentId": "ag_fixture",
+      "conversationId": "cnv_fixture",
+      "text": "Sum these quotes",
+      "messageId": "desk_0123456789ef",
+      "attachments": [
+        { "path": "~/Downloads/quote-a.pdf" },
+        { "name": "pasted.png", "mediaType": "image/png", "data": "iVBORw0KGgo=" }
+      ],
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

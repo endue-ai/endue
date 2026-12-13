@@ -150,7 +150,15 @@ function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits = false)
     return h(
       "li",
       { class: "thread-row is-mine", "data-message": m.id },
-      h("div", { class: "thread-bubble" }, m.text),
+      m.text ? h("div", { class: "thread-bubble" }, m.text) : null,
+      m.attachments
+        ? h(
+            "span",
+            { class: "desk-chip thread-attached-count", "data-attachments": String(m.attachments) },
+            icon("file", 12),
+            text(ctx, "attachedCount", { n: m.attachments }),
+          )
+        : null,
       time,
     );
   return h(

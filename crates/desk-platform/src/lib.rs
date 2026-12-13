@@ -26,6 +26,7 @@ pub mod fake;
 mod frames;
 mod http;
 mod me;
+mod media;
 mod messages;
 mod pictures;
 mod question;
@@ -59,6 +60,7 @@ pub use conditions::{
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
 pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
+pub use media::{MAX_ATTACHMENTS, MAX_MEDIA, UPLOAD_TIMEOUT};
 pub use messages::{ChatMessage, ChatRole, MAX_MESSAGES, MessagePage};
 pub use pictures::{DRAWN_URL, Face, MAX_PICTURE, Picture};
 pub use question::{

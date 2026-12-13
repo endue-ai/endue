@@ -9900,6 +9900,8 @@ export interface StudioMessage {
   runId?: StudioAgentId;
   work?: StudioWork;
   question?: StudioQuestion;
+  /** How many files the person's line carried (ADR 0740). */
+  attachments?: number;
 }
 
 export interface StudioMessagesListRequest {
@@ -9941,6 +9943,8 @@ export interface StudioChatSendParams {
   deviceId?: string;
   outputFormat?: StudioOutputFormat;
   approvalLevel?: StudioApprovalLevel;
+  /** Files that go with the line (ADR 0740), as brain.say takes them: by path, which the core reads (at most 50 MiB), or as bytes (at most 5 MiB). The core uploads each to the person's endue AI media before the line leaves. */
+  attachments?: BrainAttachment[];
   scope: StudioManagePermission;
 }
 
