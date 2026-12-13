@@ -228,8 +228,13 @@ impl Tools for AgentTools {
     }
 
     /// The desk's tools, for no desk in front, without Eris's desk-remember.
-    fn offer(&self, _desk: Option<&BrainDesk>, line: &str) -> Option<Vec<ToolDefinition>> {
-        let mut tools = self.core()?.offer(None, line)?;
+    fn offer(
+        &self,
+        turn: &str,
+        _desk: Option<&BrainDesk>,
+        line: &str,
+    ) -> Option<Vec<ToolDefinition>> {
+        let mut tools = self.core()?.offer(turn, None, line)?;
         tools.retain(|tool| tool.name != DESK_REMEMBER);
         Some(tools)
     }

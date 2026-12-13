@@ -206,6 +206,7 @@ impl Tools for Core {
     }
 
     fn ended(&self, turn: &str) {
+        self.quick.forget(turn);
         self.acts.ended(turn);
         self.end_task(turn);
         self.end_turn_reads(turn);
@@ -275,8 +276,13 @@ impl Tools for Core {
         self.quick_line(turn, line)
     }
 
-    fn offer(&self, desk: Option<&BrainDesk>, line: &str) -> Option<Vec<ToolDefinition>> {
-        Core::offer(self, desk, line)
+    fn offer(
+        &self,
+        turn: &str,
+        desk: Option<&BrainDesk>,
+        line: &str,
+    ) -> Option<Vec<ToolDefinition>> {
+        Core::offer(self, turn, desk, line)
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {

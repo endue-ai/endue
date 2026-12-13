@@ -7,14 +7,15 @@
 //! set. A pick runs as the person's own act (core_quick_run.rs); anything else is the brain's turn,
 //! with the same words. The desk's log keeps why, never the line.
 
+use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{Duration, Instant};
 
 use desk_bridge::{BrainName, LogLevel};
 use desk_intent::{
-    Catalogue, Decide, Decision, Facts, Pick, Reason, Thresholds, Way, language_of, questions,
-    read, rules,
+    Catalogue, Decide, Decision, Facts, Hint, Pick, Reason, Thresholds, Way, hint, language_of,
+    questions, read, rules,
 };
 use desk_spoken::{App, Command, Context, Lang, Parsed, SystemOp, WindowOp, parse};
 use serde_json::{Map, Value, json};
@@ -36,6 +37,8 @@ pub(crate) struct Quick {
     unnoticed: AtomicBool,
     catalogue: OnceLock<Catalogue>,
     thresholds: OnceLock<Thresholds>,
+    /// What the decision model said of each turn's line that it picked nothing for (ADR 0730).
+    hints: Mutex<HashMap<String, Hint>>,
 }
 
 impl Quick {
@@ -49,6 +52,28 @@ impl Quick {
         let mut offered = self.lock();
         let at = offered.iter().position(|l| l == line);
         at.map(|at| offered.remove(at)).is_some()
+    }
+
+    /// What the decision model said of turn `turn`'s line, if it was asked and picked nothing.
+    pub(crate) fn hint_of(&self, turn: &str) -> Option<Hint> {
+        self.hints
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(turn)
+            .cloned()
+    }
+
+    /// Turn `turn` ended: what was said of its line goes.
+    pub(crate) fn forget(&self, turn: &str) {
+        self.hints
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(turn);
+    }
+
+    fn keep(&self, turn: &str, hint: Hint) {
+        let mut hints = self.hints.lock().unwrap_or_else(|e| e.into_inner());
+        hints.insert(turn.to_owned(), hint);
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, Vec<String>> {
@@ -115,7 +140,7 @@ impl Core {
         let picked = self.shortcut_pick(line, lang);
         let way = match picked.or_else(|| self.grammar(line, lang, &apps)) {
             Some(pick) => Way::Pick(pick),
-            None => self.decided(line, lang, &apps),
+            None => self.decided(turn, line, lang, &apps),
         };
         match way {
             Way::Pick(pick) => {
@@ -154,7 +179,7 @@ impl Core {
     }
 
     /// Steps two and three.
-    fn decided(&self, line: &str, lang: &str, apps: &[String]) -> Way {
+    fn decided(&self, turn: &str, line: &str, lang: &str, apps: &[String]) -> Way {
         if let Some(reason) = rules(line, self.facts()) {
             return Way::Brain(reason);
         }
@@ -172,6 +197,10 @@ impl Core {
         };
         if matches!(&decision, Decision::Undecided(no) if no.reason == "notice") {
             self.quick.unnoticed.store(true, Ordering::SeqCst);
+        }
+        // Whatever it picks, what it says of the line shapes the brain's turn if one follows.
+        if let Some(hint) = hint(&decision, catalogue) {
+            self.quick.keep(turn, hint);
         }
         read(
             &decision,

@@ -3,8 +3,8 @@
  * 20 ms frame goes through the same analysis as the Web Audio path (a 256-point spectrum in dBFS,
  * MIN_DB..MAX_DB, into the nine sound bands), so she shows the input level while she listens, and
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
- * so far while she listens, the final words when she stops. With the cloud voice on, endue AI's
- * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515). The
+ * so far while she listens, the final words when she stops. With the cloud voice on, endue AI
+ * writes the turn down only when the device heard no words (`cloud-ear.ts`, ADR 0515, ADR 0730). The
  * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613).
  */
 import type { AudioLang } from "@endue-ai/bridge";
@@ -125,14 +125,16 @@ export async function captureEar(
     async close() {
       if (closed) return "";
       closed = true;
-      const fromCloud = cloud && toCloud ? cloudWords(cloud, turn, lang) : null;
       const heard = new Promise<string>((resolve) => {
         if (finalWords !== undefined) return resolve(finalWords);
         final = resolve;
         setTimeout(() => resolve(words), FINAL_WORDS_MS);
       });
       await mic.stop();
-      return (await fromCloud) ?? (await heard).trim();
+      // The device's words first: endue AI writes the line down only when it heard none (ADR 0730).
+      const local = (await heard).trim();
+      if (local || !cloud || !toCloud) return local;
+      return (await cloudWords(cloud, turn, lang)) ?? local;
     },
   };
 }

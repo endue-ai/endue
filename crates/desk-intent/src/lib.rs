@@ -7,6 +7,7 @@
 
 mod catalogue;
 pub mod fake;
+mod hints;
 mod questions;
 mod read;
 mod rules;
@@ -14,6 +15,7 @@ mod score;
 mod wire;
 
 pub use catalogue::{Catalogue, Example, Need, Row};
+pub use hints::{Hint, LIKELY, MOST, TALK, hint};
 pub use questions::{ACTION, APP, CHAT, MOST_APPS, ON, questions};
 pub use read::{Pick, Reason, Scored, Thresholds, Way, language_of, number_in, read};
 pub use rules::{Facts, MOST_CHARS, rules};
