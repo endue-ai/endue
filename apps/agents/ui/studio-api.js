@@ -54,6 +54,8 @@ export const STUDIO = /** @type {const} */ ({ permission: "studio:manage" });
  * @property {string[]} channels
  * @property {string} [reason]      why a search found it: model output, shown as text only
  * @typedef {"unavailable" | "signed-out" | "offline" | "forbidden" | "denied" | "missing" | "failed"} StudioProblem
+ * @typedef {import("@endue-ai/bridge").StudioGoalJob} GoalJob
+ * @typedef {import("@endue-ai/bridge").StudioGoalDefinition} GoalDefinition
  */
 
 /** A failed studio.* call, with what kind of failure it was and the message that says it, if one does. */
@@ -259,6 +261,46 @@ export function createStudioApi({ bridge }) {
         return found ? [{ ...found, reason: text(m.reason) }] : [];
       });
       return { matches, source: answer.source === "llm" ? "llm" : "keyword" };
+    },
+    /** An agent drafted from a goal (ADR 0749). */
+    goals: {
+      /** Whether endue AI offers goal drafts, and the person's recent ones. */
+      jobs: async () => {
+        const answer = await call("studio.goals.jobs");
+        return {
+          offered: Boolean(answer.offered),
+          jobs: /** @type {GoalJob[]} */ (list(answer.jobs)),
+        };
+      },
+      /** Queue a draft for `goal`; the draft, or why none was queued. */
+      draft: async (
+        /** @type {string} */ goal,
+        /** @type {"ko" | "en"} */ language,
+        /** @type {string | undefined} */ retryOf,
+      ) => {
+        const answer = await call("studio.goals.draft", {
+          goal,
+          language,
+          ...(retryOf ? { retryOf } : {}),
+        });
+        return {
+          /** @type {GoalJob | undefined} */ job: answer.job,
+          /** @type {"queue_full" | "rate_limited" | undefined} */ refused: answer.refused,
+        };
+      },
+      /** @returns {Promise<GoalJob>} */
+      job: async (/** @type {string} */ jobId) => (await call("studio.goals.job", { jobId })).job,
+      /** @returns {Promise<GoalJob>} */
+      cancel: async (/** @type {string} */ jobId) =>
+        (await call("studio.goals.cancel", { jobId })).job,
+      /** @returns {Promise<GoalJob>} */
+      ack: async (/** @type {string} */ jobId) => (await call("studio.goals.ack", { jobId })).job,
+      /** @returns {Promise<GoalDefinition>} */
+      definition: async (/** @type {string} */ definitionId) =>
+        (await call("studio.goals.definition", { definitionId })).definition,
+      /** Approve the draft, which makes the agent, or decline it. @returns {Promise<GoalDefinition>} */
+      decide: async (/** @type {string} */ definitionId, /** @type {boolean} */ approve) =>
+        (await call("studio.goals.decide", { definitionId, approve })).definition,
     },
     /** Start an agent from a catalog agent. @returns {Promise<{ agentId: string, warnings: string[] }>} */
     use: async (/** @type {string} */ slug, /** @type {string} */ locale) => {

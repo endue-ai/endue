@@ -2,18 +2,19 @@
  * The browser stub's studio.* samples (studio.ts): three agents of the person's, one per state, the
  * Home board's conversations in every column, and three published catalog agents.
  */
-import type {
-  StudioAgent,
-  StudioAgentsFacetsResult,
-  StudioCatalogAgent,
-  StudioConnector,
-  StudioConversation,
-  StudioIdentity,
-  StudioPersonality,
-  StudioPrompt,
-  StudioSettings,
-  StudioSkill,
-  StudioTrait,
+import {
+  StubError,
+  type StudioAgent,
+  type StudioAgentsFacetsResult,
+  type StudioCatalogAgent,
+  type StudioConnector,
+  type StudioConversation,
+  type StudioIdentity,
+  type StudioPersonality,
+  type StudioPrompt,
+  type StudioSettings,
+  type StudioSkill,
+  type StudioTrait,
 } from "@endue-ai/bridge";
 
 /** The rows of Studio's board beyond its facets (ADR 0232). */
@@ -47,6 +48,14 @@ export const EMPTY_ROWS: StudioRows = {
   outputs: { count: 0 },
   theme: {},
 };
+
+/** `text` trimmed, when it holds 1 to `max` characters, as the core checks a field. */
+export function words(text: string, what: string, max: number): string {
+  const trimmed = text.trim();
+  if (!trimmed || [...trimmed].length > max)
+    throw new StubError("invalid_params", `${what} must be 1 to ${max} characters`);
+  return trimmed;
+}
 
 /** The settings endue AI gives an agent built from scratch: private, Live and MCP off. */
 export const freshSettings = (): StudioSettings => ({

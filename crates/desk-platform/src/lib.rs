@@ -25,6 +25,7 @@ mod facets;
 #[cfg(feature = "fake")]
 pub mod fake;
 mod frames;
+mod goals;
 mod http;
 mod knowledge;
 mod me;
@@ -67,6 +68,9 @@ pub use conditions::{
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
 pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
+pub use goals::{
+    Autonomy, GOAL_MAX, GoalDefinition, GoalDraft, GoalJob, GoalJobError, GoalPart, GoalSpec,
+};
 pub use knowledge::{
     KnowledgeChange, KnowledgeCollection, KnowledgeDocument, KnowledgeVersion, MAX_KNOWLEDGE_TEXT,
     MAX_KNOWLEDGE_TITLE,

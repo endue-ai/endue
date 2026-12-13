@@ -30,7 +30,9 @@ import {
   sampleFace,
   sampleStudio,
   slugOf,
+  words,
 } from "./studio-fixtures";
+import { goalHandlers } from "./studio-goals";
 import { knowledgeHandlers, type StudioKnowledge, sampleKnowledge } from "./studio-knowledge";
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
 import { changeReach, invokeEndpoint, reachHandlers } from "./studio-reach";
@@ -120,12 +122,6 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
   };
   const touch = (record: StudioRecord) => {
     record.agent.updatedAt = now();
-  };
-  const words = (text: string, what: string, max: number) => {
-    const trimmed = text.trim();
-    if (!trimmed || [...trimmed].length > max)
-      throw new StubError("invalid_params", `${what} must be 1 to ${max} characters`);
-    return trimmed;
   };
   const add = (name: string, role: string, extra: Partial<StudioAgent> = {}): StudioRecord => {
     const at = now();
@@ -378,6 +374,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ...knowledgeHandlers(knowledge, gate, now),
     ...reachHandlers(find, gate, now),
     ...sheetHandlers(find, outputs, gate),
+    ...goalHandlers(gate, now, (name, role) => add(name, role).agent.id),
   };
 
   return {

@@ -21,7 +21,7 @@
                   "class": "desk-row studio-head",
                   "data-facet": "identity",
                   "aria-pressed": "false",
-                  "aria-label": "Miso: identity",
+                  "aria-label": "Miso: profile",
                   "children": [
                     {
                       "tag": "span",
@@ -119,7 +119,7 @@
                         {
                           "tag": "strong",
                           "class": "facet-label",
-                          "text": "Traits"
+                          "text": "Trait"
                         },
                         {
                           "tag": "small",

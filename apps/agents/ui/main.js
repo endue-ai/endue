@@ -67,6 +67,14 @@ defineUiApp({
         use: (slug) => void on().flow.use(slug),
         build: (fields) => void on().flow.build(fields),
       },
+      goal: {
+        type: (goal) => on().goals.type(goal),
+        start: (retry) => void on().goals.start(retry),
+        cancel: () => void on().goals.cancel(),
+        approve: () => void on().goals.approve(),
+        undo: () => on().goals.undo(),
+        manual: () => on().flow.mode("build"),
+      },
       // The whole catalog, here: the query cleared and every published agent read again.
       catalogPage: () => {
         void on().flow.find("");

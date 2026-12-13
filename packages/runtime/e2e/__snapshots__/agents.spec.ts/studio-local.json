@@ -21,7 +21,7 @@
                   "class": "desk-row studio-head",
                   "data-facet": "identity",
                   "aria-pressed": "false",
-                  "aria-label": "Claude Code: identity",
+                  "aria-label": "Claude Code: profile",
                   "children": [
                     {
                       "tag": "span",

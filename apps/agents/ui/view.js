@@ -14,7 +14,8 @@ import { createStudioView } from "./view-studio.js";
  * @typedef {import("./view-home.js").HomeActions & import("./view-studio.js").StudioViewActions & {
  *   home(tab: "agents" | "activity"): void, back(): void, refresh(): void, signIn(): void,
  *   chat: import("./view-chat.js").ChatViewActions,
- *   flow: Omit<import("./view-create.js").CreateViewActions, "signIn" | "catalogPage">,
+ *   flow: Omit<import("./view-create.js").CreateViewActions, "signIn" | "catalogPage" | "goal">,
+ *   goal: import("./view-goal.js").GoalViewActions,
  *   catalogPage(): void }} Actions
  */
 
@@ -33,6 +34,7 @@ export function createView(doc, actions) {
     ...actions.flow,
     signIn: actions.signIn,
     catalogPage: actions.catalogPage,
+    goal: actions.goal,
   });
   /** @type {Shown | undefined} */
   let last;

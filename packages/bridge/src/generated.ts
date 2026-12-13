@@ -5184,6 +5184,13 @@ export type BridgeRequest =
   | StudioKeysRevokeRequest
   | StudioOutputsListRequest
   | StudioAgentsWallpaperRequest
+  | StudioGoalsJobsRequest
+  | StudioGoalsDraftRequest
+  | StudioGoalsJobRequest
+  | StudioGoalsCancelRequest
+  | StudioGoalsAckRequest
+  | StudioGoalsDefinitionRequest
+  | StudioGoalsDecideRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -10685,6 +10692,184 @@ export interface StudioDocumentsPeopleRequest {
 
 export type StudioDocumentsPeopleResult = StudioDocumentRoster;
 
+export interface StudioGoalsJobsRequest {
+  id: RequestId;
+  method: "studio.goals.jobs";
+  params: StudioGoalsJobsParams;
+}
+
+/** Parameters of studio.goals.jobs: the person's recent goal drafts. */
+export interface StudioGoalsJobsParams {
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.goals.jobs: whether endue AI offers goal drafts, and the person's recent drafts, the newest first (none while it does not). */
+export interface StudioGoalsJobsResult {
+  offered: boolean;
+  jobs: StudioGoalJob[];
+}
+
+export interface StudioGoalsDraftRequest {
+  id: RequestId;
+  method: "studio.goals.draft";
+  params: StudioGoalsDraftParams;
+}
+
+/** The language a goal's draft is made in. */
+export type StudioGoalLanguage = "ko" | "en";
+
+/** Parameters of studio.goals.draft: a goal to draft an agent for, the draft's language, and the failed draft it retries. */
+export interface StudioGoalsDraftParams {
+  goal: string;
+  language: StudioGoalLanguage;
+  retryOf?: string;
+  scope: StudioManagePermission;
+}
+
+/** Why endue AI would not queue another draft now: three already wait or run (queue_full), or too many were asked for in a short time (rate_limited). */
+export type StudioGoalRefusal = "queue_full" | "rate_limited";
+
+/** Result of studio.goals.draft: the draft queued (or the same goal's draft still waiting), or why none was. */
+export interface StudioGoalsDraftResult {
+  job?: StudioGoalJob;
+  refused?: StudioGoalRefusal;
+}
+
+export interface StudioGoalsJobRequest {
+  id: RequestId;
+  method: "studio.goals.job";
+  params: StudioGoalJobParams;
+}
+
+export interface StudioGoalsCancelRequest {
+  id: RequestId;
+  method: "studio.goals.cancel";
+  params: StudioGoalJobParams;
+}
+
+export interface StudioGoalsAckRequest {
+  id: RequestId;
+  method: "studio.goals.ack";
+  params: StudioGoalJobParams;
+}
+
+/** Parameters of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft. */
+export interface StudioGoalJobParams {
+  jobId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft as it now stands. */
+export interface StudioGoalJobResult {
+  job: StudioGoalJob;
+}
+
+export type StudioGoalsJobResult = StudioGoalJobResult;
+
+export type StudioGoalsCancelResult = StudioGoalJobResult;
+
+export type StudioGoalsAckResult = StudioGoalJobResult;
+
+/** How a draft stands. */
+export type StudioGoalJobStatus = "queued" | "working" | "done" | "failed" | "canceled";
+
+/** Why a draft failed: this week's limit (limit, with when it resets), endue AI could not make it (unavailable, invalid), or it was never kept (expired). */
+export type StudioGoalFailure = "limit" | "unavailable" | "invalid" | "expired";
+
+/** Why a draft failed, and when a limit resets. */
+export interface StudioGoalJobError {
+  code: StudioGoalFailure;
+  resetsAt?: string;
+}
+
+/** One draft of an agent for a goal: its goal, how it stands, how many are ahead while it waits, its step (1 reads the goal, 2 picks role, tone and tools, 3 fills the draft) while Eris drafts, the definition once done and kept, why it failed, the draft it retried, when it was asked for, and whether its result was shown. */
+export interface StudioGoalJob {
+  id: string;
+  goal: string;
+  status: StudioGoalJobStatus;
+  step?: number;
+  ahead: number;
+  definitionId?: string;
+  error?: StudioGoalJobError;
+  retryOf?: string;
+  createdAt?: string;
+  seen: boolean;
+}
+
+export interface StudioGoalsDefinitionRequest {
+  id: RequestId;
+  method: "studio.goals.definition";
+  params: StudioGoalDefinitionParams;
+}
+
+/** Parameters of studio.goals.definition: the drafted agent to review. */
+export interface StudioGoalDefinitionParams {
+  definitionId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.goals.definition and studio.goals.decide: the drafted agent as it now stands. */
+export interface StudioGoalsDefinitionResult {
+  definition: StudioGoalDefinition;
+}
+
+export interface StudioGoalsDecideRequest {
+  id: RequestId;
+  method: "studio.goals.decide";
+  params: StudioGoalsDecideParams;
+}
+
+/** Parameters of studio.goals.decide: approve the draft, which makes the agent, or decline it. */
+export interface StudioGoalsDecideParams {
+  definitionId: string;
+  approve: boolean;
+  scope: StudioManagePermission;
+}
+
+export type StudioGoalsDecideResult = StudioGoalsDefinitionResult;
+
+/** Whether a drafted agent is still a draft, approved (the agent made) or declined. */
+export type StudioGoalDefinitionStatus = "draft" | "approved" | "declined";
+
+/** A skill a drafted agent would use. */
+export interface StudioGoalSkill {
+  name: string;
+  description?: string;
+  version?: string;
+}
+
+/** A connected service a drafted agent would use. */
+export interface StudioGoalConnection {
+  id: string;
+  name: string;
+  type?: string;
+}
+
+/** How a drafted agent may work on its own once the person turns it on in Studio: what for, how many child tasks at most, and the fewest minutes between runs. */
+export interface StudioGoalAutonomy {
+  objective?: string;
+  maxChildren: number;
+  minimumIntervalMinutes: number;
+}
+
+/** An agent drafted for a goal: the goal, whether it is a draft, approved (with the agent made) or declined, when the draft expires, and the agent it proposes: name, description, role, instructions, language, built-in tool groups, skills, connected services and autonomy. */
+export interface StudioGoalDefinition {
+  id: string;
+  goal: string;
+  status: StudioGoalDefinitionStatus;
+  agentId?: StudioAgentId;
+  expiresAt?: string;
+  name: string;
+  description?: string;
+  role: string;
+  instructions: string;
+  language?: StudioGoalLanguage;
+  toolGroups: string[];
+  skills: StudioGoalSkill[];
+  connections: StudioGoalConnection[];
+  autonomy?: StudioGoalAutonomy;
+}
+
 /** How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived. */
 export type StudioDocumentState =
   | "searchable"
@@ -14991,6 +15176,16 @@ export interface BridgeMethodMap {
     params: StudioAgentsWallpaperParams;
     result: StudioAgentsWallpaperResult;
   };
+  "studio.goals.jobs": { params: StudioGoalsJobsParams; result: StudioGoalsJobsResult };
+  "studio.goals.draft": { params: StudioGoalsDraftParams; result: StudioGoalsDraftResult };
+  "studio.goals.job": { params: StudioGoalJobParams; result: StudioGoalsJobResult };
+  "studio.goals.cancel": { params: StudioGoalJobParams; result: StudioGoalsCancelResult };
+  "studio.goals.ack": { params: StudioGoalJobParams; result: StudioGoalsAckResult };
+  "studio.goals.definition": {
+    params: StudioGoalDefinitionParams;
+    result: StudioGoalsDefinitionResult;
+  };
+  "studio.goals.decide": { params: StudioGoalsDecideParams; result: StudioGoalsDecideResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15435,6 +15630,13 @@ export const BRIDGE_METHODS = [
   "studio.keys.revoke",
   "studio.outputs.list",
   "studio.agents.wallpaper",
+  "studio.goals.jobs",
+  "studio.goals.draft",
+  "studio.goals.job",
+  "studio.goals.cancel",
+  "studio.goals.ack",
+  "studio.goals.definition",
+  "studio.goals.decide",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

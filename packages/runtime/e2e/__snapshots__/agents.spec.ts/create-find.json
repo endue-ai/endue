@@ -43,6 +43,16 @@
               "data-t": "create.build",
               "aria-selected": "false",
               "text": "Build from scratch"
+            },
+            {
+              "tag": "button",
+              "class": "desk-tab",
+              "type": "button",
+              "role": "tab",
+              "data-mode": "goal",
+              "data-t": "goal.mode",
+              "aria-selected": "false",
+              "text": "Start with a goal"
             }
           ]
         }
@@ -314,6 +324,62 @@
           "disabled": "",
           "data-t": "build.go",
           "text": "Create agent"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "class": "goal",
+      "role": "tabpanel",
+      "hidden": "",
+      "children": [
+        {
+          "tag": "p",
+          "class": "desk-muted",
+          "data-t": "goal.subtitle",
+          "text": "Give one goal. Review the proposed role and tools, then approve to create your agent."
+        },
+        {
+          "tag": "div",
+          "class": "goal-ask",
+          "children": [
+            {
+              "tag": "label",
+              "data-t": "goal.label",
+              "text": "Your goal"
+            },
+            {
+              "tag": "small",
+              "class": "desk-muted",
+              "data-t": "goal.hint",
+              "text": "Describe the result you want. For example: collect public technology news each week with sources."
+            },
+            {
+              "tag": "textarea",
+              "class": "desk-field",
+              "value": ""
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn desk-btn-primary",
+              "type": "button",
+              "disabled": "",
+              "data-t": "goal.propose",
+              "text": "Draft my agent"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "goal-status",
+          "role": "status",
+          "hidden": "",
+          "data-phase": "idle"
+        },
+        {
+          "tag": "section",
+          "class": "goal-review desk-card",
+          "hidden": ""
         }
       ]
     }

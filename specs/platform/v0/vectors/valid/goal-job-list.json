@@ -1,0 +1,37 @@
+{
+  "target": "GoalDraftJobListEnvelope",
+  "description": "a finished draft and one that failed at this week's limit",
+  "instance": {
+    "success": true,
+    "data": [
+      {
+        "job_id": "gdj_02",
+        "goal": "Answer customer mail",
+        "status": "done",
+        "step": null,
+        "ahead": 0,
+        "goal_definition_id": "gdf_02",
+        "error": null,
+        "retry_of": null,
+        "created_at": "2026-12-13T08:00:00Z",
+        "started_at": "2026-12-13T08:00:01Z",
+        "finished_at": "2026-12-13T08:00:40Z",
+        "seen": true
+      },
+      {
+        "job_id": "gdj_01",
+        "goal": "Plan my week",
+        "status": "failed",
+        "step": null,
+        "ahead": 0,
+        "goal_definition_id": null,
+        "error": { "code": "limit", "resets_at": "2026-12-14T00:00:00Z" },
+        "retry_of": null,
+        "created_at": "2026-12-13T07:00:00Z",
+        "started_at": "2026-12-13T07:00:01Z",
+        "finished_at": "2026-12-13T07:00:05Z",
+        "seen": false
+      }
+    ]
+  }
+}

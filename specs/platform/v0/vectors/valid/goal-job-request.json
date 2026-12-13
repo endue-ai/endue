@@ -1,0 +1,5 @@
+{
+  "target": "GoalDraftJobRequest",
+  "description": "a goal to draft an agent for, in Korean",
+  "instance": { "goal": "매주 공개된 기술 뉴스를 출처와 함께 모아 줘", "locale": "ko" }
+}

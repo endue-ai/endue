@@ -10,7 +10,7 @@ import { NAME_MAX, ROLE_MAX } from "./studio.js";
  * @typedef {import("./studio-api.js").StudioApi} StudioApi
  * @typedef {import("./studio-api.js").CatalogAgent} CatalogAgent
  * @typedef {object} CreateState
- * @property {"find" | "build"} mode
+ * @property {"find" | "build" | "goal"} mode  goal: Start with a goal (goal.js)
  * @property {"idle" | "browsing" | "finding" | "using" | "creating"} phase
  * @property {string} query
  * @property {CatalogAgent[]} catalog     every published catalog agent, before a search
@@ -76,8 +76,8 @@ export function createFlow({ studio, open, changed = () => {}, locale = catalogL
     get state() {
       return state;
     },
-    /** Switch between Find an agent for me and Build from scratch. */
-    mode(/** @type {"find" | "build"} */ mode) {
+    /** Switch between Find an agent for me, Build from scratch and Start with a goal. */
+    mode(/** @type {"find" | "build" | "goal"} */ mode) {
       state.mode = mode;
       state.error = undefined;
       emit();

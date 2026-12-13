@@ -41,6 +41,10 @@ tags:
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
   - name: routines
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
+  - name: goals
+    description: >-
+      ai-agent-service, under /api/v1/ai: an agent drafted from a goal. Every answer is a success
+      envelope; every path answers 404 GOAL_DEFINITION_DISABLED while endue AI has goal drafts off.
   - name: artifacts
     description: artifact-service. A list answers its rows in data, with meta.pagination.
   - name: users
@@ -808,6 +812,142 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AgentThemeAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs:
+    get:
+      operationId: listGoalDraftJobs
+      tags: [goals]
+      summary: The person's recent goal drafts, so a page can pick up one still running
+      description: >-
+        The person's recent goal drafts, the newest first. endue reads them to show whether goal
+        drafts are on (a 404 GOAL_DEFINITION_DISABLED says they are off) and to pick up a draft
+        still queued or running (ADR 0749).
+      responses:
+        "200":
+          description: The drafts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createGoalDraftJob
+      tags: [goals]
+      summary: Queue a draft of an agent for a goal
+      description: >-
+        Queue a draft of an agent for one goal, in Korean or English; a draft for the same goal
+        still waiting is answered instead (deduped). 429 GOAL_DRAFT_QUEUE_FULL while three wait,
+        429 GOAL_DRAFT_RATE_LIMITED past ten new drafts in ten minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoalDraftJobRequest" }
+      responses:
+        "202":
+          description: The draft, queued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    get:
+      operationId: getGoalDraftJob
+      tags: [goals]
+      summary: How one draft stands
+      description: >-
+        How one draft stands: queued (how many are ahead), working (its step), done (its
+        definition, once kept), failed (why) or canceled.
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    post:
+      operationId: cancelGoalDraftJob
+      tags: [goals]
+      summary: Cancel a draft waiting or running; what it made is dropped
+      description: >-
+        Cancel a draft waiting or running; what it made is dropped.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The draft, canceled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}/ack:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    post:
+      operationId: ackGoalDraftJob
+      tags: [goals]
+      summary: Say a finished draft's result was shown, so no surface shows it again
+      description: >-
+        Say a finished or failed draft's result was shown to the person, once.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The draft, seen.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/{definition_id}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDefinitionId"
+    get:
+      operationId: getGoalDefinition
+      tags: [goals]
+      summary: A drafted agent, to review
+      description: >-
+        A drafted agent: its goal, the agent it proposes (name, description, role, instructions,
+        language, built-in tools, skills, connections and autonomy), whether it is a draft,
+        approved (with the agent made) or declined, and when the draft expires.
+      responses:
+        "200":
+          description: The definition.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDefinitionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/{definition_id}/{action}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDefinitionId"
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [approve, decline] }
+    post:
+      operationId: decideGoalDefinition
+      tags: [goals]
+      summary: Approve a draft, which makes the agent, or decline it
+      description: >-
+        Approve a draft, which makes the agent and keeps its goal and autonomy settings (automatic
+        runs start when the person turns them on), or decline it.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The definition as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDefinitionEnvelope" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/agents/{agent_id}/memories:
     parameters:
@@ -1750,6 +1890,16 @@ components:
         An account API key (sk_...) endue made for itself with createApiKey. A 401 means the key is
         gone; endue forgets it and never retries.
   parameters:
+    GoalDraftJobId:
+      name: job_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+    GoalDefinitionId:
+      name: definition_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
     ConnectorId:
       name: connector_id
       in: path
@@ -3103,6 +3253,117 @@ components:
         created_at: { type: string }
         updated_at: { type: string }
       required: [id, category]
+    GoalDraftJobRequest:
+      description: A goal to draft an agent for (1 to 2000 characters), its language, and the draft it retries.
+      type: object
+      properties:
+        goal: { type: string, minLength: 1, maxLength: 2000 }
+        locale: { type: string, enum: [ko, en] }
+        retry_of: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+      required: [goal, locale]
+      additionalProperties: false
+    GoalDraftJob:
+      description: >-
+        One draft of an agent for a goal and how it stands: queued (ahead counts those before it),
+        working (step 1 reads the goal, 2 picks role, tone and tools, 3 fills the draft), done (the
+        definition, null until kept), failed (limit, unavailable, invalid or expired) or canceled.
+      type: object
+      properties:
+        job_id: { type: string, minLength: 1 }
+        goal: { type: string }
+        status: { type: string, enum: [queued, working, done, failed, canceled] }
+        step: { type: [integer, "null"], minimum: 1, maximum: 3 }
+        ahead: { type: integer, minimum: 0 }
+        goal_definition_id: { type: [string, "null"] }
+        error:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                code: { type: string, enum: [limit, unavailable, invalid, expired] }
+                resets_at: { type: [string, "null"] }
+              required: [code]
+        deduped: { type: boolean }
+        retry_of: { type: [string, "null"] }
+        created_at: { type: string }
+        started_at: { type: [string, "null"] }
+        finished_at: { type: [string, "null"] }
+        seen: { type: boolean }
+      required: [job_id, goal, status, ahead, created_at, seen]
+    GoalDraftJobEnvelope:
+      description: One draft in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/GoalDraftJob" }
+      required: [success, data]
+    GoalDraftJobListEnvelope:
+      description: The person's recent drafts in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/GoalDraftJob" }
+      required: [success, data]
+    GoalDefinition:
+      description: >-
+        An agent drafted for a goal: the agent it proposes, the skills and connections that
+        proposal names, whether it is a draft, approved (with the agent made) or declined, and when
+        the draft expires.
+      type: object
+      properties:
+        goal_definition_id: { type: string, minLength: 1 }
+        goal: { type: string }
+        status: { type: string, enum: [draft, approved, declined] }
+        agent_id: { type: [string, "null"] }
+        expires_at: { type: string }
+        spec:
+          type: object
+          properties:
+            name: { type: string }
+            description: { type: string }
+            role: { type: string }
+            instructions: { type: string }
+            language: { type: string, enum: [ko, en] }
+            tool_groups: { type: array, items: { type: string } }
+            skill_names: { type: array, items: { type: string } }
+            connection_ids: { type: array, items: { type: string } }
+            autonomy:
+              type: object
+              properties:
+                objective: { type: string }
+                max_children: { type: integer, minimum: 0 }
+                minimum_interval_minutes: { type: integer, minimum: 0 }
+          required: [name, role, instructions]
+        skills:
+          type: array
+          items:
+            type: object
+            properties:
+              registry_skill_id: { type: string }
+              registry_version_id: { type: string }
+              name: { type: string }
+              description: { type: string }
+              version: { type: string }
+            required: [name]
+        connections:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              type: { type: string }
+            required: [id, name]
+      required: [goal_definition_id, goal, status, spec]
+    GoalDefinitionEnvelope:
+      description: One definition in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/GoalDefinition" }
+      required: [success, data]
     MemoryEnvelope:
       description: One memory in ai-agent-service's success envelope.
       type: object
