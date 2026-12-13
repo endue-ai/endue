@@ -102,6 +102,18 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         await core.call("studio.conversations.update", { conversationId, ...change, ...STUDIO });
       },
     },
+    edit: {
+      update: async (agentId, change) =>
+        (await core.call("studio.agents.update", { agentId, ...change, ...STUDIO })).agent,
+      prompt: async (agentId, change) =>
+        (await core.call("studio.agents.prompt.update", { agentId, ...change, ...STUDIO })).prompt,
+      models: (agentId) => core.call("studio.agents.models", { agentId, ...STUDIO }),
+      status: async (agentId, status) =>
+        (await core.call("studio.agents.setStatus", { agentId, status, ...STUDIO })).agent,
+      async remove(agentId) {
+        await core.call("studio.agents.remove", { agentId, ...STUDIO });
+      },
+    },
     async open(url) {
       if (!url.startsWith(WEB)) throw new Error(`only endue.ai's pages open here: ${url}`);
       await core.call("shell.open", { target: url, scope: OPEN });

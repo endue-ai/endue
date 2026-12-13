@@ -1,0 +1,218 @@
+/**
+ * An endue agent's Studio inspector in its window (ADR 0742): a panel over the right of the Studio
+ * tab, titled as endue.ai titles the part, with a close button (and Escape); the part's fields; and
+ * a foot with Cancel and Save, Save offered only when something changed. It is drawn from the
+ * facets the window read, so a save shows at once on the board too.
+ */
+import type { ShellCtx } from "../../../shell/context";
+import { type Child, h, render } from "../../../shell/dom";
+import { icon } from "../../../shell/icons";
+import { dropAgent, keepAgent } from "../../../system/endue";
+import { type BoardKey, boardText } from "../board-copy";
+import { text } from "../parts";
+import { type InspectControl, type InspectPart, inspectControl, savedOf } from "./inspect";
+import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
+import "./inspect.css";
+
+const TITLES: Record<InspectPart, BoardKey> = {
+  profile: "profile",
+  prompt: "prompt",
+  model: "model",
+  settings: "settings",
+};
+
+export interface StudioInspector {
+  el: HTMLElement;
+  /** Open a board section here; false when the Agents app opens it instead. */
+  open(section?: string): boolean;
+  draw(): void;
+}
+
+export function studioInspector(
+  ctx: ShellCtx,
+  agentId: string,
+  /** Whether the window shows its Studio tab. */
+  shown: () => boolean,
+): StudioInspector {
+  const el = h("div", {
+    class: "studio-inspector",
+    role: "dialog",
+    "aria-labelledby": `studio-insp-title-${agentId}`,
+    "data-inspector": "",
+    tabindex: "-1",
+    hidden: true,
+  });
+  const edit = ctx.bridge.studio?.edit;
+  let focusFirst = false;
+  const control: InspectControl | undefined = edit
+    ? inspectControl(edit, agentId, {
+        kept: (agent) => keepAgent(ctx, agentId, agent),
+        gone: () => dropAgent(ctx, agentId),
+        changed: () => draw(),
+      })
+    : undefined;
+  el.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && control?.state().part) {
+      e.preventDefault();
+      e.stopPropagation();
+      control.close();
+    }
+  });
+
+  const facets = () => {
+    const read = ctx.store.get().endue.facets[agentId];
+    return read?.state === "ready" ? read.value : undefined;
+  };
+
+  /** Save follows whether the draft changes anything, without drawing again. */
+  const typed = () => {
+    const save = el.querySelector<HTMLButtonElement>("[data-action=inspect-save]");
+    if (save && control) save.disabled = control.state().busy || !control.changed(facets());
+    el.querySelector("[data-saved]")?.remove();
+  };
+
+  function body(part: InspectPart): Child[] {
+    const f = facets();
+    if (!control || !f)
+      return [h("p", { class: "studio-insp-hint", role: "status" }, text(ctx, "reading"))];
+    const s = control.state();
+    const host = { control, saved: savedOf(part, f), typed, busy: s.busy };
+    switch (part) {
+      case "profile":
+        return profilePart(ctx, f, host);
+      case "prompt":
+        return promptPart(ctx, f, host);
+      case "model":
+        return modelPart(ctx, f, host);
+      case "settings":
+        return settingsPart(ctx, f, { ...host, name: f.agent.name });
+    }
+  }
+
+  /** What the inspector was last drawn from, the person's draft aside: typing never redraws it. */
+  let drawnFrom: unknown[] = [];
+  const same = (next: unknown[]) =>
+    next.length === drawnFrom.length && next.every((v, i) => v === drawnFrom[i]);
+
+  function draw() {
+    const part = control?.state().part;
+    el.hidden = !part || !shown();
+    // Wide enough, the board makes room for the inspector instead of lying under it.
+    el.parentElement?.classList.toggle("has-inspector", !el.hidden);
+    if (!part || !control) {
+      drawnFrom = [];
+      el.replaceChildren();
+      return;
+    }
+    const s = control.state();
+    const from = [
+      part,
+      s.busy,
+      s.failure,
+      s.saved,
+      s.deleting,
+      s.models,
+      facets(),
+      ctx.store.get().lang,
+    ];
+    if (!focusFirst && same(from)) return;
+    drawnFrom = from;
+    el.dataset.inspector = part;
+    const lang = ctx.store.get().lang;
+    const doc = el.ownerDocument;
+    const held = el.contains(doc.activeElement);
+    render(el, () => [
+      h(
+        "header",
+        { class: "studio-insp-head" },
+        h(
+          "h2",
+          { class: "studio-insp-title", id: `studio-insp-title-${agentId}` },
+          boardText(lang, TITLES[part]),
+        ),
+        h(
+          "button",
+          {
+            class: "icon-button",
+            type: "button",
+            "aria-label": text(ctx, "inspClose"),
+            "data-action": "inspect-close",
+            "data-key": "inspect-close",
+            onClick: () => control.close(),
+          },
+          icon("close", 16),
+        ),
+      ),
+      h("div", { class: "studio-insp-body" }, body(part)),
+      h(
+        "footer",
+        { class: "studio-insp-foot" },
+        s.failure
+          ? h(
+              "p",
+              { class: "studio-insp-failed", role: "alert" },
+              text(ctx, "inspFailed", { why: s.failure }),
+            )
+          : s.saved
+            ? h(
+                "p",
+                { class: "studio-insp-saved", role: "status", "data-saved": "" },
+                text(ctx, "inspSaved"),
+              )
+            : null,
+        h(
+          "div",
+          { class: "studio-insp-actions" },
+          h(
+            "button",
+            {
+              class: "btn btn-xs",
+              type: "button",
+              "data-action": "inspect-cancel",
+              onClick: () => control.close(),
+            },
+            text(ctx, "inspCancel"),
+          ),
+          h(
+            "button",
+            {
+              class: "btn btn-xs btn-primary",
+              type: "button",
+              "data-action": "inspect-save",
+              "data-key": "inspect-save",
+              disabled: s.busy || !control.changed(facets()),
+              onClick: () => void control.save(facets()),
+            },
+            text(ctx, s.busy ? "inspSaving" : "inspSave"),
+          ),
+        ),
+      ),
+    ]);
+    // A control that went away or was turned off (Save, once saved) leaves the focus in the panel,
+    // where Escape still closes it.
+    if (held && !el.contains(doc.activeElement)) el.focus();
+    if (focusFirst) {
+      focusFirst = false;
+      el.querySelector<HTMLElement>(
+        "[data-first], .studio-insp-body input, .studio-insp-body button",
+      )?.focus();
+    }
+  }
+
+  return {
+    el,
+    open(section) {
+      if (!control) return false;
+      const was = control.state().part;
+      if (!control.open(section)) {
+        // Another part opens in the Agents app: this one closes.
+        if (was) control.close();
+        return false;
+      }
+      focusFirst = was !== control.state().part;
+      draw();
+      return true;
+    },
+    draw,
+  };
+}

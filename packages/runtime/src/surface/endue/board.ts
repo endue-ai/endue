@@ -2,9 +2,10 @@
  * An endue agent's Studio board (ADR 0232), the back of its card: the ways requests come in at the
  * left, the agent's own sheet in the middle, what it reaches at the right, and lines between them.
  * It follows endue.ai's Studio. A row with more to say unfolds where it stands; every row, every
- * line of the sheet and every action opens its part of the agent's Studio in the Agents app
- * (endue-studio.ts), where the person changes it, inside the desk: the board itself only reads and
- * never sends the person to endue.ai.
+ * line of the sheet and every action opens its part of the agent's Studio: in the window's own
+ * inspector for the parts it changes (ADR 0742), else in the Agents app (endue-studio.ts), where the
+ * person changes it, inside the desk: the board itself only reads and never sends the person to
+ * endue.ai.
  */
 import type { ShellCtx } from "../../shell/context";
 import { type Child, h } from "../../shell/dom";
@@ -23,6 +24,8 @@ export interface BoardView {
   /** The row unfolded, if any. */
   expanded: string | null;
   toggle(row: string): void;
+  /** Open a part in the window's inspector; false when the Agents app opens it (ADR 0742). */
+  inspect?(section?: string): boolean;
 }
 
 /** The lines the board's rows ask for; an unfolded row's is drawn heavier. */
@@ -38,8 +41,10 @@ export function lineSpecs(board: Board, expanded: string | null): LineSpec[] {
 export function studioBoardView(ctx: ShellCtx, board: Board, view: BoardView): HTMLElement {
   const lang = ctx.store.get().lang;
   const t = (key: BoardKey, vars?: Record<string, string | number>) => boardText(lang, key, vars);
-  const open = (section?: string) =>
+  const open = (section?: string) => {
+    if (view.inspect?.(section)) return;
     void openAgentStudio(ctx, view.agentId, section).catch(() => undefined);
+  };
   const opens = (name: string) => t("opens", { name });
 
   const action = (row: string, a: RowAction) =>

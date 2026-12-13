@@ -195,6 +195,46 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("the window's inspector changes an agent under studio:manage (ADR 0742)", async () => {
+    const agent = {
+      id: "ag_1",
+      slug: "miso",
+      name: "Miso",
+      status: "active" as const,
+      createdAt: at,
+      updatedAt: at,
+    };
+    const { studio, calls } = setup({
+      "studio.agents.update": () => ({ agent }),
+      "studio.agents.prompt.update": ({ content }) => ({
+        prompt: { rev: 2, content: content ?? "", source: "manual", createdAt: at },
+      }),
+      "studio.agents.models": () => ({ models: ["openai/gpt-5.1"] }),
+      "studio.agents.setStatus": () => ({ agent }),
+      "studio.agents.remove": ({ agentId }) => ({ agentId }),
+    });
+    const edit = studio.edit;
+    if (!edit) throw new Error("no edits");
+    expect(await edit.update("ag_1", { role: "Plans" })).toEqual(agent);
+    expect((await edit.prompt("ag_1", { content: "Be brief." })).rev).toBe(2);
+    expect(await edit.models("ag_1")).toEqual({ models: ["openai/gpt-5.1"] });
+    await edit.status("ag_1", "inactive");
+    await edit.remove("ag_1");
+    expect(calls()).toEqual([
+      { method: "studio.agents.update", params: { agentId: "ag_1", role: "Plans", scope: STUDIO } },
+      {
+        method: "studio.agents.prompt.update",
+        params: { agentId: "ag_1", content: "Be brief.", scope: STUDIO },
+      },
+      { method: "studio.agents.models", params: { agentId: "ag_1", scope: STUDIO } },
+      {
+        method: "studio.agents.setStatus",
+        params: { agentId: "ag_1", status: "inactive", scope: STUDIO },
+      },
+      { method: "studio.agents.remove", params: { agentId: "ag_1", scope: STUDIO } },
+    ]);
+  });
+
   test("the side reads endue.ai's sections, makes a topic and pins a conversation (ADR 0741)", async () => {
     const { studio, calls } = setup({
       "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),

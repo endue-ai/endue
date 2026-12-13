@@ -213,6 +213,18 @@ function studioShell(
         await on("studio.conversations.update")({ conversationId, ...change, scope }, "desk");
       },
     },
+    edit: {
+      update: async (agentId, change) =>
+        (await on("studio.agents.update")({ agentId, ...change, scope }, "desk")).agent,
+      prompt: async (agentId, change) =>
+        (await on("studio.agents.prompt.update")({ agentId, ...change, scope }, "desk")).prompt,
+      models: async (agentId) => (await thread.bridge.models?.(agentId)) ?? { models: [] },
+      status: async (agentId, status) =>
+        (await on("studio.agents.setStatus")({ agentId, status, scope }, "desk")).agent,
+      async remove(agentId) {
+        await on("studio.agents.remove")({ agentId, scope }, "desk");
+      },
+    },
     async open(url) {
       opened.push(url);
     },

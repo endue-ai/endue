@@ -259,13 +259,17 @@ describe("an endue agent's window (ADR 0411)", () => {
     expect(studioRow(el, "live")?.querySelector(".studio-row-body")).toBeNull();
   });
 
-  it("opens each part of the board in the Agents Studio, and nothing of endue.ai", async () => {
+  it("opens the parts its inspector does not change in the Agents Studio, and nothing of endue.ai", async () => {
     const { el, bridge, ran } = await mounted("agent", MISO);
     tab(el, "studio");
     await settle();
+    // The prompt and settings open in the window's own inspector (ADR 0742).
     pressIn(el, '[data-section="prompt"]');
     await settle();
-    pressIn(el, '[data-key="studio-foot-settings"]');
+    expect(el.querySelector<HTMLElement>("[data-inspector]")?.dataset.inspector).toBe("prompt");
+    pressIn(el, '[data-section="memory"]');
+    await settle();
+    pressIn(el, '[data-key="studio-foot-relations"]');
     await settle();
     pressIn(el, '[data-action="open-studio"]');
     await settle();

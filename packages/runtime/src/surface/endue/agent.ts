@@ -22,6 +22,7 @@ import type { Mounted } from "../views";
 import { lineSpecs, studioBoardView } from "./board";
 import { boardLines } from "./board-lines";
 import { studioBoard } from "./board-model";
+import { studioInspector } from "./inspect/inspector";
 import { agentFront, dotOf } from "./model";
 import { actions, avatar, notice, type Page, readLine, text } from "./parts";
 import { composer } from "./thread/composer";
@@ -65,13 +66,14 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
   const home = h("div", { class: "thread-home", role: "tabpanel" }, scroll, foot);
   const studio = h("div", { class: "thread-studio", role: "tabpanel" });
   const panel = h("div", { class: "thread-panel", "data-side-panel": "" });
+  const inspector = studioInspector(ctx, id, () => ctx.store.get().endue.flipped.includes(view));
   const frame = [
     head,
     h(
       "div",
       { class: "thread-body" },
       side,
-      h("section", { class: "thread-main" }, home, panel, studio),
+      h("section", { class: "thread-main" }, home, panel, studio, inspector.el),
     ),
   ];
 
@@ -379,6 +381,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
           expanded = expanded === row ? null : row;
           drawStudio();
         },
+        inspect: inspector.open,
       }),
       actions(ctx, "back", pages, again),
     ]);
@@ -412,6 +415,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     drawPanel();
     if (onStudio) drawStudio();
     else lines.dispose();
+    inspector.draw();
     lists?.noticed(seenOf(s.endue.conversations, id));
   };
   draw();
