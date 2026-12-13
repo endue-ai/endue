@@ -89,3 +89,21 @@ fn a_message_is_pinned_read_back_and_unpinned() {
         ErrorKind::NotFound
     );
 }
+
+#[test]
+fn a_conversation_is_rewound_from_a_message() {
+    let fake = FakePlatform::start();
+    let platform = Platform::new(fake.url(), Arc::new(Token)).unwrap();
+    let id = seeded(&fake);
+    assert_eq!(platform.rewind(&id, "msg_2").unwrap(), 2);
+    assert_eq!(
+        fake.seen_at("POST", &format!("/api/v1/ai/conversations/{id}/rewind"))[0].body,
+        json!({ "message_id": "msg_2" })
+    );
+    let left = platform.messages(&id, None, 30).unwrap();
+    assert_eq!(left.messages.len(), 1);
+    assert_eq!(
+        platform.rewind(&id, "msg_2").unwrap_err().kind,
+        ErrorKind::NotFound
+    );
+}

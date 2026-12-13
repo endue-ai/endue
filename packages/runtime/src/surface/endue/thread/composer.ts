@@ -29,6 +29,8 @@ export interface Composer {
   el: HTMLElement;
   /** Files a send that failed gives back (ADR 0740). */
   giveBack(files: readonly Attachment[]): void;
+  /** Words a rewind gives back (ADR 0751), when the field is empty. */
+  refill(text: string): void;
   update(state: ComposerState): void;
   /** Draw the conditions' panel and line again after a choice (ADR 0730). */
   conditionsChanged(): void;
@@ -266,6 +268,12 @@ export function composer(
   return {
     el,
     giveBack: (back) => files.model.restore(back),
+    refill(text) {
+      if (field.value.trim()) return;
+      field.value = text;
+      field.dispatchEvent(new Event("input"));
+      field.focus();
+    },
     update(next) {
       state = next;
       const name = next.name;

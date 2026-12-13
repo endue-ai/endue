@@ -49,3 +49,20 @@ test("a conversation is searched and a message pinned in an agent's window", asy
   await expect(pins.locator("[data-pin]")).toHaveCount(1);
   await shot(view, "23-pins-light");
 });
+
+test("a conversation is rewound from a message in an agent's window (ADR 0751)", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en&endue=signed-in");
+  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
+  const mine = view.locator(".thread-row.is-mine[data-message]").last();
+  await mine.hover();
+  await mine.getByRole("button", { name: "Rewind from here" }).click();
+  const ask = view.getByRole("alertdialog", { name: "Rewind from here" });
+  await expect(ask).toContainText("Your message goes back into the input");
+  await shot(view, "24-rewind-light");
+  await ask.getByRole("button", { name: "Rewind", exact: true }).click();
+  await expect(ask).toBeHidden();
+  await expect(view.locator(".thread-field")).toHaveValue("Thanks. Can you go on?");
+});

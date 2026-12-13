@@ -310,6 +310,17 @@ describe("studio for the shell (ADR 0129)", () => {
     });
   });
 
+  test("a conversation is rewound from a message (ADR 0751)", async () => {
+    const { studio, calls } = setup({ "studio.messages.rewind": () => ({ rewound: 3 }) });
+    expect(await studio.thread?.rewind?.("cnv_1", "msg_7")).toBe(3);
+    expect(calls()).toEqual([
+      {
+        method: "studio.messages.rewind",
+        params: { conversationId: "cnv_1", messageId: "msg_7", scope: STUDIO },
+      },
+    ]);
+  });
+
   test("the inspector reads an agent's files and sets its wallpaper (ADR 0748)", async () => {
     const file = { id: "art_1", name: "report.md", updatedAt: "2026-12-13T00:00:00Z" };
     const { studio, calls } = setup({

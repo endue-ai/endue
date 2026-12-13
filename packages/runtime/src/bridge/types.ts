@@ -271,6 +271,8 @@ export interface StudioThreadBridge {
   pin?(conversationId: string, messageId: string, pinned: boolean): Promise<string | undefined>;
   /** The conversation's pinned messages, the first pinned first (ADR 0750). */
   pins?(conversationId: string): Promise<StudioPinnedMessage[]>;
+  /** Rewind the conversation from a message, that message included (ADR 0751); how many went. */
+  rewind?(conversationId: string, messageId: string): Promise<number>;
   /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
   onEvent(listener: (event: StudioChatEventData) => void): () => void;
 }

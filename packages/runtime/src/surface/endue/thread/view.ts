@@ -25,6 +25,8 @@ export interface RowsOptions {
   ask?: AskOptions;
   /** Pin or unpin a message (ADR 0750); without it, messages have no pin. */
   pin?(m: StudioMessage): void;
+  /** Rewind from a message (ADR 0751); absent while a reply runs. */
+  rewind?(m: StudioMessage): void;
 }
 
 function workBox(
@@ -142,7 +144,7 @@ function needsCallout(ctx: ShellCtx, message: string | undefined, o: RowsOptions
   );
 }
 
-/** A message's time, its pinned mark and its Pin or Unpin (ADR 0750). */
+/** A message's time, its pinned mark, its Pin or Unpin (ADR 0750) and its Rewind (ADR 0751). */
 function meta(ctx: ShellCtx, m: StudioMessage, o: RowsOptions): HTMLElement {
   return h(
     "div",
@@ -173,6 +175,20 @@ function meta(ctx: ShellCtx, m: StudioMessage, o: RowsOptions): HTMLElement {
             onClick: () => o.pin?.(m),
           },
           icon("pin", 12),
+        )
+      : null,
+    o.rewind
+      ? h(
+          "button",
+          {
+            class: "icon-button thread-pin-toggle",
+            type: "button",
+            "aria-label": text(ctx, "rewindTitle"),
+            title: text(ctx, "rewindTitle"),
+            "data-action": "rewind-message",
+            onClick: () => o.rewind?.(m),
+          },
+          icon("skip-back", 12),
         )
       : null,
   );

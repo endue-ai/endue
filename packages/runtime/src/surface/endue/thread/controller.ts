@@ -29,6 +29,8 @@ export interface ThreadControl {
   reveal(messageId: string): Promise<boolean>;
   /** A message pinned at `pinnedAt`, or unpinned (ADR 0750). */
   pinned(messageId: string, pinnedAt: string | undefined): void;
+  /** Rewind the conversation from a message (ADR 0751), then read it again; how many went. */
+  rewind(messageId: string): Promise<number>;
   /** Why the last send failed, if it did. */
   failure(): string;
   /** The question cards' picks and answers (ADR 0729). */
@@ -280,6 +282,13 @@ export function threadControl(
         if (t.messages.length === held) return false;
       }
       return t.messages.some((m) => m.id === messageId);
+    },
+    async rewind(messageId) {
+      const id = t.conversationId;
+      if (!id || !bridge.rewind || (t.run && t.run.state !== "failed")) return 0;
+      const gone = await bridge.rewind(id, messageId);
+      await open(id);
+      return gone;
     },
     pinned(messageId, pinnedAt) {
       const messages = t.messages.map((m) => {

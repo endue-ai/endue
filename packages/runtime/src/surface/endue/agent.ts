@@ -30,6 +30,7 @@ import { plainConditions } from "./thread/conditions";
 import type { ConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
 import { threadHead, threadIntro } from "./thread/head";
+import { rewindAsk } from "./thread/rewind";
 import { agentConversations, seenOf, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
 import { sidePanel } from "./thread/side-view";
@@ -153,7 +154,8 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
   // Find in conversation and pinned messages (ADR 0750), over the thread.
   const kit =
     thread && control ? threadTools(ctx, thread, control, list, () => drawHead()) : undefined;
-  home.append(...(kit ? [kit.el] : []), scroll, foot);
+  const rewinding = thread?.rewind && control ? rewindAsk(ctx, control, input.refill) : undefined;
+  home.append(...(kit ? [kit.el] : []), scroll, ...(rewinding ? [rewinding.el] : []), foot);
   el.addEventListener("keydown", (e) => kit?.key(e));
 
   /** Keep the newest row in view: on open and after the person sends. */
@@ -174,6 +176,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     lists?.menu(undefined);
     control?.select(conversationId, topicId);
     kit?.reset();
+    rewinding?.reset();
     drawSide();
     drawHead();
     input.focus();
@@ -237,6 +240,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     failure: control?.failure() ?? "",
     ...(control ? { ask: control.ask } : {}),
     ...(kit ? { pin: kit.pin } : {}),
+    ...(rewinding && !control?.thread().run ? { rewind: rewinding.ask } : {}),
   });
 
   function drawThread(all: boolean) {

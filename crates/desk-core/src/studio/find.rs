@@ -1,12 +1,14 @@
-//! Words found in an agent's conversation, and its pinned messages (ADR 0750), as endue.ai's find
-//! bar and pins read them: every match in reading order with where the words fall in its snippet
-//! (`studio.messages.find`), a message pinned or unpinned (`studio.messages.pin`), and the
-//! conversation's pins, the first pinned first (`studio.messages.pins`).
+//! Words found in an agent's conversation, its pinned messages (ADR 0750) and a rewind (ADR 0751),
+//! as endue.ai's find bar, pins and Rewind from here use them: every match in reading order with
+//! where the words fall in its snippet (`studio.messages.find`), a message pinned or unpinned
+//! (`studio.messages.pin`), the conversation's pins, the first pinned first
+//! (`studio.messages.pins`), and the conversation rewound from a message (`studio.messages.rewind`).
 
 use desk_bridge::{
     StudioFoundMessage, StudioFoundSpan, StudioMessageRole, StudioMessagesFindParams,
     StudioMessagesFindResult, StudioMessagesPinParams, StudioMessagesPinResult,
-    StudioMessagesPinsParams, StudioMessagesPinsResult, StudioPinnedMessage,
+    StudioMessagesPinsParams, StudioMessagesPinsResult, StudioMessagesRewindParams,
+    StudioMessagesRewindResult, StudioPinnedMessage,
 };
 
 use super::map::cut;
@@ -104,5 +106,19 @@ impl Core {
             .take(500)
             .collect();
         json(StudioMessagesPinsResult { pins })
+    }
+
+    pub(crate) fn studio_messages_rewind(
+        &self,
+        caller: &str,
+        params: StudioMessagesRewindParams,
+    ) -> Answer {
+        let id = conversation(&params.conversation_id)?;
+        let message = message(&params.message_id)?;
+        let platform = self.platform_for(caller, params.scope)?;
+        let rewound = platform.rewind(&id, &message).map_err(failed)?;
+        json(StudioMessagesRewindResult {
+            rewound: u64::from(rewound),
+        })
     }
 }
