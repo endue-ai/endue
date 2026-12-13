@@ -7,15 +7,15 @@ person's agents, what Studio shows of one, the catalog, conversations, an agent'
 
 ## Public API
 
-- `Platform::new(base_url, tokens)`, `Platform::from_env(tokens)` (`DESK_ENDUE_PLATFORM_URL`
-  overrides `https://platform.endue.ai`); `with_timeout` changes the 15 s deadline. `Tokens` gives
-  the bearer token and the one retry after a 401.
+- `Platform::new(base_url, tokens)`, `from_env(tokens)` (`DESK_ENDUE_PLATFORM_URL`); `with_timeout`
+  changes the 15 s deadline. `Tokens` gives the bearer token and the one retry after a 401.
 - Agents: `list_agents`, `list_agents_page`, `get_agent`, `create_agent`, `update_agent`,
   `set_status`, `delete_agent`; faces (ADR 0232): `face_of`, `picture` (https, at most 512 KB).
 - Facets: `identity`, `settings`, `update_settings`, `prompt`, `save_prompt`, `restore_prompt`,
   `prompt_revisions`, `skills`, `connectors`, `traits`, and Studio's board (`wire_board`).
 - Catalog and conversations: `catalog`, `recommend`, `use_catalog`, `conversations`; a thread's
-  `messages`, `mark_read`, `new_agent_conversation`, `stream_turn`, `attach`, `cancel_run`.
+  `messages`, `mark_read`, `new_agent_conversation`, `stream_turn`, `attach`, `cancel_run`; the
+  question a run stops on (`Question`, ADR 0729) and the person's answer to it (`answer_turn`).
 - An agent's side (`wire_side`): `topics`, `new_topic_conversation`, `ConversationQuery::topic_id`,
   `routines` (the schedule worded plainly); no prompt, webhook or run is read.
 - Spaces, read only: `spaces`, `space`, `space_overview`, `space_rooms`. Account: `me`,

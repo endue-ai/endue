@@ -55,7 +55,7 @@ fn asked(payload: Value, kind: &str) -> Option<desk_platform::Question> {
     let turn = platform
         .stream_turn(&conversation, "Plan it", "desk_m1", &mut |e| {
             if let ChatEvent::NeedsInput { question, .. } = e {
-                seen = question;
+                seen = question.map(|q| *q);
             }
         })
         .unwrap();

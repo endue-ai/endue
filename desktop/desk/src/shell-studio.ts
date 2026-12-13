@@ -62,6 +62,7 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
           ...STUDIO,
         }),
       send: (line) => core.call("studio.chat.send", { ...line, ...STUDIO }),
+      answer: (reply) => core.call("studio.chat.answer", { ...reply, ...STUDIO }),
       async attach(conversationId, agentId) {
         await core.call("studio.chat.attach", { conversationId, agentId, ...STUDIO });
       },

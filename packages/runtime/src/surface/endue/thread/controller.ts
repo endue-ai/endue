@@ -1,13 +1,16 @@
 /**
  * One agent window's conversation as it goes (ADR 0411): which conversation it shows, its messages
  * read a page at a time, the person's line sent into it, the run followed through
- * `studio.chat.event`, a stop, Try again, and the read marked on the way in. A window opened on a
- * conversation whose run is in flight attaches to it.
+ * `studio.chat.event`, a stop, Try again, the read marked on the way in, and the answer to a question
+ * the run stopped on (ADR 0729), followed as a send is. A window opened on a conversation whose run
+ * is in flight attaches to it.
  */
 import type { StudioChatEventData } from "@endue-ai/bridge";
 import type { StudioThreadBridge } from "../../../bridge/types";
 import type { ShellCtx } from "../../../shell/context";
 import { loadEndue } from "../../../system/endue";
+import { afterAnswer, answeredBy, freshPicks, type Picks } from "./ask";
+import type { AskAnswer, AskOptions } from "./ask-view";
 import { applyEvent, emptyThread, sent, type Thread, tryAgain, withPage } from "./model";
 
 export interface ThreadControl {
@@ -21,6 +24,8 @@ export interface ThreadControl {
   older(): Promise<void>;
   /** Why the last send failed, if it did. */
   failure(): string;
+  /** The question cards' picks and answers (ADR 0729). */
+  ask: AskOptions;
   dispose(): void;
 }
 
@@ -130,8 +135,49 @@ export function threadControl(
     }
   }
 
+  const picks = new Map<string, Picks>();
+  let askFailure = "";
+
+  async function answer(a: AskAnswer, asked?: string) {
+    const conversationId = t.conversationId;
+    if (disposed || !conversationId) return;
+    const mine = generation;
+    const before = t;
+    askFailure = "";
+    // The card folds and the new run shows at once, as a sent line does: the run's first steps
+    // may arrive before the answer is acknowledged.
+    set(afterAnswer(t, answeredBy(a, iso(ctx.wall())), asked, iso(ctx.wall())), "messages");
+    try {
+      await bridge.answer({ agentId, conversationId, messageId: messageId(), ...a });
+      if (disposed || mine !== generation) return;
+      picks.delete(a.correlationId);
+    } catch (reason) {
+      if (disposed || mine !== generation) return;
+      askFailure = reason instanceof Error ? reason.message : String(reason);
+      picks.set(a.correlationId, {
+        ...(picks.get(a.correlationId) ?? freshPicks()),
+        sending: false,
+      });
+      set(before, "messages");
+    }
+  }
+
+  const ask: AskOptions = {
+    picks: (id) => picks.get(id) ?? freshPicks(),
+    set(id, next) {
+      picks.set(id, next);
+      if (!disposed) changed("messages");
+    },
+    keep(id, next) {
+      picks.set(id, next);
+    },
+    answer: (a, asked) => void answer(a, asked),
+    failure: () => askFailure,
+  };
+
   return {
     thread: () => t,
+    ask,
     select(conversationId, topicId) {
       failure = "";
       if (conversationId === undefined) {

@@ -42,7 +42,7 @@ pub enum ChatEvent {
     NeedsInput {
         message: Option<String>,
         /// The card to answer it with, when the run named one the desk can show.
-        question: Option<Question>,
+        question: Option<Box<Question>>,
     },
     /// The saved final answer, which replaces what the deltas wrote.
     Completed {
@@ -154,7 +154,10 @@ impl Reader<'_> {
             self.asked = true;
             self.turn.message.clone_from(&message);
             self.turn.question.clone_from(&question);
-            (self.on)(ChatEvent::NeedsInput { message, question });
+            (self.on)(ChatEvent::NeedsInput {
+                message,
+                question: question.map(Box::new),
+            });
         }
     }
 

@@ -1,0 +1,66 @@
+/* An endue agent's question in its window (ADR 0729), on the desk's tokens: a card is a hairline
+   border without a shadow, the chosen row takes the hover surface, one filled button per card. */
+.ask-card {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--radius-lg);
+  font-size: var(--text-sm);
+}
+.ask-card.is-answered { gap: var(--space-1); padding: var(--space-2) var(--space-3); color: var(--desk-text-muted); }
+.ask-head { display: flex; align-items: baseline; gap: var(--space-2); }
+.ask-step { flex: none; color: var(--desk-text-muted); font-size: var(--text-xs); }
+.ask-question { margin: 0; font-weight: 600; }
+.ask-card.is-answered .ask-question { font-weight: 400; }
+.ask-why { margin: 0; color: var(--desk-text-muted); }
+.ask-buttons,
+.ask-foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.ask-spacer { flex: 1; }
+.ask-options { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.ask-option.menu-item {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 100%;
+  height: auto;
+  padding: var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--desk-text);
+  text-align: left;
+  white-space: normal;
+}
+.ask-option.menu-item:hover,
+.ask-option.menu-item[data-picked="true"] { background: var(--desk-hover); }
+.ask-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--radius-sm);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.ask-option-text { display: grid; flex: 1; gap: 2px; min-width: 0; }
+.ask-option-desc { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.ask-recommended { flex: none; }
+.ask-plan { display: grid; gap: var(--space-1); }
+.ask-plan-goal { margin: 0; }
+.ask-plan-steps { display: grid; gap: var(--space-1); margin: 0; padding-left: var(--space-5); }
+.ask-plan-steps li { display: grid; gap: 2px; }
+.ask-own { display: grid; gap: var(--space-2); justify-items: end; }
+.ask-field.input { box-sizing: border-box; width: 100%; height: auto; min-height: 0; resize: vertical; font: inherit; }
+.ask-status,
+.ask-failed { margin: 0; font-size: var(--text-xs); }
+.ask-status { color: var(--desk-text-muted); }
+.ask-failed { color: var(--desk-danger-text); }
+.ask-answer { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; }
+.ask-answer-label { color: var(--desk-text-muted); }
+.ask-answer-words { color: var(--desk-text); }

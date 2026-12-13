@@ -94,7 +94,7 @@ describe("the page in the desk's language", () => {
       words("de", "field.displayName"),
     );
     expect(byId("field-name").value).toBe("Miso the second");
-    expect(byId("inspector-title").textContent).toBe(words("de", "facet.identity"));
+    expect(byId("inspector-title").textContent).toBe(words("de", "facet.profile"));
   });
 
   it("shows a conversation, and a refusal to read it, in the desk's language", async () => {

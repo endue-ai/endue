@@ -11,6 +11,8 @@ import type {
   StudioAgent,
   StudioAgentsFacetsResult,
   StudioAgentsPictureResult,
+  StudioChatAnswerParams,
+  StudioChatAnswerResult,
   StudioChatAskParams,
   StudioChatAskResult,
   StudioChatEventData,
@@ -211,6 +213,8 @@ export type {
 export type StudioQuestion = Omit<StudioChatAskParams, "scope">;
 /** The person's line in an agent's window (ADR 0411). */
 export type StudioLine = Omit<StudioChatSendParams, "scope">;
+/** The person's answer to the question an agent's run stopped on (ADR 0729). */
+export type StudioReply = Omit<StudioChatAnswerParams, "scope">;
 
 /**
  * An agent's conversation as its window reads and writes it (ADR 0411). Only the shell sends, as
@@ -225,6 +229,8 @@ export interface StudioThreadBridge {
   attach(conversationId: string, agentId: string): Promise<void>;
   /** Stop a run in flight. */
   stop(conversationId: string, runId: string): Promise<void>;
+  /** Answer the question the run stopped on (ADR 0729); the run it resumes arrives through `onEvent`. */
+  answer(reply: StudioReply): Promise<StudioChatAnswerResult>;
   /** Mark the conversation read; returns when it was last read before. */
   read(conversationId: string): Promise<string | undefined>;
   /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */

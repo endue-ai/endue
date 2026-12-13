@@ -37,7 +37,7 @@ export function endueFacets(detail) {
     n === undefined ? "" : t(id, { count: n });
   const settings = detail?.settings;
   return [
-    { id: "identity", label: t("facet.identity"), hint: t("hint.identity"), place: "head" },
+    { id: "identity", label: t("facet.profile"), hint: t("hint.identity"), place: "head" },
     {
       id: "prompt",
       label: t("facet.prompt"),
@@ -131,7 +131,7 @@ export function endueInspector(detail, facet) {
     case "identity":
       return {
         facet,
-        title: t("facet.identity"),
+        title: t("facet.profile"),
         intro: t("identity.intro"),
         fields: [
           {

@@ -1,7 +1,8 @@
 /**
  * The thread's rows (ADR 0411): the person's bubbles at the right, the agent's prose with its
  * time, the "New messages" line where the previous read falls, each turn's work as a box that
- * unfolds its tool groups, "Used in this turn", and the run in flight with what it needs.
+ * unfolds its tool groups, "Used in this turn", and the run in flight with what it needs: the card of
+ * its question, answered in the window (ADR 0729), or a line that sends the person to endue.ai.
  */
 import type { StudioMessage, StudioWork } from "@endue-ai/bridge";
 import { prose } from "../../../eris/prose";
@@ -9,6 +10,8 @@ import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
 import { text } from "../parts";
+import { answerable, waiting } from "./ask";
+import { type AskOptions, askAnswered, askCard } from "./ask-view";
 import { newLineAt, type Run, type Thread, used, when, workLine } from "./model";
 
 export interface RowsOptions {
@@ -18,6 +21,8 @@ export interface RowsOptions {
   retry(): void;
   openWeb?(): void;
   failure: string;
+  /** Answer an agent's question in the window (ADR 0729); without it, a question sends to endue.ai. */
+  ask?: AskOptions;
 }
 
 function workBox(
@@ -101,7 +106,41 @@ function usedRow(ctx: ShellCtx, work: StudioWork | undefined): Child {
   );
 }
 
-function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions): HTMLElement {
+/** The question a message asked: its card while it waits, folded once answered (ADR 0729). */
+function asked(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits: boolean): Child {
+  const q = m.question;
+  if (!q) return null;
+  if (q.answered) return askAnswered(ctx, q);
+  if (waits && o.ask && answerable(q)) return askCard(ctx, q, o.ask, m.id);
+  if (waits) return needsCallout(ctx, q.text, o);
+  return h("p", { class: "ask-question thread-note" }, q.text);
+}
+
+function needsCallout(ctx: ShellCtx, message: string | undefined, o: RowsOptions): HTMLElement {
+  return h(
+    "div",
+    { class: "thread-callout", "data-tone": "warning" },
+    h(
+      "div",
+      { class: "thread-callout-body" },
+      h("p", { class: "thread-callout-title" }, text(ctx, "threadNeedsYou")),
+      h("p", {}, message ?? (o.openWeb ? text(ctx, "threadNeedsOpen") : "")),
+    ),
+    o.openWeb &&
+      h(
+        "button",
+        {
+          class: "btn btn-xs",
+          type: "button",
+          "data-action": "open-web",
+          onClick: o.openWeb,
+        },
+        text(ctx, "threadOpenWeb"),
+      ),
+  );
+}
+
+function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits = false): HTMLElement {
   const time = h(
     "time",
     { class: "thread-time", datetime: m.createdAt },
@@ -118,7 +157,8 @@ function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions): HTMLElement {
     "li",
     { class: "thread-row is-agent", "data-message": m.id },
     m.work ? workBox(ctx, m.id, m.work, false, o) : null,
-    h("div", { class: "thread-prose" }, prose(document, m.text)),
+    m.text ? h("div", { class: "thread-prose" }, prose(document, m.text)) : null,
+    asked(ctx, m, o, waits),
     usedRow(ctx, m.work),
     time,
   );
@@ -135,6 +175,7 @@ export function messageRows(ctx: ShellCtx, t: Thread, o: RowsOptions): Child[] {
       ),
     ];
   const line = newLineAt(t.messages, t.previousReadAt);
+  const waits = waiting(t)?.messageId;
   return t.messages.flatMap((m, i) => [
     i === line
       ? h(
@@ -143,7 +184,7 @@ export function messageRows(ctx: ShellCtx, t: Thread, o: RowsOptions): Child[] {
           h("span", { class: "thread-new-label" }, text(ctx, "threadNewMessages")),
         )
       : null,
-    message(ctx, m, o),
+    message(ctx, m, o, m.id === waits),
   ]);
 }
 
@@ -184,27 +225,9 @@ export function runRow(ctx: ShellCtx, t: Thread, o: RowsOptions): Child {
         : null,
     run.text ? h("div", { class: "thread-prose" }, prose(document, run.text)) : null,
     run.state === "needs"
-      ? h(
-          "div",
-          { class: "thread-callout", "data-tone": "warning" },
-          h(
-            "div",
-            { class: "thread-callout-body" },
-            h("p", { class: "thread-callout-title" }, text(ctx, "threadNeedsYou")),
-            h("p", {}, run.message ?? (o.openWeb ? text(ctx, "threadNeedsOpen") : "")),
-          ),
-          o.openWeb &&
-            h(
-              "button",
-              {
-                class: "btn btn-xs",
-                type: "button",
-                "data-action": "open-web",
-                onClick: o.openWeb,
-              },
-              text(ctx, "threadOpenWeb"),
-            ),
-        )
+      ? run.question && o.ask && answerable(run.question)
+        ? askCard(ctx, run.question, o.ask)
+        : needsCallout(ctx, run.message ?? run.question?.text, o)
       : null,
     run.state === "failed"
       ? h(

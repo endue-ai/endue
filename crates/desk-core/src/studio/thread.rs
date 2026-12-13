@@ -152,7 +152,7 @@ impl Forward {
                         None,
                         None,
                         message,
-                        question.map(super::answer::question),
+                        question.map(|q| super::answer::question(*q)),
                     ),
                     ChatEvent::Completed { text } => {
                         self.publish(StudioChatEventKind::Completed, Some(text), None)

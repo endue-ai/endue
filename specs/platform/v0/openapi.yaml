@@ -1228,8 +1228,10 @@ components:
         stream: { const: true }
       required: [agent_id, client_message_id, stream]
       oneOf:
-        - required: [content]
-        - required: [interaction_response]
+        - properties: { content: { type: string } }
+          required: [content]
+        - properties: { interaction_response: { type: object } }
+          required: [interaction_response]
       additionalProperties: false
     InteractionResponse:
       description: >-
@@ -1253,9 +1255,12 @@ components:
         remember: { const: agent }
       required: [correlation_id]
       oneOf:
-        - required: [selected]
-        - required: [selected_values]
-        - required: [selections]
+        - properties: { selected: { type: string } }
+          required: [selected]
+        - properties: { selected_values: { type: array } }
+          required: [selected_values]
+        - properties: { selections: { type: array } }
+          required: [selections]
       additionalProperties: false
     InteractionSelection:
       type: object

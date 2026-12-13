@@ -4,6 +4,7 @@
  * falls; and the words of times and work as endue.ai writes them. Pure: the view draws it.
  */
 import type {
+  StudioQuestion as QuestionCard,
   StudioChatEventData,
   StudioMessage,
   StudioMessagesListResult,
@@ -23,6 +24,8 @@ export interface Run {
   state: "working" | "needs" | "failed";
   /** What the run asks, or what failed. */
   message?: string;
+  /** The card the run waits on, when the desk can show it (ADR 0729). */
+  question?: QuestionCard;
   /** The person's line that started it, for Try again. */
   line?: string;
 }
@@ -96,7 +99,12 @@ export function applyEvent(t: Thread, e: StudioChatEventData, at: string): Threa
     case "needsInput":
       return {
         ...t,
-        run: { ...run, state: "needs", ...(e.message ? { message: e.message } : {}) },
+        run: {
+          ...run,
+          state: "needs",
+          ...(e.message ? { message: e.message } : {}),
+          ...(e.question ? { question: e.question } : {}),
+        },
       };
     case "failed":
       return { ...t, run: { ...run, state: "failed", message: e.message ?? "" } };

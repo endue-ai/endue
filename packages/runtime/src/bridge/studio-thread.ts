@@ -2,15 +2,17 @@
  * An agent's conversation on the browser stub (ADR 0411; fixtures and the dev page, never
  * shipped): each sample conversation holds a few messages, a send adds the person's line and runs
  * a scripted turn at once, and a test can hold the next run open and drive it (`held`), as the
- * core's studio.chat.* and studio.chat.event do. Only the shell sends.
+ * core's studio.chat.* and studio.chat.event do. Only the shell sends; an answer to a question
+ * (ADR 0729) is kept in `answers` and runs a turn as a send does.
  */
 import type {
+  StudioQuestion as QuestionCard,
   StudioChatEventData,
   StudioConversation,
   StudioMessage,
   StudioWork,
 } from "@endue-ai/bridge";
-import type { StudioThreadBridge } from "./types";
+import type { StudioReply, StudioThreadBridge } from "./types";
 
 /** A run a test holds open and drives. */
 export interface HeldRun {
@@ -21,8 +23,8 @@ export interface HeldRun {
   delta(text: string): void;
   /** The turn's work so far. */
   work(work: StudioWork): void;
-  /** The run asks the person something. */
-  needs(message?: string): void;
+  /** The run asks the person something, with the card to answer it when given (ADR 0729). */
+  needs(message?: string, question?: QuestionCard): void;
   /** End it with the answer so far (or `text`), or as failed with `failure`. */
   end(text?: string): void;
   fail(message: string): void;
@@ -39,6 +41,8 @@ export interface ThreadStub {
   held(): HeldRun | undefined;
   /** The ids of the runs stopped, oldest first. */
   stopped: string[];
+  /** The answers given, oldest first; each starts a run as a send does. */
+  answers: StudioReply[];
   /** Give a conversation the stub did not start with (a topic's thread) its sample messages. */
   seed(conversation: StudioConversation): void;
 }
@@ -99,6 +103,7 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
   );
   const listeners = new Set<(event: StudioChatEventData) => void>();
   const stopped: string[] = [];
+  const answers: StudioReply[] = [];
   const open = new Map<string, HeldRun & { stop(): void }>();
   let holding = false;
   let held: HeldRun | undefined;
@@ -136,8 +141,13 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
         last = work;
         emit({ ...base, kind: "work", work });
       },
-      needs: (asked?: string) =>
-        emit({ ...base, kind: "needsInput", ...(asked ? { message: asked } : {}) }),
+      needs: (asked?: string, question?: QuestionCard) =>
+        emit({
+          ...base,
+          kind: "needsInput",
+          ...(asked ? { message: asked } : {}),
+          ...(question ? { question } : {}),
+        }),
       end(final?: string) {
         if (final !== undefined) answer = final;
         messages[conversationId]?.push(message());
@@ -203,6 +213,17 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
       });
       return { conversationId: id };
     },
+    async answer(reply) {
+      answers.push(structuredClone(reply));
+      queueMicrotask(() => {
+        const r = run(reply.conversationId, reply.selected ?? "");
+        if (holding) {
+          holding = false;
+          held = r;
+        } else script(r);
+      });
+      return { conversationId: reply.conversationId };
+    },
     async attach() {},
     async stop(_conversationId, runId) {
       open.get(runId)?.stop();
@@ -223,6 +244,7 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
     messages,
     readAt,
     stopped,
+    answers,
     hold: () => {
       holding = true;
     },
