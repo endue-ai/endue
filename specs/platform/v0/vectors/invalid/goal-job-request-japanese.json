@@ -1,0 +1,5 @@
+{
+  "target": "GoalDraftJobRequest",
+  "description": "drafts are made in Korean or English",
+  "instance": { "goal": "毎週ニュースをまとめて", "locale": "ja" }
+}

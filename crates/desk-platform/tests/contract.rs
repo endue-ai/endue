@@ -198,6 +198,11 @@ fn valid_answers_read_into_the_client_types() {
                 reads::<Envelope<Vec<desk_platform::KnowledgeDocument>>>(vector);
             }
             "ArtifactListEnvelope" => reads::<Envelope<Vec<desk_platform::AgentFile>>>(vector),
+            "GoalDraftJobEnvelope" => reads::<Envelope<desk_platform::GoalJob>>(vector),
+            "GoalDraftJobListEnvelope" => reads::<Envelope<Vec<desk_platform::GoalJob>>>(vector),
+            "GoalDefinitionEnvelope" => reads::<Envelope<desk_platform::GoalDefinition>>(vector),
+            // A goal's draft: the client's body is checked below.
+            "GoalDraftJobRequest" => {}
             // A wallpaper set from the desk: the client's bodies are checked below.
             "AgentThemeDoc" => {}
             // An agent's documents: the client's bodies are checked in `tests/knowledge.rs`.
@@ -492,5 +497,34 @@ fn a_wallpaper_set_sends_a_documented_theme() {
     assert_eq!(puts.len(), 6);
     for put in puts {
         assert!(schema.is_valid(&put.body), "{}", put.body);
+    }
+}
+
+#[test]
+fn a_goal_draft_sends_a_documented_body() {
+    use desk_platform::{Platform, Tokens, fake::FakePlatform};
+    use std::sync::Arc;
+
+    struct Session;
+    impl Tokens for Session {
+        fn token(&self) -> Option<String> {
+            Some("token-1".into())
+        }
+        fn refresh(&self, _: &str) -> Option<String> {
+            None
+        }
+    }
+
+    let fake = FakePlatform::start();
+    let platform = Platform::new(fake.url(), Arc::new(Session)).unwrap();
+    platform.draft_goal("Plan my week", "ko", None).unwrap();
+    platform
+        .draft_goal("Plan my week", "fr", Some("gdj_0001"))
+        .unwrap();
+    let schema = validator("GoalDraftJobRequest");
+    let posts = fake.seen_at("POST", "/api/v1/ai/goal-definitions/jobs");
+    assert_eq!(posts.len(), 2);
+    for post in posts {
+        assert!(schema.is_valid(&post.body), "{}", post.body);
     }
 }

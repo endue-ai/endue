@@ -214,6 +214,32 @@ describe("the browser stub answers studio.*", () => {
     expect((await call("studio.agents.facets", { agentId })).theme).toEqual({});
   });
 
+  test("drafts an agent from a goal, step by step, and approving makes it (ADR 0749)", async () => {
+    const { studio, call } = desk();
+    expect(await call("studio.goals.jobs", {})).toEqual({ offered: true, jobs: [] });
+    const { job } = await call("studio.goals.draft", { goal: " Plan my week ", language: "en" });
+    if (!job) throw new Error("no draft");
+    const steps = [];
+    for (let i = 0; i < 4; i++) {
+      const read = (await call("studio.goals.job", { jobId: job.id })).job;
+      steps.push(read.status === "working" ? read.step : read.status);
+    }
+    expect(steps).toEqual([1, 2, 3, "done"]);
+    const { job: done } = await call("studio.goals.ack", { jobId: job.id });
+    expect(done.seen).toBe(true);
+    const definitionId = done.definitionId ?? "";
+    const { definition } = await call("studio.goals.definition", { definitionId });
+    expect([definition.name, definition.status]).toEqual(["Plan My", "draft"]);
+    const made = await call("studio.goals.decide", { definitionId, approve: true });
+    expect(made.definition.status).toBe("approved");
+    expect(studio.records.some((r) => r.agent.id === made.definition.agentId)).toBe(true);
+    await expect(
+      call("studio.goals.decide", { definitionId, approve: false }),
+    ).rejects.toMatchObject({
+      code: "already_exists",
+    });
+  });
+
   test("signed out is signed_out, and a caller without studio:manage is refused", async () => {
     const { studio, call } = desk();
     studio.setSignedIn(false);

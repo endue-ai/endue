@@ -1,0 +1,17 @@
+{
+  "target": "StudioGoalsJobsResult",
+  "description": "goal drafts offered: one waiting behind another",
+  "instance": {
+    "offered": true,
+    "jobs": [
+      {
+        "id": "gdj_03",
+        "goal": "Plan my week",
+        "status": "queued",
+        "ahead": 1,
+        "createdAt": "2026-12-13T09:00:00Z",
+        "seen": false
+      }
+    ]
+  }
+}

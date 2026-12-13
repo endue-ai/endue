@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "approve a drafted agent, which makes it",
+  "instance": {
+    "id": 81,
+    "method": "studio.goals.decide",
+    "params": {
+      "definitionId": "gdf_02",
+      "approve": true,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

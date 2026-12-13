@@ -88,6 +88,12 @@ pub struct State {
     /// (`fake/sheet.rs`).
     pub files: Vec<Value>,
     pub themes: BTreeMap<String, Value>,
+    /// Goal drafts, the newest first, and the agents they drafted; whether endue AI has goal
+    /// drafts off; the code the next new draft is refused with (`fake/goals.rs`).
+    pub goal_jobs: Vec<Value>,
+    pub goal_definitions: Vec<Value>,
+    pub goals_off: bool,
+    pub goal_refusal: Option<String>,
     /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
     pub knowledge_collections: Vec<Value>,
     pub knowledge_documents: Vec<Value>,
@@ -155,6 +161,10 @@ impl State {
             pairings: Vec::new(),
             files: Vec::new(),
             themes: BTreeMap::new(),
+            goal_jobs: Vec::new(),
+            goal_definitions: Vec::new(),
+            goals_off: false,
+            goal_refusal: None,
             knowledge_collections: Vec::new(),
             knowledge_documents: Vec::new(),
             knowledge_versions: Vec::new(),

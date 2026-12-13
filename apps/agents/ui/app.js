@@ -5,6 +5,7 @@
 
 import { buildCards } from "./cards.js";
 import { createFlow } from "./create.js";
+import { createGoalFlow } from "./goal.js";
 import {
   agentChips,
   board,
@@ -62,7 +63,7 @@ import { endueFacets, endueInspector } from "./studio-endue.js";
  * @property {{ endue: number, local: number, working: number }} counts
  * @property {HomeShown} [home]
  * @property {StudioShown} [studio]
- * @property {import("./create.js").CreateState} [create]
+ * @property {import("./create.js").CreateState & { goal: import("./goal.js").GoalState }} [create]
  * @typedef {{ show(shown: Shown): void }} View
  * @typedef {object} Deps
  * @property {(question: string) => Promise<boolean>} confirm
@@ -153,6 +154,15 @@ export function createApp(ctx, view, deps) {
     changed: () => draw(),
   });
 
+  // Start with a goal (ADR 0749): the agent it makes opens in Studio, as Build from scratch's does.
+  const goals = createGoalFlow({
+    studio,
+    open: (agentId) => {
+      void readEndue().then(() => go({ page: "studio", tab: route.tab, key: `endue:${agentId}` }));
+    },
+    changed: () => draw(),
+  });
+
   /** Everything the view draws, for the page the person is on. @returns {Shown} */
   const shown = () => {
     const all = cards();
@@ -171,7 +181,7 @@ export function createApp(ctx, view, deps) {
         working: all.filter((c) => c.presence === "working").length,
       },
     };
-    if (route.page === "create") return { ...base, create: flow.state };
+    if (route.page === "create") return { ...base, create: { ...flow.state, goal: goals.state } };
     if (route.page === "studio" && card) return { ...base, studio: studioOf(card) };
     return {
       ...base,
@@ -241,6 +251,7 @@ export function createApp(ctx, view, deps) {
       void actions.read(id);
     entered = route.page === "studio" ? id : undefined;
     if (route.page === "create" && flow.state.catalog.length === 0) void flow.browse();
+    if (route.page === "create" && goals.state.offered === undefined) void goals.probe();
     draw();
   };
 
@@ -313,6 +324,7 @@ export function createApp(ctx, view, deps) {
     },
     signIn: () => actions.signIn().then(() => readEndue()),
     flow,
+    goals,
     studioActions: actions,
     moreSessions: (agent) => moreSessions(agent).catch((err) => actions.say(String(err))),
     preview: (agent, id) => local.transcript(agent, id),

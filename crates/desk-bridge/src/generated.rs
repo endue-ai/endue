@@ -8244,6 +8244,13 @@ pub enum BridgeRequest {
     StudioKeysRevoke(StudioKeysRevokeRequest),
     StudioOutputsList(StudioOutputsListRequest),
     StudioAgentsWallpaper(StudioAgentsWallpaperRequest),
+    StudioGoalsJobs(StudioGoalsJobsRequest),
+    StudioGoalsDraft(StudioGoalsDraftRequest),
+    StudioGoalsJob(StudioGoalsJobRequest),
+    StudioGoalsCancel(StudioGoalsCancelRequest),
+    StudioGoalsAck(StudioGoalsAckRequest),
+    StudioGoalsDefinition(StudioGoalsDefinitionRequest),
+    StudioGoalsDecide(StudioGoalsDecideRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -16653,6 +16660,298 @@ pub struct StudioDocumentsPeopleRequest {
 }
 
 pub type StudioDocumentsPeopleResult = StudioDocumentRoster;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsJobsRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsJobsRequestMethod,
+    pub params: StudioGoalsJobsParams,
+}
+
+/// Parameters of studio.goals.jobs: the person's recent goal drafts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsJobsParams {
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.goals.jobs: whether endue AI offers goal drafts, and the person's recent drafts, the newest first (none while it does not).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsJobsResult {
+    pub offered: bool,
+    pub jobs: Vec<StudioGoalJob>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDraftRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsDraftRequestMethod,
+    pub params: StudioGoalsDraftParams,
+}
+
+/// The language a goal's draft is made in.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioGoalLanguage {
+    #[serde(rename = "ko")]
+    Ko,
+    #[serde(rename = "en")]
+    En,
+}
+
+/// Parameters of studio.goals.draft: a goal to draft an agent for, the draft's language, and the failed draft it retries.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDraftParams {
+    pub goal: String,
+    pub language: StudioGoalLanguage,
+    #[serde(rename = "retryOf", default, skip_serializing_if = "Option::is_none")]
+    pub retry_of: Option<String>,
+    pub scope: StudioManagePermission,
+}
+
+/// Why endue AI would not queue another draft now: three already wait or run (queue_full), or too many were asked for in a short time (rate_limited).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioGoalRefusal {
+    #[serde(rename = "queue_full")]
+    QueueFull,
+    #[serde(rename = "rate_limited")]
+    RateLimited,
+}
+
+/// Result of studio.goals.draft: the draft queued (or the same goal's draft still waiting), or why none was.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDraftResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub job: Option<StudioGoalJob>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<StudioGoalRefusal>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsJobRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsJobRequestMethod,
+    pub params: StudioGoalJobParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsCancelRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsCancelRequestMethod,
+    pub params: StudioGoalJobParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsAckRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsAckRequestMethod,
+    pub params: StudioGoalJobParams,
+}
+
+/// Parameters of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalJobParams {
+    #[serde(rename = "jobId")]
+    pub job_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalJobResult {
+    pub job: StudioGoalJob,
+}
+
+pub type StudioGoalsJobResult = StudioGoalJobResult;
+
+pub type StudioGoalsCancelResult = StudioGoalJobResult;
+
+pub type StudioGoalsAckResult = StudioGoalJobResult;
+
+/// How a draft stands.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioGoalJobStatus {
+    #[serde(rename = "queued")]
+    Queued,
+    #[serde(rename = "working")]
+    Working,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "canceled")]
+    Canceled,
+}
+
+/// Why a draft failed: this week's limit (limit, with when it resets), endue AI could not make it (unavailable, invalid), or it was never kept (expired).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioGoalFailure {
+    #[serde(rename = "limit")]
+    Limit,
+    #[serde(rename = "unavailable")]
+    Unavailable,
+    #[serde(rename = "invalid")]
+    Invalid,
+    #[serde(rename = "expired")]
+    Expired,
+}
+
+/// Why a draft failed, and when a limit resets.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalJobError {
+    pub code: StudioGoalFailure,
+    #[serde(rename = "resetsAt", default, skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+}
+
+/// One draft of an agent for a goal: its goal, how it stands, how many are ahead while it waits, its step (1 reads the goal, 2 picks role, tone and tools, 3 fills the draft) while Eris drafts, the definition once done and kept, why it failed, the draft it retried, when it was asked for, and whether its result was shown.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalJob {
+    pub id: String,
+    pub goal: String,
+    pub status: StudioGoalJobStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<u64>,
+    pub ahead: u64,
+    #[serde(
+        rename = "definitionId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub definition_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<StudioGoalJobError>,
+    #[serde(rename = "retryOf", default, skip_serializing_if = "Option::is_none")]
+    pub retry_of: Option<String>,
+    #[serde(rename = "createdAt", default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    pub seen: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDefinitionRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsDefinitionRequestMethod,
+    pub params: StudioGoalDefinitionParams,
+}
+
+/// Parameters of studio.goals.definition: the drafted agent to review.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalDefinitionParams {
+    #[serde(rename = "definitionId")]
+    pub definition_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.goals.definition and studio.goals.decide: the drafted agent as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDefinitionResult {
+    pub definition: StudioGoalDefinition,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDecideRequest {
+    pub id: RequestId,
+    pub method: StudioGoalsDecideRequestMethod,
+    pub params: StudioGoalsDecideParams,
+}
+
+/// Parameters of studio.goals.decide: approve the draft, which makes the agent, or decline it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalsDecideParams {
+    #[serde(rename = "definitionId")]
+    pub definition_id: String,
+    pub approve: bool,
+    pub scope: StudioManagePermission,
+}
+
+pub type StudioGoalsDecideResult = StudioGoalsDefinitionResult;
+
+/// Whether a drafted agent is still a draft, approved (the agent made) or declined.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioGoalDefinitionStatus {
+    #[serde(rename = "draft")]
+    Draft,
+    #[serde(rename = "approved")]
+    Approved,
+    #[serde(rename = "declined")]
+    Declined,
+}
+
+/// A skill a drafted agent would use.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalSkill {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// A connected service a drafted agent would use.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalConnection {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#type: Option<String>,
+}
+
+/// How a drafted agent may work on its own once the person turns it on in Studio: what for, how many child tasks at most, and the fewest minutes between runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalAutonomy {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub objective: Option<String>,
+    #[serde(rename = "maxChildren")]
+    pub max_children: u64,
+    #[serde(rename = "minimumIntervalMinutes")]
+    pub minimum_interval_minutes: u64,
+}
+
+/// An agent drafted for a goal: the goal, whether it is a draft, approved (with the agent made) or declined, when the draft expires, and the agent it proposes: name, description, role, instructions, language, built-in tool groups, skills, connected services and autonomy.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioGoalDefinition {
+    pub id: String,
+    pub goal: String,
+    pub status: StudioGoalDefinitionStatus,
+    #[serde(rename = "agentId", default, skip_serializing_if = "Option::is_none")]
+    pub agent_id: Option<StudioAgentId>,
+    #[serde(rename = "expiresAt", default, skip_serializing_if = "Option::is_none")]
+    pub expires_at: Option<String>,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub role: String,
+    pub instructions: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<StudioGoalLanguage>,
+    #[serde(rename = "toolGroups")]
+    pub tool_groups: Vec<String>,
+    pub skills: Vec<StudioGoalSkill>,
+    pub connections: Vec<StudioGoalConnection>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autonomy: Option<StudioGoalAutonomy>,
+}
 
 /// How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -25882,6 +26181,62 @@ pub enum StudioDocumentsPeopleRequestMethod {
     StudioDocumentsPeople,
 }
 
+/// The `method` of [`StudioGoalsJobsRequest`]: always `"studio.goals.jobs"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsJobsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.jobs")]
+    StudioGoalsJobs,
+}
+
+/// The `method` of [`StudioGoalsDraftRequest`]: always `"studio.goals.draft"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsDraftRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.draft")]
+    StudioGoalsDraft,
+}
+
+/// The `method` of [`StudioGoalsJobRequest`]: always `"studio.goals.job"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsJobRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.job")]
+    StudioGoalsJob,
+}
+
+/// The `method` of [`StudioGoalsCancelRequest`]: always `"studio.goals.cancel"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsCancelRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.cancel")]
+    StudioGoalsCancel,
+}
+
+/// The `method` of [`StudioGoalsAckRequest`]: always `"studio.goals.ack"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsAckRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.ack")]
+    StudioGoalsAck,
+}
+
+/// The `method` of [`StudioGoalsDefinitionRequest`]: always `"studio.goals.definition"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsDefinitionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.definition")]
+    StudioGoalsDefinition,
+}
+
+/// The `method` of [`StudioGoalsDecideRequest`]: always `"studio.goals.decide"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioGoalsDecideRequestMethod {
+    #[default]
+    #[serde(rename = "studio.goals.decide")]
+    StudioGoalsDecide,
+}
+
 /// The `method` of [`StudioKnowledgeListRequest`]: always `"studio.knowledge.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioKnowledgeListRequestMethod {
@@ -27260,6 +27615,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-documents.schema.json",
         include_str!("../../../specs/bridge/v0/studio-documents.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-goals.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-goals.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-knowledge.schema.json",

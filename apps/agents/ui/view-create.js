@@ -6,18 +6,20 @@
 import { hueOf } from "./cards.js";
 import { avatar, button, el, fill } from "./dom.js";
 import { list as joined, t } from "./say.js";
+import { createGoalView } from "./view-goal.js";
 
 /**
  * @typedef {import("./create.js").CreateState} CreateState
  * @typedef {import("./studio-api.js").CatalogAgent} CatalogAgent
  * @typedef {object} CreateViewActions
- * @property {(mode: "find" | "build") => void} mode
+ * @property {(mode: "find" | "build" | "goal") => void} mode
  * @property {(query: string) => void} find
  * @property {(slug: string | undefined) => void} select
  * @property {(slug: string) => void} use
  * @property {(fields: { name: string, role: string }) => void} build
  * @property {() => void} signIn
  * @property {() => void} catalogPage
+ * @property {import("./view-goal.js").GoalViewActions} goal
  */
 
 /**
@@ -32,15 +34,23 @@ export function createCreateView(doc, actions) {
   const go = /** @type {HTMLButtonElement} */ (pick("build-go"));
   const list = pick("catalog");
   const preview = pick("preview");
+  const goal = createGoalView(doc, actions.goal);
 
   for (const tab of pick("create-modes").querySelectorAll("[data-mode]"))
     tab.addEventListener("click", () =>
-      actions.mode(/** @type {"find" | "build"} */ (tab.getAttribute("data-mode"))),
+      actions.mode(/** @type {"find" | "build" | "goal"} */ (tab.getAttribute("data-mode"))),
     );
   pick("create-modes").addEventListener("keydown", (event) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
-    const other = doc.activeElement?.getAttribute("data-mode") === "find" ? "build" : "find";
+    const modes = [...pick("create-modes").querySelectorAll("[data-mode]:not([hidden])")].map(
+      (tab) => /** @type {"find" | "build" | "goal"} */ (tab.getAttribute("data-mode")),
+    );
+    const at = modes.indexOf(
+      /** @type {"find" | "build" | "goal"} */ (doc.activeElement?.getAttribute("data-mode")),
+    );
+    const step = event.key === "ArrowRight" ? 1 : modes.length - 1;
+    const other = modes[(at + step) % modes.length] ?? "find";
     actions.mode(other);
     pick(`mode-${other}`).focus();
   });
@@ -205,7 +215,10 @@ export function createCreateView(doc, actions) {
   };
 
   return {
-    /** @param {CreateState} s @param {{ signedOut: boolean, unavailable: boolean }} side */
+    /**
+     * @param {CreateState & { goal?: import("./goal.js").GoalState }} s
+     * @param {{ signedOut: boolean, unavailable: boolean }} side
+     */
     show(s, side) {
       for (const tab of pick("create-modes").querySelectorAll("[data-mode]")) {
         const on = tab.getAttribute("data-mode") === s.mode;
@@ -221,6 +234,10 @@ export function createCreateView(doc, actions) {
       pick("create-signin-btn").hidden = !side.signedOut;
       pick("create-find").hidden = blocked || s.mode !== "find";
       pick("create-build").hidden = blocked || s.mode !== "build";
+      // Start with a goal shows only while endue AI offers goal drafts, as endue.ai's flag shows it.
+      pick("mode-goal").hidden = !s.goal?.offered;
+      pick("create-goal").hidden = blocked || s.mode !== "goal" || !s.goal?.offered;
+      if (s.goal) goal.show(s.goal);
 
       const shown = s.matches ?? s.catalog;
       pick("find-heading").textContent = s.matches ? t("find.fit") : t("find.heading");

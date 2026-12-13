@@ -77,6 +77,7 @@
           <div id="create-modes" class="desk-tabs" role="tablist" aria-label="How to start" data-label="create.modes">
             <button id="mode-find" class="desk-tab" type="button" role="tab" data-mode="find" aria-controls="create-find" data-t="create.find">Find an agent for me</button>
             <button id="mode-build" class="desk-tab" type="button" role="tab" data-mode="build" aria-controls="create-build" data-t="create.build">Build from scratch</button>
+            <button id="mode-goal" class="desk-tab" type="button" role="tab" data-mode="goal" aria-controls="create-goal" data-t="goal.mode" hidden>Start with a goal</button>
           </div>
         </header>
         <div id="create-signin" class="desk-empty" hidden>
@@ -116,6 +117,17 @@
           <p id="build-role-error" class="field-error" hidden></p>
           <p id="build-error" class="desk-error" role="alert" hidden></p>
           <button id="build-go" class="desk-btn desk-btn-primary" type="button" disabled data-t="build.go">Create agent</button>
+        </div>
+        <div id="create-goal" class="goal" role="tabpanel" aria-labelledby="mode-goal" hidden>
+          <p class="desk-muted" data-t="goal.subtitle">Give one goal. Review the proposed role and tools, then approve to create your agent.</p>
+          <div id="goal-ask" class="goal-ask">
+            <label for="goal-text" data-t="goal.label">Your goal</label>
+            <small class="desk-muted" data-t="goal.hint">Describe the result you want. For example: collect public technology news each week with sources.</small>
+            <textarea id="goal-text" class="desk-field" rows="4" maxlength="2000"></textarea>
+            <button id="goal-go" class="desk-btn desk-btn-primary" type="button" disabled data-t="goal.propose">Draft my agent</button>
+          </div>
+          <div id="goal-status" class="goal-status" role="status" hidden></div>
+          <section id="goal-review" class="goal-review desk-card" aria-live="polite" hidden></section>
         </div>
       </section>
     </main>

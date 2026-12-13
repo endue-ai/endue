@@ -157,6 +157,25 @@ test.describe("endue.agents", () => {
     await expect(frame.locator("#build-go")).toBeEnabled();
   });
 
+  test("New agent: Start with a goal drafts an agent, and approving opens it in Studio", async ({
+    page,
+  }) => {
+    const frame = await open(page);
+    await frame.locator("#new-agent").click();
+    await frame.getByRole("tab", { name: "Start with a goal" }).click();
+    await frame.locator("#goal-text").fill("Collect tech news each week");
+    await frame.locator("#goal-go").click();
+    // The stub moves the draft one step each time it is read: queued, Eris's three steps, done.
+    await expect(frame.locator("#goal-status")).toContainText("Eris");
+    const review = frame.locator("#goal-review");
+    await expect(review.locator("h3")).toHaveText("Review agent definition", { timeout: 20_000 });
+    await expect(review.locator(".goal-who strong")).toHaveText("Collect Tech");
+    await expect(review).toContainText("Up to 3 child tasks · at least 60 minutes apart");
+    await review.getByRole("button", { name: "Approve and create agent" }).click();
+    await expect(frame.locator("#page-studio")).toBeVisible();
+    await expect(frame.locator("#studio-card")).toContainText("Collect Tech");
+  });
+
   test("signed out, the endue side asks to sign in and the local agents still show", async ({
     page,
   }) => {

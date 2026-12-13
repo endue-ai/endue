@@ -226,3 +226,19 @@
   justify-items: end;
   white-space: nowrap;
 }
+
+/* Start with a goal (ADR 0749): the goal, how the draft stands, and the drafted agent to review. */
+.goal { display: grid; gap: var(--desk-space-3); max-width: 640px; }
+.goal-ask { display: grid; gap: var(--desk-space-2); }
+.goal-ask label { font-weight: 600; }
+.goal-ask > .desk-btn { justify-self: start; }
+.goal-status { display: flex; flex-wrap: wrap; align-items: center; gap: var(--desk-space-2); }
+.goal-steps { display: flex; flex-wrap: wrap; gap: var(--desk-space-2); width: 100%; margin: 0; padding: 0; list-style: none; color: var(--desk-text-muted); font-size: var(--desk-text-sm); }
+.goal-steps [data-step="now"] { color: var(--desk-text); font-weight: 600; }
+.goal-review { display: grid; gap: var(--desk-space-2); padding: var(--desk-space-4); }
+.goal-review h3 { margin: 0; font-size: var(--desk-text-base); }
+.goal-who { display: grid; gap: 2px; }
+.goal-spec { display: grid; gap: var(--desk-space-2); margin: 0; }
+.goal-row { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: var(--desk-space-2); }
+.goal-row dt { color: var(--desk-text-muted); font-size: var(--desk-text-sm); }
+.goal-row dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
