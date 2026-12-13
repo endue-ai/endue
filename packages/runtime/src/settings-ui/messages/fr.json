@@ -497,6 +497,7 @@
   "settingsUi.erisNeedUnknown": "Impossible à savoir",
   "settingsUi.erisNeedUnsupported": "Absent de cet ordinateur",
   "settingsUi.erisNeedOpen": "Ouvrir",
+  "settingsUi.erisNeedAsk": "Autoriser",
   "settingsUi.erisWordsGroup": "Vos mots",
   "settingsUi.erisWords": "Noms et expressions",
   "settingsUi.erisWordsHint": "Projets, personnes, agents ou expressions qu'Eris doit entendre comme vous les dites, séparés par des virgules. Dire « je voulais dire X » juste après une phrase en ajoute un aussi. Ils restent sur cet ordinateur.",

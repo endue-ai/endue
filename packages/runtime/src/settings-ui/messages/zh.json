@@ -493,6 +493,7 @@
   "settingsUi.erisNeedUnknown": "无法判断",
   "settingsUi.erisNeedUnsupported": "此电脑上没有",
   "settingsUi.erisNeedOpen": "打开",
+  "settingsUi.erisNeedAsk": "允许",
   "settingsUi.erisWordsGroup": "我的词语",
   "settingsUi.erisWords": "名称和说法",
   "settingsUi.erisWordsHint": "希望 Eris 按你说的方式听懂的项目、人、智能体名称或说法，用逗号分隔。说完一句后立刻说“我说的是 X”也会添加。不会离开这台电脑。",

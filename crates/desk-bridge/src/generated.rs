@@ -20059,7 +20059,7 @@ pub enum SystemAccessState {
     Unsupported,
 }
 
-/// Open the page of the system's settings where the person allows or forbids a need. Only the desk (its runtime) calls it; any other caller is permission_denied.
+/// Open the page of the system's settings where the person allows or forbids a need; a need the system never asked about (notAsked) is asked for instead, with the system's own prompt, as the system lists an app on its page only once the app has asked (ADR 0644). Only the desk (its runtime) calls it; any other caller is permission_denied.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemAccessOpenRequest {
@@ -20075,11 +20075,13 @@ pub struct SystemAccessOpenParams {
     pub need: SystemNeed,
 }
 
-/// Result of system.accessOpen: whether the page was handed to the system; false where this computer has no page for it.
+/// Result of system.accessOpen: whether the page was handed to the system (or the prompt shown); false where this computer has no page for it. asked: true when the system's prompt was shown in place of the page.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemAccessOpenResult {
     pub opened: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub asked: Option<bool>,
 }
 
 /// Result of system.act: the act was handed to the system.

@@ -300,5 +300,12 @@
   "eris.abilities.all": "제가 쓰는 권한은 모두 켜져 있어요.",
   "eris.abilities.title": "Eris가 여기서 할 수 있는 일",
   "eris.abilities.accessTitle": "Eris가 쓸 수 있는 권한 읽기",
-  "eris.abilities.openTitle": "권한의 시스템 설정 열기"
+  "eris.abilities.openTitle": "권한의 시스템 설정 열기",
+  "eris.access.offer": "{need} 권한이 꺼져 있어서 {feature}를 할 수 없었어요. 설정을 열까요?",
+  "eris.setup.lead": "꺼져 있거나 아직 묻지 않은 권한이 있어요({count}개). 하나씩 볼게요. 건너뛰려면 '다음'이라고 하세요.",
+  "eris.setup.step": "{need} 권한은 {features}에 써요. 켤까요?",
+  "eris.setup.done": "권한은 다 살펴봤어요.",
+  "eris.setup.later": "언제든 'Eris 설정'이라고 하시면 이어서 할게요.",
+  "eris.setup.offer": "다른 기능에 필요한 권한도 같이 살펴볼까요?",
+  "eris.setup.title": "Eris 설정: 권한 살펴보기"
 }

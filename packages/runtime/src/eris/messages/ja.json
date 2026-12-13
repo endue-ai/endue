@@ -300,5 +300,12 @@
   "eris.abilities.all": "私が使う権限はすべてオンです。",
   "eris.abilities.title": "Erisがここでできること",
   "eris.abilities.accessTitle": "Erisが使える権限を読む",
-  "eris.abilities.openTitle": "権限のシステム設定を開く"
+  "eris.abilities.openTitle": "権限のシステム設定を開く",
+  "eris.access.offer": "{need}がオフのため、{feature}ができませんでした。設定を開きますか？",
+  "eris.setup.lead": "オフか、まだ確認していない権限があります（{count}個）。ひとつずつ見ていきましょう。飛ばすときは「次」と言ってください。",
+  "eris.setup.step": "{need}は{features}に使います。オンにしますか？",
+  "eris.setup.done": "権限はすべて確認しました。",
+  "eris.setup.later": "いつでも「Erisの設定」と言えば続きから始めます。",
+  "eris.setup.offer": "ほかの機能に必要な権限も一緒に確認しますか？",
+  "eris.setup.title": "Erisの設定: 権限を確認"
 }

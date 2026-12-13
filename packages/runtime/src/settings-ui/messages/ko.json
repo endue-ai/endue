@@ -493,6 +493,7 @@
   "settingsUi.erisNeedUnknown": "알 수 없음",
   "settingsUi.erisNeedUnsupported": "이 컴퓨터에 없음",
   "settingsUi.erisNeedOpen": "열기",
+  "settingsUi.erisNeedAsk": "허용하기",
   "settingsUi.erisWordsGroup": "내 단어",
   "settingsUi.erisWords": "이름과 표현",
   "settingsUi.erisWordsHint": "Eris가 들은 그대로 알아들어야 할 프로젝트, 사람, 에이전트 이름이나 표현을 쉼표로 나눠 적습니다. 말한 직후 \"그건 X라고 해\"라고 해도 추가됩니다. 이 컴퓨터 밖으로 나가지 않습니다.",

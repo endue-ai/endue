@@ -65,11 +65,15 @@ describe("Settings › Eris voice › What Eris needs", () => {
       settingsText("en", "erisNeedUnknown"),
     );
     expect(q("eris-need-open-automation")).not.toBeNull();
-    // Never asked: the system lists the desk on its page only once it has asked.
+    // Never asked: Allow asks for it, as the system lists the desk on its page only once asked.
     expect(q<HTMLElement>("eris-need-contacts")?.textContent).toContain(
       settingsText("en", "erisNeedNotAsked"),
     );
-    expect(q("eris-need-open-contacts")).toBeNull();
+    const allow = q<HTMLButtonElement>("eris-need-open-contacts");
+    expect(allow?.textContent).toBe(settingsText("en", "erisNeedAsk"));
+    allow?.click();
+    await settle();
+    expect(run).toHaveBeenCalledWith(ACCESS_OPEN, { need: "contacts" });
     const camera = q<HTMLElement>("eris-need-camera");
     expect(camera?.textContent).toContain(settingsText("en", "erisNeedUnsupported"));
     expect(q("eris-need-open-camera")).toBeNull();

@@ -316,5 +316,12 @@
   "eris.abilities.all": "Toutes les autorisations que j'utilise sont activées.",
   "eris.abilities.title": "Ce qu'Eris peut faire ici",
   "eris.abilities.accessTitle": "Lire ce que cet ordinateur laisse utiliser à Eris",
-  "eris.abilities.openTitle": "Ouvrir les réglages système d'une autorisation"
+  "eris.abilities.openTitle": "Ouvrir les réglages système d'une autorisation",
+  "eris.access.offer": "Je n'ai pas pu {feature} : {need} est désactivé. J'ouvre ses réglages ?",
+  "eris.setup.lead": "Des autorisations sont coupées ou pas encore demandées ({count}). Voyons-les une par une ; dites « suivant » pour en passer une.",
+  "eris.setup.step": "J'utilise {need} pour {features}. Je l'active ?",
+  "eris.setup.done": "Nous avons vu toutes les autorisations.",
+  "eris.setup.later": "Dites « configurer Eris » quand vous voulez, et je reprendrai ici.",
+  "eris.setup.offer": "Voulez-vous passer en revue les autorisations dont mes autres fonctions ont besoin ?",
+  "eris.setup.title": "Configurer Eris : revoir les autorisations"
 }

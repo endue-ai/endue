@@ -312,5 +312,12 @@
   "eris.abilities.all": "Every permission I use is on.",
   "eris.abilities.title": "What Eris can do here",
   "eris.abilities.accessTitle": "Read what this computer lets Eris use",
-  "eris.abilities.openTitle": "Open a permission's system settings"
+  "eris.abilities.openTitle": "Open a permission's system settings",
+  "eris.access.offer": "I couldn't {feature} because {need} is off. Shall I open its settings?",
+  "eris.setup.lead": "Some permissions are off or not asked yet ({count}). Let's go through them; say 'next' to skip one.",
+  "eris.setup.step": "I use {need} to {features}. Turn it on?",
+  "eris.setup.done": "That's every permission.",
+  "eris.setup.later": "Say 'Eris setup' any time and I'll go on from there.",
+  "eris.setup.offer": "Shall we go through the permissions my other features need?",
+  "eris.setup.title": "Set up Eris: go through permissions"
 }

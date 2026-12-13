@@ -2,7 +2,8 @@
  * Settings › Eris voice › What Eris needs (#1317, ADR 0643): one row per permission this computer
  * has, with the features that use it and its state, read through the desk's `desk.eris.access`
  * (the core's system.access). A permission denied, restricted or unknown has Open, which opens its
- * page of the system's settings (`desk.eris.access-open`); the list reads again when the window comes back to
+ * page of the system's settings (`desk.eris.access-open`), and one never asked has Allow, which
+ * shows the system's own prompt (ADR 0644); the list reads again when the window comes back to
  * the front, so a permission changed there shows here. Reading never asks the system for one.
  */
 import type { SystemAccessNeed, SystemAccessState } from "@endue-ai/bridge";
@@ -21,11 +22,8 @@ const STATES: Record<SystemAccessState, SettingsCopy> = {
   unsupported: "erisNeedUnsupported",
 };
 
-/**
- * Nothing to open: allowed already, not on this computer, or never asked (the system lists an app
- * on its page only once the app has asked, and the feature's first use asks).
- */
-const SETTLED: ReadonlySet<SystemAccessState> = new Set(["granted", "unsupported", "notAsked"]);
+/** Nothing to open: allowed already, or not on this computer. */
+const SETTLED: ReadonlySet<SystemAccessState> = new Set(["granted", "unsupported"]);
 
 /** The group, or null where the desk cannot read the needs; and what stops it reading. */
 export function mountNeedsSettings(
@@ -51,7 +49,8 @@ export function mountNeedsSettings(
               "data-key": `eris-need-open-${need}`,
               onClick: () => void commands.run(ACCESS_OPEN, { need }).catch(() => {}),
             },
-            tr("erisNeedOpen"),
+            // Never asked: Allow shows the system's own prompt (ADR 0644).
+            tr(state === "notAsked" ? "erisNeedAsk" : "erisNeedOpen"),
           );
     return h(
       "div",

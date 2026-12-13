@@ -80,6 +80,18 @@ impl Core {
         (input, speech)
     }
 
+    /// Ask for the microphone (or the speech recogniser): the system's prompt, the first time
+    /// (system.accessOpen, ADR 0644); none without its source.
+    pub(crate) fn ask_hearing(&self, speech: bool) -> Option<Result<(), desk_sys::Error>> {
+        if speech {
+            let source = self.audio.speech.as_ref()?;
+            Some(source.request_access().map(drop))
+        } else {
+            let source = self.audio.input.as_ref()?;
+            Some(source.request_access().map(drop))
+        }
+    }
+
     /// What tells voices apart for audio.speaker.* (ADR 0613); without one they are `unsupported`.
     pub fn with_speaker(mut self, speaker: Arc<dyn SpeakerModel>) -> Self {
         self.audio.speaker = Some(speaker);

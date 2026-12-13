@@ -493,6 +493,7 @@
   "settingsUi.erisNeedUnknown": "Unbekannt",
   "settingsUi.erisNeedUnsupported": "Auf diesem Computer nicht vorhanden",
   "settingsUi.erisNeedOpen": "Öffnen",
+  "settingsUi.erisNeedAsk": "Erlauben",
   "settingsUi.erisWordsGroup": "Ihre Wörter",
   "settingsUi.erisWords": "Namen und Wendungen",
   "settingsUi.erisWordsHint": "Projekte, Personen, Agenten oder Wendungen, die Eris so hören soll, wie Sie sie sagen, durch Kommas getrennt. „Ich meinte X“ direkt nach einem Satz fügt auch eines hinzu. Sie bleiben auf diesem Computer.",
