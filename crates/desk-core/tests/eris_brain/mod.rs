@@ -148,12 +148,22 @@ pub fn core_with(
     home: &Path,
     bin: Option<PathBuf>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
-    build(brain, home, bin, false)
+    build(brain, home, bin, false, None)
 }
 
 /// `core_on`, keeping Eris's memory under `home` (ADR 0096).
 pub fn core_remembering(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Delivery>) {
-    build(brain, home, None, true)
+    build(brain, home, None, true, None)
+}
+
+/// `core_on`, with the decision model answering `decisions` for a signed-in desk (ADR 0462).
+pub fn core_deciding(
+    brain: Arc<dyn Brain>,
+    home: &Path,
+    decisions: Arc<dyn desk_intent::Decide>,
+    thresholds: desk_intent::Thresholds,
+) -> (Arc<Core>, Receiver<Delivery>) {
+    build(brain, home, None, false, Some((decisions, thresholds)))
 }
 
 fn build(
@@ -161,6 +171,7 @@ fn build(
     home: &Path,
     bin: Option<PathBuf>,
     memory: bool,
+    decisions: Option<(Arc<dyn desk_intent::Decide>, desk_intent::Thresholds)>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
     let dir = home.join("apps/mail");
     fs::create_dir_all(dir.join("ui")).unwrap();
@@ -184,6 +195,9 @@ fn build(
         core = core.with_memory_dir(home.join("data/memory"));
     }
     let mut core = core.with_brain(brain, options);
+    if let Some((decide, thresholds)) = decisions {
+        core = core.with_decisions(decide, thresholds);
+    }
     if let Some(bin) = bin {
         let agents = LocalAgentsOptions {
             home: home.to_path_buf(),

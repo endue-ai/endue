@@ -165,10 +165,13 @@ impl Core {
     /// on `desk` (ADR 0109), after the desk's `PINNED` ones; desk-tools finds the others.
     pub(crate) fn offer(
         &self,
+        turn: &str,
         desk: Option<&BrainDesk>,
         line: &str,
     ) -> Option<Vec<ToolDefinition>> {
         let commands = self.turn_commands(self.agent_commands());
+        // What the decision model said of the line, when it picked nothing (ADR 0730).
+        let hint = self.quick.hint_of(turn).unwrap_or_default();
         // Eris keeps facts on a desk with memory, whether or not apps offer commands (ADR 0096).
         let remember = self.memory().is_some();
         if commands.is_empty() && !remember {
@@ -181,6 +184,11 @@ impl Core {
         if remember {
             tools.push(crate::eris_context::desk_remember());
         }
+        // A line plainly talk: the desk's own two tools find and run any command it turns out to
+        // need, and the turn is the smaller for it (ADR 0730).
+        if hint.talk && !commands.is_empty() {
+            return Some(tools);
+        }
         let room = TURN_TOOLS - tools.len();
         let words = self.registry().words();
         let tool = |info: &CommandInfo| direct(info, words.name(&info.provider));
@@ -192,11 +200,24 @@ impl Core {
         let pinned =
             |info: &CommandInfo| info.provider == DESK && PINNED.contains(&info.id.as_str());
         tools.extend(commands.iter().filter(|c| pinned(c)).filter_map(tool));
+        // The decision model's likeliest commands come next, so they are in the turn (ADR 0730).
+        let hinted = |info: &CommandInfo| hint.commands.contains(&info.id) && !pinned(info);
+        for id in &hint.commands {
+            if tools.len() == TURN_TOOLS {
+                break;
+            }
+            tools.extend(
+                commands
+                    .iter()
+                    .find(|c| &c.id == id && !pinned(c))
+                    .and_then(tool),
+            );
+        }
         for n in self.turn_order(&commands, desk, line) {
             if tools.len() == TURN_TOOLS {
                 break;
             }
-            let info = commands.get(n).filter(|c| !pinned(c));
+            let info = commands.get(n).filter(|c| !pinned(c) && !hinted(c));
             tools.extend(info.and_then(tool));
         }
         Some(tools)

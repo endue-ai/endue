@@ -199,14 +199,26 @@ function speak(mic: ReturnType<typeof fakeMic>, seconds: number, rate = 16000) {
   for (let i = 0; i < seconds * 50; i++) mic.frame(frame, -12, rate);
 }
 
-describe("Eris's ear through endue AI (ADR 0515)", () => {
-  it("with cloud on, the turn goes as one 16 kHz mono WAV and endue AI's words are final", async () => {
+describe("Eris's ear through endue AI (ADR 0515, ADR 0730)", () => {
+  it("the device's words stand, and nothing of the line leaves the computer", async () => {
+    const mic = fakeMic();
+    const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: "never" }));
+    const ear = asEar(await openMic("ko", undefined, mic.audio, cloud));
+    speak(mic, 1, 48000);
+    const closed = ear.close();
+    mic.heard("볼륨 30으로 맞춰 줘", true);
+    await expect(closed).resolves.toBe("볼륨 30으로 맞춰 줘");
+    expect(dictate).not.toHaveBeenCalled();
+  });
+
+  it("with no words from the device, the turn goes as one 16 kHz mono WAV and endue AI's words are final", async () => {
     const mic = fakeMic();
     const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: " 볼륨 30으로 맞춰 줘 " }));
     const ear = asEar(await openMic("ko", undefined, mic.audio, cloud));
     speak(mic, 1, 48000);
-    mic.heard("볼륨 삼십");
-    await expect(ear.close()).resolves.toBe("볼륨 30으로 맞춰 줘");
+    const closed = ear.close();
+    mic.heard("", true);
+    await expect(closed).resolves.toBe("볼륨 30으로 맞춰 줘");
     expect(dictate).toHaveBeenCalledTimes(1);
     const [wav, durationMs, lang] = dictate.mock.calls[0] ?? [];
     expect(lang).toBe("ko");
@@ -220,7 +232,7 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
     expect(bytes.length).toBe(44 + 16000 * 2);
   });
 
-  it("on a miss or empty words, the on-device words stand", async () => {
+  it("on a miss or empty words from endue AI too, the line has no words", async () => {
     for (const answer of [
       { ok: false, reason: "failed" },
       { ok: true, text: "   " },
@@ -230,8 +242,8 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
       const ear = asEar(await openMic("en", undefined, mic.audio, cloud));
       speak(mic, 1);
       const closed = ear.close();
-      mic.heard("what time is it", true);
-      await expect(closed).resolves.toBe("what time is it");
+      mic.heard("", true);
+      await expect(closed).resolves.toBe("");
       expect(dictate).toHaveBeenCalledTimes(1);
     }
   });
@@ -243,9 +255,9 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
     const ear = asEar(await openMic("en", undefined, mic.audio, cloud));
     speak(mic, 1);
     const closed = ear.close();
-    mic.heard("turn it down", true);
+    mic.heard("", true);
     await vi.advanceTimersByTimeAsync(DICTATION_DEADLINE_MS + 10);
-    await expect(closed).resolves.toBe("turn it down");
+    await expect(closed).resolves.toBe("");
   });
 
   it("off, or a turn too short or too long for endue AI, nothing leaves the computer", async () => {
