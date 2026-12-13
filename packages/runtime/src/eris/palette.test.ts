@@ -50,7 +50,7 @@ describe("Eris's colours", () => {
   });
 
   test("in a light theme the dots go darker than the gold, towards the dark text", () => {
-    set({ ...DARK, "--desk-eris": "#9a6b12", "--desk-text": "#17151f" });
+    set({ ...DARK, "--desk-eris": "#9a6b12", "--desk-text": "#18171a" });
     const tones = tonesOf(readPalette(), "gold");
     const light = (c: readonly number[]) => (c[0] ?? 0) + (c[1] ?? 0) + (c[2] ?? 0);
     expect(light(tones.dot)).toBeLessThan(light(tones.line));

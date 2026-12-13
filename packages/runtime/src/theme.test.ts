@@ -62,12 +62,13 @@ describe("the font of the desk's language (ADR 0458)", () => {
 describe("resolveTheme", () => {
   it("provides light and high contrast colors without a theme app", () => {
     const light = resolveTheme([], { scheme: "light", contrast: "normal", motion: "full" }, os);
-    // Ink, endue.ai/design's light theme: white paper, cool ink, and the fill is the ink.
-    expect(light.tokens.background).toBe("#ffffff");
-    expect(light.tokens.text).toBe("#17151f");
+    // Ink, endue.ai/design's light theme: a page just below white under white cards, neutral ink,
+    // and the fill is the ink.
+    expect(light.tokens.background).toBe("#fefdfb");
+    expect(light.tokens.text).toBe("#18171a");
     expect(light.tokens.popover).toBe("#ffffff");
-    expect(light.tokens.primaryText).toBe("#17151f");
-    expect(light.tokens.star).toBe("#7b6cf0");
+    expect(light.tokens.primaryText).toBe("#18171a");
+    expect(light.tokens.star).toBe("#7a6bed");
     expect(light.tokens.dangerForeground).toBe("#ffffff");
     const high = resolveTheme([], { scheme: "light", contrast: "high", motion: "reduce" }, os);
     expect(high.tokens.text).toBe("#000000");

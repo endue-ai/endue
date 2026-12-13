@@ -46,7 +46,7 @@ test("Notes shares the design scale and follows live theme and reduced-motion ch
   await page.evaluate(() => window.__desk.runtime.commands.run("desk.theme.light"));
   await expect(frame.locator("html")).toHaveAttribute("data-scheme", "light");
   await expect(frame.locator("body")).toHaveCSS("background-color", "rgb(255, 255, 255)");
-  await expect.poll(() => variable("--desk-primary-text")).toBe("#17151f");
+  await expect.poll(() => variable("--desk-primary-text")).toBe("#18171a");
   const light = await native();
   expect(light.scheme).toBe("light");
   expect(light.bars).toBe(`${light.thumb} rgba(0, 0, 0, 0)`);

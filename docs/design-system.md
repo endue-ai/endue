@@ -57,6 +57,7 @@ placeholder is an example, never the label. The name is always lowercase "endue"
 | Forced colours | `packages/ui/src/forced-colors.css` | Joined last, so it wins over the kit and the patterns |
 | Interactive elements | `packages/ui/src/elements/` | `@endue-ai/ui` via `/_desk/ui.js` in a frame |
 | Default theme | `apps/theme/app.json` | Light, dark and high-contrast color contributions |
+| Published values | `docs/reference/endue-design/tokens.json` | A copy of endue.ai/design's tokens; `apps/theme/tests/design-source.test.ts` holds the endue theme to it |
 
 Run `just build-ui` after changing token values. It builds the served assets and refreshes the
 committed default sheet; a unit test rejects drift. The runtime applies the resolved theme as inline
