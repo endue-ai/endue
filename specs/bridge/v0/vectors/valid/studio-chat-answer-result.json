@@ -1,0 +1,5 @@
+{
+  "target": "StudioChatAnswerResult",
+  "description": "the answer went into the conversation; its run follows as events",
+  "instance": { "conversationId": "cnv_fixture" }
+}

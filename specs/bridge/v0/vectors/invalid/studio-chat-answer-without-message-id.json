@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a repeated answer must be safe: the message id is required",
+  "instance": {
+    "id": 18,
+    "method": "studio.chat.answer",
+    "params": {
+      "agentId": "ag_fixture",
+      "conversationId": "cnv_fixture",
+      "correlationId": "call_ask_1",
+      "selected": "approve",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

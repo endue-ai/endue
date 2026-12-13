@@ -183,6 +183,8 @@ fn valid_answers_read_into_the_client_types() {
             // Requests: the client's own bodies are checked below.
             "CreateAgentRequest"
             | "AgentConversationInput"
+            | "AgentConversationTurn"
+            | "InteractionResponse"
             | "CancelRunRequest"
             | "UpdateAgentRequest"
             | "UserUpdateRequest"
@@ -340,7 +342,14 @@ fn chat_vectors_read_into_the_clients_types() {
         );
     }
     // The bodies the client sends: a new conversation of the person's own, a reviewed question's,
-    // a read, a cancel (crates/desk-platform/src/{chat.rs,messages.rs}).
+    // a read, a cancel, a text turn and an answer (crates/desk-platform/src/{chat.rs,messages.rs}).
+    let answer = desk_platform::QuestionAnswer {
+        correlation_id: "call_ask_1".to_owned(),
+        selected: Some("approve".to_owned()),
+        selected_values: vec![],
+        selections: vec![],
+        always: true,
+    };
     let bodies = [
         ("AgentConversationInput", json!({ "agent_id": "ag_1" })),
         (
@@ -356,6 +365,11 @@ fn chat_vectors_read_into_the_clients_types() {
         (
             "AgentConversationTurn",
             json!({ "agent_id": "ag_1", "content": "Hi", "stream": true, "client_message_id": "m_1" }),
+        ),
+        (
+            "AgentConversationTurn",
+            json!({ "agent_id": "ag_1", "stream": true, "client_message_id": "m_1",
+                    "interaction_response": answer.body() }),
         ),
     ];
     for (target, body) in bodies {

@@ -1,0 +1,11 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "a turn is words or an answer, never both",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "Hi",
+    "interaction_response": { "correlation_id": "call_1", "selected": "a" },
+    "client_message_id": "desk_0123456789",
+    "stream": true
+  }
+}

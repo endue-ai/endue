@@ -1,0 +1,35 @@
+{
+  "target": "RunInteractionEvent",
+  "description": "a two-step choice, the second step choosing several",
+  "instance": {
+    "run_id": "run_3",
+    "correlation_id": "call_ask_3",
+    "interaction_type": "choice",
+    "payload": {
+      "type": "choice",
+      "message": "How should the report look?",
+      "why": "I will write it that way.",
+      "options": [{ "value": "short", "label": "Short" }],
+      "steps": [
+        {
+          "id": "length",
+          "message": "How long?",
+          "options": [
+            { "value": "short", "label": "Short", "description": "One page" },
+            { "value": "long", "label": "Long" }
+          ],
+          "default_selected": "short"
+        },
+        {
+          "id": "parts",
+          "message": "Which parts?",
+          "select_type": "multi",
+          "options": [
+            { "value": "sales", "label": "Sales" },
+            { "value": "costs", "label": "Costs" }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "answer a question in two steps",
+  "instance": {
+    "id": 17,
+    "method": "studio.chat.answer",
+    "params": {
+      "agentId": "ag_fixture",
+      "conversationId": "cnv_fixture",
+      "correlationId": "call_ask_3",
+      "selections": [
+        { "stepId": "length", "selected": "short" },
+        { "stepId": "parts", "selectedValues": ["sales", "costs"] }
+      ],
+      "messageId": "desk_answer_02",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

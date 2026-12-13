@@ -790,7 +790,7 @@ paths:
     post:
       operationId: runAgentConversation
       tags: [conversations]
-      summary: Send a text turn and read its server-sent events
+      summary: Send a text turn, or answer the run's question, and read its server-sent events
       description: >-
         The events are read as they arrive. The terminal events are done and error. The assistant
         message in done is authoritative. interaction describes a pending input. Fields and events
@@ -1216,14 +1216,63 @@ components:
           required: [conversation_id, agent_id]
       required: [data]
     AgentConversationTurn:
+      description: >-
+        A text turn (content), or the person's answer to the question the run stopped on
+        (interaction_response), never both.
       type: object
       properties:
         agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         content: { type: string, minLength: 1, maxLength: 8000 }
+        interaction_response: { $ref: "#/components/schemas/InteractionResponse" }
         client_message_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         stream: { const: true }
-      required: [agent_id, content, client_message_id, stream]
+      required: [agent_id, client_message_id, stream]
+      oneOf:
+        - required: [content]
+        - required: [interaction_response]
       additionalProperties: false
+    InteractionResponse:
+      description: >-
+        The person's answer to one question, as endue.ai sends it: the chosen value, or the
+        chosen values, or one answer per step; exactly one of them. remember keeps an approval for
+        the agent, and only when the question offered that scope.
+      type: object
+      properties:
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        selected: { type: string, minLength: 1, maxLength: 8000 }
+        selected_values:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 500 }
+        selections:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/InteractionSelection" }
+        remember: { const: agent }
+      required: [correlation_id]
+      oneOf:
+        - required: [selected]
+        - required: [selected_values]
+        - required: [selections]
+      additionalProperties: false
+    InteractionSelection:
+      type: object
+      properties:
+        step_id: { type: string, minLength: 1, maxLength: 128 }
+        selected: { type: string, minLength: 1, maxLength: 8000 }
+        selected_values:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 500 }
+      required: [step_id]
+      additionalProperties: false
+    CorrelationIdentifier:
+      description: The id of the call that asked (an ask_user tool call).
+      type: string
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
     AgentConversationDone:
       description: JSON data of the done event.
       type: object
@@ -1302,6 +1351,7 @@ components:
                 required: [name]
             required: [function]
         metadata: { $ref: "#/components/schemas/RowMetadata" }
+        interaction: { $ref: "#/components/schemas/MessageInteraction" }
         created_at: { type: string, format: date-time }
       required: [id, role, created_at]
     ToolRow:
@@ -1387,17 +1437,108 @@ components:
         presentation: { $ref: "#/components/schemas/RunPresentation" }
       required: [presentation]
     RunInteractionEvent:
-      description: JSON data of the interaction event; the desk reads the question's words alone.
+      description: >-
+        JSON data of the interaction event: the run stopped on a question for the person. The desk
+        reads what the card shows (InteractionPayload); a device, a tool's arguments and a judgement's
+        reasons are on the wire and never read.
       type: object
       properties:
         run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
-        correlation_id: { type: string }
-        payload:
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        interaction_type: { enum: [choice, text] }
+        payload: { $ref: "#/components/schemas/InteractionPayload" }
+      required: [correlation_id]
+    InteractionPayload:
+      description: >-
+        A question (message; older servers wrote question or prompt) with why it is asked. A choice
+        has options, a recommended default_selected, a select_type and, for a wizard, steps; a text
+        question a placeholder. approval and plan change how the card asks. Any of connect, skills,
+        browser_login, vault_login, self_config, space_change, delegation, secretary_notice,
+        agent_proposal, agent_confirm or skill_import makes a card endue.ai draws in its own way:
+        the desk sends the person there.
+      type: object
+      properties:
+        type: { enum: [choice, text] }
+        message: { type: string }
+        question: { type: string }
+        prompt: { type: string }
+        why: { type: string }
+        placeholder: { type: string }
+        options:
+          type: array
+          items: { $ref: "#/components/schemas/InteractionOption" }
+        default_selected: { type: string }
+        select_type: { enum: [single, multi, rank] }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              message: { type: string }
+              options:
+                type: array
+                items: { $ref: "#/components/schemas/InteractionOption" }
+              default_selected: { type: string }
+              select_type: { enum: [single, multi, rank] }
+            required: [id, message, options]
+        approval:
           type: object
           properties:
-            question: { type: string }
-            prompt: { type: string }
-      required: [correlation_id]
+            risk: { enum: [destructive, send, interact, read, write] }
+            approve_value: { type: string }
+            safe_value: { type: string }
+            remember_scopes:
+              type: array
+              items: { enum: [agent, web] }
+          required: [approve_value, safe_value]
+        plan:
+          type: object
+          properties:
+            goal: { type: string }
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  title: { type: string }
+                  detail: { type: string }
+                required: [title]
+            note: { type: string }
+          required: [goal, steps]
+    InteractionOption:
+      type: object
+      properties:
+        value: { type: string }
+        label: { type: string }
+        description: { type: string }
+      required: [value, label]
+    MessageInteraction:
+      description: >-
+        The question an assistant row stopped the run on, as the interaction event carried it, and
+        the person's answer once there is one (answered; typed when they answered in the composer).
+      type: object
+      properties:
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        interaction_type: { enum: [choice, text] }
+        payload: { $ref: "#/components/schemas/InteractionPayload" }
+        answered:
+          type: ["object", "null"]
+          properties:
+            selected: { type: string }
+            selected_values: { type: array, items: { type: string } }
+            selections:
+              type: array
+              items:
+                type: object
+                properties:
+                  step_id: { type: string }
+                  selected: { type: string }
+                  selected_values: { type: array, items: { type: string } }
+                required: [step_id]
+            typed: { const: true }
+            answered_at: { type: string, format: date-time }
+      required: [correlation_id, payload]
     RunErrorEvent:
       description: JSON data of the error event; RUN_CANCELLED says the run was stopped.
       type: object

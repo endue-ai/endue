@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/studio-chat.schema.json",
   "title": "endue bridge v0: Studio conversations",
-  "description": "The runtime sends one reviewed question to the selected endue AI agent or space Front Desk using the signed-in account (studio.chat.ask), and the shell keeps an agent's conversation going in its window: it reads the messages, sends the person's lines, follows the run as studio.chat.event, stops it and marks it read (FT-03, ADR 0411). Only what the thread shows crosses: text, times, the run's phase and counts, and each tool group's label, provider and counts.",
+  "description": "The runtime sends one reviewed question to the selected endue AI agent or space Front Desk using the signed-in account (studio.chat.ask), and the shell keeps an agent's conversation going in its window: it reads the messages, sends the person's lines, follows the run as studio.chat.event, stops it, answers the question it stops on and marks it read (FT-03, ADR 0411, ADR 0729). Only what the thread shows crosses: text, times, the run's phase and counts, each tool group's label, provider and counts, and a question's card.",
   "$defs": {
     "StudioChatAskRequest": {
       "type": "object",
@@ -146,7 +146,7 @@
       "additionalProperties": false
     },
     "StudioMessage": {
-      "description": "One message of a conversation as the thread shows it: the person's or the agent's text, when, and for an answer the run and its work.",
+      "description": "One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty).",
       "type": "object",
       "properties": {
         "id": {
@@ -170,6 +170,9 @@
         },
         "work": {
           "$ref": "#/$defs/StudioWork"
+        },
+        "question": {
+          "$ref": "studio-question.schema.json#/$defs/StudioQuestion"
         }
       },
       "required": ["id", "role", "text", "createdAt"],
@@ -430,7 +433,7 @@
       "enum": ["started", "delta", "work", "needsInput", "completed", "failed", "cancelled"]
     },
     "StudioChatEventData": {
-      "description": "One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it), completed (text is the final answer), failed (message: what failed), cancelled.",
+      "description": "One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it; question: its card, when the desk can show it), completed (text is the final answer), failed (message: what failed), cancelled.",
       "type": "object",
       "properties": {
         "conversationId": {
@@ -452,6 +455,9 @@
         "message": {
           "type": "string",
           "maxLength": 500
+        },
+        "question": {
+          "$ref": "studio-question.schema.json#/$defs/StudioQuestion"
         }
       },
       "required": ["conversationId", "kind"],

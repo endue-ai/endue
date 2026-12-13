@@ -5151,6 +5151,7 @@ export type BridgeRequest =
   | StudioChatSendRequest
   | StudioChatAttachRequest
   | StudioChatStopRequest
+  | StudioChatAnswerRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -9888,7 +9889,7 @@ export interface StudioWork {
   groups: StudioWorkGroup[];
 }
 
-/** One message of a conversation as the thread shows it: the person's or the agent's text, when, and for an answer the run and its work. */
+/** One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty). */
 export interface StudioMessage {
   id: string;
   role: StudioMessageRole;
@@ -9896,6 +9897,7 @@ export interface StudioMessage {
   createdAt: string;
   runId?: StudioAgentId;
   work?: StudioWork;
+  question?: StudioQuestion;
 }
 
 export interface StudioMessagesListRequest {
@@ -10003,7 +10005,7 @@ export type StudioChatEventKind =
   | "failed"
   | "cancelled";
 
-/** One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it), completed (text is the final answer), failed (message: what failed), cancelled. */
+/** One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it; question: its card, when the desk can show it), completed (text is the final answer), failed (message: what failed), cancelled. */
 export interface StudioChatEventData {
   conversationId: StudioAgentId;
   runId?: StudioAgentId;
@@ -10011,6 +10013,7 @@ export interface StudioChatEventData {
   text?: string;
   work?: StudioWork;
   message?: string;
+  question?: StudioQuestion;
 }
 
 /** A step of a run the shell sent or attached to, to that caller only. */
@@ -11078,6 +11081,96 @@ export interface StudioProjectsDisputeRequest {
 }
 
 export type StudioProjectsDisputeResult = StudioProjectTicket;
+
+/** choice (one, several or in steps), text, approval (approve and safe name its two values), plan, or elsewhere: a card endue.ai draws in its own way (connect an app, a sign-in, a settings or space change, a delegation, a proposal, a skill, a rank order). */
+export type StudioQuestionKind = "choice" | "text" | "approval" | "plan" | "elsewhere";
+
+export interface StudioQuestionOption {
+  value: string;
+  label: string;
+  description?: string;
+}
+
+export interface StudioQuestionStep {
+  id: string;
+  text: string;
+  options: StudioQuestionOption[];
+  recommended?: string;
+  multi: boolean;
+}
+
+export interface StudioQuestionPlanLine {
+  title: string;
+  detail?: string;
+}
+
+export interface StudioQuestionPlan {
+  goal: string;
+  steps: StudioQuestionPlanLine[];
+  note?: string;
+}
+
+/** One step's answer: the value chosen, or the values chosen. */
+export interface StudioStepAnswer {
+  stepId: string;
+  selected?: string;
+  selectedValues?: string[];
+}
+
+/** What the person answered and when; typed when they answered in the composer instead of the card. */
+export interface StudioQuestionAnswered {
+  selected?: string;
+  selectedValues?: string[];
+  selections?: StudioStepAnswer[];
+  typed: boolean;
+  at?: string;
+}
+
+/** The question a run stopped on, as its card shows it. */
+export interface StudioQuestion {
+  correlationId: StudioCorrelationId;
+  kind: StudioQuestionKind;
+  text: string;
+  why?: string;
+  placeholder?: string;
+  options: StudioQuestionOption[];
+  recommended?: string;
+  multi: boolean;
+  steps?: StudioQuestionStep[];
+  approve?: string;
+  safe?: string;
+  /** The approval may be kept for this agent (endue.ai's "Always allow for this agent"). */
+  always: boolean;
+  plan?: StudioQuestionPlan;
+  answered?: StudioQuestionAnswered;
+}
+
+/** The id of the call that asked. */
+export type StudioCorrelationId = string;
+
+export interface StudioChatAnswerRequest {
+  id: RequestId;
+  method: "studio.chat.answer";
+  params: StudioChatAnswerParams;
+}
+
+/** Parameters of studio.chat.answer: the person's answer to the question the conversation's run stopped on; exactly one of selected, selectedValues and selections. always keeps an approval for the agent, only where the question offers it. messageId makes a repeated answer safe. The run it resumes follows as studio.chat.event. Only the shell may answer. */
+export interface StudioChatAnswerParams {
+  agentId: StudioAgentId;
+  conversationId: StudioAgentId;
+  correlationId: StudioCorrelationId;
+  selected?: string;
+  selectedValues?: string[];
+  selections?: StudioStepAnswer[];
+  always?: boolean;
+  messageId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.chat.answer: the conversation answered in; the run it resumes follows as studio.chat.event. */
+export interface StudioChatAnswerResult {
+  conversationId: StudioAgentId;
+}
 
 /** A space's id on endue AI. */
 export type StudioSpaceId = string;
@@ -14023,6 +14116,7 @@ export interface BridgeMethodMap {
   "studio.chat.send": { params: StudioChatSendParams; result: StudioChatSendResult };
   "studio.chat.attach": { params: StudioChatAttachParams; result: StudioChatAttachResult };
   "studio.chat.stop": { params: StudioChatStopParams; result: StudioChatStopResult };
+  "studio.chat.answer": { params: StudioChatAnswerParams; result: StudioChatAnswerResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14434,6 +14528,7 @@ export const BRIDGE_METHODS = [
   "studio.chat.send",
   "studio.chat.attach",
   "studio.chat.stop",
+  "studio.chat.answer",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

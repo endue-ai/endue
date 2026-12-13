@@ -1,7 +1,8 @@
 //! A conversation's messages as the thread shows them: the person's and the agent's words, their
 //! times and runs, and each turn's work. Rows of any other role (a tool's answer, a system note) and
 //! an assistant row's tool calls are folded into the work of the assistant message of their run;
-//! no argument, result or reasoning is read (`wire_chat`). Also where the person read up to.
+//! no argument, result or reasoning is read (`wire_chat`). A row that stopped the run on a question
+//! carries the question's card (`question.rs`). Also where the person read up to.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,6 +11,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::http::{encode, with_query};
+use crate::question::Question;
 use crate::run::valid_id;
 use crate::wire_chat::{ConversationRead, MessageList, MessageRow, ToolRow};
 use crate::work::{ChatWork, Tally};
@@ -37,6 +39,9 @@ pub struct ChatMessage {
     pub run_id: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<ChatWork>,
+    /// The question this answer stopped the run on, answered or not.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<Question>,
 }
 
 /// One page of a conversation's messages, oldest first.
@@ -143,9 +148,14 @@ pub(crate) fn fold(items: &[Value]) -> Vec<ChatMessage> {
                 tally.present(presentation);
             }
         }
-        let Some(text) = row.content.clone().filter(|t| !t.trim().is_empty()) else {
+        let question = (role == ChatRole::Assistant)
+            .then(|| row.interaction.as_ref().and_then(|i| i.question()))
+            .flatten();
+        let text = row.content.clone().filter(|t| !t.trim().is_empty());
+        if text.is_none() && question.is_none() {
             continue;
-        };
+        }
+        let text = text.unwrap_or_default();
         if role == ChatRole::Assistant
             && let Some(run) = &run
         {
@@ -158,6 +168,7 @@ pub(crate) fn fold(items: &[Value]) -> Vec<ChatMessage> {
             created_at: row.created_at.clone().unwrap_or_default(),
             run_id: run,
             work: None,
+            question,
         });
     }
     for tool in &tools {

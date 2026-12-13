@@ -1,8 +1,8 @@
 //! What the desk reads of a conversation's messages and of a run's server-sent events
 //! (specs/platform/v0: `MessageListEnvelope`, `MessageRow`, `ToolRow`, `Run*Event`,
-//! `RunPresentation`, `AgentConversationDone`). Only text, times, ids, a run's phase and counts and
-//! each tool's name and outcome are named: a tool's arguments, its result, reasoning and every other
-//! field are never deserialized, so they cannot be kept.
+//! `RunPresentation`, `AgentConversationDone`). Only text, times, ids, a run's phase and counts,
+//! each tool's name and outcome, and what a question's card shows (`question.rs`) are named: a
+//! tool's arguments, its result, reasoning and every other field are never kept.
 
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer};
@@ -58,6 +58,8 @@ pub struct MessageRow {
     pub tool_calls: Vec<RowToolCall>,
     #[serde(default, deserialize_with = "lenient")]
     pub metadata: RowMetadata,
+    #[serde(default, deserialize_with = "lenient")]
+    pub interaction: Option<RowInteraction>,
     #[serde(default, deserialize_with = "text")]
     pub created_at: Option<String>,
 }
@@ -175,19 +177,61 @@ pub struct RunPresentationEvent {
     pub presentation: RunPresentation,
 }
 
-/// `interaction`: the run stopped for the person; the desk reads the question's words alone.
+/// `interaction`: the run stopped on a question for the person. Its payload is read field by field
+/// into what the card shows (`question::question`); nothing else of it is kept.
 #[derive(Debug, Clone, Default, Deserialize)]
 pub struct RunInteractionEvent {
-    #[serde(default, deserialize_with = "lenient")]
-    pub payload: InteractionPayload,
+    #[serde(default, deserialize_with = "text")]
+    pub correlation_id: Option<String>,
+    #[serde(default)]
+    pub interaction_type: Value,
+    #[serde(default)]
+    pub payload: Value,
 }
 
+impl RunInteractionEvent {
+    /// The question it asks, when it can be shown.
+    pub fn question(&self) -> Option<crate::question::Question> {
+        crate::question::question(
+            self.correlation_id.as_deref()?,
+            &self.interaction_type,
+            &self.payload,
+            &Value::Null,
+        )
+    }
+
+    /// The question's words alone, for a caller that only says what the run asks.
+    pub fn words(&self) -> Option<String> {
+        ["message", "question", "prompt"]
+            .iter()
+            .find_map(|key| self.payload[*key].as_str())
+            .filter(|s| !s.trim().is_empty())
+            .map(str::to_owned)
+    }
+}
+
+/// `MessageInteraction`: the question an assistant row stopped the run on, and its answer.
 #[derive(Debug, Clone, Default, Deserialize)]
-pub struct InteractionPayload {
+pub struct RowInteraction {
     #[serde(default, deserialize_with = "text")]
-    pub question: Option<String>,
-    #[serde(default, deserialize_with = "text")]
-    pub prompt: Option<String>,
+    pub correlation_id: Option<String>,
+    #[serde(default)]
+    pub interaction_type: Value,
+    #[serde(default)]
+    pub payload: Value,
+    #[serde(default)]
+    pub answered: Value,
+}
+
+impl RowInteraction {
+    pub fn question(&self) -> Option<crate::question::Question> {
+        crate::question::question(
+            self.correlation_id.as_deref()?,
+            &self.interaction_type,
+            &self.payload,
+            &self.answered,
+        )
+    }
 }
 
 /// `error`: the run failed or was stopped (`RUN_CANCELLED`).

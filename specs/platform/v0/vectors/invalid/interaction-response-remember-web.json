@@ -1,0 +1,5 @@
+{
+  "target": "InteractionResponse",
+  "description": "the desk keeps an approval for the agent only",
+  "instance": { "correlation_id": "call_1", "selected": "approve", "remember": "web" }
+}

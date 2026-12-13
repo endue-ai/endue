@@ -9,6 +9,7 @@ use desk_platform::{Platform, Tokens};
 
 use crate::account::Account;
 
+mod answer;
 mod chat;
 mod community;
 mod documents;

@@ -1,0 +1,25 @@
+{
+  "target": "StudioMessagesListResult",
+  "description": "an answer with only its question, answered",
+  "instance": {
+    "messages": [
+      {
+        "id": "msg_10",
+        "role": "assistant",
+        "text": "",
+        "createdAt": "2026-12-13T09:00:00Z",
+        "runId": "run_10",
+        "question": {
+          "correlationId": "call_ask_10",
+          "kind": "choice",
+          "text": "Which time?",
+          "options": [{ "value": "14", "label": "2 pm" }, { "value": "16", "label": "4 pm" }],
+          "multi": false,
+          "always": false,
+          "answered": { "selected": "14", "typed": false, "at": "2026-12-13T09:01:00Z" }
+        }
+      }
+    ],
+    "hasMore": false
+  }
+}

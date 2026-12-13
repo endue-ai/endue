@@ -128,12 +128,19 @@ fn run(state: &State, seen: &Seen, conversation: &str) -> Answer {
         .get("accept")
         .is_none_or(|value| value != "text/event-stream")
         || seen.body["stream"] != true
-        || seen.body["content"].as_str().is_none_or(str::is_empty)
+        || (seen.body["content"].as_str().is_none_or(str::is_empty)
+            == seen.body["interaction_response"]["correlation_id"]
+                .as_str()
+                .is_none_or(str::is_empty))
         || seen.body["client_message_id"]
             .as_str()
             .is_none_or(str::is_empty)
     {
-        return error(400, "INVALID_REQUEST", "Expected a text run and message ID");
+        return error(
+            400,
+            "INVALID_REQUEST",
+            "Expected a text run or an answer, and a message ID",
+        );
     }
     ok(json!(null))
 }

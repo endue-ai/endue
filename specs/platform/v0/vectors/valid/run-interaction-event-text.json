@@ -1,0 +1,10 @@
+{
+  "target": "RunInteractionEvent",
+  "description": "a question answered in words",
+  "instance": {
+    "run_id": "run_4",
+    "correlation_id": "call_ask_4",
+    "interaction_type": "text",
+    "payload": { "type": "text", "message": "What is the project called?", "placeholder": "A name" }
+  }
+}

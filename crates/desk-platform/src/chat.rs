@@ -1,8 +1,8 @@
 //! Conversations and their turns, on the web's conversation and run endpoints: Eris's own, a new
 //! one with an agent, a space's Front Desk, a text turn read as it is written (`stream_turn`), a run
-//! already in flight joined (`attach`), and a run stopped (`cancel_run`). Only the text, the run's
-//! state and its work cross this client's boundary; interactive stops stay in the cloud
-//! conversation for the person.
+//! already in flight joined (`attach`), a run stopped (`cancel_run`), and the person's answer to
+//! the question a run stopped on (`answer_turn`). Only the text, the run's state, its work and what
+//! a question's card shows cross this client's boundary.
 
 use desk_sys::net::Method;
 use serde::Deserialize;
@@ -11,6 +11,8 @@ use serde_json::json;
 pub use crate::wire_chat::ChatDone;
 
 use crate::http::encode;
+use crate::question::Question;
+use crate::question::QuestionAnswer;
 use crate::run::ChatEvent;
 use crate::work::ChatWork;
 use crate::{ErrorKind, Platform, Result};
@@ -41,6 +43,8 @@ pub struct ChatTurn {
     pub message: Option<String>,
     /// The turn's work as it last stood, when it did any.
     pub work: Option<ChatWork>,
+    /// The card the run waits on, when it asks the person something the desk can show.
+    pub question: Option<Question>,
 }
 
 impl ChatTurn {
@@ -51,6 +55,7 @@ impl ChatTurn {
             text: None,
             message: None,
             work: None,
+            question: None,
         }
     }
 }
@@ -145,6 +150,24 @@ impl Platform {
         let body = json!({
             "agent_id": conversation.agent_id, "content": text, "stream": true,
             "client_message_id": message_id
+        });
+        let path = conversation_path(&conversation.id, "runs");
+        self.run_stream(Method::Post, &path, Some(&body), on)
+    }
+
+    /// Answer the question the run stopped on and hand each event of the run it resumes to `on`, as
+    /// endue.ai's card does (`interaction_response`). The same `message_id` sent again joins the
+    /// run it started.
+    pub fn answer_turn(
+        &self,
+        conversation: &ChatConversation,
+        answer: &QuestionAnswer,
+        message_id: &str,
+        on: &mut dyn FnMut(ChatEvent),
+    ) -> Result<ChatTurn> {
+        let body = json!({
+            "agent_id": conversation.agent_id, "interaction_response": answer.body(),
+            "stream": true, "client_message_id": message_id
         });
         let path = conversation_path(&conversation.id, "runs");
         self.run_stream(Method::Post, &path, Some(&body), on)

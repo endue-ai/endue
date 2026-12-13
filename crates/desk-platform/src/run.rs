@@ -12,6 +12,7 @@ use serde_json::Value;
 
 use crate::chat::{ChatState, ChatTurn};
 use crate::frames::{Frames, Next};
+use crate::question::Question;
 use crate::stream::{self, Opened};
 use crate::wire_chat::{
     ChatDone, RunCreatedEvent, RunDeltaEvent, RunErrorEvent, RunInteractionEvent, RunOf,
@@ -40,6 +41,8 @@ pub enum ChatEvent {
     Work(ChatWork),
     NeedsInput {
         message: Option<String>,
+        /// The card to answer it with, when the run named one the desk can show.
+        question: Option<Question>,
     },
     /// The saved final answer, which replaces what the deltas wrote.
     Completed {
@@ -112,14 +115,9 @@ impl Reader<'_> {
                 }
             }
             "interaction" => {
-                let payload = parse::<RunInteractionEvent>(&value)
-                    .unwrap_or_default()
-                    .payload;
-                let message = payload
-                    .question
-                    .or(payload.prompt)
-                    .map(|q| clip(&q, MAX_QUESTION));
-                self.ask(message);
+                let event = parse::<RunInteractionEvent>(&value).unwrap_or_default();
+                let message = event.words().map(|q| clip(&q, MAX_QUESTION));
+                self.ask(message, event.question());
             }
             "error" => {
                 let error = parse::<RunErrorEvent>(&value).unwrap_or_default();
@@ -151,11 +149,12 @@ impl Reader<'_> {
         (self.on)(ChatEvent::Work(work));
     }
 
-    fn ask(&mut self, message: Option<String>) {
+    fn ask(&mut self, message: Option<String>, question: Option<Question>) {
         if !self.asked {
             self.asked = true;
             self.turn.message.clone_from(&message);
-            (self.on)(ChatEvent::NeedsInput { message });
+            self.turn.question.clone_from(&question);
+            (self.on)(ChatEvent::NeedsInput { message, question });
         }
     }
 
@@ -181,7 +180,7 @@ impl Reader<'_> {
             Some("awaiting_choice") => {
                 self.turn.state = ChatState::NeedsInput;
                 self.settle("awaiting_input");
-                self.ask(None);
+                self.ask(None, None);
             }
             Some("error") => {
                 self.settle("failed");
