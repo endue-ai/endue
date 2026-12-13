@@ -14,6 +14,7 @@ import {
   agentHome,
   ENDUE_AGENT_VIEW,
   flipCard,
+  loadEndue,
   openOnWeb,
   readFacets,
 } from "../../system/endue";
@@ -30,6 +31,7 @@ import { plainConditions } from "./thread/conditions";
 import type { ConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
 import { threadHead, threadIntro } from "./thread/head";
+import { threadPalette } from "./thread/palette";
 import { rewindAsk } from "./thread/rewind";
 import { agentConversations, seenOf, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
@@ -90,10 +92,11 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     ctx,
     {
       send: (line, files) => {
+        if (palette?.run(line)) return;
         const t = control?.thread();
         const topic = t && !t.conversationId ? t.topicId : undefined;
         const fresh = !!t && !t.conversationId;
-        void control?.send(line, files).then(() => {
+        void control?.send(line, files, palette?.toolFor(line)).then(() => {
           if (control.failure()) input.giveBack(files);
           pin();
           if (fresh) lists?.made(topic);
@@ -155,6 +158,17 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
   const kit =
     thread && control ? threadTools(ctx, thread, control, list, () => drawHead()) : undefined;
   const rewinding = thread?.rewind && control ? rewindAsk(ctx, control, input.refill) : undefined;
+  // endue.ai's / palette (ADR 0752): the agent's skill commands and /rename.
+  const palette = threadPalette(
+    ctx,
+    input.el,
+    id,
+    () => control?.thread().conversationId,
+    () => {
+      lists?.focused();
+      void loadEndue(ctx);
+    },
+  );
   home.append(...(kit ? [kit.el] : []), scroll, ...(rewinding ? [rewinding.el] : []), foot);
   el.addEventListener("keydown", (e) => kit?.key(e));
 

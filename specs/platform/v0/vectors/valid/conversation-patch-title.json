@@ -1,0 +1,5 @@
+{
+  "target": "ConversationPatch",
+  "description": "a conversation renamed with /rename",
+  "instance": { "title": "Weekly review" }
+}

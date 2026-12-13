@@ -143,6 +143,15 @@ fn one(state: &mut State, seen: &Seen, conversation: &str, rest: &[&str]) -> Opt
                 .conversations
                 .iter_mut()
                 .find(|c| c["id"] == conversation)?;
+            if let Some(title) = seen.body["title"].as_str() {
+                if title.trim().is_empty() || seen.body.as_object().is_some_and(|b| b.len() != 1) {
+                    return Some(error(400, "VALIDATION_ERROR", "One change at a time"));
+                }
+                row["title"] = json!(title);
+                let mut answer = row.clone();
+                answer["agent_id"] = json!(agent);
+                return Some(success(answer));
+            }
             match (seen.body.get("pinned"), seen.body["status"].as_str()) {
                 (Some(pinned), None) => {
                     row["pinned_at"] = if pinned == true {

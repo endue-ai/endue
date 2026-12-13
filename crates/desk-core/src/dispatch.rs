@@ -278,6 +278,7 @@ impl Core {
             R::StudioMessagesPin(r) => (r.id, self.studio_messages_pin(caller, r.params)),
             R::StudioMessagesPins(r) => (r.id, self.studio_messages_pins(caller, r.params)),
             R::StudioMessagesRewind(r) => (r.id, self.studio_messages_rewind(caller, r.params)),
+            R::StudioSkillsCommands(r) => (r.id, self.studio_skills_commands(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

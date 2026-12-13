@@ -80,10 +80,16 @@ impl Core {
         let id =
             id_of(&params.conversation_id).ok_or_else(|| invalid("Choose a conversation ID."))?;
         let platform = self.platform_for(caller, params.scope)?;
-        match (params.pinned, params.archived) {
-            (Some(pinned), None) => platform.pin_conversation(&id, pinned),
-            (None, Some(archived)) => platform.archive_conversation(&id, archived),
-            _ => return Err(invalid("Change one thing at a time: pinned or archived.")),
+        match (params.pinned, params.archived, params.title.as_deref()) {
+            (Some(pinned), None, None) => platform.pin_conversation(&id, pinned),
+            (None, Some(archived), None) => platform.archive_conversation(&id, archived),
+            // endue.ai's /rename (ADR 0752).
+            (None, None, Some(title)) => platform.rename_conversation(&id, title),
+            _ => {
+                return Err(invalid(
+                    "Change one thing at a time: pinned, archived or the name.",
+                ));
+            }
         }
         .map_err(failed)?;
         json(StudioConversationsUpdateResult { updated: true })

@@ -318,6 +318,11 @@
         },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "invokedTool": {
+          "description": "The skill command the line names with the / palette (ADR 0752): the tool endue AI advertises for it, which the run then calls.",
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$"
         }
       },
       "required": ["agentId", "text", "messageId", "scope"],

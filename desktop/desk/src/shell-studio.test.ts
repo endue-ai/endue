@@ -310,6 +310,23 @@ describe("studio for the shell (ADR 0129)", () => {
     });
   });
 
+  test("the / palette reads skill commands and renames a conversation (ADR 0752)", async () => {
+    const command = { label: "/news", tool: "news__digest", skill: "News", confirms: false };
+    const { studio, calls } = setup({
+      "studio.skills.commands": () => ({ commands: [command] }),
+      "studio.conversations.update": () => ({ updated: true }),
+    });
+    expect(await studio.thread?.commands?.("ag_1")).toEqual([command]);
+    await studio.side?.update?.("cnv_1", { title: "Weekly review" });
+    expect(calls()).toEqual([
+      { method: "studio.skills.commands", params: { agentId: "ag_1", scope: STUDIO } },
+      {
+        method: "studio.conversations.update",
+        params: { conversationId: "cnv_1", title: "Weekly review", scope: STUDIO },
+      },
+    ]);
+  });
+
   test("a conversation is rewound from a message (ADR 0751)", async () => {
     const { studio, calls } = setup({ "studio.messages.rewind": () => ({ rewound: 3 }) });
     expect(await studio.thread?.rewind?.("cnv_1", "msg_7")).toBe(3);

@@ -202,6 +202,8 @@ fn valid_answers_read_into_the_client_types() {
             "MessagePinListEnvelope" => every_row::<desk_platform::PinnedMessage>(vector),
             // A pin's and a rewind's answers and body: read in `find.rs`, checked in `tests/find.rs`.
             "MessagePinEnvelope" | "RewindEnvelope" | "RewindRequest" => {}
+            // The / palette: the skills are read in `commands.rs`, checked in `tests/commands.rs`.
+            "ResolvedAgentSkill" => {}
             "GoalDraftJobEnvelope" => reads::<Envelope<desk_platform::GoalJob>>(vector),
             "GoalDraftJobListEnvelope" => reads::<Envelope<Vec<desk_platform::GoalJob>>>(vector),
             "GoalDefinitionEnvelope" => reads::<Envelope<desk_platform::GoalDefinition>>(vector),

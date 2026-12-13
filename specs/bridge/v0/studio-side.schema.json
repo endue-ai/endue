@@ -7,9 +7,15 @@
     "StudioTopicsCreateRequest": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
-        "method": { "const": "studio.topics.create" },
-        "params": { "$ref": "#/$defs/StudioTopicsCreateParams" }
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.topics.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioTopicsCreateParams"
+        }
       },
       "required": ["id", "method", "params"],
       "additionalProperties": false
@@ -18,8 +24,14 @@
       "description": "Parameters of studio.topics.create: a topic for the agent, by its name; endue AI makes its main conversation and picks its icon.",
       "type": "object",
       "properties": {
-        "agentId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
-        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
@@ -31,7 +43,9 @@
       "description": "Result of studio.topics.create: the new topic.",
       "type": "object",
       "properties": {
-        "topic": { "$ref": "studio.schema.json#/$defs/StudioTopic" }
+        "topic": {
+          "$ref": "studio.schema.json#/$defs/StudioTopic"
+        }
       },
       "required": ["topic"],
       "additionalProperties": false
@@ -39,22 +53,40 @@
     "StudioConversationsUpdateRequest": {
       "type": "object",
       "properties": {
-        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
-        "method": { "const": "studio.conversations.update" },
-        "params": { "$ref": "#/$defs/StudioConversationsUpdateParams" }
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.conversations.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConversationsUpdateParams"
+        }
       },
       "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioConversationsUpdateParams": {
-      "description": "Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived.",
+      "description": "Parameters of studio.conversations.update: pin or unpin a conversation, put it away or bring it back, or rename it; exactly one of pinned, archived and title.",
       "type": "object",
       "properties": {
-        "conversationId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
-        "pinned": { "type": "boolean" },
-        "archived": { "type": "boolean" },
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "title": {
+          "description": "A new name, as endue.ai's /rename gives one (ADR 0752).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": ["conversationId", "scope"],
@@ -64,7 +96,9 @@
       "description": "Result of studio.conversations.update.",
       "type": "object",
       "properties": {
-        "updated": { "type": "boolean" }
+        "updated": {
+          "type": "boolean"
+        }
       },
       "required": ["updated"],
       "additionalProperties": false

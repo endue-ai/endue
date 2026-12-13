@@ -19,8 +19,9 @@ export interface ThreadControl {
   thread(): Thread;
   /** The conversation shown; `undefined` is a new chat, in `topicId` when given (a new thread). */
   select(conversationId: string | undefined, topicId?: string): void;
-  /** Send the person's line, with the files they attached (ADR 0740). */
-  send(text: string, files?: readonly Attachment[]): Promise<void>;
+  /** Send the person's line, with the files they attached (ADR 0740) and the skill command it
+   * names with the / palette (ADR 0752). */
+  send(text: string, files?: readonly Attachment[], invokedTool?: string): Promise<void>;
   stop(): Promise<void>;
   retry(): Promise<void>;
   /** Read the page before the oldest message held. */
@@ -130,7 +131,7 @@ export function threadControl(
     set(page ? withPage(t, page, true) : { ...t, reading: false }, "messages");
   }
 
-  async function send(text: string, files: readonly Attachment[] = []) {
+  async function send(text: string, files: readonly Attachment[] = [], invokedTool?: string) {
     const mine = generation;
     const line = text.trim();
     if (disposed || !line || (t.run && t.run.state !== "failed")) return;
@@ -149,6 +150,7 @@ export function threadControl(
         ...(fresh && t.topicId ? { topicId: t.topicId } : {}),
         ...(spaceId ? {} : lineConditions(conditions, models.models, fresh)),
         ...(files.length && !spaceId ? { attachments: files.map(wire) } : {}),
+        ...(invokedTool && !spaceId ? { invokedTool } : {}),
         text: line,
         messageId: id,
       });

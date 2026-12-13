@@ -183,10 +183,13 @@ export function sideHandlers(
       side.topics[agentId] = [topic, ...(side.topics[agentId] ?? [])];
       return { topic: structuredClone(topic) };
     },
-    "studio.conversations.update": ({ conversationId, pinned, archived }, caller) => {
+    "studio.conversations.update": ({ conversationId, pinned, archived, title }, caller) => {
       shell(caller);
-      if ((pinned === undefined) === (archived === undefined))
-        throw new StubError("invalid_params", "Change one thing at a time: pinned or archived.");
+      if ([pinned, archived, title].filter((v) => v !== undefined).length !== 1)
+        throw new StubError(
+          "invalid_params",
+          "Change one thing at a time: pinned, archived or the name.",
+        );
       fail(side, "studio.conversations.update");
       const rows = [...conversations, ...side.threads, ...side.others].filter(
         (c) => c.id === conversationId,
@@ -196,6 +199,7 @@ export function sideHandlers(
         if (pinned === true) c.pinnedAt = at();
         if (pinned === false) delete c.pinnedAt;
         if (archived !== undefined) c.status = archived ? "archived" : "active";
+        if (title !== undefined) c.title = title.trim();
       }
       return { updated: true };
     },

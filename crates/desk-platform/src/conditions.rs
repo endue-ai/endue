@@ -42,6 +42,8 @@ pub struct Conditions {
     pub output_format: Option<String>,
     /// The media uploaded for the line, by id (`upload_media`, ADR 0740).
     pub attachments: Vec<String>,
+    /// The skill command the line names with the / palette (ADR 0752): its advertised tool.
+    pub invoked_tool: Option<String>,
 }
 
 impl Conditions {
@@ -60,6 +62,9 @@ impl Conditions {
         }
         if !self.attachments.is_empty() {
             body["attachments"] = json!(self.attachments);
+        }
+        if let Some(tool) = &self.invoked_tool {
+            body["invoked_tool"] = json!(tool);
         }
     }
 }
@@ -153,6 +158,17 @@ impl Platform {
     pub fn pin_conversation(&self, conversation_id: &str, pinned: bool) -> Result<()> {
         let path = format!("/api/v1/ai/conversations/{}", encode(conversation_id));
         self.send(Method::Patch, &path, Some(&json!({ "pinned": pinned })))
+    }
+
+    /// Rename the conversation, as endue.ai's `/rename` does (ADR 0752).
+    pub fn rename_conversation(&self, conversation_id: &str, title: &str) -> Result<()> {
+        let title = title.trim();
+        if title.is_empty() || title.chars().count() > 200 {
+            let why = "A conversation's name has 1 to 200 characters";
+            return Err(crate::PlatformError::new(crate::ErrorKind::Invalid, why));
+        }
+        let path = format!("/api/v1/ai/conversations/{}", encode(conversation_id));
+        self.send(Method::Patch, &path, Some(&json!({ "title": title })))
     }
 
     /// Put the conversation away (archived) or bring it back (active), as endue.ai's row menu does.

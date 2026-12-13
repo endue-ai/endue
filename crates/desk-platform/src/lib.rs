@@ -17,6 +17,7 @@ mod agents;
 mod board;
 mod catalog;
 mod chat;
+mod commands;
 mod conditions;
 mod connectors;
 mod decisions;
@@ -63,6 +64,7 @@ pub use abilities::{InstalledSkill, TRAIT_KEYS};
 pub use agents::Switch;
 pub use board::MEMORIES;
 pub use chat::{ChatConversation, ChatDone, ChatState, ChatTurn};
+pub use commands::SkillCommand;
 pub use conditions::{
     AgentModels, ApprovalLevel, Conditions, ConversationState, Environment, MAX_MODELS,
 };

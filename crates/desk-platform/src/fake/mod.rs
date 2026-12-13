@@ -17,6 +17,7 @@ mod abilities;
 mod account;
 mod board;
 mod chat;
+mod commands;
 mod connectors;
 mod find;
 mod goals;

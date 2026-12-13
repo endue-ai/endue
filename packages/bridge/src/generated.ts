@@ -5195,6 +5195,7 @@ export type BridgeRequest =
   | StudioMessagesPinRequest
   | StudioMessagesPinsRequest
   | StudioMessagesRewindRequest
+  | StudioSkillsCommandsRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -10090,6 +10091,8 @@ export interface StudioChatSendParams {
   /** Files that go with the line (ADR 0740), as brain.say takes them: by path, which the core reads (at most 50 MiB), or as bytes (at most 5 MiB). The core uploads each to the person's endue AI media before the line leaves. */
   attachments?: BrainAttachment[];
   scope: StudioManagePermission;
+  /** The skill command the line names with the / palette (ADR 0752): the tool endue AI advertises for it, which the run then calls. */
+  invokedTool?: string;
 }
 
 /** Result of studio.chat.send: the conversation the line went into and the run it started; the run's events follow as studio.chat.event. */
@@ -11253,6 +11256,32 @@ export interface StudioMessagesRewindResult {
   rewound: number;
 }
 
+export interface StudioSkillsCommandsRequest {
+  id: RequestId;
+  method: "studio.skills.commands";
+  params: StudioSkillsCommandsParams;
+}
+
+/** Parameters of studio.skills.commands: the agent whose / palette to read. */
+export interface StudioSkillsCommandsParams {
+  agentId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** One entry of the / palette: what the person types, the tool the run calls (none for a skill of instructions alone), the skill's name, what it does, and whether it asks before it acts. */
+export interface StudioSkillCommand {
+  label: string;
+  tool?: string;
+  skill: string;
+  description?: string;
+  confirms: boolean;
+}
+
+/** Result of studio.skills.commands: the agent's skill commands, in the order endue AI advertises them. */
+export interface StudioSkillsCommandsResult {
+  commands: StudioSkillCommand[];
+}
+
 export interface StudioProjectEventTicket {
   key: string;
   work_item_id: string;
@@ -12197,12 +12226,14 @@ export interface StudioConversationsUpdateRequest {
   params: StudioConversationsUpdateParams;
 }
 
-/** Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived. */
+/** Parameters of studio.conversations.update: pin or unpin a conversation, put it away or bring it back, or rename it; exactly one of pinned, archived and title. */
 export interface StudioConversationsUpdateParams {
   conversationId: StudioAgentId;
   pinned?: boolean;
   archived?: boolean;
   scope: StudioManagePermission;
+  /** A new name, as endue.ai's /rename gives one (ADR 0752). */
+  title?: string;
 }
 
 /** Result of studio.conversations.update. */
@@ -15295,6 +15326,10 @@ export interface BridgeMethodMap {
     params: StudioMessagesRewindParams;
     result: StudioMessagesRewindResult;
   };
+  "studio.skills.commands": {
+    params: StudioSkillsCommandsParams;
+    result: StudioSkillsCommandsResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15750,6 +15785,7 @@ export const BRIDGE_METHODS = [
   "studio.messages.pin",
   "studio.messages.pins",
   "studio.messages.rewind",
+  "studio.skills.commands",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

@@ -284,3 +284,13 @@
 .thread-rewind-title { margin: 0; font-weight: 600; }
 .thread-rewind-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
 .thread-rewind .thread-callout { display: grid; gap: var(--space-1); }
+
+/* endue.ai's / palette (ADR 0752): over the composer's field. */
+.thread-compose { position: relative; }
+.thread-palette { position: absolute; right: 0; bottom: calc(100% + var(--space-1)); left: 0; z-index: 2; display: grid; max-height: 280px; padding: var(--space-1); overflow-y: auto; border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); background: var(--desk-card); box-shadow: var(--desk-shadow-md); }
+.thread-palette[hidden] { display: none; }
+.thread-palette-group { margin: var(--space-1) var(--space-2) 0; color: var(--desk-text-muted); font-size: var(--text-xs); }
+.thread-palette-item { display: flex; align-items: baseline; gap: var(--space-2); text-align: left; }
+.thread-palette-item[aria-selected="true"] { background: var(--desk-hover); }
+.thread-palette-label { flex: none; font-family: var(--font-mono); font-size: var(--text-sm); }
+.thread-palette-sub { min-width: 0; overflow: hidden; color: var(--desk-text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }

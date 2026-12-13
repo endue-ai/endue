@@ -94,6 +94,8 @@ pub struct State {
     pub goal_definitions: Vec<Value>,
     pub goals_off: bool,
     pub goal_refusal: Option<String>,
+    /// Each agent's skills as its runs resolve them (`fake/commands.rs`).
+    pub resolved: BTreeMap<String, Value>,
     /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
     pub knowledge_collections: Vec<Value>,
     pub knowledge_documents: Vec<Value>,
@@ -165,6 +167,7 @@ impl State {
             goal_definitions: Vec::new(),
             goals_off: false,
             goal_refusal: None,
+            resolved: BTreeMap::new(),
             knowledge_collections: Vec::new(),
             knowledge_documents: Vec::new(),
             knowledge_versions: Vec::new(),

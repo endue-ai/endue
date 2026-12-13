@@ -1,0 +1,18 @@
+{
+  "target": "ResolvedAgentSkill",
+  "description": "a skill with two commands",
+  "instance": {
+    "binding_id": "sb_1",
+    "skill_slug": "mail-triage",
+    "skill_name": "Mail triage",
+    "description": "Sorts and drafts mail",
+    "commands": [
+      {
+        "name": "sort",
+        "description": "Sort the inbox by urgency",
+        "requires_confirmation": false
+      },
+      { "name": "draft", "description": null, "requires_confirmation": true }
+    ]
+  }
+}
