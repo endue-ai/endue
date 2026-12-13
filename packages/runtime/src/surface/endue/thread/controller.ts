@@ -5,12 +5,13 @@
  * the run stopped on (ADR 0729), followed as a send is. A window opened on a conversation whose run
  * is in flight attaches to it.
  */
-import type { StudioChatEventData } from "@endue-ai/bridge";
+import type { StudioApprovalLevel, StudioChatEventData } from "@endue-ai/bridge";
 import type { StudioThreadBridge } from "../../../bridge/types";
 import type { ShellCtx } from "../../../shell/context";
 import { loadEndue } from "../../../system/endue";
 import { afterAnswer, answeredBy, freshPicks, type Picks } from "./ask";
 import type { AskAnswer, AskOptions } from "./ask-view";
+import { type Conditions, forNewChat, lineConditions, plainConditions } from "./conditions";
 import { applyEvent, emptyThread, sent, type Thread, tryAgain, withPage } from "./model";
 
 export interface ThreadControl {
@@ -26,7 +27,17 @@ export interface ThreadControl {
   failure(): string;
   /** The question cards' picks and answers (ADR 0729). */
   ask: AskOptions;
+  /** The request's conditions the composer sets (ADR 0730). */
+  conditions: ConditionsControl;
   dispose(): void;
+}
+
+export interface ConditionsControl {
+  get(): Conditions;
+  set(next: Conditions): void;
+  level(level: StudioApprovalLevel): Promise<void>;
+  models(): { models: string[]; default?: string };
+  failure(): string;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -79,11 +90,13 @@ export function threadControl(
       .get()
       .endue.conversations.find((c) => c.id === conversationId)?.lastRunStatus;
     try {
-      const [page, previousReadAt] = await Promise.all([
+      const [page, read] = await Promise.all([
         bridge.messages(conversationId),
         bridge.read(conversationId).catch(() => undefined),
       ]);
       if (mine !== generation) return;
+      const previousReadAt = read?.previousReadAt;
+      conditions = { ...conditions, approval: read?.approvalLevel ?? "auto" };
       set(
         { ...withPage(t, page, false), ...(previousReadAt ? { previousReadAt } : {}) },
         "messages",
@@ -114,6 +127,7 @@ export function threadControl(
         ...(spaceId ? { spaceId } : {}),
         ...(t.conversationId ? { conversationId: t.conversationId } : {}),
         ...(fresh && t.topicId ? { topicId: t.topicId } : {}),
+        ...(spaceId ? {} : lineConditions(conditions, models.models, fresh)),
         text: line,
         messageId: id,
       });
@@ -134,6 +148,40 @@ export function threadControl(
       if (fresh) early = undefined;
     }
   }
+
+  let conditions: Conditions = plainConditions();
+  let models: { models: string[]; default?: string } = { models: [] };
+  let levelFailure = "";
+  if (bridge.models && !spaceId)
+    void bridge
+      .models(agentId)
+      .then((m) => {
+        models = m;
+        if (!disposed) changed("run");
+      })
+      .catch(() => undefined);
+
+  const conditionsControl: ConditionsControl = {
+    get: () => conditions,
+    set(next) {
+      conditions = next;
+    },
+    async level(level) {
+      levelFailure = "";
+      const before = conditions;
+      conditions = { ...conditions, approval: level };
+      const id = t.conversationId;
+      if (!id || !bridge.approval) return;
+      try {
+        conditions = { ...conditions, approval: await bridge.approval(id, level) };
+      } catch (reason) {
+        levelFailure = reason instanceof Error ? reason.message : String(reason);
+        conditions = before;
+      }
+    },
+    models: () => models,
+    failure: () => levelFailure,
+  };
 
   const picks = new Map<string, Picks>();
   let askFailure = "";
@@ -178,10 +226,12 @@ export function threadControl(
   return {
     thread: () => t,
     ask,
+    conditions: conditionsControl,
     select(conversationId, topicId) {
       failure = "";
       if (conversationId === undefined) {
         generation++;
+        conditions = forNewChat(conditions);
         set(emptyThread(undefined, topicId), "messages");
       } else if (conversationId !== t.conversationId || t.messages.length === 0)
         void open(conversationId);

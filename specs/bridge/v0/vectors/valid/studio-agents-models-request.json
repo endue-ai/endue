@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the models an agent may use",
+  "instance": {
+    "id": 19,
+    "method": "studio.agents.models",
+    "params": { "agentId": "ag_fixture", "scope": { "permission": "studio:manage" } }
+  }
+}

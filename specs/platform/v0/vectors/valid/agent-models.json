@@ -1,0 +1,12 @@
+{
+  "target": "AgentModels",
+  "description": "the models an agent may use, in a data envelope, with its default",
+  "instance": {
+    "data": {
+      "scope": "account",
+      "space_id": null,
+      "enabled_models": ["anthropic/claude-sonnet-4.5", "openai/gpt-5.1", "google/gemini-3-pro"],
+      "default_model": "anthropic/claude-sonnet-4.5"
+    }
+  }
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-conditions.schema.json",
+  "title": "endue bridge v0: a request's conditions in an endue AI agent's composer",
+  "description": "What endue.ai's composer sets on a request, in the composer of an agent's window (ADR 0730): the model, where the agent works (a computer or Chrome, and which device), what to make, and when the agent asks the person in the conversation. A line carries the first three (studio.chat.send); the approval level belongs to the conversation (studio.conversations.approval), and a new chat starts with one. Only the shell sets them, as the person's own act.",
+  "$defs": {
+    "StudioApprovalLevel": {
+      "description": "When the agent asks the person: ask (every time something leaves endue), auto (only when it matters; the default), allowAll (never, in this conversation alone).",
+      "type": "string",
+      "enum": ["ask", "auto", "allowAll"]
+    },
+    "StudioEnvironment": {
+      "description": "Where the agent works on a request: a computer (workspace) or Chrome.",
+      "type": "string",
+      "enum": ["workspace", "chrome"]
+    },
+    "StudioOutputFormat": {
+      "description": "What to make; none is the agent's own choice.",
+      "type": "string",
+      "enum": ["document", "presentation", "spreadsheet", "app", "word", "pdf"]
+    },
+    "StudioAgentsModelsRequest": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "studio.agents.models" },
+        "params": { "$ref": "#/$defs/StudioAgentsModelsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioAgentsModelsParams": {
+      "description": "Parameters of studio.agents.models: the models an agent may use.",
+      "type": "object",
+      "properties": {
+        "agentId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioAgentsModelsResult": {
+      "description": "Result of studio.agents.models: the models, the agent's default first, and the default.",
+      "type": "object",
+      "properties": {
+        "models": {
+          "type": "array",
+          "maxItems": 100,
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 }
+        },
+        "default": { "type": "string", "minLength": 1, "maxLength": 200 }
+      },
+      "required": ["models"],
+      "additionalProperties": false
+    },
+    "StudioConversationsApprovalRequest": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "studio.conversations.approval" },
+        "params": { "$ref": "#/$defs/StudioConversationsApprovalParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioConversationsApprovalParams": {
+      "description": "Parameters of studio.conversations.approval: change when the agent asks the person in the conversation, from its next run. Only the shell may.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
+        "approvalLevel": { "$ref": "#/$defs/StudioApprovalLevel" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "approvalLevel", "scope"],
+      "additionalProperties": false
+    },
+    "StudioConversationsApprovalResult": {
+      "description": "Result of studio.conversations.approval: the level as it now stands.",
+      "type": "object",
+      "properties": {
+        "approvalLevel": { "$ref": "#/$defs/StudioApprovalLevel" }
+      },
+      "required": ["approvalLevel"],
+      "additionalProperties": false
+    }
+  }
+}

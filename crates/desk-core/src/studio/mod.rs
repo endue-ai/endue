@@ -12,6 +12,7 @@ use crate::account::Account;
 mod answer;
 mod chat;
 mod community;
+mod conditions;
 mod documents;
 pub(crate) mod map;
 pub(crate) mod map_catalog;

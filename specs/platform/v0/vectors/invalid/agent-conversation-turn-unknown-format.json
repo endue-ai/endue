@@ -1,0 +1,11 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "a format endue.ai's composer does not offer",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "Make it",
+    "output_format": "video",
+    "client_message_id": "desk_0123456789",
+    "stream": true
+  }
+}

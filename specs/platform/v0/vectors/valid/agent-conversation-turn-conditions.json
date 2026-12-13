@@ -1,0 +1,14 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "a text turn with endue.ai's composer conditions",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "Make the quarterly deck",
+    "model": "anthropic/claude-sonnet-4.5",
+    "environment": "chrome",
+    "device_id": "res_01J0000000000000000000000",
+    "output_format": "presentation",
+    "client_message_id": "desk_0123456789",
+    "stream": true
+  }
+}

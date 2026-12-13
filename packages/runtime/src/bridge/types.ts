@@ -10,7 +10,9 @@ import type {
   SpaceList,
   StudioAgent,
   StudioAgentsFacetsResult,
+  StudioAgentsModelsResult,
   StudioAgentsPictureResult,
+  StudioApprovalLevel,
   StudioChatAnswerParams,
   StudioChatAnswerResult,
   StudioChatAskParams,
@@ -19,6 +21,7 @@ import type {
   StudioChatSendParams,
   StudioChatSendResult,
   StudioConversation,
+  StudioConversationsReadResult,
   StudioMessagesListResult,
   StudioRoutinesListResult,
   StudioSpace,
@@ -231,8 +234,12 @@ export interface StudioThreadBridge {
   stop(conversationId: string, runId: string): Promise<void>;
   /** Answer the question the run stopped on (ADR 0729); the run it resumes arrives through `onEvent`. */
   answer(reply: StudioReply): Promise<StudioChatAnswerResult>;
-  /** Mark the conversation read; returns when it was last read before. */
-  read(conversationId: string): Promise<string | undefined>;
+  /** Mark the conversation read; when it was last read before, and its approval level. */
+  read(conversationId: string): Promise<StudioConversationsReadResult>;
+  /** The models the agent may use (ADR 0730); absent on an older host. */
+  models?(agentId: string): Promise<StudioAgentsModelsResult>;
+  /** Change when the agent asks the person in the conversation (ADR 0730); the level now. */
+  approval?(conversationId: string, level: StudioApprovalLevel): Promise<StudioApprovalLevel>;
   /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
   onEvent(listener: (event: StudioChatEventData) => void): () => void;
 }

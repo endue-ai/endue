@@ -181,8 +181,11 @@ fn valid_answers_read_into_the_client_types() {
             | "RunInteractionEvent"
             | "RunErrorEvent" => {}
             // Requests: the client's own bodies are checked below.
+            // An agent's models are read field by field (`conditions.rs`): checked in `tests/conditions.rs`.
+            "AgentModels" => {}
             "CreateAgentRequest"
             | "AgentConversationInput"
+            | "ConversationPatch"
             | "AgentConversationTurn"
             | "InteractionResponse"
             | "CancelRunRequest"
@@ -371,6 +374,17 @@ fn chat_vectors_read_into_the_clients_types() {
             json!({ "agent_id": "ag_1", "stream": true, "client_message_id": "m_1",
                     "interaction_response": answer.body() }),
         ),
+        (
+            "AgentConversationTurn",
+            json!({ "agent_id": "ag_1", "content": "Hi", "stream": true, "client_message_id": "m_1",
+                    "model": "openai/gpt-5.1", "environment": "chrome", "device_id": "res_1",
+                    "output_format": "presentation" }),
+        ),
+        (
+            "AgentConversationInput",
+            json!({ "agent_id": "ag_1", "approval_level": "allow_all" }),
+        ),
+        ("ConversationPatch", json!({ "approval_level": "ask" })),
     ];
     for (target, body) in bodies {
         assert!(validator(target).is_valid(&body), "{target}: {body}");

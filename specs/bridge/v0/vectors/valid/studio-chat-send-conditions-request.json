@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "a new chat's first line with its conditions, asking every time",
+  "instance": {
+    "id": 21,
+    "method": "studio.chat.send",
+    "params": {
+      "agentId": "ag_fixture",
+      "text": "Make the quarterly deck",
+      "messageId": "desk_0123456789ab",
+      "model": "openai/gpt-5.1",
+      "environment": "chrome",
+      "deviceId": "res_01J0000000000000000000000",
+      "outputFormat": "presentation",
+      "approvalLevel": "ask",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

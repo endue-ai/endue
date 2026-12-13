@@ -217,6 +217,8 @@
         { "$ref": "studio-chat.schema.json#/$defs/StudioChatAttachRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioChatStopRequest" },
         { "$ref": "studio-question.schema.json#/$defs/StudioChatAnswerRequest" },
+        { "$ref": "studio-conditions.schema.json#/$defs/StudioAgentsModelsRequest" },
+        { "$ref": "studio-conditions.schema.json#/$defs/StudioConversationsApprovalRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioConversationsReadRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkAccessRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkListRequest" },

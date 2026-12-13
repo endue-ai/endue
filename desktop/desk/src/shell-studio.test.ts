@@ -129,7 +129,7 @@ describe("studio for the shell (ADR 0129)", () => {
       selected: "approve",
       messageId: "desk_87654321",
     });
-    expect(await thread.read("cnv_1")).toBe(at);
+    expect((await thread.read("cnv_1")).previousReadAt).toBe(at);
     stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "started" } });
     stub.emit({ event: "brain.status", data: { state: "ready" } } as never);
     off();

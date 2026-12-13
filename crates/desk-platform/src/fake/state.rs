@@ -93,6 +93,8 @@ pub struct State {
     pub answers: BTreeMap<String, Value>,
     /// Authenticated responses keyed by HTTP verb and gateway path.
     pub(super) replies: BTreeMap<(String, String), Value>,
+    /// Each conversation's approval level, by id, as a new conversation or a change set it.
+    pub levels: BTreeMap<String, String>,
     /// The words a dictation answers (`fake/voice.rs`).
     pub voice_words: String,
     pub(super) clock: u64,

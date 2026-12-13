@@ -253,7 +253,7 @@
       "additionalProperties": false
     },
     "StudioChatSendParams": {
-      "description": "Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic.",
+      "description": "Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic. model, environment, deviceId and outputFormat are the line's conditions as endue.ai's composer sets them; approvalLevel is the level a new conversation starts with (ADR 0730).",
       "type": "object",
       "properties": {
         "agentId": {
@@ -276,6 +276,25 @@
         "messageId": {
           "type": "string",
           "pattern": "^[A-Za-z0-9_-]{8,64}$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "environment": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioEnvironment"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "outputFormat": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioOutputFormat"
+        },
+        "approvalLevel": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioApprovalLevel"
         },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
@@ -417,12 +436,15 @@
       "additionalProperties": false
     },
     "StudioConversationsReadResult": {
-      "description": "Result of studio.conversations.read: when it was read before, where the new-messages line falls.",
+      "description": "Result of studio.conversations.read: when it was read before, where the new-messages line falls, and when the agent asks the person in it (none read is the default).",
       "type": "object",
       "properties": {
         "previousReadAt": {
           "type": "string",
           "format": "date-time"
+        },
+        "approvalLevel": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioApprovalLevel"
         }
       },
       "required": [],

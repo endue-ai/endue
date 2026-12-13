@@ -9,11 +9,11 @@ served as `account.settings.*` (`specs/bridge/v0/account.schema.json`) under `ac
 
 | Area | Operations |
 | --- | --- |
-| Agents | `listAgents`, `createAgent`, `getAgent` (with the addresses of its face, ADR 0232), `updateAgent`, `deleteAgent` (soft), `setAgentStatus` |
+| Agents | `listAgents`, `createAgent`, `getAgent` (with the addresses of its face, ADR 0232), `updateAgent`, `deleteAgent` (soft), `setAgentStatus`, `getAgentModels` (what its composer may choose) |
 | Studio facets | `getAgentIdentity`, `getAgentSettings`, `updateAgentSettings`, `getAgentPrompt`, `saveAgentPrompt`, `listPromptRevisions`, `restorePromptRevision`, `listAgentSkills`, `listAgentConnectors`, `listAgentTraits` |
 | Studio's board (ADR 0232) | `listChannelPairings`, `listAgentOsDevices`, `listAgentWorkspaces`, `getAgentTheme`, `listAgentMemories` (counted), `listApiKeys` (the agent's own), `listArtifacts` (counted) |
 | Catalog | `listCatalogAgents`, `recommendCatalogAgents`, `useCatalogAgent` |
-| Conversations | `listConversations` (the Home board, or a topic's threads), `createAgentConversation`, `runAgentConversation` (a text turn, or the answer to the question a run stopped on, ADR 0729), `getConversation`, `listConversationMessages`, `markConversationRead`, `cancelConversationRun`, `attachConversationRun` |
+| Conversations | `listConversations` (the Home board, or a topic's threads), `createAgentConversation`, `runAgentConversation` (a text turn with its conditions, or the answer to the question a run stopped on, ADR 0729), `getConversation`, `updateConversation` (its approval level), `listConversationMessages`, `markConversationRead`, `cancelConversationRun`, `attachConversationRun` |
 | An agent's side | `listAgentTopics`, `listRoutines` (of one agent) |
 | Spaces | `createSpace`, `updateSpace`, `archiveSpace`, `restoreSpace`, `listSpaces` (with summaries), `getSpace`, `getSpaceOverview`, `listSpaceRooms`, `ensureSpaceConversation` |
 | Account | `getMe`, `updateMe`, `getMyPreferences`, `updateMyPreferences` (language, time zone), `getNotificationPreferences`, `updateNotificationPreferences` |

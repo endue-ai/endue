@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a level the composer does not offer",
+  "instance": {
+    "id": 22,
+    "method": "studio.conversations.approval",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "approvalLevel": "secretary",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

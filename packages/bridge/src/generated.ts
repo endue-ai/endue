@@ -5152,6 +5152,8 @@ export type BridgeRequest =
   | StudioChatAttachRequest
   | StudioChatStopRequest
   | StudioChatAnswerRequest
+  | StudioAgentsModelsRequest
+  | StudioConversationsApprovalRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -9926,7 +9928,7 @@ export interface StudioChatSendRequest {
   params: StudioChatSendParams;
 }
 
-/** Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic. */
+/** Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic. model, environment, deviceId and outputFormat are the line's conditions as endue.ai's composer sets them; approvalLevel is the level a new conversation starts with (ADR 0730). */
 export interface StudioChatSendParams {
   agentId: StudioAgentId;
   conversationId?: StudioAgentId;
@@ -9934,6 +9936,11 @@ export interface StudioChatSendParams {
   topicId?: StudioTopicId;
   text: string;
   messageId: string;
+  model?: string;
+  environment?: StudioEnvironment;
+  deviceId?: string;
+  outputFormat?: StudioOutputFormat;
+  approvalLevel?: StudioApprovalLevel;
   scope: StudioManagePermission;
 }
 
@@ -9991,9 +9998,10 @@ export interface StudioConversationsReadParams {
   scope: StudioManagePermission;
 }
 
-/** Result of studio.conversations.read: when it was read before, where the new-messages line falls. */
+/** Result of studio.conversations.read: when it was read before, where the new-messages line falls, and when the agent asks the person in it (none read is the default). */
 export interface StudioConversationsReadResult {
   previousReadAt?: string;
+  approvalLevel?: StudioApprovalLevel;
 }
 
 export type StudioChatEventKind =
@@ -10241,6 +10249,57 @@ export interface StudioWallRemoveRequest {
 export type StudioWallRemoveResult = StudioWallRemoval;
 
 export type StudioWallVisibility = "visible" | "hidden";
+
+/** When the agent asks the person: ask (every time something leaves endue), auto (only when it matters; the default), allowAll (never, in this conversation alone). */
+export type StudioApprovalLevel = "ask" | "auto" | "allowAll";
+
+/** Where the agent works on a request: a computer (workspace) or Chrome. */
+export type StudioEnvironment = "workspace" | "chrome";
+
+/** What to make; none is the agent's own choice. */
+export type StudioOutputFormat =
+  | "document"
+  | "presentation"
+  | "spreadsheet"
+  | "app"
+  | "word"
+  | "pdf";
+
+export interface StudioAgentsModelsRequest {
+  id: RequestId;
+  method: "studio.agents.models";
+  params: StudioAgentsModelsParams;
+}
+
+/** Parameters of studio.agents.models: the models an agent may use. */
+export interface StudioAgentsModelsParams {
+  agentId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.agents.models: the models, the agent's default first, and the default. */
+export interface StudioAgentsModelsResult {
+  models: string[];
+  default?: string;
+}
+
+export interface StudioConversationsApprovalRequest {
+  id: RequestId;
+  method: "studio.conversations.approval";
+  params: StudioConversationsApprovalParams;
+}
+
+/** Parameters of studio.conversations.approval: change when the agent asks the person in the conversation, from its next run. Only the shell may. */
+export interface StudioConversationsApprovalParams {
+  conversationId: StudioAgentId;
+  approvalLevel: StudioApprovalLevel;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.conversations.approval: the level as it now stands. */
+export interface StudioConversationsApprovalResult {
+  approvalLevel: StudioApprovalLevel;
+}
 
 export type StudioDocumentStatus = "active" | "archived";
 
@@ -14118,6 +14177,11 @@ export interface BridgeMethodMap {
   "studio.chat.attach": { params: StudioChatAttachParams; result: StudioChatAttachResult };
   "studio.chat.stop": { params: StudioChatStopParams; result: StudioChatStopResult };
   "studio.chat.answer": { params: StudioChatAnswerParams; result: StudioChatAnswerResult };
+  "studio.agents.models": { params: StudioAgentsModelsParams; result: StudioAgentsModelsResult };
+  "studio.conversations.approval": {
+    params: StudioConversationsApprovalParams;
+    result: StudioConversationsApprovalResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14530,6 +14594,8 @@ export const BRIDGE_METHODS = [
   "studio.chat.attach",
   "studio.chat.stop",
   "studio.chat.answer",
+  "studio.agents.models",
+  "studio.conversations.approval",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",
