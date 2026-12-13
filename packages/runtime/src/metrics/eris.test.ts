@@ -50,7 +50,15 @@ describe("her spoken turn, counted", () => {
     expect((await d.deps.answer("오늘 어땠어?")).text).not.toBe("네.");
     expect(d.answer).not.toHaveBeenCalled();
     expect((await d.deps.answer("메일 확인해줘")).text).toBe("네.");
-    expect(d.answer).toHaveBeenCalledWith("메일 확인해줘");
+    expect(d.answer).toHaveBeenCalledWith("메일 확인해줘", undefined, undefined);
+  });
+
+  it("hands the answer so far and the line's voice on, so her reply is spoken as it streams", async () => {
+    const d = desk();
+    const soFar = vi.fn();
+    const voice = new Int16Array([1, 2, 3]);
+    await d.deps.answer("메일 확인해줘", soFar, voice);
+    expect(d.answer).toHaveBeenCalledWith("메일 확인해줘", soFar, voice);
   });
 
   it("counts a hands-free command's mark as a request's end", async () => {

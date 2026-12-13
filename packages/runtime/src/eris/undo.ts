@@ -178,10 +178,10 @@ export function undoFirst(
   ctx: Pick<ShellCtx, "runtime">,
   answer: TalkDeps["answer"],
 ): TalkDeps["answer"] {
-  return async (text, soFar) => {
+  return async (text, soFar, voice) => {
     const undo = undoIntent(text);
     const commands = ctx.runtime.commands;
-    if (!undo || !commands?.has(undo)) return answer(text, soFar);
+    if (!undo || !commands?.has(undo)) return answer(text, soFar, voice);
     const done = (await commands.run(undo, { quiet: true })) as { said?: string } | undefined;
     return { text: done?.said ?? "" };
   };
