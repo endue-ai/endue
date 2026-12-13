@@ -15,12 +15,11 @@ import { when } from "./model";
 import {
   type List,
   outputsLine,
-  routineRan,
-  routineStarts,
   type SideControl,
   type SidePanel,
   type SideTab,
 } from "./side-lists";
+import { routinesPanel } from "./side-routines";
 
 export interface SideViewOptions {
   lists: SideControl;
@@ -37,6 +36,10 @@ export interface SideViewOptions {
   openWeb(): void;
   /** Turn the window to Studio, where connectors and devices change. */
   openStudio(): void;
+  /** Open a routine's page on endue.ai, or the page where one is made (ADR 0753). */
+  openRoutines?(routineId?: string): void;
+  /** The files the agent made, drawn in the Outputs panel (ADR 0753); else how many it made. */
+  filesPart?(): Child[];
 }
 
 /** Reading, none, or could not be read with "Read again"; null when the list has rows. */
@@ -295,7 +298,7 @@ export function sideTiles(ctx: ShellCtx, o: SideViewOptions): HTMLElement {
 /** The list a tile shows in the thread's place, with the way back. */
 export function sidePanel(
   ctx: ShellCtx,
-  o: Pick<SideViewOptions, "lists" | "outputs" | "openWeb">,
+  o: Pick<SideViewOptions, "lists" | "outputs" | "openWeb" | "openRoutines" | "filesPart">,
 ): Child[] {
   const s = o.lists.state();
   const lang = ctx.store.get().lang;
@@ -310,40 +313,24 @@ export function sidePanel(
     },
     text(ctx, "sideBack"),
   );
-  if (s.panel === "routines") {
-    const routines = s.routines;
+  if (s.panel === "routines")
     return [
       back,
       h("h2", { class: "thread-panel-title" }, text(ctx, "sideRoutines")),
-      h(
-        "ul",
-        { class: "thread-panel-list", "data-list": "routines" },
-        routines.items.map((r) =>
-          h(
-            "li",
-            { class: "thread-panel-row", "data-routine": r.id },
-            h(
-              "span",
-              { class: "thread-side-text" },
-              h("span", { class: "thread-side-title" }, r.name),
-              h(
-                "span",
-                { class: "thread-panel-sub", "data-starts": "true" },
-                routineStarts(lang, r),
-              ),
-              h("span", { class: "thread-panel-sub" }, routineRan(lang, r, at)),
-            ),
-            h(
-              "span",
-              { class: `tag thread-routine-state${r.enabled ? " is-on" : ""}` },
-              text(ctx, r.enabled ? "sideRoutineOn" : "sideRoutineOff"),
-            ),
-          ),
-        ),
-      ),
-      listState(ctx, routines, "sideNoRoutines", o.lists.again),
+      ...routinesPanel(ctx, {
+        routines: s.routines,
+        changes: o.lists.routineChanges,
+        ...(o.openRoutines ? { open: o.openRoutines } : {}),
+      }),
+      listState(ctx, s.routines, "sideNoRoutines", o.lists.again),
     ];
-  }
+  // The files the agent made, as the inspector lists them (ADR 0753); else how many.
+  if (o.filesPart)
+    return [
+      back,
+      h("h2", { class: "thread-panel-title" }, text(ctx, "sideOutputs")),
+      h("div", { class: "thread-panel-files", "data-list": "files" }, o.filesPart()),
+    ];
   const outputs = o.outputs;
   return [
     back,

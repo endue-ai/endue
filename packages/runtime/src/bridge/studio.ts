@@ -37,6 +37,7 @@ import { knowledgeHandlers, type StudioKnowledge, sampleKnowledge } from "./stud
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
 import { changeReach, invokeEndpoint, reachHandlers } from "./studio-reach";
 import { resourceHandlers, sampleConnections } from "./studio-resources";
+import { routineHandlers } from "./studio-routines";
 import { type StudioOutputs, sampleOutputs, sheetHandlers } from "./studio-sheet";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
@@ -95,7 +96,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
   const catalog = sampleCatalog(epoch);
   const spaces = none ? [] : sampleSpaces(epoch);
   const side: StudioSide = none
-    ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
+    ? { topics: {}, routines: {}, running: [], threads: [], others: [], failing: {}, reads: [] }
     : sampleSide(epoch);
   const memories: StudioMemories = none ? {} : sampleMemories(epoch);
   const installed = sampleInstalled();
@@ -368,6 +369,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       now,
     ),
     ...sideHandlers(side, conversations, gate, now),
+    ...routineHandlers(side, gate, now),
     ...memoryHandlers(memories, gate, now),
     ...abilityHandlers(find, installed, gate, now),
     ...resourceHandlers(find, connections, gate),

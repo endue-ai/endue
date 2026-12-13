@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "pause a routine",
+  "instance": {
+    "id": 84,
+    "method": "studio.routines.update",
+    "params": {
+      "routineId": "rtn_01",
+      "enabled": false,
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

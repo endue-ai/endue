@@ -2081,7 +2081,7 @@
       "additionalProperties": false
     },
     "StudioRoutine": {
-      "description": "One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, and when it last ran with how that ended. Its prompt and run history never cross.",
+      "description": "One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, whether it runs once (a one-time schedule is neither paused nor run early, ADR 0753), and when it last ran with how that ended. Its prompt and run history never cross.",
       "type": "object",
       "properties": {
         "id": {
@@ -2105,6 +2105,9 @@
         "lastRunStatus": {
           "type": "string",
           "maxLength": 32
+        },
+        "oneTime": {
+          "type": "boolean"
         }
       },
       "required": ["id", "name", "enabled", "trigger"],

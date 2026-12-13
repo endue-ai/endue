@@ -106,7 +106,7 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
     const shown = panel(el);
     expect(shown?.hidden).toBe(false);
     expect(el.querySelector<HTMLElement>(".thread-home")?.hidden).toBe(true);
-    expect(texts(shown, "[data-routine] .thread-side-title")).toEqual([
+    expect(texts(shown, "[data-routine] [data-action=routine-open]")).toEqual([
       "Morning brief",
       "New lead",
       "Weekly digest",
@@ -116,23 +116,30 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
       "When its webhook is called",
       "Every Monday at 8:00",
     ]);
-    expect(texts(shown, ".thread-routine-state")).toEqual(["On", "On", "Off"]);
+    const switches = shown?.querySelectorAll<HTMLInputElement>("[data-switch]") ?? [];
+    expect([...switches].map((s) => s.checked)).toEqual([true, true, false]);
     expect(texts(shown, "[data-routine=rt_brief] .thread-panel-sub")[1]).toBe("Ran 3h · done");
     expect(texts(shown, "[data-routine=rt_lead] .thread-panel-sub")[1]).toBe("Has not run yet");
     press(shown, "[data-action=panel-back]");
     expect(panel(el)?.hidden).toBe(true);
   });
 
-  it("outputs_show_their_count_from_the_facets", async () => {
+  it("outputs_list_the_files_the_agent_made_when_opened", async () => {
     const { el, bridge } = await mounted();
     expect(el.querySelector("[data-count=outputs]")?.textContent).toBe("4");
     press(el, "[data-panel=outputs]");
-    expect(panel(el)?.querySelector("[data-list=outputs]")?.textContent).toContain(
-      "4 made · the newest changed",
-    );
-    press(panel(el), "[data-action=open-outputs]");
     await settle();
-    expect(bridge.fake.opened.at(-1)).toBe(`https://endue.ai/agents/${MISO}`);
+    // The files are read when the panel opens, as the inspector reads them (ADR 0753).
+    const files = panel(el)?.querySelector("[data-list=files]");
+    expect(files?.querySelectorAll("[data-output]")).toHaveLength(4);
+    const first = files?.querySelector<HTMLElement>("[data-output]");
+    press(first, "[data-action=sh-output-open]");
+    await settle();
+    const id = first?.getAttribute("data-output") ?? "";
+    expect(bridge.fake.opened.at(-1)).toBe(`https://endue.ai/outputs/${id}`);
+    press(files, "[data-action=sh-outputs-all]");
+    await settle();
+    expect(bridge.fake.opened.at(-1)).toBe(`https://endue.ai/agents/${MISO}/outputs`);
   });
 
   it("each_list_says_when_it_is_empty_or_unread", async () => {

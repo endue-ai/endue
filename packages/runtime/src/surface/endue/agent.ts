@@ -12,6 +12,7 @@ import { h, render } from "../../shell/dom";
 import {
   agentConversationPage,
   agentHome,
+  agentRoutinesPage,
   ENDUE_AGENT_VIEW,
   flipCard,
   loadEndue,
@@ -24,11 +25,12 @@ import { lineSpecs, studioBoardView } from "./board";
 import { boardLines } from "./board-lines";
 import { studioBoard } from "./board-model";
 import { studioInspector } from "./inspect/inspector";
+import { sheetControl } from "./inspect/sheet-control";
+import { outputsPart } from "./inspect/sheet-view";
 import { agentFront } from "./model";
 import { actions, notice, type Page, readLine, text } from "./parts";
 import { composer } from "./thread/composer";
-import { plainConditions } from "./thread/conditions";
-import type { ConditionsPort } from "./thread/conditions-view";
+import { threadConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
 import { threadHead, threadIntro } from "./thread/head";
 import { threadPalette } from "./thread/palette";
@@ -87,7 +89,12 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     const conversation = control?.thread().conversationId;
     return conversation ? agentConversationPage(id, conversation) : undefined;
   };
-  const openAgent = () => void openOnWeb(ctx, agentHome(id)).catch(() => undefined);
+  const open = (page: string) => void openOnWeb(ctx, page).catch(() => undefined);
+  const openAgent = () => open(agentHome(id));
+  // The files the agent made, listed in the Outputs panel as the inspector lists them (ADR 0753).
+  const sheet = ctx.bridge.studio?.edit?.sheet;
+  const files =
+    sheet && sheetControl(sheet, id, { kept: async () => {}, changed: () => drawPanel() });
   const input = composer(
     ctx,
     {
@@ -113,29 +120,16 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
         if (page) void navigator.clipboard?.writeText(page).catch(() => undefined);
       },
     },
-    thread ? conditionsPort() : undefined,
+    // The composer's request conditions (ADR 0730): the thread's, and the devices Studio read.
+    thread
+      ? threadConditionsPort(
+          ctx,
+          id,
+          () => control,
+          () => input.conditionsChanged(),
+        )
+      : undefined,
   );
-  /** The composer's request conditions (ADR 0730): the thread's, and the devices Studio read. */
-  function conditionsPort(): ConditionsPort {
-    const redraw = () => input.conditionsChanged();
-    return {
-      get: () => control?.conditions.get() ?? plainConditions(),
-      models: () => control?.conditions.models() ?? { models: [] },
-      devices: () => {
-        const read = ctx.store.get().endue.facets[id];
-        return read?.state === "ready" ? read.value.devices : [];
-      },
-      set: (next) => {
-        control?.conditions.set(next);
-        redraw();
-      },
-      level: (level) => {
-        void control?.conditions.level(level).then(redraw);
-        redraw();
-      },
-      failure: () => control?.conditions.failure() ?? "",
-    };
-  }
   const lists = ctx.bridge.studio?.side
     ? sideControl(
         ctx.bridge.studio.side,
@@ -224,6 +218,8 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
         newThread: (topicId: string) => choose(undefined, topicId),
         openWeb: openAgent,
         openStudio: () => flipCard(ctx, view, true),
+        openRoutines: (routineId?: string) => open(agentRoutinesPage(id, routineId)),
+        ...(files ? { filesPart: () => outputsPart(ctx, id, files) } : {}),
       }
     );
   };
@@ -311,6 +307,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     const onStudio = ctx.store.get().endue.flipped.includes(view);
     home.hidden = onStudio || !!shown;
     panel.hidden = onStudio || !shown;
+    if (shown === "outputs" && files?.state().outputs.state === "idle") void files.readOutputs();
     const more = sideMore();
     render(panel, () => (shown && more ? sidePanel(ctx, more) : []));
   }

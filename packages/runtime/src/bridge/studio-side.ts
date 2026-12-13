@@ -20,6 +20,9 @@ type SideMethod =
   | "studio.topics.list"
   | "studio.topics.create"
   | "studio.routines.list"
+  | "studio.routines.update"
+  | "studio.routines.run"
+  | "studio.routines.remove"
   | "studio.conversations.list"
   | "studio.conversations.update";
 
@@ -28,6 +31,8 @@ export interface StudioSide {
   topics: Record<string, StudioTopic[]>;
   /** Routines by agent id; tests edit them in place. */
   routines: Record<string, StudioRoutine[]>;
+  /** The routines whose run started now is still going (ADR 0753); tests clear it. */
+  running: string[];
   /** The topics' threads (conversations with a `topicId`), apart from the recent ones. */
   threads: StudioConversation[];
   /** Conversations from outside, pinned or put away, apart from the recent ones. */
@@ -149,6 +154,7 @@ export function sampleSide(epoch: number): StudioSide {
         },
       ],
     },
+    running: [],
     threads,
     others,
     failing: {},

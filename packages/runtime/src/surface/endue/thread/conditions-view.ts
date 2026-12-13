@@ -16,8 +16,10 @@ import {
   LEVELS,
   levelHintKey,
   levelKey,
+  plainConditions,
   shortModel,
 } from "./conditions";
+import type { ThreadControl } from "./controller";
 import "./conditions.css";
 
 export interface ConditionsPort {
@@ -31,6 +33,32 @@ export interface ConditionsPort {
   level(level: StudioApprovalLevel): void;
   /** Why the last change of the level failed, if it did. */
   failure(): string;
+}
+
+/** The port of an agent window's thread: its conditions, and the devices Studio read of `agentId`. */
+export function threadConditionsPort(
+  ctx: ShellCtx,
+  agentId: string,
+  control: () => ThreadControl | undefined,
+  redraw: () => void,
+): ConditionsPort {
+  return {
+    get: () => control()?.conditions.get() ?? plainConditions(),
+    models: () => control()?.conditions.models() ?? { models: [] },
+    devices: () => {
+      const read = ctx.store.get().endue.facets[agentId];
+      return read?.state === "ready" ? read.value.devices : [];
+    },
+    set: (next) => {
+      control()?.conditions.set(next);
+      redraw();
+    },
+    level: (level) => {
+      void control()?.conditions.level(level).then(redraw);
+      redraw();
+    },
+    failure: () => control()?.conditions.failure() ?? "",
+  };
 }
 
 function row(label: string, id: string, ...control: Child[]): HTMLElement {

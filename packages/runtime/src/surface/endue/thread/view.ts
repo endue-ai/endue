@@ -1,8 +1,9 @@
 /**
  * The thread's rows (ADR 0411): the person's bubbles at the right, the agent's prose with its
  * time, the "New messages" line where the previous read falls, each turn's work as a box that
- * unfolds its tool groups, "Used in this turn", and the run in flight with what it needs: the card of
- * its question, answered in the window (ADR 0729), or a line that sends the person to endue.ai.
+ * unfolds its tool groups, "Used in this turn", a line that sends the person to endue.ai for the
+ * charts, cards and pictures a reply drew there (ADR 0753), and the run in flight with what it needs:
+ * the card of its question, answered in the window (ADR 0729), or a line that sends them to endue.ai.
  */
 import type { StudioMessage, StudioWork } from "@endue-ai/bridge";
 import { prose } from "../../../eris/prose";
@@ -90,6 +91,30 @@ function workBox(
             : null,
         ),
       ),
+    ),
+  );
+}
+
+/** The tools whose result endue.ai draws in the conversation as a widget (ADR 0753). */
+const WIDGET_TOOLS = new Set([
+  "visualize",
+  "render_connector_card",
+  "generate_image",
+  "show_visual",
+]);
+
+/** A reply that drew a chart, a card or a picture on endue.ai says so, with the way there. */
+function widgetNote(ctx: ShellCtx, work: StudioWork | undefined, o: RowsOptions): Child {
+  const drew = work?.groups.some((g) => WIDGET_TOOLS.has(g.label) && g.calls > g.failed);
+  if (!drew || !o.openWeb) return null;
+  return h(
+    "div",
+    { class: "thread-widgets", "data-widgets": "" },
+    h("p", {}, text(ctx, "threadWidgets")),
+    h(
+      "button",
+      { class: "btn btn-xs", type: "button", "data-action": "open-widgets", onClick: o.openWeb },
+      text(ctx, "threadOpenWeb"),
     ),
   );
 }
@@ -216,6 +241,7 @@ function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits = false)
     { class: "thread-row is-agent", "data-message": m.id },
     m.work ? workBox(ctx, m.id, m.work, false, o) : null,
     m.text ? h("div", { class: "thread-prose" }, prose(document, m.text)) : null,
+    widgetNote(ctx, m.work, o),
     asked(ctx, m, o, waits),
     usedRow(ctx, m.work),
     time,

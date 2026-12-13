@@ -27,6 +27,7 @@ mod picture;
 mod projects;
 mod reach;
 mod resources;
+mod routines;
 mod rows;
 mod serve;
 mod sheet;

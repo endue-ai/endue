@@ -8251,6 +8251,9 @@ pub enum BridgeRequest {
     StudioGoalsAck(StudioGoalsAckRequest),
     StudioGoalsDefinition(StudioGoalsDefinitionRequest),
     StudioGoalsDecide(StudioGoalsDecideRequest),
+    StudioRoutinesUpdate(StudioRoutinesUpdateRequest),
+    StudioRoutinesRun(StudioRoutinesRunRequest),
+    StudioRoutinesRemove(StudioRoutinesRemoveRequest),
     StudioMessagesFind(StudioMessagesFindRequest),
     StudioMessagesPin(StudioMessagesPinRequest),
     StudioMessagesPins(StudioMessagesPinsRequest),
@@ -18928,6 +18931,93 @@ pub struct StudioDevicesRemoveResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioRoutinesUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioRoutinesUpdateRequestMethod,
+    pub params: StudioRoutinesUpdateParams,
+}
+
+/// Parameters of studio.routines.update: turn a routine on, or pause it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesUpdateParams {
+    #[serde(rename = "routineId")]
+    pub routine_id: StudioAgentId,
+    pub enabled: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.routines.update: the routine as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesUpdateResult {
+    pub routine: StudioRoutine,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRunRequest {
+    pub id: RequestId,
+    pub method: StudioRoutinesRunRequestMethod,
+    pub params: StudioRoutinesRunParams,
+}
+
+/// Parameters of studio.routines.run: start one run of a routine now, as endue.ai's Run now does.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRunParams {
+    #[serde(rename = "routineId")]
+    pub routine_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.routines.run: when the run started, or why endue AI did not start one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRunResult {
+    #[serde(rename = "startedAt", default, skip_serializing_if = "Option::is_none")]
+    pub started_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<StudioRoutineRunRefusal>,
+}
+
+/// Why a routine was not run now: a one-time schedule is not run early (one_time), its previous run is still going (overlap), or it was started a moment ago (soon).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioRoutineRunRefusal {
+    #[serde(rename = "one_time")]
+    OneTime,
+    #[serde(rename = "overlap")]
+    Overlap,
+    #[serde(rename = "soon")]
+    Soon,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioRoutinesRemoveRequestMethod,
+    pub params: StudioRoutinesRemoveParams,
+}
+
+/// Parameters of studio.routines.remove: delete a routine; its schedule or webhook starts no more runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRemoveParams {
+    #[serde(rename = "routineId")]
+    pub routine_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioRoutinesRemoveResult {
+    pub removed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioOutputsListRequest {
     pub id: RequestId,
     pub method: StudioOutputsListRequestMethod,
@@ -21560,7 +21650,7 @@ pub struct StudioRoutineTrigger {
     pub text: Option<String>,
 }
 
-/// One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, and when it last ran with how that ended. Its prompt and run history never cross.
+/// One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, whether it runs once (a one-time schedule is neither paused nor run early, ADR 0753), and when it last ran with how that ended. Its prompt and run history never cross.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioRoutine {
@@ -21576,6 +21666,8 @@ pub struct StudioRoutine {
         skip_serializing_if = "Option::is_none"
     )]
     pub last_run_status: Option<String>,
+    #[serde(rename = "oneTime", default, skip_serializing_if = "Option::is_none")]
+    pub one_time: Option<bool>,
 }
 
 /// One page of an agent's routines (ADR 0411); read-only here.
@@ -26773,6 +26865,30 @@ pub enum StudioDevicesRemoveRequestMethod {
     StudioDevicesRemove,
 }
 
+/// The `method` of [`StudioRoutinesUpdateRequest`]: always `"studio.routines.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioRoutinesUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.routines.update")]
+    StudioRoutinesUpdate,
+}
+
+/// The `method` of [`StudioRoutinesRunRequest`]: always `"studio.routines.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioRoutinesRunRequestMethod {
+    #[default]
+    #[serde(rename = "studio.routines.run")]
+    StudioRoutinesRun,
+}
+
+/// The `method` of [`StudioRoutinesRemoveRequest`]: always `"studio.routines.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioRoutinesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.routines.remove")]
+    StudioRoutinesRemove,
+}
+
 /// The `method` of [`StudioOutputsListRequest`]: always `"studio.outputs.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioOutputsListRequestMethod {
@@ -27907,6 +28023,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-resources.schema.json",
         include_str!("../../../specs/bridge/v0/studio-resources.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-routines.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-routines.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-sheet.schema.json",

@@ -5,8 +5,8 @@
  * Channels what came in from outside); which side tab is shown; which list stands in the thread's
  * place; a topic being named and a row's open menu. Each list is reading, read or could not be read,
  * and everything is read again by "Read again" or when the window gets the focus five minutes after
- * the last read. The words of a routine's trigger and last run, and of the outputs line, are here
- * too, so the view only draws.
+ * the last read. A routine is changed through `side-routines.ts` (ADR 0753). The words of the
+ * outputs line are here too, so the view only draws.
  */
 import type {
   StudioConversation,
@@ -19,6 +19,7 @@ import type { SideChange, StudioSideBridge } from "../../../bridge/types";
 import type { Lang } from "../../../shell/copy";
 import { endueText } from "../copy";
 import { when } from "./model";
+import { type RoutineChanges, routineChanges } from "./side-routines";
 
 /** How long a read stands before the focus reads it again. */
 export const STALE = 5 * 60_000;
@@ -70,6 +71,8 @@ export interface SideControl {
   readonly sections: boolean;
   /** Whether a topic, a pin and the archive change here; else endue.ai adds a topic. */
   readonly edits: boolean;
+  /** Each routine turned on or paused, run now and deleted (ADR 0753). */
+  readonly routineChanges: RoutineChanges;
   tab(tab: SideTab): void;
   /** Fold or unfold a topic; unfolding reads its threads the first time. */
   unfold(topicId: string): void;
@@ -184,11 +187,20 @@ export function sideControl(
   };
   readAll();
   started = true;
+  const changes = routineChanges(bridge, {
+    replaced: (r) =>
+      set({
+        routines: { ...s.routines, items: s.routines.items.map((x) => (x.id === r.id ? r : x)) },
+      }),
+    reread: () => void readRoutines(),
+    changed: () => !disposed && changed(),
+  });
 
   return {
     state: () => s,
     sections: sectioned,
     edits: !!bridge?.createTopic && !!bridge.update,
+    routineChanges: changes,
     tab(tab) {
       set({ tab, menu: undefined });
       if (tab === "channels" && !s.sections.channel) for (const o of OUTSIDE) void readSection(o);
@@ -264,33 +276,6 @@ export function sideControl(
       disposed = true;
     },
   };
-}
-
-/** What starts a routine, in a sentence: the schedule as endue AI words it, a webhook, an event. */
-export function routineStarts(lang: Lang, r: StudioRoutine): string {
-  switch (r.trigger.kind) {
-    case "webhook":
-      return endueText(lang, "sideRoutineWebhook");
-    case "event":
-      return endueText(lang, "sideRoutineEvent");
-    default:
-      return r.trigger.text || endueText(lang, "sideRoutineSchedule");
-  }
-}
-
-/** When a routine last ran and how that ended, or that it has not run yet. */
-export function routineRan(lang: Lang, r: StudioRoutine, at: number): string {
-  if (!r.lastRunAt) return endueText(lang, "sideRoutineNever");
-  const status = r.lastRunStatus ?? "";
-  const how =
-    status === "completed"
-      ? endueText(lang, "sideRunCompleted")
-      : status === "failed"
-        ? endueText(lang, "sideRunFailed")
-        : status === "running"
-          ? endueText(lang, "sideRunRunning")
-          : endueText(lang, "sideRunOther", { status });
-  return endueText(lang, "sideRoutineRan", { when: when(lang, r.lastRunAt, at), how });
 }
 
 /** The outputs line: how many the agent made and when the newest changed. */

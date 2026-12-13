@@ -91,7 +91,7 @@ pub use question::{
 };
 pub use reach::{AGENT_KEY_SCOPES, AgentKey, KEY_EXPIRIES};
 pub use resources::{Connection, MAX_CONNECTIONS};
-pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
+pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineRun, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
 pub use sheet::{AgentFile, BUILTIN_WALLPAPERS, FILES_PAGE, FilePage};
 pub use topics::{MAX_TOPICS, Topic};

@@ -141,6 +141,7 @@ export const NOT_PERSONAL: Readonly<Record<string, string>> = {
   "studio.documents.remove": "endue AI's own data, out of scope.",
   "studio.knowledge.remove": "endue AI's own data, out of scope.",
   "studio.memories.remove": "endue AI's own data, out of scope.",
+  "studio.routines.remove": "endue AI's own data, out of scope.",
   "studio.skills.remove": "endue AI's own data, out of scope.",
   "studio.wall.remove": "endue AI's own data, out of scope.",
   "studio.work.clear": "endue AI's own data, out of scope.",

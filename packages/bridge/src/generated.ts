@@ -5191,6 +5191,9 @@ export type BridgeRequest =
   | StudioGoalsAckRequest
   | StudioGoalsDefinitionRequest
   | StudioGoalsDecideRequest
+  | StudioRoutinesUpdateRequest
+  | StudioRoutinesRunRequest
+  | StudioRoutinesRemoveRequest
   | StudioMessagesFindRequest
   | StudioMessagesPinRequest
   | StudioMessagesPinsRequest
@@ -12147,6 +12150,62 @@ export interface StudioDevicesRemoveResult {
   removed: boolean;
 }
 
+export interface StudioRoutinesUpdateRequest {
+  id: RequestId;
+  method: "studio.routines.update";
+  params: StudioRoutinesUpdateParams;
+}
+
+/** Parameters of studio.routines.update: turn a routine on, or pause it. */
+export interface StudioRoutinesUpdateParams {
+  routineId: StudioAgentId;
+  enabled: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.routines.update: the routine as it now stands. */
+export interface StudioRoutinesUpdateResult {
+  routine: StudioRoutine;
+}
+
+export interface StudioRoutinesRunRequest {
+  id: RequestId;
+  method: "studio.routines.run";
+  params: StudioRoutinesRunParams;
+}
+
+/** Parameters of studio.routines.run: start one run of a routine now, as endue.ai's Run now does. */
+export interface StudioRoutinesRunParams {
+  routineId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.routines.run: when the run started, or why endue AI did not start one. */
+export interface StudioRoutinesRunResult {
+  startedAt?: string;
+  refused?: StudioRoutineRunRefusal;
+}
+
+/** Why a routine was not run now: a one-time schedule is not run early (one_time), its previous run is still going (overlap), or it was started a moment ago (soon). */
+export type StudioRoutineRunRefusal = "one_time" | "overlap" | "soon";
+
+export interface StudioRoutinesRemoveRequest {
+  id: RequestId;
+  method: "studio.routines.remove";
+  params: StudioRoutinesRemoveParams;
+}
+
+/** Parameters of studio.routines.remove: delete a routine; its schedule or webhook starts no more runs. */
+export interface StudioRoutinesRemoveParams {
+  routineId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.routines.remove. */
+export interface StudioRoutinesRemoveResult {
+  removed: boolean;
+}
+
 export interface StudioOutputsListRequest {
   id: RequestId;
   method: "studio.outputs.list";
@@ -13727,7 +13786,7 @@ export interface StudioRoutineTrigger {
   text?: string;
 }
 
-/** One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, and when it last ran with how that ended. Its prompt and run history never cross. */
+/** One of an agent's routines as the side of its window lists it: its name, whether it is on, what starts it, whether it runs once (a one-time schedule is neither paused nor run early, ADR 0753), and when it last ran with how that ended. Its prompt and run history never cross. */
 export interface StudioRoutine {
   id: StudioAgentId;
   name: string;
@@ -13735,6 +13794,7 @@ export interface StudioRoutine {
   trigger: StudioRoutineTrigger;
   lastRunAt?: string;
   lastRunStatus?: string;
+  oneTime?: boolean;
 }
 
 /** One page of an agent's routines (ADR 0411); read-only here. */
@@ -15319,6 +15379,15 @@ export interface BridgeMethodMap {
     result: StudioGoalsDefinitionResult;
   };
   "studio.goals.decide": { params: StudioGoalsDecideParams; result: StudioGoalsDecideResult };
+  "studio.routines.update": {
+    params: StudioRoutinesUpdateParams;
+    result: StudioRoutinesUpdateResult;
+  };
+  "studio.routines.run": { params: StudioRoutinesRunParams; result: StudioRoutinesRunResult };
+  "studio.routines.remove": {
+    params: StudioRoutinesRemoveParams;
+    result: StudioRoutinesRemoveResult;
+  };
   "studio.messages.find": { params: StudioMessagesFindParams; result: StudioMessagesFindResult };
   "studio.messages.pin": { params: StudioMessagesPinParams; result: StudioMessagesPinResult };
   "studio.messages.pins": { params: StudioMessagesPinsParams; result: StudioMessagesPinsResult };
@@ -15781,6 +15850,9 @@ export const BRIDGE_METHODS = [
   "studio.goals.ack",
   "studio.goals.definition",
   "studio.goals.decide",
+  "studio.routines.update",
+  "studio.routines.run",
+  "studio.routines.remove",
   "studio.messages.find",
   "studio.messages.pin",
   "studio.messages.pins",

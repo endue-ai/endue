@@ -38,6 +38,8 @@ mod projects;
 mod reach;
 #[path = "studio/resources.rs"]
 mod resources;
+#[path = "studio/routines.rs"]
+mod routines;
 #[path = "studio/rows.rs"]
 mod rows;
 #[path = "studio/sheet.rs"]

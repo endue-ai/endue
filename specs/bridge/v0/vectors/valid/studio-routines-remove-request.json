@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "delete a routine",
+  "instance": {
+    "id": 86,
+    "method": "studio.routines.remove",
+    "params": {
+      "routineId": "rtn_01",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

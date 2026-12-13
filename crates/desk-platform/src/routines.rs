@@ -4,8 +4,9 @@
 
 use desk_sys::net::Method;
 use serde::{Deserialize, Serialize};
+use serde_json::json;
 
-use crate::http::with_query;
+use crate::http::{encode, with_query};
 use crate::schedule;
 use crate::wire_side::{RoutineRow, Rows};
 use crate::{ErrorKind, Platform, PlatformError, Result};
@@ -46,6 +47,9 @@ pub struct Routine {
     /// `completed` or `failed`, from how many runs failed in a row; none before the first run.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_run_status: Option<String>,
+    /// A one-time schedule: it is neither paused nor run early (ADR 0753).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub one_time: bool,
 }
 
 /// One page of routines, and how many there are in all.
@@ -82,6 +86,7 @@ impl From<RoutineRow> for Routine {
             trigger: RoutineTrigger { kind, text },
             last_run_at: row.last_fired_at,
             last_run_status,
+            one_time: row.schedule.as_deref() == Some("one_time"),
         }
     }
 }
@@ -114,4 +119,60 @@ impl Platform {
             total: rows.total,
         })
     }
+
+    /// Turn routine `id` on or pause it (ADR 0753); the routine as it now stands.
+    pub fn set_routine(&self, id: &str, enabled: bool) -> Result<Routine> {
+        let status = if enabled { "active" } else { "paused" };
+        let row: RoutineRow = self.read(
+            Method::Patch,
+            &format!("/api/v1/ai/routines/{}", encode(id)),
+            Some(&json!({ "status": status })),
+            "the routine",
+        )?;
+        Ok(Routine::from(row))
+    }
+
+    /// Start one run of routine `id` now, or say why endue AI would not.
+    pub fn run_routine(&self, id: &str) -> Result<RoutineRun> {
+        let path = format!("/api/v1/ai/routines/{}/run", encode(id));
+        match self.read::<Started>(Method::Post, &path, Some(&json!({})), "the run") {
+            Ok(started) => Ok(RoutineRun::Started(started.started_at)),
+            // endue AI's two refusals say which they are in their words: a one-time schedule, or a
+            // run still going.
+            Err(e) if e.kind == ErrorKind::Conflict && e.message.contains("one-time") => {
+                Ok(RoutineRun::OneTime)
+            }
+            Err(e) if e.kind == ErrorKind::Conflict => Ok(RoutineRun::Overlap),
+            Err(e) if matches!(e.kind, ErrorKind::RateLimited { .. }) => Ok(RoutineRun::TooSoon),
+            Err(e) => Err(e),
+        }
+    }
+
+    /// Delete routine `id`; its schedule or webhook stops starting runs.
+    pub fn delete_routine(&self, id: &str) -> Result<()> {
+        self.send(
+            Method::Delete,
+            &format!("/api/v1/ai/routines/{}", encode(id)),
+            None,
+        )
+    }
+}
+
+#[derive(Debug, Deserialize)]
+struct Started {
+    #[serde(default)]
+    started_at: String,
+}
+
+/// What asking a routine to run now came to.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RoutineRun {
+    /// A run started at this time.
+    Started(String),
+    /// A one-time schedule is not run early.
+    OneTime,
+    /// Its previous run is still going.
+    Overlap,
+    /// It was started a moment ago.
+    TooSoon,
 }
