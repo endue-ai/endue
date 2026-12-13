@@ -2,6 +2,7 @@
 // Her answer card (ADR 0637): an answer easier seen than said comes as a short-lived card in her card
 // beside her: a title, Markdown text, a small table and a chart drawn by <desk-universal-view>.
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Attention, OPEN } from "../attention/state";
 import { mountSaid } from "../eris/said";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
@@ -9,13 +10,14 @@ import { CARD, mountErisCard } from "./commands";
 
 type Run = (args?: unknown, from?: unknown) => unknown;
 
-function desk() {
+function desk(attention?: Attention) {
   document.body.replaceChildren();
   const commands = new Map<string, Run>();
   const specs = new Map<string, { run: Run; agent?: { readOnly?: boolean } }>();
   const ctx = {
     store: new Store(emptyState("en")),
     wall: () => Date.parse("2026-12-12T10:00:00Z"),
+    attention,
     runtime: {
       commands: {
         define: (id: string, spec: { run: Run; agent?: { readOnly?: boolean } }) => {
@@ -138,6 +140,24 @@ describe("her answer card", () => {
     expect(d.card()?.querySelector(".eris-card-title")?.textContent).toBe("B");
     // A new turn leaves it, so "keep that" can follow.
     d.said.began(true);
+    expect(d.shown()).toBe(true);
+    d.off();
+  });
+
+  it("while the screen is shared the card is not shown, and one showing goes (ADR 0632)", async () => {
+    const attention = new Attention();
+    const d = desk(attention);
+    await d.show({ text: "Before" });
+    expect(d.shown()).toBe(true);
+    attention.take({ ...OPEN, active: ["sharing"], hud: false });
+    expect(d.shown()).toBe(false);
+    const answer = (await d.show({ text: "During" })) as { shown: boolean; why?: string };
+    expect(answer.shown).toBe(false);
+    expect(answer.why).toMatch(/shared/);
+    expect(d.shown()).toBe(false);
+    attention.take({ ...OPEN });
+    expect(d.shown()).toBe(false);
+    await d.show({ text: "After" });
     expect(d.shown()).toBe(true);
     d.off();
   });

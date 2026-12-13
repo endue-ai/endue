@@ -47,6 +47,10 @@ neither the HUD (lane A's runtime) nor a preview's three buttons.
   or a page with a section per part, with provenance `eris`. `desk.universal.open` shows it with a
   notice whose Undo is `desk.eris.card.remove`, which removes only views kept this session. The card
   carries a hint line, not a Keep button.
+* The card follows the one sharing rule (ADR 0632): while `showsOverApps` is false (the screen is
+  shared or recorded, unless `desk.eris.attention.while-sharing` keeps her surfaces), a card is not
+  shown and `desk.eris.card` answers `shown: false`, so she says the answer instead; a card showing
+  goes when sharing starts and does not come back by itself. The last card can still be kept.
 * A chart whose valued rows name two or more groups, each row with an x of its own (a start, else a
   title), draws a series per group over the x positions, in first-seen or time order: grouped bars or
   a line per series, at most five, in `--desk-chart-1` to `--desk-chart-5`, with a legend that counts

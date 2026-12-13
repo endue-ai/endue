@@ -3,9 +3,12 @@
  * her card beside her; `desk.eris.card.keep` keeps the last card from the last 10 minutes as a
  * universal view (`~/.desk/views/eris.<slug>.yaml`) when the person asks for it in words, and opens
  * it with a notice and Undo; `desk.eris.card.remove` is that Undo, for the views this session kept.
- * They fall under `desk.eris.*`, which Eris runs without a scope prompt (ADR 0296).
+ * They fall under `desk.eris.*`, which Eris runs without a scope prompt (ADR 0296). The card follows
+ * the one sharing rule (ADR 0632): while `showsOverApps` is false it is not shown, and one showing
+ * goes, though it can still be kept.
  */
 import type { BridgeClient } from "@endue-ai/bridge";
+import { showsOverApps } from "../attention/state";
 import type { AgentSpec } from "../commands";
 import { freeId } from "../propose/names";
 import type { ShellCtx } from "../shell/context";
@@ -29,7 +32,7 @@ const text = (most: number, description?: string) => ({
 });
 
 export const CARD_TOOL: AgentSpec = {
-  description: `Show a short-lived card beside Eris on the desk for an answer that is easier seen than said: numbers to compare, a trend, a short table. Say the answer in words too; the card shows it. Parts: title, text (Markdown), table (up to ${LIMITS.columns} columns, ${LIMITS.rows} rows) and chart (bar, line or sparkline over entries: title or start is the x, value the number, group the series, up to 5 series). It stays ${SECONDS.usual} seconds by default (seconds: ${SECONDS.least}-${SECONDS.most}), longer while the person points at it, and goes when they close it or another card comes. When the person asks to keep it, call ${KEEP}.`,
+  description: `Show a short-lived card beside Eris on the desk for an answer that is easier seen than said: numbers to compare, a trend, a short table. Say the answer in words too; the card shows it. Parts: title, text (Markdown), table (up to ${LIMITS.columns} columns, ${LIMITS.rows} rows) and chart (bar, line or sparkline over entries: title or start is the x, value the number, group the series, up to 5 series). It stays ${SECONDS.usual} seconds by default (seconds: ${SECONDS.least}-${SECONDS.most}), longer while the person points at it, and goes when they close it or another card comes. When the person asks to keep it, call ${KEEP}. While the screen is shared it is not shown (shown: false); the answer is said, and it can still be kept.`,
   args: {
     type: "object",
     properties: {
@@ -99,12 +102,24 @@ export function mountErisCard(ctx: ShellCtx, core: Core): () => void {
   const lang = () => ctx.store.get().lang;
   let last: { card: Card; at: number } | null = null;
   const kept = new Set<string>();
+  const hidden = () => !!ctx.attention && !showsOverApps(ctx.attention.now());
+  // A card showing goes when the screen starts being shared; it does not come back by itself.
+  const offShare = ctx.attention?.watch((state) => {
+    if (!showsOverApps(state)) slot.close();
+  });
 
   const show = async (args: unknown) => {
     const card = readCard(args);
+    last = { card, at: ctx.wall() };
+    if (hidden()) {
+      slot.close();
+      return {
+        shown: false,
+        why: "The screen is shared, so the card is not shown; it can be kept.",
+      };
+    }
     const l = lang();
     slot.show(card, { label: cardText(l, "label"), hint: cardText(l, "hint"), locale: l });
-    last = { card, at: ctx.wall() };
     return { shown: true, seconds: card.seconds };
   };
 
@@ -145,7 +160,11 @@ export function mountErisCard(ctx: ShellCtx, core: Core): () => void {
     return { removed: id };
   };
 
-  if (!commands) return () => slot.close();
+  if (!commands)
+    return () => {
+      offShare?.();
+      slot.close();
+    };
   const offs = [
     commands.define(CARD, {
       title: () => cardText(lang(), "cmdCard"),
@@ -171,6 +190,7 @@ export function mountErisCard(ctx: ShellCtx, core: Core): () => void {
   ];
   return () => {
     for (const off of offs) off();
+    offShare?.();
     slot.close();
   };
 }
