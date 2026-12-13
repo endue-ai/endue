@@ -31,6 +31,8 @@ import { talkContext } from "./talk-context";
 import { mountTalkPlace } from "./talk-place";
 
 const TALK = "desk.shell.talk";
+/** Search from the talk line: what the palette's key runs in the desk (ADR 0732). */
+export const FIND = "desk.shell.find";
 
 export function mountTalkChrome(
   root: HTMLElement,
@@ -196,6 +198,28 @@ export function mountTalkChrome(
       keywords: ["talk", "eris", "말하기"],
       run: () => {
         if (!document.querySelector("dialog[open], .scrim")) show();
+      },
+    }),
+    ctx.runtime.commands.define(FIND, {
+      title: () => ctx.tr("cmdFind"),
+      owner: "desk.shell",
+      keywords: ["find", "search", "palette", "찾기", "검색"],
+      // Answers whether the line took it: not under a dialog, nor while an app holds the bottom
+      // edge, where the palette's own window shows instead.
+      run: (args) => {
+        if (document.querySelector("dialog[open], .scrim") || el.closest("[data-role-yielded]"))
+          return false;
+        const query = (args as { query?: unknown } | undefined)?.query;
+        const { open, text } = ctx.store.get().composer;
+        if (typeof query === "string") {
+          input.value = query;
+          ctx.store.set({ composer: { open: true, text: query, selected: 0 } });
+          input.focus();
+        } else if (open && text === "") {
+          // Its key again closes the line it opened, as it closed the palette's window.
+          ctx.store.set({ composer: { open: false, text: "", selected: 0 } });
+        } else show();
+        return true;
       },
     }),
     ctx.runtime.keymap.onChange(draw),

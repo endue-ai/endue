@@ -6,6 +6,7 @@
  * to the front first when it has to.
  */
 
+import type { PaletteResult } from "@endue-ai/bridge";
 import { windowTitle } from "../desktops/map";
 import type { SurfacePlacement } from "../modes/types";
 import { type Ctx, desktopsOf, windowsOf } from "../shell/actions";
@@ -58,39 +59,52 @@ function defaultNames(ctx: ShellCtx): WindowNames {
   };
 }
 
-export function defineFindWindows(ctx: Ctx, names?: WindowNames): () => void {
+/**
+ * The open windows whose title, app or desktop holds every word of `query`, at most `limit`, as
+ * palette results. The command answers with it, and the talk line's list reads it as the person
+ * types (ADR 0732).
+ */
+export function foundWindows(
+  ctx: Ctx,
+  query: unknown,
+  limit: unknown,
+  names?: WindowNames,
+): PaletteResult[] {
   const named = names ?? defaultNames(ctx as ShellCtx);
+  const words = typeof query === "string" ? query.trim().toLowerCase().split(/\s+/) : [];
+  const max = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : LIMIT;
+  if (words.join("") === "") return [];
+  const lang = ctx.store.get().lang;
+  return openWindows(ctx)
+    .map(({ p, desktop }) => {
+      const title = named.title(p);
+      const app = named.app(p.app);
+      const detail =
+        desktop === undefined
+          ? arrangeText(lang, "foundOut", { app })
+          : arrangeText(lang, "foundOn", { app, desktop });
+      const text = `${title} ${app} ${p.app} ${desktop ?? ""}`.toLowerCase();
+      return { p, title, detail, text };
+    })
+    .filter(({ text }) => words.every((word) => text.includes(word)))
+    .slice(0, Math.min(max, 50))
+    .map(({ p, title, detail }) => ({
+      id: p.id,
+      title,
+      detail,
+      kind: "window",
+      actions: [{ command: FOCUS, title: arrangeText(lang, "focus"), args: { window: p.id } }],
+    }));
+}
+
+export function defineFindWindows(ctx: Ctx, names?: WindowNames): () => void {
   return ctx.runtime.commands.define(FIND, {
     title: () => arrangeText(ctx.store.get().lang, "find"),
     keywords: ["windows", "find", "switch", "창", "찾기"],
     owner: "desk",
     run: (args) => {
       const { query, limit } = (args ?? {}) as { query?: unknown; limit?: unknown };
-      const words = typeof query === "string" ? query.trim().toLowerCase().split(/\s+/) : [];
-      const max = typeof limit === "number" && Number.isInteger(limit) && limit > 0 ? limit : LIMIT;
-      if (words.join("") === "") return { results: [] };
-      const lang = ctx.store.get().lang;
-      const results = openWindows(ctx)
-        .map(({ p, desktop }) => {
-          const title = named.title(p);
-          const app = named.app(p.app);
-          const detail =
-            desktop === undefined
-              ? arrangeText(lang, "foundOut", { app })
-              : arrangeText(lang, "foundOn", { app, desktop });
-          const text = `${title} ${app} ${p.app} ${desktop ?? ""}`.toLowerCase();
-          return { p, title, detail, text };
-        })
-        .filter(({ text }) => words.every((word) => text.includes(word)))
-        .slice(0, Math.min(max, 50))
-        .map(({ p, title, detail }) => ({
-          id: p.id,
-          title,
-          detail,
-          kind: "window",
-          actions: [{ command: FOCUS, title: arrangeText(lang, "focus"), args: { window: p.id } }],
-        }));
-      return { results };
+      return { results: foundWindows(ctx, query, limit, names) };
     },
     agent: {
       description:

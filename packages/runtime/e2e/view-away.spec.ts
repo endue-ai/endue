@@ -53,12 +53,12 @@ test("an app's shortcut on the bar puts the view away and shows its window", asy
   await expect(frame.locator("#root > desk-universal-view")).toHaveCount(0);
 });
 
-test("an app picked in the palette puts the view away", async ({ page }) => {
+test("an app picked in the talk line's list puts the view away", async ({ page }) => {
+  // The palette's command opens the line, where the desk is searched (ADR 0732).
   await run(page, "desk.palette.open");
-  const palette = page.frameLocator('[data-surface="desk.palette"] iframe');
-  await expect(palette.getByTestId("query")).toBeFocused();
+  await expect(page.locator("#composer-input")).toBeFocused();
   await page.keyboard.type("Counter");
-  await expect(palette.getByRole("option").first()).toContainText("Counter");
+  await expect(page.getByRole("option").first()).toContainText("Counter");
   await expect(page.locator(VIEW)).toBeVisible();
   await page.keyboard.press("Enter");
   await expect(page.locator(VIEW)).toBeHidden();

@@ -27,9 +27,9 @@ import {
   type SweepContext,
   type SweepMode,
   type SweepState,
+  selectionText,
   tooSmall,
   touched,
-  windowLines,
 } from "./model";
 import { floatsSeen, onAWindow, stillPicked, windowsSeen } from "./picked";
 import { type Seen, takeSnapshot } from "./snapshot";
@@ -43,10 +43,7 @@ export function setSweep(ctx: Pick<ShellCtx, "store">, patch: Partial<SweepState
   ctx.store.set((s) => ({ sweep: { ...s.sweep, ...patch } }));
 }
 
-/** What Eris reads of the windows Select picked. */
-export function selectionText(windows: readonly Seen[]): string {
-  return `[The person selected these windows and speaks about them; window commands such as desk.windows.close take their ids.]\n${windowLines(windows)}`;
-}
+export { selectionText };
 
 /** Arrange `windows` in `area` (CSS pixels from the desk's top left): a grid, through the window commands. */
 export async function arrangeIn(ctx: Pick<ShellCtx, "runtime">, area: Box, ids: readonly string[]) {

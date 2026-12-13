@@ -6,7 +6,7 @@ import {
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { CommandError, Commands } from "./commands";
+import { CommandError, Commands, needsOf } from "./commands";
 
 /** A runtime-side Commands on a stub core that keeps the registry, and a client for apps. */
 function setup(): { commands: Commands; client: BridgeClient; registry: StubCommands } {
@@ -40,6 +40,26 @@ async function provide(
       );
   });
 }
+
+describe("what a command needs before it runs", () => {
+  it("nothing, args a person can type, or a structure only a key or an agent can give", () => {
+    expect(needsOf(undefined)).toBeUndefined();
+    expect(needsOf({ type: "object", properties: { name: { type: "string" } } })).toBeUndefined();
+    expect(needsOf({ properties: { name: { type: "string" } }, required: ["name"] })).toBe("args");
+    expect(
+      needsOf({
+        properties: { on: { type: "boolean" }, n: { type: "integer" } },
+        required: ["on", "n"],
+      }),
+    ).toBe("args");
+    expect(needsOf({ properties: { ids: { type: "array" } }, required: ["ids"] })).toBe(
+      "structure",
+    );
+    expect(needsOf({ properties: { at: { type: ["object", "null"] } }, required: ["at"] })).toBe(
+      "structure",
+    );
+  });
+});
 
 describe("Commands", () => {
   it("keeps the last 64 answers nobody waits for yet, and no more", async () => {

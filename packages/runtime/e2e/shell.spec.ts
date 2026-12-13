@@ -204,7 +204,10 @@ test.describe("the desk shell", () => {
     await step(page, 220);
     await expect(page.locator(".composer-field")).toHaveCSS("height", "40px");
     await expect(page.locator(".composer-input")).toHaveValue("calendar");
-    await expect(page.getByRole("option").first()).toHaveText("열기 · 캘린더");
+    // The first row is what Enter does, and says so on itself (ADR 0732).
+    const first = page.getByRole("option").first();
+    await expect(first.locator(".composer-label")).toHaveText("열기 · 캘린더");
+    await expect(first.locator(".composer-does")).toHaveText("↵실행");
     await page.keyboard.press("Enter");
     await expect(page.locator('[data-surface="calendar"]')).toBeVisible();
     await page.keyboard.type("night");

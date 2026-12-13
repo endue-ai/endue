@@ -161,23 +161,34 @@ test.describe("command bindings", () => {
     await expect(option.locator("kbd")).toHaveText("⌘N");
   });
 
-  test("⌘K opens the desk's palette over the shell, with the shell's commands", async ({
+  test("⌘K opens the talk line, whose list holds the shell's commands, and closes it again", async ({
     page,
   }) => {
     await openShell(page);
     const palette = page.locator('[data-surface="desk.palette"]');
+    const line = page.locator(".talk-pill");
     await expect
       .poll(() =>
         page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.open")),
       )
       .toBe(true);
+    // In the desk the person searches from the talk line (ADR 0732): the palette's own window
+    // stays away.
     await page.keyboard.press("Meta+k");
-    await expect(palette).toBeVisible();
-    const frame = page.frameLocator('[data-surface="desk.palette"] iframe');
-    await expect(frame.getByTestId("query")).toBeFocused();
+    await expect(page.locator("#composer-input")).toBeFocused();
+    await expect(line).toHaveAttribute("data-state", "edit");
+    await expect(palette).toBeHidden();
     await page.keyboard.type("new tab");
-    await expect(frame.getByRole("option").first()).toContainText("새 탭");
+    await expect(page.getByRole("option").first().locator(".composer-label")).toContainText(
+      "새 탭",
+    );
     await page.keyboard.press("Escape");
+    await expect(line).not.toHaveAttribute("data-state", "edit");
+    // Its key again with nothing typed closes it, as it closed the palette's window.
+    await page.keyboard.press("Meta+k");
+    await expect(line).toHaveAttribute("data-state", "edit");
+    await page.keyboard.press("Meta+k");
+    await expect(line).not.toHaveAttribute("data-state", "edit");
     await expect(palette).toBeHidden();
   });
 

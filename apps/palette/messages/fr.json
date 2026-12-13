@@ -3,6 +3,7 @@
   "command.open": "Rechercher dans endue et sur cet ordinateur",
   "command.pick": "Choisir parmi plusieurs",
   "command.cancel": "Fermer la palette",
+  "command.ask": "Demander les valeurs d’une commande, puis l’exécuter",
   "command.items": "Rechercher des éléments",
   "search.label": "Rechercher dans endue et sur cet ordinateur",
   "search.title": "Rechercher dans endue",

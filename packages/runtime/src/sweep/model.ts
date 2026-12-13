@@ -110,3 +110,10 @@ export function windowLines(
     )
     .join("\n");
 }
+
+/** What Eris reads of the windows the person picked: a sweep's Select, or the talk line's list. */
+export function selectionText(
+  windows: ReadonlyArray<{ id: string; title: string; app: string; box: Box }>,
+): string {
+  return `[The person selected these windows and speaks about them; window commands such as desk.windows.close take their ids.]\n${windowLines(windows)}`;
+}

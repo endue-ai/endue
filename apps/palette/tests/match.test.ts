@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filter, remember, score } from "../ui/match.js";
+import { CONTIGUOUS, filter, remember, score } from "../ui/match.js";
 
 type Entry = { id: string };
 
@@ -51,6 +51,13 @@ describe("remember", () => {
     expect(remember(["a", "b", "c"], "c", 3)).toEqual(["c", "a", "b"]);
     expect(remember(["a", "b", "c"], "d", 3)).toEqual(["d", "a", "b"]);
     expect(remember([], "a", 0)).toEqual([]);
+  });
+});
+
+describe("score: the words in one piece at the start of a word", () => {
+  it("match wherever that word stands, though an earlier one starts with their first letter", () => {
+    expect(score("tips", "Terminal tips")).toBeGreaterThan(CONTIGUOUS);
+    expect(score("tops", "Terminal tips")).toBe(0);
   });
 });
 

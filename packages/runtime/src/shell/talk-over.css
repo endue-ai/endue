@@ -116,6 +116,15 @@
   text-overflow: ellipsis; white-space: nowrap;
 }
 .composer-option .kbd { flex: none; margin-left: auto; }
+/* The chosen row says what Enter does, and Mod+Enter when it is something else (ADR 0732). */
+.composer-does {
+  display: inline-flex; flex: none; align-items: center; gap: var(--space-1);
+  margin-left: auto;
+  color: var(--desk-text-muted); font-size: var(--text-xs); white-space: nowrap;
+}
+.composer-does .kbd { margin-left: 0; }
+.composer-option .kbd + .composer-does,
+.composer-does + .composer-does { margin-left: var(--space-3); }
 
 /* What goes with the next line: the agent chosen, what a sweep handed over, the attachments. Each
    is a chip on the card's surface, so it reads over the desk and in the tray alike. */

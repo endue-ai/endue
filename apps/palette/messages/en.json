@@ -3,6 +3,7 @@
   "command.open": "Search Desk and this computer",
   "command.pick": "Pick one of many",
   "command.cancel": "Close the palette",
+  "command.ask": "Ask for a command's values, then run it",
   "command.items": "Search items",
   "search.label": "Search endue and this computer",
   "search.title": "Search endue",

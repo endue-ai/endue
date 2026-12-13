@@ -6,8 +6,9 @@ use desk_bridge::{
     AccountManagePermission, AgentsManagePermission, AppManagePermission, BrainAskPermission,
     BrainConversePermission, CmdInvokePermission, ConnectorManagePermission, DataReadPermission,
     FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission, MemoryWritePermission,
-    PermManagePermission, Permission, ShellOpenPermission, ShellScheme, StudioManagePermission,
-    ThemeManagePermission, UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
+    PermManagePermission, Permission, SearchReadPermission, SearchSystemPermission,
+    ShellOpenPermission, ShellScheme, StudioManagePermission, ThemeManagePermission,
+    UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
 };
 use desk_core::Core;
 
@@ -152,6 +153,20 @@ pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
     core.grant(
         RUNTIME_CALLER,
         Permission::ThemeManage(ThemeManagePermission {
+            permission: Default::default(),
+        }),
+    );
+    // The talk line finds what the apps published and what this computer's index holds as the
+    // person types, and opens the one they choose (ADR 0732): names and paths, never contents.
+    core.grant(
+        RUNTIME_CALLER,
+        Permission::SearchRead(SearchReadPermission {
+            permission: Default::default(),
+        }),
+    );
+    core.grant(
+        RUNTIME_CALLER,
+        Permission::SearchSystem(SearchSystemPermission {
             permission: Default::default(),
         }),
     );

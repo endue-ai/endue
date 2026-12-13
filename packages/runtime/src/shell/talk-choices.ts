@@ -16,9 +16,12 @@ import type { ShellCtx } from "./context";
 import { h } from "./dom";
 import { icon } from "./icons";
 import { canTake, currentAddress, type TalkAddress } from "./talk-address";
+import type { Found } from "./talk-find";
 
 /** One row of the list: what it says, what stands before and after its words, what a pick does. */
 export interface Choice {
+  /** What it is, whatever arrives around it: the arrows' choice stays on it. */
+  id?: string;
   label: string;
   /** What a pick does when it is not what the label says: said after it, muted. */
   detail?: string;
@@ -30,7 +33,29 @@ export interface Choice {
   chosen?: boolean;
   /** A pick leaves the line open and empty, for what to say next. */
   stay?: boolean;
-  run: () => void;
+  /** What Enter does, in a word or two: said on the row while it is the chosen one. */
+  does?: string;
+  run: () => unknown;
+  /** What Mod+Enter does when it is something else (ADR 0732). */
+  also?: { does: string; stay?: boolean; run: () => unknown };
+}
+
+/** A thing the desk found, as a row; `chosen` hears that it was picked. */
+export function foundChoice(found: Found, chosen: (found: Found) => void): Choice {
+  const { also } = found;
+  return {
+    id: found.key,
+    label: found.title,
+    ...(found.detail ? { detail: found.detail } : {}),
+    ...(found.keys ? { key: found.keys } : {}),
+    lead: () => icon(found.icon, 16),
+    does: found.does,
+    run: () => {
+      chosen(found);
+      return found.run();
+    },
+    ...(also ? { also } : {}),
+  };
 }
 
 /** What marks the list as the agents': the first character of the line. */
@@ -76,6 +101,7 @@ export function agentChoices(ctx: ShellCtx, text: string): Choice[] {
   const named = (name: string) => name.toLowerCase().includes(q);
   const now = currentAddress(s);
   const eris: Choice = {
+    id: "who:eris",
     label: ctx.tr("erisLabel"),
     detail: ctx.tr("talkAnswers", { x: brainName(ctx) }),
     lead: erisLead,
@@ -86,12 +112,14 @@ export function agentChoices(ctx: ShellCtx, text: string): Choice[] {
   const agents = talkableAgents(s).map((ref): Choice => {
     const label = agentLabel(s, ref);
     const lead = () => agentFace(s, ref, 16);
+    const id = `who:${ref.view}`;
     if (!canTake(ref))
-      return { label, lead, detail: ctx.tr("talkInWindow"), run: () => openAgent(ctx, ref) };
+      return { id, label, lead, detail: ctx.tr("talkInWindow"), run: () => openAgent(ctx, ref) };
     const chosen = now.kind === "agent" && now.view === ref.view;
-    return { label, lead, chosen, stay: true, run: () => callAgent(ctx, ref.view) };
+    return { id, label, lead, chosen, stay: true, run: () => callAgent(ctx, ref.view) };
   });
   const helpers: Choice = {
+    id: "who:helpers",
     label: erisText(s.lang, "helpers.show"),
     lead: commandLead,
     run: () => void runGesture(ctx.runtime, HELPERS),
@@ -99,8 +127,22 @@ export function agentChoices(ctx: ShellCtx, text: string): Choice[] {
   return [eris, ...agents, helpers].filter((c) => named(c.label));
 }
 
-/** One row as the list's option `i`; `pick` runs on a press, before the field loses the caret. */
-export function choiceRow(o: Choice, i: number, selected: boolean, pick: () => void): HTMLElement {
+/** What a key does on the chosen row: `↵ Open`. */
+const hint = (key: string, does: string) =>
+  h("span", { class: "composer-does" }, h("kbd", { class: "kbd" }, key), does);
+
+/**
+ * One row as the list's option `i`; `pick` runs on a press, before the field loses the caret, and
+ * hears whether Mod was held. The chosen row says what Enter does, and Mod+Enter when it differs
+ * (`mod` is that key as this platform writes it).
+ */
+export function choiceRow(
+  o: Choice,
+  i: number,
+  selected: boolean,
+  pick: (mod: boolean) => void,
+  mod = "⌘↵",
+): HTMLElement {
   return h(
     "li",
     {
@@ -109,15 +151,19 @@ export function choiceRow(o: Choice, i: number, selected: boolean, pick: () => v
       role: "option",
       "aria-selected": String(selected),
       "aria-current": o.chosen ? "true" : null,
+      "data-choice": o.id ?? null,
       onPointerdown: (e: Event) => {
         e.preventDefault();
-        pick();
+        const { metaKey, ctrlKey } = e as PointerEvent;
+        pick(metaKey || ctrlKey);
       },
     },
     o.lead ? h("span", { class: "composer-lead", "aria-hidden": "true" }, o.lead()) : null,
     h("span", { class: "composer-label" }, o.label),
     o.detail ? h("span", { class: "composer-detail" }, o.detail) : null,
     o.key ? h("kbd", { class: "kbd" }, o.key) : null,
+    selected && o.does ? hint("↵", o.does) : null,
+    selected && o.also ? hint(mod, o.also.does) : null,
   );
 }
 

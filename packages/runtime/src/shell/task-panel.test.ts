@@ -74,6 +74,33 @@ describe("Eris's task panel (ADR 0729)", () => {
     expect(button?.dataset.tone).toBe("warning");
   });
 
+  it("keeps its place over the rail as the rail's tiles arrive", () => {
+    // The rail is centred on its middle and grows when a tile arrives after the desk is up.
+    const observed: Array<() => void> = [];
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(private readonly changed: () => void) {}
+        observe() {
+          observed.push(this.changed);
+        }
+        disconnect() {}
+      },
+    );
+    rig = mount();
+    const rail = rig.q<HTMLElement>(".rail") as HTMLElement;
+    const dock = rig.q<HTMLElement>(".task-dock") as HTMLElement;
+    let height = 222;
+    Object.defineProperty(rail, "offsetTop", { get: () => 450 });
+    Object.defineProperty(rail, "offsetHeight", { get: () => height });
+    for (const changed of observed) changed();
+    expect(dock.style.top).toBe("331px");
+    height = 270;
+    for (const changed of observed) changed();
+    expect(dock.style.top).toBe("307px");
+    vi.unstubAllGlobals();
+  });
+
   it("slides out on a press, and the rail moves over for it", () => {
     rig = mount();
     expect(rig.root.dataset.taskPanel).toBe("closed");

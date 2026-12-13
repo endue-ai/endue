@@ -2,8 +2,10 @@
  * The bottom edge, the person's place: the line you talk on, what is running, the drop zone (what
  * is dropped there goes with the next line, attachments.ts), and
  * beside the footer the strip under the canvas map with the desktop's name, the Drawer and the way
- * back to the origin (`MapStrip.ts`, issue 296). One role, `role:dock`, holds them all.
+ * back to the origin (`MapStrip.ts`, issue 296). One role, `role:dock`, holds them all. The talk
+ * line's list searches through `core` (talk-find.ts, ADR 0732).
  */
+import type { BridgeClient } from "@endue-ai/bridge";
 import { Attachments, addFiles } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
@@ -13,7 +15,7 @@ import { mountMapStrip } from "./MapStrip";
 import { mountRunning } from "./Running";
 import { mountTalkChrome } from "./TalkChrome";
 
-export function mountBottom(root: HTMLElement, ctx: ShellCtx): () => void {
+export function mountBottom(root: HTMLElement, ctx: ShellCtx, core?: BridgeClient): () => void {
   const el = h("footer", { class: "bottom" });
   const drop = h(
     "div",
@@ -24,7 +26,7 @@ export function mountBottom(root: HTMLElement, ctx: ShellCtx): () => void {
   root.append(el);
   const attached = new Attachments();
   const parts = [
-    mountComposer(el, ctx, attached),
+    mountComposer(el, ctx, attached, core),
     mountRunning(el, ctx),
     mountTalkChrome(el, ctx, attached),
   ];
