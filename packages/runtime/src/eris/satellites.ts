@@ -42,24 +42,20 @@ export class Slots {
   }
 }
 
-/** Project each orbital plane through the same camera. Positive depth is in front of the shell. */
-export function helperPose({ slot, since }: Moon, now: number, reduced: boolean) {
-  const node = -0.36 + slot * GOLDEN_ANGLE;
-  const tilt = ((68 + ((slot * 7) % 15)) * Math.PI) / 180;
-  const phase = reduced
-    ? 0
-    : 0.82 + slot * GOLDEN_ANGLE - (TAU * (now - since)) / (4800 + (slot % 3) * 320);
-  const radius = 63 + (slot % 3) * 2;
-  const u = radius * Math.cos(phase);
-  const v = radius * Math.sin(phase) * Math.cos(tilt);
-  const z = radius * Math.sin(phase) * Math.sin(tilt);
-  const scale = 350 / (350 - z);
-  return {
-    x: scale * (u * Math.cos(node) - v * Math.sin(node)),
-    y: scale * (u * Math.sin(node) + v * Math.cos(node)),
-    z,
-    scale,
-  };
+/** The stations' angles in degrees, 0 to her right and growing downward, in the order they fill. */
+const STATIONS = [0, 180, -28, 208, 28, 152, -56, 236, 56, 124];
+
+/**
+ * Where a sub-agent's face waits while it works with her: a station just past her cloud, so the
+ * thread between them shows (`moon-flow.ts`). Stations fan out from her sides, right first then
+ * left, a step further round each time; past ten a second ring. Each face bobs a little, out of
+ * step with the others; reduced motion keeps it still.
+ */
+export function stationPose({ slot, since }: Moon, now: number, reduced: boolean) {
+  const angle = (STATIONS[slot % STATIONS.length] ?? 0) * (Math.PI / 180);
+  const radius = slot < STATIONS.length ? 128 : 160;
+  const bob = reduced ? 0 : 2 * Math.sin((now - since) / 900 + slot * GOLDEN_ANGLE);
+  return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) + bob, z: 0, scale: 1 };
 }
 
 export class Dysnomia {

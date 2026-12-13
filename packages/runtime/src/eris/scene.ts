@@ -2,9 +2,11 @@
 import { h } from "../shell/dom";
 import { CLOUD, Cloud, cloudLevels, paintCloud } from "./cloud";
 import { BODY, digest, type FrameModel, frameModel, paint, paintMoon } from "./draw";
+import { shapeThread, threadOf } from "./errand-thread";
 import { DENSITIES, type DensityName, generateMesh, type Mesh } from "./mesh";
+import type { Leg } from "./moon-flow";
 import { readPalette } from "./palette";
-import { Dysnomia, helperPose, Slots } from "./satellites";
+import { Dysnomia, Slots, stationPose } from "./satellites";
 import { paintStars } from "./stars";
 import { coreBreath, type ErisState, floatOffset, type Look, LookTween } from "./states";
 import { Swell } from "./swell";
@@ -17,8 +19,14 @@ import type { RingFrame } from "./voice";
 export interface MoonFace {
   readonly id: string;
   readonly look?: string;
+  /** What passes between her and it now (`moon-flow.ts`); none draws no thread. */
+  readonly leg?: Leg;
   face(): Element;
 }
+
+/** How far out from her centre a thread to a sub-agent starts, and short of its face it ends. */
+const LIMB = BODY.R + 4;
+const FACE_GAP = 14;
 
 /**
  * Her body and what is around it. `resolution` draws the canvases that many times finer, for a page
@@ -99,8 +107,26 @@ export function createScene(
     return box;
   }
   const helpers = new Map<string, HTMLElement>();
+  const threads = new Map<string, SVGSVGElement>();
+  /** The thread from her limb to a sub-agent's face at `p`, its marks running the way `leg` goes. */
+  function lay(id: string, p: { x: number; y: number }, leg: Leg) {
+    const d = Math.hypot(p.x, p.y) || 1;
+    const at = (r: number) => ({ x: BODY.cx + (p.x * r) / d, y: BODY.cy + (p.y * r) / d });
+    const from = at(LIMB);
+    const to = at(Math.max(LIMB, d - FACE_GAP));
+    let thread = threads.get(id);
+    if (!thread) {
+      thread = threadOf(body.ownerDocument, from, to);
+      thread.classList.add("eris-moon-thread");
+      // Under her body (`.eris-mesh`, eris.css), so it starts at her limb.
+      thread.style.zIndex = "99";
+      body.append(thread);
+      threads.set(id, thread);
+    } else shapeThread(thread, from, to);
+    if (thread.dataset.leg !== leg) thread.dataset.leg = leg;
+  }
   /** Dysnomia turns her lit side to the orb; a face is only carried round, so it stays upright. */
-  function place(box: HTMLElement, p: ReturnType<typeof helperPose>, upright = false) {
+  function place(box: HTMLElement, p: ReturnType<typeof stationPose>, upright = false) {
     box.style.left = `${(BODY.cx + p.x).toFixed(2)}px`;
     box.style.top = `${(BODY.cy + p.y).toFixed(2)}px`;
     box.style.zIndex = String(100 + Math.round(p.z * 0.9));
@@ -165,6 +191,11 @@ export function createScene(
       box.remove();
       helpers.delete(id);
     }
+    for (const [id, thread] of threads) {
+      if (wanted.get(id)?.leg) continue;
+      thread.remove();
+      threads.delete(id);
+    }
     for (const run of fleet.update([...wanted.keys()], now)) {
       const want = wanted.get(run.id);
       let box = helpers.get(run.id);
@@ -172,7 +203,13 @@ export function createScene(
         box = faceMoon(want);
         helpers.set(run.id, box);
       }
-      if (box) place(box, helperPose(run, now, reduced), true);
+      if (!box) continue;
+      const pose = stationPose(run, now, reduced);
+      place(box, pose, true);
+      if (want?.leg) {
+        if (box.dataset.leg !== want.leg) box.dataset.leg = want.leg;
+        lay(run.id, pose, want.leg);
+      } else if (box.dataset.leg) delete box.dataset.leg;
     }
   }
   return { body, restyle, update };

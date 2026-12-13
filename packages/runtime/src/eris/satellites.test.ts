@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { fleetOf, helperPose, Slots } from "./satellites";
+import { fleetOf, Slots, stationPose } from "./satellites";
 
 describe("Eris's delegated moons", () => {
   test("two delegated runs keep independent orbits until each one ends", () => {
@@ -15,13 +15,13 @@ describe("Eris's delegated moons", () => {
     if (!a || !b) throw new Error("missing moons");
     expect(fleet.update(["b"], 250)).toEqual([b]);
     expect(fleetOf([{ ...runs[0], state: "done" }, runs[1]], ["a"])).toEqual(["b"]);
+    // Each waits at a station of its own out from her limb, so the thread between them shows.
     for (const moon of [a, b]) {
-      const orbit = Array.from({ length: 120 }, (_, i) => helperPose(moon, 100 + i * 60, false));
-      const transits = orbit.filter(({ x, y }) => Math.hypot(x, y) < 43);
-      expect(transits.some((p) => p.z < 0)).toBe(true);
-      expect(transits.some((p) => p.z > 0)).toBe(true);
-      expect(helperPose(moon, 200, true)).toEqual(helperPose(moon, 2000, true));
+      const at = stationPose(moon, 500, false);
+      expect(Math.hypot(at.x, at.y)).toBeGreaterThan(116);
+      expect(stationPose(moon, 200, true)).toEqual(stationPose(moon, 2000, true));
     }
-    expect(helperPose(a, 500, false)).not.toEqual(helperPose(b, 500, false));
+    expect(stationPose(a, 500, true).x).toBeGreaterThan(0);
+    expect(stationPose(b, 500, true).x).toBeLessThan(0);
   });
 });
