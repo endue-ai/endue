@@ -1,0 +1,1 @@
+{ "target": "AgentSettingsUpdateRequest", "description": "the agent may not fetch the web or make images", "instance": { "disabled_tool_groups": ["web_fetch", "image"] } }

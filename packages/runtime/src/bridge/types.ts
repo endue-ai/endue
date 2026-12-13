@@ -25,6 +25,7 @@ import type {
   StudioConversation,
   StudioConversationsListResult,
   StudioConversationsReadResult,
+  StudioInstalledSkill,
   StudioMemoriesCreateParams,
   StudioMemoriesListResult,
   StudioMemoryItem,
@@ -32,11 +33,14 @@ import type {
   StudioPrompt,
   StudioRoutinesListResult,
   StudioSideSection,
+  StudioSkill,
   StudioSpace,
   StudioSpacesCreateParams,
   StudioSpacesGetResult,
   StudioSwitch,
   StudioTopic,
+  StudioTrait,
+  StudioTraitKey,
 } from "@endue-ai/bridge";
 import type { LocalAgentsBridge } from "./local-agent-types";
 
@@ -328,6 +332,22 @@ export interface StudioEditBridge {
   remove(agentId: string): Promise<void>;
   /** The agent's memory (ADR 0743); absent on an older host, where the Agents app opens it. */
   memories?: StudioMemoryBridge;
+  /** What the agent can do (ADR 0744); absent on an older host, where the Agents app opens it. */
+  abilities?: StudioAbilitiesBridge;
+}
+
+/** What an agent can do, changed in its window's inspector (ADR 0744). */
+export interface StudioAbilitiesBridge {
+  /** Turn a trait on or off; its settings stay as they were. */
+  trait(agentId: string, key: StudioTraitKey, enabled: boolean): Promise<StudioTrait>;
+  /** Turn a skill on the agent on or off. */
+  skill(agentId: string, bindingId: string, enabled: boolean): Promise<StudioSkill>;
+  /** Take a skill off the agent; the person keeps it installed. */
+  removeSkill(agentId: string, bindingId: string): Promise<void>;
+  /** The person's installed skills. */
+  installed(): Promise<StudioInstalledSkill[]>;
+  /** Bind one of the person's installed skills to the agent. */
+  addSkill(agentId: string, skillId: string): Promise<StudioSkill>;
 }
 
 /** A memory added by hand: its kind, words, a key for a fact or a rule, and its pin. */

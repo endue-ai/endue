@@ -9,19 +9,36 @@
 import type { StudioAgent, StudioAgentsFacetsResult, StudioSwitch } from "@endue-ai/bridge";
 import type { StudioAgentChange, StudioEditBridge } from "../../../bridge/types";
 
-export type InspectPart = "profile" | "prompt" | "model" | "settings" | "memory";
+export type InspectPart =
+  | "profile"
+  | "prompt"
+  | "model"
+  | "settings"
+  | "memory"
+  | "trait"
+  | "tools"
+  | "skills";
+
+/** What the host changes beyond the agent's profile and settings. */
+export interface InspectHost {
+  memories?: boolean;
+  abilities?: boolean;
+}
 
 /**
  * The part a board section opens here, or undefined for one the Agents app still changes; Memory
- * only on a host that reads memories (ADR 0743).
+ * only on a host that reads memories (ADR 0743), Trait, Built-in tools and Skills only on one that
+ * changes them (ADR 0744).
  */
 export function inspectPart(
   section: string | undefined,
-  memories = false,
+  host: InspectHost = {},
 ): InspectPart | undefined {
   if (!section || section === "profile" || section === "identity") return "profile";
   if (section === "prompt" || section === "model" || section === "settings") return section;
-  if (section === "memory" && memories) return "memory";
+  if (section === "memory" && host.memories) return "memory";
+  if ((section === "trait" || section === "tools" || section === "skills") && host.abilities)
+    return section;
   return undefined;
 }
 
@@ -101,7 +118,7 @@ function changeOf(part: InspectPart, draft: Record<string, string>): StudioAgent
   return out;
 }
 
-export interface InspectHost {
+export interface InspectChanges {
   /** The agent changed on endue AI: keep it and read its facets again (keepAgent). */
   kept(agent?: StudioAgent): Promise<void>;
   /** The agent was deleted (dropAgent). */
@@ -112,7 +129,7 @@ export interface InspectHost {
 export function inspectControl(
   edit: StudioEditBridge,
   agentId: string,
-  host: InspectHost,
+  host: InspectChanges,
 ): InspectControl {
   const fresh = (): InspectState => ({
     draft: {},
@@ -156,7 +173,10 @@ export function inspectControl(
   const control: InspectControl = {
     state: () => s,
     open(section) {
-      const part = inspectPart(section, !!edit.memories);
+      const part = inspectPart(section, {
+        memories: !!edit.memories,
+        abilities: !!edit.abilities,
+      });
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });
       if (part === "model" && s.models.state !== "read") void readModels();

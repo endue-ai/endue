@@ -6,6 +6,8 @@
 mod common;
 mod support;
 
+#[path = "studio/abilities.rs"]
+mod abilities;
 #[path = "studio/answer.rs"]
 mod answer;
 #[path = "studio/attach.rs"]

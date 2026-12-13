@@ -422,6 +422,13 @@
         "visibility": {
           "$ref": "#/$defs/StudioVisibility"
         },
+        "disabledToolGroups": {
+          "description": "The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools).",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+          "maxItems": 64,
+          "uniqueItems": true
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
@@ -476,6 +483,12 @@
             "visibility": true
           },
           "required": ["visibility"]
+        },
+        {
+          "properties": {
+            "disabledToolGroups": true
+          },
+          "required": ["disabledToolGroups"]
         }
       ]
     },

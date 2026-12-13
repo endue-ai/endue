@@ -240,6 +240,11 @@ impl Core {
             R::StudioMemoriesTransition(r) => {
                 (r.id, self.studio_memories_transition(caller, r.params))
             }
+            R::StudioAgentsTrait(r) => (r.id, self.studio_agents_trait(caller, r.params)),
+            R::StudioSkillsUpdate(r) => (r.id, self.studio_skills_update(caller, r.params)),
+            R::StudioSkillsRemove(r) => (r.id, self.studio_skills_remove(caller, r.params)),
+            R::StudioSkillsInstalled(r) => (r.id, self.studio_skills_installed(caller, r.params)),
+            R::StudioSkillsAdd(r) => (r.id, self.studio_skills_add(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

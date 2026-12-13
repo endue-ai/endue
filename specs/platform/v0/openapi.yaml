@@ -286,6 +286,68 @@ paths:
                 type: array
                 items: { $ref: "#/components/schemas/AgentSkillBinding" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills/{binding_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/BindingId"
+    patch:
+      operationId: updateAgentSkill
+      tags: [agents]
+      summary: Turn a skill bound to the agent on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillUpdateRequest" }
+      responses:
+        "200":
+          description: The binding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSkillBinding" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeAgentSkill
+      tags: [agents]
+      summary: Take a skill off the agent; the person keeps it installed
+      responses:
+        "204": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills/register-from-registry:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    post:
+      operationId: registerAgentSkill
+      tags: [agents]
+      summary: Bind one of the person's installed skills to the agent
+      description: As endue.ai's "My skills" in the skill picker, by the registry skill's id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillRegisterRequest" }
+      responses:
+        "201":
+          description: The new binding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSkillBinding" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/me/skills:
+    get:
+      operationId: listInstalledSkills
+      tags: [agents]
+      summary: The skills the person installed
+      description: >-
+        The skills the person installed, each with its registry skill's name, display name,
+        description and icon; the inspector offers those not yet on the agent.
+      responses:
+        "200":
+          description: The installations, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SkillInstallationListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/connectors:
     parameters:
       - $ref: "#/components/parameters/AgentId"
@@ -319,6 +381,32 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/AgentTraitsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/traits/{trait_key}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: trait_key
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/TraitKey" }
+    put:
+      operationId: upsertAgentTrait
+      tags: [agents]
+      summary: Turn a trait on or off
+      description: >-
+        Sets one trait whole: params replace the trait's settings, so endue sends the params it read
+        with the trait, as endue.ai's mergeTraitParams does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentTraitUpsertRequest" }
+      responses:
+        "200":
+          description: The trait as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTraitAnswer" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/channel-pairings:
     parameters:
@@ -1361,6 +1449,11 @@ components:
       in: path
       required: true
       schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    BindingId:
+      name: binding_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
     MemoryId:
       name: memory_id
       in: path
@@ -2142,12 +2235,18 @@ components:
         default: { type: [string, "null"] }
         fallback: { type: [string, "null"] }
     AgentSettingsUpdateRequest:
-      description: The settings endue changes.
+      description: >-
+        The settings endue changes; disabled_tool_groups replaces the list of built-in tool groups
+        the agent may not use, whole.
       type: object
       properties:
         visibility:
           type: string
           enum: [public, unlisted, private]
+        disabled_tool_groups:
+          type: array
+          maxItems: 64
+          items: { type: string, pattern: "^[a-z][a-z0-9_]{0,63}$" }
         models:
           type: object
           properties:
@@ -2246,8 +2345,12 @@ components:
             - $ref: "#/components/schemas/ConnectorBindingType"
             - type: "null"
       required: [id, connection_id, enabled]
+    TraitKey:
+      description: A trait endue turns on or off.
+      type: string
+      enum: [personality, self_evolving, dream, self_config, autonomy]
     AgentTrait:
-      description: A trait set on an agent.
+      description: A trait set on an agent; params are its settings, kept as they are when it is turned on or off.
       type: object
       properties:
         trait_key: { type: string, minLength: 1 }
@@ -2255,6 +2358,60 @@ components:
         params: { type: object }
         updated_at: { type: string }
       required: [trait_key, enabled]
+    AgentTraitAnswer:
+      description: One trait, as a change left it.
+      type: object
+      properties:
+        trait: { $ref: "#/components/schemas/AgentTrait" }
+      required: [trait]
+    AgentTraitUpsertRequest:
+      description: The trait on or off, with its settings as they were.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        params: { type: object }
+      required: [enabled]
+      additionalProperties: false
+    AgentSkillUpdateRequest:
+      description: A skill binding turned on or off.
+      type: object
+      properties:
+        enabled: { type: boolean }
+      required: [enabled]
+      additionalProperties: false
+    AgentSkillRegisterRequest:
+      description: One of the person's installed skills, by its registry skill's id.
+      type: object
+      properties:
+        registry_skill_id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      required: [registry_skill_id]
+      additionalProperties: false
+    SkillInstallation:
+      description: A skill the person installed, and the registry skill it is (absent once the skill is gone).
+      type: object
+      properties:
+        id: { type: string }
+        skill_id: { type: string, minLength: 1 }
+        skill:
+          oneOf:
+            - type: object
+              properties:
+                id: { type: string, minLength: 1 }
+                name: { type: string }
+                display_name: { type: string }
+                description: { type: string }
+                icon: { type: [string, "null"] }
+              required: [id]
+            - type: "null"
+      required: [skill_id]
+    SkillInstallationListEnvelope:
+      description: The person's installations in a data envelope.
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/SkillInstallation" }
+      required: [data]
     AgentTraitsResponse:
       description: The traits; none set is an empty list.
       type: object

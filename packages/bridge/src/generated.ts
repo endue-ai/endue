@@ -5161,6 +5161,11 @@ export type BridgeRequest =
   | StudioMemoriesUpdateRequest
   | StudioMemoriesRemoveRequest
   | StudioMemoriesTransitionRequest
+  | StudioAgentsTraitRequest
+  | StudioSkillsUpdateRequest
+  | StudioSkillsRemoveRequest
+  | StudioSkillsInstalledRequest
+  | StudioSkillsAddRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -9851,6 +9856,107 @@ export interface StoreSetParams {
 /** Result of store.set. */
 export type StoreSetResult = Record<string, never>;
 
+/** A trait the inspector turns on or off: Personality, Self-evolving, Self Configuration or Autonomy. Dream, which makes a routine, is turned on or off on endue.ai. */
+export type StudioTraitKey = "personality" | "self_evolving" | "self_config" | "autonomy";
+
+export interface StudioAgentsTraitRequest {
+  id: RequestId;
+  method: "studio.agents.trait";
+  params: StudioAgentsTraitParams;
+}
+
+/** Parameters of studio.agents.trait: turn one trait on or off; its settings stay as they were. */
+export interface StudioAgentsTraitParams {
+  agentId: StudioAgentId;
+  key: StudioTraitKey;
+  enabled: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.agents.trait: the trait as it now stands. */
+export interface StudioAgentsTraitResult {
+  trait: StudioTrait;
+}
+
+export interface StudioSkillsUpdateRequest {
+  id: RequestId;
+  method: "studio.skills.update";
+  params: StudioSkillsUpdateParams;
+}
+
+/** Parameters of studio.skills.update: turn a skill bound to the agent on or off. */
+export interface StudioSkillsUpdateParams {
+  agentId: StudioAgentId;
+  bindingId: string;
+  enabled: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.skills.update: the skill as it now stands. */
+export interface StudioSkillsUpdateResult {
+  skill: StudioSkill;
+}
+
+export interface StudioSkillsRemoveRequest {
+  id: RequestId;
+  method: "studio.skills.remove";
+  params: StudioSkillBindingParams;
+}
+
+/** Parameters of studio.skills.remove: the skill to take off the agent; the person keeps it installed. */
+export interface StudioSkillBindingParams {
+  agentId: StudioAgentId;
+  bindingId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.skills.remove. */
+export interface StudioSkillsRemoveResult {
+  removed: boolean;
+}
+
+/** One of the person's installed skills, by its registry skill's id, with its name, description and icon address. */
+export interface StudioInstalledSkill {
+  id: string;
+  name: string;
+  description?: string;
+  icon?: string;
+}
+
+export interface StudioSkillsInstalledRequest {
+  id: RequestId;
+  method: "studio.skills.installed";
+  params: StudioSkillsInstalledParams;
+}
+
+/** Parameters of studio.skills.installed. */
+export interface StudioSkillsInstalledParams {
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.skills.installed: the person's installed skills, by name. */
+export interface StudioSkillsInstalledResult {
+  skills: StudioInstalledSkill[];
+}
+
+export interface StudioSkillsAddRequest {
+  id: RequestId;
+  method: "studio.skills.add";
+  params: StudioSkillsAddParams;
+}
+
+/** Parameters of studio.skills.add: bind one of the person's installed skills to the agent, by its registry skill's id. */
+export interface StudioSkillsAddParams {
+  agentId: StudioAgentId;
+  skillId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.skills.add: the new skill on the agent. */
+export interface StudioSkillsAddResult {
+  skill: StudioSkill;
+}
+
 export interface StudioChatAskRequest {
   id: RequestId;
   method: "studio.chat.ask";
@@ -12333,6 +12439,8 @@ export interface StudioAgentsUpdateParams {
   personalColor?: string;
   model?: string;
   visibility?: StudioVisibility;
+  /** The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools). */
+  disabledToolGroups?: string[];
   scope: StudioManagePermission;
 }
 
@@ -14406,6 +14514,14 @@ export interface BridgeMethodMap {
     params: StudioMemoriesTransitionParams;
     result: StudioMemoriesTransitionResult;
   };
+  "studio.agents.trait": { params: StudioAgentsTraitParams; result: StudioAgentsTraitResult };
+  "studio.skills.update": { params: StudioSkillsUpdateParams; result: StudioSkillsUpdateResult };
+  "studio.skills.remove": { params: StudioSkillBindingParams; result: StudioSkillsRemoveResult };
+  "studio.skills.installed": {
+    params: StudioSkillsInstalledParams;
+    result: StudioSkillsInstalledResult;
+  };
+  "studio.skills.add": { params: StudioSkillsAddParams; result: StudioSkillsAddResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14827,6 +14943,11 @@ export const BRIDGE_METHODS = [
   "studio.memories.update",
   "studio.memories.remove",
   "studio.memories.transition",
+  "studio.agents.trait",
+  "studio.skills.update",
+  "studio.skills.remove",
+  "studio.skills.installed",
+  "studio.skills.add",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

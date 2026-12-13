@@ -218,11 +218,13 @@ pub struct Settings {
 pub struct SettingsPatch {
     pub visibility: Option<String>,
     pub model: Option<Option<String>>,
+    /// The built-in tool groups the agent may not use, the whole list.
+    pub disabled_tool_groups: Option<Vec<String>>,
 }
 
 impl SettingsPatch {
     pub fn is_empty(&self) -> bool {
-        self.visibility.is_none() && self.model.is_none()
+        self.visibility.is_none() && self.model.is_none() && self.disabled_tool_groups.is_none()
     }
 
     /// The `AgentSettingsUpdateRequest` this patch sends.
@@ -234,6 +236,9 @@ impl SettingsPatch {
         if let Some(model) = &self.model {
             let chat = serde_json::json!({ "default": model });
             body.insert("models".into(), serde_json::json!({ "chat": chat }));
+        }
+        if let Some(groups) = &self.disabled_tool_groups {
+            body.insert("disabled_tool_groups".into(), serde_json::json!(groups));
         }
         Value::Object(body)
     }
@@ -316,6 +321,9 @@ pub struct ConnectorBinding {
 pub struct Trait {
     pub trait_key: String,
     pub enabled: bool,
+    /// Its settings, sent back as they are when it is turned on or off.
+    #[serde(default)]
+    pub params: Option<Value>,
     #[serde(default)]
     pub updated_at: Option<String>,
 }

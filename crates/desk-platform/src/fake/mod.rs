@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use serde_json::Value;
 
+mod abilities;
 mod account;
 mod board;
 mod chat;

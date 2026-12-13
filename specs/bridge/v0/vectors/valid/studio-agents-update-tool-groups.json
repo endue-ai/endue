@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the agent may not fetch the web",
+  "instance": {
+    "id": 43,
+    "method": "studio.agents.update",
+    "params": { "agentId": "ag_fixture", "disabledToolGroups": ["web_fetch"], "scope": { "permission": "studio:manage" } }
+  }
+}

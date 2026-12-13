@@ -190,6 +190,14 @@ fn valid_answers_read_into_the_client_types() {
             "MemoryEnvelope" => reads::<Envelope<desk_platform::MemoryRow>>(vector),
             // The client's memory bodies are checked in `tests/memories.rs`.
             "MemoryCreateRequest" | "MemoryUpdateRequest" => {}
+            "SkillInstallationListEnvelope" => {
+                reads::<Envelope<Vec<serde_json::Value>>>(vector);
+            }
+            // What an agent can do: its bodies and answers are checked in `tests/abilities.rs`.
+            "AgentTraitUpsertRequest"
+            | "AgentSkillRegisterRequest"
+            | "AgentSkillUpdateRequest"
+            | "AgentSettingsUpdateRequest" => {}
             "CreateAgentRequest"
             | "AgentConversationInput"
             | "ConversationPatch"
@@ -229,6 +237,7 @@ fn the_bodies_the_client_sends_are_the_contracts() {
     let settings = SettingsPatch {
         visibility: Some("unlisted".to_owned()),
         model: Some(None),
+        disabled_tool_groups: None,
     };
     let bodies = [
         (

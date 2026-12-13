@@ -36,6 +36,8 @@ pub struct FakeAgent {
     pub skills: Vec<Value>,
     pub connectors: Vec<Value>,
     pub traits: Vec<Value>,
+    /// The built-in tool groups the agent may not use.
+    pub disabled_tool_groups: Vec<String>,
     /// Further keys of the agent's own answer (`avatar_url`, `character_image_url`,
     /// `live_enabled`, `mcp_enabled`), as an object.
     pub more: Value,
@@ -74,6 +76,8 @@ pub struct State {
     pub topics: Vec<Value>,
     /// The person's routines, whole: prompt, webhook address and all, as endue AI keeps them.
     pub routines: Vec<Value>,
+    /// The person's installed skills (`GET /api/v1/me/skills`), as endue AI answers each one.
+    pub installed_skills: Vec<Value>,
     /// Agents' memories, as ai-agent-service keeps them (`agent_id` names each one's agent), the
     /// newest first (`fake/memories.rs`).
     pub memories: Vec<Value>,
@@ -129,6 +133,7 @@ impl State {
             topics: Vec::new(),
             routines: Vec::new(),
             memories: Vec::new(),
+            installed_skills: Vec::new(),
             spaces: Vec::new(),
             account: FakeAccount::default(),
             connectors: FakeConnectors::default(),
@@ -212,6 +217,7 @@ impl State {
             skills: Vec::new(),
             connectors: Vec::new(),
             traits: Vec::new(),
+            disabled_tool_groups: Vec::new(),
             more: Value::Null,
         });
         id

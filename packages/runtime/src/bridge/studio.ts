@@ -13,8 +13,10 @@ import {
   type StudioAgent,
   type StudioCatalogAgent,
   type StudioConversation,
+  type StudioInstalledSkill,
   type StudioPrompt,
 } from "@endue-ai/bridge";
+import { abilityHandlers, sampleInstalled } from "./studio-abilities";
 import { chatHandler } from "./studio-chat";
 import {
   DEFAULT_PERSONALITY,
@@ -57,6 +59,8 @@ export interface StudioStub {
   side: StudioSide;
   /** The agents' memories, by agent id (ADR 0743); tests edit them in place. */
   memories: StudioMemories;
+  /** The person's installed skills (ADR 0744); tests edit them in place. */
+  installed: StudioInstalledSkill[];
   /** Sign the stub in or out, as account.signIn and account.signOut would. */
   setSignedIn(signedIn: boolean): void;
 }
@@ -79,6 +83,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
       : sampleSide(epoch);
   const memories: StudioMemories = options.agents === false ? {} : sampleMemories(epoch);
+  const installed = sampleInstalled();
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
   );
@@ -175,12 +180,29 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     "studio.agents.update": (params, caller) => {
       gate(caller);
       const record = find(params.agentId);
-      const { name, role, description, languages, personality, personalColor, model, visibility } =
-        params;
+      const {
+        name,
+        role,
+        description,
+        languages,
+        personality,
+        personalColor,
+        model,
+        visibility,
+        disabledToolGroups,
+      } = params;
       if (
-        [name, role, description, languages, personality, personalColor, model, visibility].every(
-          (v) => v === undefined,
-        )
+        [
+          name,
+          role,
+          description,
+          languages,
+          personality,
+          personalColor,
+          model,
+          visibility,
+          disabledToolGroups,
+        ].every((v) => v === undefined)
       )
         throw new StubError("invalid_params", "studio.agents.update changes at least one field");
       if (name !== undefined) record.agent.name = record.identity.name = words(name, "name", 100);
@@ -192,6 +214,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       if (model !== undefined)
         record.settings.model = model ? { ...record.settings.model, default: model } : {};
       if (visibility) record.settings.visibility = visibility;
+      if (disabledToolGroups) record.settings.disabledToolGroups = [...new Set(disabledToolGroups)];
       touch(record);
       return { agent: copy(record.agent) };
     },
@@ -238,9 +261,9 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
             createdAt,
             active: rev === active?.rev,
           })),
-        skills: [],
+        skills: copy(record.skills ?? []),
         connectors: [],
-        traits: [{ key: "personality", enabled: true }],
+        traits: copy(record.traits ?? [{ key: "personality", enabled: true }]),
         ...copy(record.rows ?? EMPTY_ROWS),
         ...(memories[agentId]?.length ? { memory: memoryCounts(memories, agentId) } : {}),
         problems: [],
@@ -336,6 +359,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ),
     ...sideHandlers(side, conversations, gate, now),
     ...memoryHandlers(memories, gate, now),
+    ...abilityHandlers(find, installed, gate, now),
   };
 
   return {
@@ -347,6 +371,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     spaces,
     side,
     memories,
+    installed,
     setSignedIn: (next) => {
       signedIn = next;
     },

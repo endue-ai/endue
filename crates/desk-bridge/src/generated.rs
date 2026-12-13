@@ -8221,6 +8221,11 @@ pub enum BridgeRequest {
     StudioMemoriesUpdate(StudioMemoriesUpdateRequest),
     StudioMemoriesRemove(StudioMemoriesRemoveRequest),
     StudioMemoriesTransition(StudioMemoriesTransitionRequest),
+    StudioAgentsTrait(StudioAgentsTraitRequest),
+    StudioSkillsUpdate(StudioSkillsUpdateRequest),
+    StudioSkillsRemove(StudioSkillsRemoveRequest),
+    StudioSkillsInstalled(StudioSkillsInstalledRequest),
+    StudioSkillsAdd(StudioSkillsAddRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -15378,6 +15383,158 @@ pub struct StoreSetParams {
 #[serde(deny_unknown_fields)]
 pub struct StoreSetResult {}
 
+/// A trait the inspector turns on or off: Personality, Self-evolving, Self Configuration or Autonomy. Dream, which makes a routine, is turned on or off on endue.ai.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioTraitKey {
+    #[serde(rename = "personality")]
+    Personality,
+    #[serde(rename = "self_evolving")]
+    SelfEvolving,
+    #[serde(rename = "self_config")]
+    SelfConfig,
+    #[serde(rename = "autonomy")]
+    Autonomy,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsTraitRequest {
+    pub id: RequestId,
+    pub method: StudioAgentsTraitRequestMethod,
+    pub params: StudioAgentsTraitParams,
+}
+
+/// Parameters of studio.agents.trait: turn one trait on or off; its settings stay as they were.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsTraitParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub key: StudioTraitKey,
+    pub enabled: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.agents.trait: the trait as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsTraitResult {
+    pub r#trait: StudioTrait,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioSkillsUpdateRequestMethod,
+    pub params: StudioSkillsUpdateParams,
+}
+
+/// Parameters of studio.skills.update: turn a skill bound to the agent on or off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsUpdateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "bindingId")]
+    pub binding_id: String,
+    pub enabled: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.skills.update: the skill as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsUpdateResult {
+    pub skill: StudioSkill,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioSkillsRemoveRequestMethod,
+    pub params: StudioSkillBindingParams,
+}
+
+/// Parameters of studio.skills.remove: the skill to take off the agent; the person keeps it installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillBindingParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "bindingId")]
+    pub binding_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.skills.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsRemoveResult {
+    pub removed: bool,
+}
+
+/// One of the person's installed skills, by its registry skill's id, with its name, description and icon address.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioInstalledSkill {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsInstalledRequest {
+    pub id: RequestId,
+    pub method: StudioSkillsInstalledRequestMethod,
+    pub params: StudioSkillsInstalledParams,
+}
+
+/// Parameters of studio.skills.installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsInstalledParams {
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.skills.installed: the person's installed skills, by name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsInstalledResult {
+    pub skills: Vec<StudioInstalledSkill>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsAddRequest {
+    pub id: RequestId,
+    pub method: StudioSkillsAddRequestMethod,
+    pub params: StudioSkillsAddParams,
+}
+
+/// Parameters of studio.skills.add: bind one of the person's installed skills to the agent, by its registry skill's id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsAddParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "skillId")]
+    pub skill_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.skills.add: the new skill on the agent.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsAddResult {
+    pub skill: StudioSkill,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioChatAskRequest {
@@ -19306,6 +19463,13 @@ pub struct StudioAgentsUpdateParams {
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visibility: Option<StudioVisibility>,
+    /// The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools).
+    #[serde(
+        rename = "disabledToolGroups",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub disabled_tool_groups: Option<Vec<String>>,
     pub scope: StudioManagePermission,
 }
 
@@ -24801,6 +24965,46 @@ pub enum StoreSetRequestMethod {
     StoreSet,
 }
 
+/// The `method` of [`StudioAgentsTraitRequest`]: always `"studio.agents.trait"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioAgentsTraitRequestMethod {
+    #[default]
+    #[serde(rename = "studio.agents.trait")]
+    StudioAgentsTrait,
+}
+
+/// The `method` of [`StudioSkillsUpdateRequest`]: always `"studio.skills.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSkillsUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.skills.update")]
+    StudioSkillsUpdate,
+}
+
+/// The `method` of [`StudioSkillsRemoveRequest`]: always `"studio.skills.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSkillsRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.skills.remove")]
+    StudioSkillsRemove,
+}
+
+/// The `method` of [`StudioSkillsInstalledRequest`]: always `"studio.skills.installed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSkillsInstalledRequestMethod {
+    #[default]
+    #[serde(rename = "studio.skills.installed")]
+    StudioSkillsInstalled,
+}
+
+/// The `method` of [`StudioSkillsAddRequest`]: always `"studio.skills.add"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSkillsAddRequestMethod {
+    #[default]
+    #[serde(rename = "studio.skills.add")]
+    StudioSkillsAdd,
+}
+
 /// The `method` of [`StudioChatAskRequest`]: always `"studio.chat.ask"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioChatAskRequestMethod {
@@ -26227,6 +26431,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/store.schema.json",
         include_str!("../../../specs/bridge/v0/store.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-abilities.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-abilities.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-chat.schema.json",
