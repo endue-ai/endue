@@ -30,6 +30,7 @@
   "view.allDay": "하루 종일",
   "view.noDate": "날짜 없음",
   "view.noGroup": "그룹 없음",
+  "view.chartMore": "외 {count}개",
   "view.previous": "이전",
   "view.today": "오늘",
   "view.next": "다음",

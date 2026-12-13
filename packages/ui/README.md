@@ -19,9 +19,9 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
   `desk-universal-view`, `desk-agent-session` (a `SessionView` and a slotted composer).
 - Universal views (ADR 0087, `specs/view/v0/universal.schema.json`): `@endue-ai/ui/universal` (also in the root)
   reads entries into rows (`rowsOf`) and models `timelineOf`, `calendarOf`, `kanbanOf`, `listOf`, `textOf`,
-  `chatOf`, `agentOf`, `attentionOf` (ADR 0542). `<desk-universal-view>` draws them: `view`, `data`, `type`,
-  `time-zone`, `state`, `seen`, `params`, `facets` (ADR 0544); fires `desk-select`, `-move`, `-send`, `-type`,
-  `-action`, `-command`, `-facets` (the entries in view).
+  `chatOf`, `agentOf`, `attentionOf` (ADR 0542), `chartOf` (a series per group, five at most, ADR 0637).
+  `<desk-universal-view>` draws them: `view`, `data`, `type`, `time-zone`, `state`, `seen`, `params`, `facets`
+  (ADR 0544); fires `desk-select`, `-move`, `-send`, `-type`, `-action`, `-command`, `-facets` (the entries in view).
 - `desk-progress`: `label`, `value`, `max`, `detail`, `cancelable`, `delay` (300ms), fires `desk-cancel`;
   `desk-edit-tier`: `tier` (`EDIT_TIERS`), `format`, `label`, `detail` (ADR 0071). `just build-ui` builds
   `dist/ui.js`, `ui.iife.js`, `tokens.css`, `base.css` (served under `/_desk/`) and the source tokens.

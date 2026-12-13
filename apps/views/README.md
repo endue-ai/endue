@@ -15,9 +15,9 @@ binding through `data.query` and keeps it live with `data.subscribe`, and draws 
 | `desk.views.request-access` | `{ kinds, sources }`: `perm.request` for that `data:read`, then queries again |
 | `desk.views.open-original` | `{ url }`: `shell.open` of the item's URL (http, https, mailto); a refusal is said in a toast |
 
-Components: `list`, `table` (sortable columns), `agenda` (its day, a now-line), `stat`, `markdown` and
-`card`, in `grid`, `split`, `stack` and `tabs`. `calendar`, `kanban`, `chart` and `detail` say they come
-later. Each draws its state in `data-state`, never a blank: `loading`, `ready`, `empty`, `stale` and
+Components: `list`, `table` (sortable columns), `agenda` (its day, a now-line), `stat`, `markdown`,
+`card` and `chart` (`<desk-universal-view>`: a metric's points per series, else counts per `groupBy`,
+ADR 0637), in `grid`, `split`, `stack` and `tabs`. `calendar`, `kanban` and `detail` say they come later. Each draws its state in `data-state`, never a blank: `loading`, `ready`, `empty`, `stale` and
 `error` (with Reconnect), `denied` (Ask for access), `unbound`, `placeholder`. `unbound` names the
 installed connectors that could bring it, with Connect a source, or says no installed connector brings
 it, with no button. Enter runs an item's first action; `.` and a right click open its actions. Under

@@ -25,7 +25,6 @@
   "preview.retrying": "Eris がもう一度試しています…",
   "later.calendar": "カレンダーは後日対応予定です",
   "later.kanban": "カンバンは後日対応予定です",
-  "later.chart": "チャートは後日対応予定です",
   "later.detail": "詳細は後日対応予定です",
   "state.unbound": "まだソースが接続されていません。",
   "state.denied": "endue はまだこれらの項目を読み取れません。",

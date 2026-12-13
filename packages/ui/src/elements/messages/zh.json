@@ -30,6 +30,7 @@
   "view.allDay": "全天",
   "view.noDate": "无日期",
   "view.noGroup": "无分组",
+  "view.chartMore": "另外 {count} 个",
   "view.previous": "上一页",
   "view.today": "今天",
   "view.next": "下一页",

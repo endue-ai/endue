@@ -25,7 +25,6 @@
   "preview.retrying": "Eris 正在重试…",
   "later.calendar": "日历稍后推出",
   "later.kanban": "看板稍后推出",
-  "later.chart": "图表稍后推出",
   "later.detail": "详情稍后推出",
   "state.unbound": "还没有连接数据源。",
   "state.denied": "endue 暂时无法读取这些条目。",

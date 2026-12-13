@@ -340,6 +340,33 @@ textarea {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* A few series (ADR 0637): each in one of the theme's chart colours, named in the legend. */
+.chart .bar.series-1, .chart .dot.series-1 { fill: var(--desk-chart-1); }
+.chart .line.series-1 { stroke: var(--desk-chart-1); }
+.chart .bar.series-2, .chart .dot.series-2 { fill: var(--desk-chart-2); }
+.chart .line.series-2 { stroke: var(--desk-chart-2); }
+.chart .bar.series-3, .chart .dot.series-3 { fill: var(--desk-chart-3); }
+.chart .line.series-3 { stroke: var(--desk-chart-3); }
+.chart .bar.series-4, .chart .dot.series-4 { fill: var(--desk-chart-4); }
+.chart .line.series-4 { stroke: var(--desk-chart-4); }
+.chart .bar.series-5, .chart .dot.series-5 { fill: var(--desk-chart-5); }
+.chart .line.series-5 { stroke: var(--desk-chart-5); }
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+.chart .chart-swatch {
+  width: 8px;
+  height: 8px;
+}
 .stat {
   display: flex;
   flex-direction: column;

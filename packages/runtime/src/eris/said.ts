@@ -9,6 +9,7 @@
  * own presses (ADR 0160, ADR 0166).
  */
 import type { BrainTurnReason } from "../bridge/types";
+import { cardSlot } from "../eris-card/card";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { icon } from "../shell/icons";
@@ -226,6 +227,9 @@ export function mountSaid(
     fixes,
     close,
   );
+  // Her answer card (ADR 0637) sits after her words and keeps her card open while it shows.
+  const answer = cardSlot(ctx);
+  text.after(answer.el);
   root.append(el);
   let kept: string[] | null = null;
   let showing = false;
@@ -244,8 +248,9 @@ export function mountSaid(
     // The words show once (ER-01): here until the card shows, then in its first line. Words she
     // hears after it, the next line as it comes, show here again.
     hide(heard, !heard.textContent?.trim() || (card && ofTurn));
-    hide(el, !kept && !soulShown && !!heard.hidden && !!result.hidden && !card);
-    hide(close, !kept && !card && !!result.hidden);
+    const open = card || answer.showing();
+    hide(el, !kept && !soulShown && !!heard.hidden && !!result.hidden && !open);
+    hide(close, !kept && !open && !!result.hidden);
   };
   /** Keep `next` as text, read from its start. */
   const keep = (next: string[] | null) => {
@@ -260,6 +265,7 @@ export function mountSaid(
   /** The person closed her card: its text and the turn's card. */
   const closeAll = () => {
     turn?.close();
+    answer.close();
     clearResult();
     keep(null);
   };
@@ -281,9 +287,11 @@ export function mountSaid(
   };
 
   const offs = [
+    answer.onChange(() => update(showing)),
     listen(el, "keydown", (e) => {
       const k = e as KeyboardEvent;
-      if (k.key !== "Escape" || (!kept && !turn?.showing() && result.hidden)) return;
+      const open = turn?.showing() || answer.showing();
+      if (k.key !== "Escape" || (!kept && !open && result.hidden)) return;
       k.preventDefault();
       k.stopPropagation();
       closeAll();

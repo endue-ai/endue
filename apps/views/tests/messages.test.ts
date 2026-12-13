@@ -31,7 +31,7 @@ it("every id the code reads is in every catalog, and every id of the catalog is 
       ),
     ].map((m) => m[1] ?? ""),
     // later.<type> for the components the engine does not draw yet; kinds.<kind> for the item kinds
-    ...["calendar", "kanban", "chart", "detail"].map((type) => `later.${type}`),
+    ...["calendar", "kanban", "detail"].map((type) => `later.${type}`),
     ...[
       "event",
       "message",

@@ -30,6 +30,7 @@
   "view.allDay": "終日",
   "view.noDate": "日付なし",
   "view.noGroup": "グループなし",
+  "view.chartMore": "ほか {count} 件",
   "view.previous": "前へ",
   "view.today": "今日",
   "view.next": "次へ",
