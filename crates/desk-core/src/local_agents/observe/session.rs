@@ -20,6 +20,8 @@ pub(crate) const FIRST_LOOK: u64 = 64 * 1024;
 const CHUNK: u64 = 64 * 1024;
 /// The longest line read; a longer one is skipped and counted.
 const LINE_MAX: usize = 4 * 1024 * 1024;
+/// The most room a session keeps for its next line between reads.
+const KEPT_ROOM: usize = 64 * 1024;
 
 /// Where a session's run stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -137,8 +139,12 @@ impl Followed {
                     let mut line = std::mem::take(&mut self.carry);
                     line.extend_from_slice(&chunk[start..end]);
                     each(self, &line);
-                    line.clear();
-                    self.carry = line;
+                    // A long line's room goes with it: kept, each followed session would hold the
+                    // longest line it ever read (a tool's output, a picture), up to `LINE_MAX`.
+                    if line.capacity() <= KEPT_ROOM {
+                        line.clear();
+                        self.carry = line;
+                    }
                 }
                 self.overlong = false;
                 start = end + 1;
@@ -270,6 +276,30 @@ mod tests {
         .unwrap();
         assert_eq!(lines, ["{\"a\":1}", "{\"b\":2}"]);
         assert_eq!(reads.lock().unwrap().bytes, 16);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn a_long_line_leaves_no_room_behind() {
+        let dir = std::env::temp_dir().join(format!("observe-room-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e.jsonl");
+        fs::write(&path, b"").unwrap();
+        let mut f = Followed::of(LocalAgentId::Claude, &path).unwrap();
+        let probe = UsageProbe::default();
+        let mut longest = 0;
+        f.read(&probe, &mut |_, _| {}).unwrap();
+        let mut file = fs::OpenOptions::new().append(true).open(&path).unwrap();
+        file.write_all(&[b'x'; 1024 * 1024]).unwrap();
+        file.write_all(b"\n{\"a\":1}\n").unwrap();
+        f.read(&probe, &mut |_, l| longest = longest.max(l.len()))
+            .unwrap();
+        assert_eq!(longest, 1024 * 1024);
+        assert!(
+            f.carry.capacity() <= KEPT_ROOM,
+            "a read of a 1 MiB line kept {} bytes",
+            f.carry.capacity()
+        );
         fs::remove_dir_all(&dir).unwrap();
     }
 
