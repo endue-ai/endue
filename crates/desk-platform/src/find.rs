@@ -1,7 +1,8 @@
-//! Words found in one conversation, and its pinned messages (ADR 0750), as endue.ai's find bar and
-//! pins read them: every match of 2 to 64 characters in reading order (200 at most, `truncated`
-//! past that), each with its message, a snippet and where the words fall in it; a message pinned or
-//! unpinned; and the conversation's pins, the first pinned first.
+//! Words found in one conversation, its pinned messages (ADR 0750) and a rewind (ADR 0751), as
+//! endue.ai's find bar, pins and Rewind from here use them: every match of 2 to 64 characters in
+//! reading order (200 at most, `truncated` past that), each with its message, a snippet and where
+//! the words fall in it; a message pinned or unpinned; the conversation's pins, the first pinned
+//! first; and the conversation rewound from a message, which goes with every one after it.
 
 use desk_sys::net::Method;
 use serde::Deserialize;
@@ -57,6 +58,12 @@ struct Pins {
 }
 
 #[derive(Deserialize)]
+struct Rewound {
+    #[serde(default)]
+    rewound_count: u32,
+}
+
+#[derive(Deserialize)]
 struct PinAnswer {
     #[serde(default)]
     pinned_at: Option<String>,
@@ -100,5 +107,13 @@ impl Platform {
         let path = format!("{}/pins", conversation(id));
         let pins: Pins = self.read(Method::Get, &path, None, "the pins")?;
         Ok(pins.items)
+    }
+
+    /// Rewind conversation `id` from message `message`, that message included; how many went.
+    pub fn rewind(&self, id: &str, message: &str) -> Result<u32> {
+        let path = format!("{}/rewind", conversation(id));
+        let body = json!({ "message_id": message });
+        let rewound: Rewound = self.read(Method::Post, &path, Some(&body), "the rewind")?;
+        Ok(rewound.rewound_count)
     }
 }

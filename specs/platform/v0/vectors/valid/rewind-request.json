@@ -1,0 +1,5 @@
+{
+  "target": "RewindRequest",
+  "description": "rewind from one message",
+  "instance": { "message_id": "msg_7" }
+}

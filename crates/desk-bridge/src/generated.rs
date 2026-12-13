@@ -8254,6 +8254,7 @@ pub enum BridgeRequest {
     StudioMessagesFind(StudioMessagesFindRequest),
     StudioMessagesPin(StudioMessagesPinRequest),
     StudioMessagesPins(StudioMessagesPinsRequest),
+    StudioMessagesRewind(StudioMessagesRewindRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -17524,6 +17525,32 @@ pub struct StudioMessagesPinsResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioMessagesRewindRequest {
+    pub id: RequestId,
+    pub method: StudioMessagesRewindRequestMethod,
+    pub params: StudioMessagesRewindParams,
+}
+
+/// Parameters of studio.messages.rewind: the message a conversation is rewound from; it goes with every one after it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesRewindParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    #[serde(rename = "messageId")]
+    pub message_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.messages.rewind: how many messages went.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesRewindResult {
+    pub rewound: u64,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioProjectEventTicket {
     pub key: String,
     pub work_item_id: String,
@@ -26464,6 +26491,14 @@ pub enum StudioMessagesPinsRequestMethod {
     #[default]
     #[serde(rename = "studio.messages.pins")]
     StudioMessagesPins,
+}
+
+/// The `method` of [`StudioMessagesRewindRequest`]: always `"studio.messages.rewind"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMessagesRewindRequestMethod {
+    #[default]
+    #[serde(rename = "studio.messages.rewind")]
+    StudioMessagesRewind,
 }
 
 /// The `method` of [`StudioProjectsListRequest`]: always `"studio.projects.list"`.

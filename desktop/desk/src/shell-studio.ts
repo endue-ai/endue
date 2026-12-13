@@ -83,6 +83,9 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
           .pinnedAt,
       pins: async (conversationId) =>
         (await core.call("studio.messages.pins", { conversationId, ...STUDIO })).pins,
+      rewind: async (conversationId, messageId) =>
+        (await core.call("studio.messages.rewind", { conversationId, messageId, ...STUDIO }))
+          .rewound,
       models: (agentId) => core.call("studio.agents.models", { agentId, ...STUDIO }),
       approval: async (conversationId, approvalLevel) =>
         (

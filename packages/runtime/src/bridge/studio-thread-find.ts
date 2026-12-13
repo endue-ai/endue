@@ -1,13 +1,14 @@
 /**
  * Find and pins on the browser stub's threads (ADR 0750; fixtures and the dev page, never shipped),
- * as the core's studio.messages.find, .pin and .pins answer: every message whose words hold the
- * query, in reading order, with the words marked; a message pinned (its first time kept) or
- * unpinned; and the conversation's pins, the first pinned first.
+ * and rewind (ADR 0751), as the core's studio.messages.find, .pin, .pins and .rewind answer: every
+ * message whose words hold the query, in reading order, with the words marked; a message pinned
+ * (its first time kept) or unpinned; the conversation's pins, the first pinned first; and the
+ * conversation rewound from a message, which goes with every one after it.
  */
 import type { StudioMessage } from "@endue-ai/bridge";
 import type { StudioThreadBridge } from "./types";
 
-type FindAndPins = Required<Pick<StudioThreadBridge, "find" | "pin" | "pins">>;
+type FindAndPins = Required<Pick<StudioThreadBridge, "find" | "pin" | "pins" | "rewind">>;
 
 export function findAndPins(
   messages: Record<string, StudioMessage[]>,
@@ -35,6 +36,14 @@ export function findAndPins(
       if (!pinned) delete found.pinnedAt;
       else found.pinnedAt ??= now();
       return found.pinnedAt;
+    },
+    async rewind(conversationId, messageId) {
+      const all = inOrder(conversationId);
+      const at = all.findIndex((m) => m.id === messageId);
+      if (at < 0) throw Object.assign(new Error("message not found"), { code: "not_found" });
+      const gone = new Set(all.slice(at).map((m) => m.id));
+      messages[conversationId] = (messages[conversationId] ?? []).filter((m) => !gone.has(m.id));
+      return gone.size;
     },
     async pins(conversationId) {
       return inOrder(conversationId)

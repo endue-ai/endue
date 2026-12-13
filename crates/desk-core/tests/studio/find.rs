@@ -74,3 +74,41 @@ fn words_are_found_and_a_message_is_pinned() {
     .unwrap();
     assert_eq!(unpinned, json!({}));
 }
+
+#[test]
+fn a_conversation_is_rewound_from_a_message() {
+    let fake = FakePlatform::start();
+    let conversation = {
+        let mut state = fake.state();
+        let agent = state.add_agent("Miso", "Mail");
+        let id = state.add_conversation(&agent, "Dentist", Some("completed"), false);
+        state.add_message(
+            &id,
+            json!({ "id": "msg_1", "role": "user", "content": "Move it" }),
+        );
+        state.add_message(
+            &id,
+            json!({ "id": "msg_2", "role": "assistant", "content": "Done." }),
+        );
+        id
+    };
+    let core = desk("studio-rewind", &fake);
+    grant(&core, "desk", json!({"permission": STUDIO}));
+    let scope = json!({"permission": STUDIO});
+    let rewound = call(
+        &core,
+        "desk",
+        "studio.messages.rewind",
+        json!({"conversationId": conversation, "messageId": "msg_1", "scope": scope}),
+    )
+    .unwrap();
+    assert_eq!(rewound, json!({ "rewound": 2 }));
+    let gone = call(
+        &core,
+        "desk",
+        "studio.messages.rewind",
+        json!({"conversationId": conversation, "messageId": "msg_1", "scope": scope}),
+    )
+    .unwrap_err();
+    assert_eq!(gone.code, ErrorCode::NotFound);
+}

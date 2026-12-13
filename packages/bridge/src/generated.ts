@@ -5194,6 +5194,7 @@ export type BridgeRequest =
   | StudioMessagesFindRequest
   | StudioMessagesPinRequest
   | StudioMessagesPinsRequest
+  | StudioMessagesRewindRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -11234,6 +11235,24 @@ export interface StudioMessagesPinsResult {
   pins: StudioPinnedMessage[];
 }
 
+export interface StudioMessagesRewindRequest {
+  id: RequestId;
+  method: "studio.messages.rewind";
+  params: StudioMessagesRewindParams;
+}
+
+/** Parameters of studio.messages.rewind: the message a conversation is rewound from; it goes with every one after it. */
+export interface StudioMessagesRewindParams {
+  conversationId: StudioAgentId;
+  messageId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.messages.rewind: how many messages went. */
+export interface StudioMessagesRewindResult {
+  rewound: number;
+}
+
 export interface StudioProjectEventTicket {
   key: string;
   work_item_id: string;
@@ -15272,6 +15291,10 @@ export interface BridgeMethodMap {
   "studio.messages.find": { params: StudioMessagesFindParams; result: StudioMessagesFindResult };
   "studio.messages.pin": { params: StudioMessagesPinParams; result: StudioMessagesPinResult };
   "studio.messages.pins": { params: StudioMessagesPinsParams; result: StudioMessagesPinsResult };
+  "studio.messages.rewind": {
+    params: StudioMessagesRewindParams;
+    result: StudioMessagesRewindResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15726,6 +15749,7 @@ export const BRIDGE_METHODS = [
   "studio.messages.find",
   "studio.messages.pin",
   "studio.messages.pins",
+  "studio.messages.rewind",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

@@ -259,6 +259,7 @@
         { "$ref": "studio-messages.schema.json#/$defs/StudioMessagesFindRequest" },
         { "$ref": "studio-messages.schema.json#/$defs/StudioMessagesPinRequest" },
         { "$ref": "studio-messages.schema.json#/$defs/StudioMessagesPinsRequest" },
+        { "$ref": "studio-messages.schema.json#/$defs/StudioMessagesRewindRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioConversationsReadRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkAccessRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkListRequest" },

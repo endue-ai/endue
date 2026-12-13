@@ -1,6 +1,7 @@
-//! The fake's find and pins (ADR 0750): a search in one conversation over its kept rows, every
-//! match of the person's and the agent's words in reading order with the words marked; a row
-//! pinned or unpinned; and the conversation's pins, the first pinned first.
+//! The fake's find, pins (ADR 0750) and rewind (ADR 0751): a search in one conversation over its
+//! kept rows, every match of the person's and the agent's words in reading order with the words
+//! marked; a row pinned or unpinned; the conversation's pins, the first pinned first; and a rewind,
+//! which drops a row and every one after it.
 
 use serde_json::{Value, json};
 
@@ -102,6 +103,23 @@ pub(super) fn answer(state: &mut State, seen: &Seen, parts: &[&str]) -> Option<A
                 .collect();
             items.sort_by(|a, b| a["pinned_at"].as_str().cmp(&b["pinned_at"].as_str()));
             Some(envelope(json!({ "items": items })))
+        }
+        ("POST", ["api", "v1", "ai", "conversations", id, "rewind"]) => {
+            let message = seen.body["message_id"]
+                .as_str()
+                .unwrap_or_default()
+                .to_owned();
+            if !message.starts_with("msg_") {
+                return Some(error(400, "BAD_REQUEST", "message_id must be a msg_ id"));
+            }
+            let rows = state.messages.get_mut(*id)?;
+            let Some(at) = rows.iter().position(|r| r["id"] == message.as_str()) else {
+                return Some(error(404, "NOT_FOUND", "message not found"));
+            };
+            let gone = rows.split_off(at).len();
+            Some(envelope(
+                json!({ "rewound_count": gone, "from_message_id": message }),
+            ))
         }
         _ => None,
     }

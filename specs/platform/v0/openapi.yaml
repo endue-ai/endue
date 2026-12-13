@@ -1508,6 +1508,32 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/MessagePinListEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/rewind:
+    post:
+      operationId: rewindConversation
+      tags: [conversations]
+      summary: Rewind a conversation from a message, that message included
+      description: >-
+        Remove a message and every one after it from the conversation (ADR 0751). They cannot be
+        brought back and drop out of later replies' context. 409 while a run is in progress, 404 for
+        a message already rewound or not there, 501 where endue AI has no rewind yet.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RewindRequest" }
+      responses:
+        "200":
+          description: How many messages went, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RewindEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/conversations/{conversation_id}/messages:
     get:
       operationId: listConversationMessages
@@ -2292,6 +2318,25 @@ components:
                   removed: { type: boolean }
                 required: [message_id, conversation_id, role, content, created_at, pinned_at, removed]
           required: [items]
+      required: [success, data]
+    RewindRequest:
+      description: The message a conversation is rewound from (an msg_ id).
+      type: object
+      properties:
+        message_id: { type: string, pattern: "^msg_" }
+      required: [message_id]
+      additionalProperties: false
+    RewindEnvelope:
+      description: How many messages a rewind removed, and the first of them, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            rewound_count: { type: integer, minimum: 0 }
+            from_message_id: { type: string }
+          required: [rewound_count, from_message_id]
       required: [success, data]
     MessageListEnvelope:
       type: object

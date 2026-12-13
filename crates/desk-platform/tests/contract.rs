@@ -200,8 +200,8 @@ fn valid_answers_read_into_the_client_types() {
             "ArtifactListEnvelope" => reads::<Envelope<Vec<desk_platform::AgentFile>>>(vector),
             "ConversationSearchEnvelope" => reads::<Envelope<desk_platform::Found>>(vector),
             "MessagePinListEnvelope" => every_row::<desk_platform::PinnedMessage>(vector),
-            // A pin's answer: read in `find.rs`, checked in `tests/find.rs`.
-            "MessagePinEnvelope" => {}
+            // A pin's and a rewind's answers and body: read in `find.rs`, checked in `tests/find.rs`.
+            "MessagePinEnvelope" | "RewindEnvelope" | "RewindRequest" => {}
             "GoalDraftJobEnvelope" => reads::<Envelope<desk_platform::GoalJob>>(vector),
             "GoalDraftJobListEnvelope" => reads::<Envelope<Vec<desk_platform::GoalJob>>>(vector),
             "GoalDefinitionEnvelope" => reads::<Envelope<desk_platform::GoalDefinition>>(vector),

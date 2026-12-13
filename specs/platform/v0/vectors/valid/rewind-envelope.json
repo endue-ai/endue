@@ -1,0 +1,5 @@
+{
+  "target": "RewindEnvelope",
+  "description": "three messages rewound",
+  "instance": { "success": true, "data": { "rewound_count": 3, "from_message_id": "msg_7" } }
+}

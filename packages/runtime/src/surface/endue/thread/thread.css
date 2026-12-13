@@ -277,3 +277,10 @@
 .thread-pin-who { font-size: var(--text-xs); font-weight: 600; }
 .thread-pin-text { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .thread-pin-actions { display: flex; gap: var(--space-1); }
+
+/* Rewind from here (ADR 0751): its question over the composer. */
+.thread-rewind { box-sizing: border-box; width: 100%; max-width: 860px; margin: 0 auto; padding: 0 var(--space-6) var(--space-2); }
+.thread-rewind[hidden] { display: none; }
+.thread-rewind-title { margin: 0; font-weight: 600; }
+.thread-rewind-actions { display: flex; justify-content: flex-end; gap: var(--space-2); }
+.thread-rewind .thread-callout { display: grid; gap: var(--space-1); }

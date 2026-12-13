@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/studio-messages.schema.json",
-  "title": "endue bridge v0: words found in an endue AI agent's conversation, and its pinned messages",
-  "description": "What an agent's window finds and pins in a conversation, as endue.ai's find bar and pins do (ADR 0750): every match of some words in reading order (studio.messages.find), a message pinned or unpinned (studio.messages.pin), and the conversation's pins (studio.messages.pins).",
+  "title": "endue bridge v0: words found in an endue AI agent's conversation, its pinned messages and a rewind",
+  "description": "What an agent's window finds, pins and rewinds in a conversation, as endue.ai's find bar, pins and Rewind from here do (ADR 0750, ADR 0751): every match of some words in reading order (studio.messages.find), a message pinned or unpinned (studio.messages.pin), the conversation's pins (studio.messages.pins), and the conversation rewound from a message (studio.messages.rewind).",
   "$defs": {
     "StudioMessagesFindRequest": {
       "type": "object",
@@ -221,6 +221,53 @@
         }
       },
       "required": ["pins"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.rewind"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesRewindParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindParams": {
+      "description": "Parameters of studio.messages.rewind: the message a conversation is rewound from; it goes with every one after it.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "messageId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindResult": {
+      "description": "Result of studio.messages.rewind: how many messages went.",
+      "type": "object",
+      "properties": {
+        "rewound": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["rewound"],
       "additionalProperties": false
     }
   }

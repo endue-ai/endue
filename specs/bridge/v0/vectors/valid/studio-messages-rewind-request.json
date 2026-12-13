@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "rewind a conversation from one message",
+  "instance": {
+    "id": 93,
+    "method": "studio.messages.rewind",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "messageId": "msg_7",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}
