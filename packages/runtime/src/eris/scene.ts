@@ -36,7 +36,7 @@ export interface MoonFace {
 
 /** How far out from her centre a thread to a sub-agent starts, and short of its face it ends. */
 const LIMB = BODY.R + 4;
-const FACE_GAP = 14;
+const FACE_GAP = 20;
 /** How far a thread to an agent lifts, of an errand's: a gentle curve, not a throw. */
 const BEND = 0.45;
 

@@ -22,6 +22,9 @@
 .eris-face > svg { width: 12px; height: 12px; }
 .eris-fleet .eris-face { width: 24px; height: 24px; }
 .eris-fleet .eris-face > svg { width: 14px; height: 14px; }
+/* A face going round her is large enough to tell which agent it is at a glance. */
+.eris-moon-face .eris-face { width: 32px; height: 32px; font-size: var(--desk-text-sm); }
+.eris-moon-face .eris-face > svg { width: 20px; height: 20px; }
 
 /* The card: one of the page's overlays (`popover`), beside her; it takes no pointer, so it never
    stands between the person and what is under it. Hairline rows, nothing that moves. */
