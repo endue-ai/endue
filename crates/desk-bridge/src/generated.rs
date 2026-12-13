@@ -8232,6 +8232,12 @@ pub enum BridgeRequest {
     StudioConnectorsAdd(StudioConnectorsAddRequest),
     StudioDevicesDefault(StudioDevicesDefaultRequest),
     StudioDevicesRemove(StudioDevicesRemoveRequest),
+    StudioKnowledgeList(StudioKnowledgeListRequest),
+    StudioKnowledgeAdd(StudioKnowledgeAddRequest),
+    StudioKnowledgeSave(StudioKnowledgeSaveRequest),
+    StudioKnowledgeUpdate(StudioKnowledgeUpdateRequest),
+    StudioKnowledgeRemove(StudioKnowledgeRemoveRequest),
+    StudioKnowledgeRead(StudioKnowledgeReadRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -16641,6 +16647,226 @@ pub struct StudioDocumentsPeopleRequest {
 }
 
 pub type StudioDocumentsPeopleResult = StudioDocumentRoster;
+
+/// How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioDocumentState {
+    #[serde(rename = "searchable")]
+    Searchable,
+    #[serde(rename = "processing")]
+    Processing,
+    #[serde(rename = "updating")]
+    Updating,
+    #[serde(rename = "stale")]
+    Stale,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "excluded")]
+    Excluded,
+    #[serde(rename = "archived")]
+    Archived,
+}
+
+/// One of the agent's documents: its title and state, whether it is used in answers or archived, its version for the next change, its latest and searched version numbers, the latest version's id (to read its text) and when it changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioDocument {
+    pub id: String,
+    pub title: String,
+    pub state: StudioDocumentState,
+    pub enabled: bool,
+    pub archived: bool,
+    pub version: u64,
+    #[serde(rename = "versionNo", default, skip_serializing_if = "Option::is_none")]
+    pub version_no: Option<u64>,
+    #[serde(
+        rename = "searchableNo",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub searchable_no: Option<u64>,
+    #[serde(
+        rename = "latestVersionId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub latest_version_id: Option<String>,
+    #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeListRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeListRequestMethod,
+    pub params: StudioKnowledgeListParams,
+}
+
+/// Parameters of studio.knowledge.list: the agent whose documents.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeListParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.list: the first collection's documents, the newest change first; none when the agent has no collection yet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeListResult {
+    pub documents: Vec<StudioDocument>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeAddRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeAddRequestMethod,
+    pub params: StudioKnowledgeAddParams,
+}
+
+/// Parameters of studio.knowledge.add: a text document for the agent's first collection, made (My documents) when it has none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeAddParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub title: String,
+    /// A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it).
+    pub content: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.add: endue AI indexes it in the background.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeAddResult {
+    pub added: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeSaveRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeSaveRequestMethod,
+    pub params: StudioKnowledgeSaveParams,
+}
+
+/// Parameters of studio.knowledge.save: a document's title and text as a new version.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeSaveParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "documentId")]
+    pub document_id: String,
+    pub title: String,
+    /// A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it).
+    pub content: String,
+    /// The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).
+    pub version: u64,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeSaveResult {
+    pub saved: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeUpdateRequestMethod,
+    pub params: StudioKnowledgeUpdateParams,
+}
+
+/// Parameters of studio.knowledge.update: exactly one of enabled (used in answers) and archived.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeUpdateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "documentId")]
+    pub document_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub enabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archived: Option<bool>,
+    /// The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).
+    pub version: u64,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.update: the document as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeUpdateResult {
+    pub document: StudioDocument,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeRemoveRequestMethod,
+    pub params: StudioKnowledgeRemoveParams,
+}
+
+/// Parameters of studio.knowledge.remove: the document to delete, at its version.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeRemoveParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "documentId")]
+    pub document_id: String,
+    /// The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).
+    pub version: u64,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeRemoveResult {
+    pub removed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeReadRequest {
+    pub id: RequestId,
+    pub method: StudioKnowledgeReadRequestMethod,
+    pub params: StudioKnowledgeReadParams,
+}
+
+/// Parameters of studio.knowledge.read: one version of a document.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeReadParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "documentId")]
+    pub document_id: String,
+    #[serde(rename = "versionId")]
+    pub version_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.knowledge.read: the version's title and text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKnowledgeReadResult {
+    pub title: String,
+    pub content: String,
+    #[serde(rename = "versionNo", default, skip_serializing_if = "Option::is_none")]
+    pub version_no: Option<u64>,
+}
 
 /// A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -25392,6 +25618,54 @@ pub enum StudioDocumentsPeopleRequestMethod {
     StudioDocumentsPeople,
 }
 
+/// The `method` of [`StudioKnowledgeListRequest`]: always `"studio.knowledge.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.list")]
+    StudioKnowledgeList,
+}
+
+/// The `method` of [`StudioKnowledgeAddRequest`]: always `"studio.knowledge.add"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeAddRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.add")]
+    StudioKnowledgeAdd,
+}
+
+/// The `method` of [`StudioKnowledgeSaveRequest`]: always `"studio.knowledge.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeSaveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.save")]
+    StudioKnowledgeSave,
+}
+
+/// The `method` of [`StudioKnowledgeUpdateRequest`]: always `"studio.knowledge.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.update")]
+    StudioKnowledgeUpdate,
+}
+
+/// The `method` of [`StudioKnowledgeRemoveRequest`]: always `"studio.knowledge.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.remove")]
+    StudioKnowledgeRemove,
+}
+
+/// The `method` of [`StudioKnowledgeReadRequest`]: always `"studio.knowledge.read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKnowledgeReadRequestMethod {
+    #[default]
+    #[serde(rename = "studio.knowledge.read")]
+    StudioKnowledgeRead,
+}
+
 /// The `method` of [`StudioMemoriesListRequest`]: always `"studio.memories.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioMemoriesListRequestMethod {
@@ -26674,6 +26948,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-documents.schema.json",
         include_str!("../../../specs/bridge/v0/studio-documents.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-knowledge.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-knowledge.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-memory.schema.json",

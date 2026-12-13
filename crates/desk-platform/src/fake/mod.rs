@@ -18,6 +18,7 @@ mod account;
 mod board;
 mod chat;
 mod connectors;
+mod knowledge;
 mod media;
 mod memories;
 mod resources;

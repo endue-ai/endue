@@ -16,6 +16,7 @@ mod chat;
 mod community;
 mod conditions;
 mod documents;
+mod knowledge;
 pub(crate) mod map;
 pub(crate) mod map_catalog;
 mod memories;

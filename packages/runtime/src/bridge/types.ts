@@ -28,7 +28,9 @@ import type {
   StudioConversationsListResult,
   StudioConversationsReadResult,
   StudioDevice,
+  StudioDocument,
   StudioInstalledSkill,
+  StudioKnowledgeReadResult,
   StudioMemoriesCreateParams,
   StudioMemoriesListResult,
   StudioMemoryItem,
@@ -339,6 +341,34 @@ export interface StudioEditBridge {
   abilities?: StudioAbilitiesBridge;
   /** What the agent reaches (ADR 0745); absent on an older host, where the Agents app opens it. */
   resources?: StudioResourcesBridge;
+  /** The agent's documents (ADR 0746); absent on an older host. */
+  knowledge?: StudioKnowledgeBridge;
+}
+
+/** One change to a document beyond its text: used in answers or not, or archived or restored. */
+export type StudioDocumentChange = { enabled: boolean } | { archived: boolean };
+
+/** An agent's documents as the window's inspector reads and changes them (ADR 0746). */
+export interface StudioKnowledgeBridge {
+  list(agentId: string): Promise<StudioDocument[]>;
+  add(agentId: string, title: string, content: string): Promise<void>;
+  /** Save a document's text as a new version, at the version read. */
+  save(
+    agentId: string,
+    documentId: string,
+    title: string,
+    content: string,
+    version: number,
+  ): Promise<void>;
+  update(
+    agentId: string,
+    documentId: string,
+    change: StudioDocumentChange,
+    version: number,
+  ): Promise<StudioDocument>;
+  remove(agentId: string, documentId: string, version: number): Promise<void>;
+  /** One version's title and text. */
+  read(agentId: string, documentId: string, versionId: string): Promise<StudioKnowledgeReadResult>;
 }
 
 /** What an agent reaches, changed in its window's inspector (ADR 0745). */

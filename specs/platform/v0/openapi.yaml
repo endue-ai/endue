@@ -33,6 +33,8 @@ tags:
     description: >-
       Under /api/v1/spaces. The list and one space answer the bare body; the overview and
       the rooms answer an envelope.
+  - name: knowledge
+    description: An agent's documents (personal knowledge), through knowledge-service.
   - name: memories
     description: ai-agent-service, under /api/v1/ai. Every answer is a success envelope.
   - name: topics
@@ -551,6 +553,168 @@ paths:
       summary: Detach a device from the agent; endue OS keeps it
       responses:
         "204": { description: Detached. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/collections:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listKnowledgeCollections
+      tags: [knowledge]
+      summary: The agent's document collections
+      description: The agent's personal knowledge collections; the inspector uses the first, as endue.ai does. endue asks for 50.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        "200":
+          description: The collections, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeCollectionListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createKnowledgeCollection
+      tags: [knowledge]
+      summary: Make a collection for the agent's documents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+              required: [name]
+              additionalProperties: false
+      responses:
+        "201":
+          description: The new collection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeCollectionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/collections/{collection_id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/CollectionId"
+    get:
+      operationId: listKnowledgeDocuments
+      tags: [knowledge]
+      summary: A collection's documents
+      description: endue asks for 200.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: The documents, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: addKnowledgeText
+      tags: [knowledge]
+      summary: Add a text document
+      description: >-
+        A title and the text; endue AI indexes it in the background. An Idempotency-Key header, one
+        per act of the person's, keeps a retry from adding it twice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeTextRequest" }
+      responses:
+        "202":
+          description: Accepted for indexing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeAcceptedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+    patch:
+      operationId: patchKnowledgeDocument
+      tags: [knowledge]
+      summary: Use a document in answers or not, or archive or restore it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeDocumentPatch" }
+      responses:
+        "200":
+          description: The document as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteKnowledgeDocument
+      tags: [knowledge]
+      summary: Delete a document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer, minimum: 0 }
+              required: [expected_version]
+              additionalProperties: false
+      responses:
+        "200": { description: Deleted. }
+        "204": { description: Deleted. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}/content:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+    put:
+      operationId: replaceKnowledgeText
+      tags: [knowledge]
+      summary: Save a document's text as a new version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/KnowledgeTextRequest"
+                - type: object
+                  properties:
+                    expected_version: { type: integer, minimum: 0 }
+                  required: [expected_version]
+      responses:
+        "202":
+          description: Accepted for indexing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeAcceptedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}/versions/{version_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+      - name: version_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    get:
+      operationId: getKnowledgeVersion
+      tags: [knowledge]
+      summary: One version of a document, with its text
+      responses:
+        "200":
+          description: The version, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeVersionEnvelope" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/workspaces:
     parameters:
@@ -1544,6 +1708,16 @@ components:
       schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
     BindingId:
       name: binding_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    CollectionId:
+      name: collection_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    DocumentId:
+      name: document_id
       in: path
       required: true
       schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
@@ -2678,6 +2852,106 @@ components:
           properties:
             data: { $ref: "#/components/schemas/AgentThemeState" }
           required: [data]
+    KnowledgeCollection:
+      description: A collection of the agent's documents.
+      type: object
+      properties:
+        knowledge_collection_id: { type: string, minLength: 1 }
+        name: { type: string }
+        enabled: { type: boolean }
+      required: [knowledge_collection_id]
+    KnowledgeCollectionEnvelope:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeCollection" }
+      required: [data]
+    KnowledgeCollectionListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/KnowledgeCollection" }
+      required: [data]
+    KnowledgeDocument:
+      description: >-
+        One document, as far as endue reads it: its title, how its processing and indexing stand,
+        whether it is used in answers or archived, its version for the next change (row_version), and
+        its latest and searchable versions.
+      type: object
+      properties:
+        knowledge_document_id: { type: string, minLength: 1 }
+        title: { type: string }
+        status:
+          type: string
+          enum: [processing, ready, failed]
+        access_status: { type: string }
+        enabled: { type: boolean }
+        row_version: { type: integer, minimum: 0 }
+        archived_at: { type: [string, "null"] }
+        latest_version_id: { type: [string, "null"] }
+        searchable_version_id: { type: [string, "null"] }
+        index_status:
+          oneOf:
+            - type: string
+              enum: [processing, ready, failed]
+            - type: "null"
+        latest_version_no: { type: [integer, "null"] }
+        searchable_version_no: { type: [integer, "null"] }
+        updated_at: { type: string }
+      required: [knowledge_document_id, title, status, enabled, row_version]
+    KnowledgeDocumentEnvelope:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeDocument" }
+      required: [data]
+    KnowledgeDocumentListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/KnowledgeDocument" }
+      required: [data]
+    KnowledgeTextRequest:
+      description: A text document's title and its text (512 KB at most).
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 524288 }
+      required: [title, content]
+    KnowledgeDocumentPatch:
+      description: Used in answers or not, or archived or restored; with the document's version.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        archived: { type: boolean }
+        expected_version: { type: integer, minimum: 0 }
+      required: [expected_version]
+      minProperties: 2
+      additionalProperties: false
+    KnowledgeAcceptedEnvelope:
+      description: The text was accepted for indexing.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            document_id: { type: string }
+            document_version_id: { type: string }
+            status: { type: string }
+      required: [data]
+    KnowledgeVersionEnvelope:
+      description: One version of a document, with its text.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            knowledge_document_version_id: { type: string }
+            title: { type: string }
+            version_no: { type: integer }
+            content: { type: string }
+          required: [title, content]
+      required: [data]
     MemoryCategory:
       description: "A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic)."
       type: string

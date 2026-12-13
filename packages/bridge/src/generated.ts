@@ -5172,6 +5172,12 @@ export type BridgeRequest =
   | StudioConnectorsAddRequest
   | StudioDevicesDefaultRequest
   | StudioDevicesRemoveRequest
+  | StudioKnowledgeListRequest
+  | StudioKnowledgeAddRequest
+  | StudioKnowledgeSaveRequest
+  | StudioKnowledgeUpdateRequest
+  | StudioKnowledgeRemoveRequest
+  | StudioKnowledgeReadRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -10673,6 +10679,153 @@ export interface StudioDocumentsPeopleRequest {
 
 export type StudioDocumentsPeopleResult = StudioDocumentRoster;
 
+/** How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived. */
+export type StudioDocumentState =
+  | "searchable"
+  | "processing"
+  | "updating"
+  | "stale"
+  | "failed"
+  | "excluded"
+  | "archived";
+
+/** One of the agent's documents: its title and state, whether it is used in answers or archived, its version for the next change, its latest and searched version numbers, the latest version's id (to read its text) and when it changed. */
+export interface StudioDocument {
+  id: string;
+  title: string;
+  state: StudioDocumentState;
+  enabled: boolean;
+  archived: boolean;
+  version: number;
+  versionNo?: number;
+  searchableNo?: number;
+  latestVersionId?: string;
+  updatedAt?: string;
+}
+
+export interface StudioKnowledgeListRequest {
+  id: RequestId;
+  method: "studio.knowledge.list";
+  params: StudioKnowledgeListParams;
+}
+
+/** Parameters of studio.knowledge.list: the agent whose documents. */
+export interface StudioKnowledgeListParams {
+  agentId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.list: the first collection's documents, the newest change first; none when the agent has no collection yet. */
+export interface StudioKnowledgeListResult {
+  documents: StudioDocument[];
+}
+
+export interface StudioKnowledgeAddRequest {
+  id: RequestId;
+  method: "studio.knowledge.add";
+  params: StudioKnowledgeAddParams;
+}
+
+/** Parameters of studio.knowledge.add: a text document for the agent's first collection, made (My documents) when it has none. */
+export interface StudioKnowledgeAddParams {
+  agentId: StudioAgentId;
+  title: string;
+  /** A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it). */
+  content: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.add: endue AI indexes it in the background. */
+export interface StudioKnowledgeAddResult {
+  added: boolean;
+}
+
+export interface StudioKnowledgeSaveRequest {
+  id: RequestId;
+  method: "studio.knowledge.save";
+  params: StudioKnowledgeSaveParams;
+}
+
+/** Parameters of studio.knowledge.save: a document's title and text as a new version. */
+export interface StudioKnowledgeSaveParams {
+  agentId: StudioAgentId;
+  documentId: string;
+  title: string;
+  /** A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it). */
+  content: string;
+  /** The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists). */
+  version: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.save. */
+export interface StudioKnowledgeSaveResult {
+  saved: boolean;
+}
+
+export interface StudioKnowledgeUpdateRequest {
+  id: RequestId;
+  method: "studio.knowledge.update";
+  params: StudioKnowledgeUpdateParams;
+}
+
+/** Parameters of studio.knowledge.update: exactly one of enabled (used in answers) and archived. */
+export interface StudioKnowledgeUpdateParams {
+  agentId: StudioAgentId;
+  documentId: string;
+  enabled?: boolean;
+  archived?: boolean;
+  /** The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists). */
+  version: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.update: the document as it now stands. */
+export interface StudioKnowledgeUpdateResult {
+  document: StudioDocument;
+}
+
+export interface StudioKnowledgeRemoveRequest {
+  id: RequestId;
+  method: "studio.knowledge.remove";
+  params: StudioKnowledgeRemoveParams;
+}
+
+/** Parameters of studio.knowledge.remove: the document to delete, at its version. */
+export interface StudioKnowledgeRemoveParams {
+  agentId: StudioAgentId;
+  documentId: string;
+  /** The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists). */
+  version: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.remove. */
+export interface StudioKnowledgeRemoveResult {
+  removed: boolean;
+}
+
+export interface StudioKnowledgeReadRequest {
+  id: RequestId;
+  method: "studio.knowledge.read";
+  params: StudioKnowledgeReadParams;
+}
+
+/** Parameters of studio.knowledge.read: one version of a document. */
+export interface StudioKnowledgeReadParams {
+  agentId: StudioAgentId;
+  documentId: string;
+  versionId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.knowledge.read: the version's title and text. */
+export interface StudioKnowledgeReadResult {
+  title: string;
+  content: string;
+  versionNo?: number;
+}
+
 /** A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic). */
 export type StudioMemoryCategory = "semantic" | "procedural" | "prospective" | "episodic";
 
@@ -14653,6 +14806,18 @@ export interface BridgeMethodMap {
   "studio.connectors.add": { params: StudioConnectorsAddParams; result: StudioConnectorsAddResult };
   "studio.devices.default": { params: StudioDeviceParams; result: StudioDevicesDefaultResult };
   "studio.devices.remove": { params: StudioDeviceParams; result: StudioDevicesRemoveResult };
+  "studio.knowledge.list": { params: StudioKnowledgeListParams; result: StudioKnowledgeListResult };
+  "studio.knowledge.add": { params: StudioKnowledgeAddParams; result: StudioKnowledgeAddResult };
+  "studio.knowledge.save": { params: StudioKnowledgeSaveParams; result: StudioKnowledgeSaveResult };
+  "studio.knowledge.update": {
+    params: StudioKnowledgeUpdateParams;
+    result: StudioKnowledgeUpdateResult;
+  };
+  "studio.knowledge.remove": {
+    params: StudioKnowledgeRemoveParams;
+    result: StudioKnowledgeRemoveResult;
+  };
+  "studio.knowledge.read": { params: StudioKnowledgeReadParams; result: StudioKnowledgeReadResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15085,6 +15250,12 @@ export const BRIDGE_METHODS = [
   "studio.connectors.add",
   "studio.devices.default",
   "studio.devices.remove",
+  "studio.knowledge.list",
+  "studio.knowledge.add",
+  "studio.knowledge.save",
+  "studio.knowledge.update",
+  "studio.knowledge.remove",
+  "studio.knowledge.read",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

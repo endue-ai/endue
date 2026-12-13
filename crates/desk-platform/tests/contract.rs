@@ -194,6 +194,11 @@ fn valid_answers_read_into_the_client_types() {
                 reads::<Envelope<Vec<serde_json::Value>>>(vector);
             }
             "ConnectionList" => reads::<Items<desk_platform::Connection>>(vector),
+            "KnowledgeDocumentListEnvelope" => {
+                reads::<Envelope<Vec<desk_platform::KnowledgeDocument>>>(vector);
+            }
+            // An agent's documents: the client's bodies are checked in `tests/knowledge.rs`.
+            "KnowledgeTextRequest" | "KnowledgeDocumentPatch" => {}
             // What an agent reaches: its bodies are checked in `tests/resources.rs`.
             "AgentConnectorBindRequest" | "AgentOsDeviceAttachRequest" => {}
             // What an agent can do: its bodies and answers are checked in `tests/abilities.rs`.
