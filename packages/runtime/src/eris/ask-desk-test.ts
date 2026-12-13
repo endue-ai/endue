@@ -23,6 +23,8 @@ export interface AskDeskOptions {
   slowVoice?: boolean;
   /** The routines `routines.list` answers with (ADR 0622). */
   routines?: { id: string; name: string }[];
+  /** A shell storage, so the desk counts how Eris does (ADR 0666). */
+  storage?: boolean;
 }
 
 export function askDesk(options: AskDeskOptions = {}) {
@@ -54,7 +56,9 @@ export function askDesk(options: AskDeskOptions = {}) {
     ticker,
     wall: () => now,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
-    bridge: {},
+    bridge: options.storage
+      ? { storage: { get: async () => undefined, set: async () => undefined } }
+      : {},
     runtime: {
       settings: {
         get: (key: string, fallback?: unknown) => (values.has(key) ? values.get(key) : fallback),

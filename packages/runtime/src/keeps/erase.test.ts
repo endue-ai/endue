@@ -40,6 +40,15 @@ describe("erasing one store", () => {
     d.settings.set("endue.shortcuts.chosen", [{ id: "a" }]);
     await eraseKeep(d.ctx, d.core, keep("shortcuts"));
     expect(d.settings.get("endue.shortcuts.chosen")).toEqual([]);
+    d.settings.set("desk.eris.words", ["endue"]);
+    await eraseKeep(d.ctx, d.core, keep("words"));
+    expect(d.settings.get("desk.eris.words")).toEqual([]);
+    await eraseKeep(d.ctx, d.core, keep("lessons"));
+    expect(d.call).toHaveBeenCalledWith("memory.lessons.forget", {
+      all: true,
+      scope: { permission: "memory:write" },
+    });
+    expect(d.lessons).toEqual([]);
   });
 
   it("forgets her name and turns Listening off until she learns it again", async () => {
@@ -99,6 +108,7 @@ describe("erasing everything", () => {
     expect(taken?.kind).toBe("yes");
     await taken?.ask.yes?.();
     expect(d.facts).toEqual([]);
+    expect(d.lessons).toEqual([]);
     expect(d.call).toHaveBeenCalledWith("phone.unpair", { deviceId: "p1" });
     expect(d.said.at(-1)).toContain("전부 지웠어요");
     expect(askingAll(d.ctx.store)).toEqual({ waiting: false });

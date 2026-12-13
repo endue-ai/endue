@@ -52,6 +52,15 @@ describe("Stop Eris", () => {
     expect(d.store.get().listening).toBe(true);
   });
 
+  it("ends kept listening, even between two of its lines (ADR 0711)", () => {
+    const d = desk();
+    d.store.set({ keepListening: true });
+    const talk = { phase: "off" as const, cancel: vi.fn() };
+    expect(stopAll(d.ctx, talk, { stop: () => false })).toBe(true);
+    expect(talk.cancel).toHaveBeenCalledOnce();
+    expect(d.store.get().keepListening).toBe(false);
+  });
+
   it("says when she is not working on anything", () => {
     const d = desk();
     let running = false;

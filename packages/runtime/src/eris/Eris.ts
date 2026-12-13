@@ -16,6 +16,7 @@ import { FOLLOW_UP_SETTING, followUpOf, showFollow } from "./follow";
 import { askHearing } from "./hearing-model";
 import { heyFor } from "./hey-mount";
 import { mountHud, withHud } from "./hud-mount";
+import { mountKeep } from "./keep";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { warmVoice } from "./local-voice";
@@ -48,8 +49,10 @@ export interface ErisHandle {
   setState(state: ErisState): void;
   /** A typed line's turn: its card (FT-06), fed as the line goes; `about`, the windows it names. */
   turn(line: string, about?: string[]): TurnHandle;
-  /** Start a spoken turn (or, while she listens, stop listening and answer). */
+  /** Start a spoken turn (or, while she listens, stop listening and answer); kept, end it. */
   talk(): void;
+  /** Keep her listening after every line, or stop (a long press, ADR 0711). */
+  keep(): void;
   dispose(): void;
 }
 
@@ -150,6 +153,7 @@ export function mountEris(
     },
   });
   const hey = heyFor(ctx, () => talk, wake);
+  const keep = mountKeep(ctx, el, () => talk, wake);
   const sounds = earcons({
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
@@ -199,6 +203,7 @@ export function mountEris(
     // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
     listensAgain: () => !ctx.bridge.audio?.wake,
+    kept: keep,
     followUp: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)),
     // The one line a heard line ended with and its mark, kept until the person speaks again,
     // and the earcon its mark calls for.
@@ -301,6 +306,7 @@ export function mountEris(
 
   /** A word to her from her own button goes to her, whoever the talk line spoke to (`talkTo`). */
   const toHer = () => {
+    if (keep.press()) return;
     if (ctx.store.get().talkTo !== null) ctx.store.set({ talkTo: null });
     talk.toggle(ctx.ticker.now());
   };
@@ -324,6 +330,7 @@ export function mountEris(
     watchCard(said.el, wake),
     defineSummon(ctx, hey.hold),
     hey.stop,
+    keep.stop,
     defineStop(ctx, () => stopAll(ctx, talk, turns)),
     defineModelCommands(ctx),
     // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the
@@ -382,8 +389,9 @@ export function mountEris(
     },
     talk() {
       wake();
-      talk.toggle(ctx.ticker.now());
+      if (!keep.press()) talk.toggle(ctx.ticker.now());
     },
+    keep: keep.toggle,
     dispose() {
       unmounted.abort();
       pace.dispose();

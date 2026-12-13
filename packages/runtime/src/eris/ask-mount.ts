@@ -12,6 +12,7 @@
  * dropped, and her follow-up ear closes while she asks (`onAsking`). A typed answer counts any time.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
+import { countMetric } from "../metrics/count";
 import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
@@ -39,8 +40,10 @@ const ECHO = 2 / 3;
 const DND = "desk.notify.dnd";
 const DND_ALLOWS = "desk.notify.dnd-allows";
 const BUSY = new Set(["listening", "thinking", "speaking"]);
+/** What answers a call: allowed (once or for the conversation) or denied, with or without more words. */
+const ANSWERS = new Set<Taken["kind"]>(["yes", "conversation", "no", "change"]);
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "ticker">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "ticker" | "wall">;
 type Key = Parameters<typeof erisText>[1];
 
 export interface AsksOptions {
@@ -263,6 +266,14 @@ export function mountAsks(
         );
     }
   };
+  /** Each call answered in words, or a tier 3 one by its number (ADR 0666); a task's input is none. */
+  const tally = (taken: Taken, code?: number) => {
+    const answered = taken.kind === "all" ? taken.asks : ANSWERS.has(taken.kind) ? [taken.ask] : [];
+    const calls = answered.filter((a) => a.kind !== "input").length;
+    if (calls === 0) return;
+    const name = code && taken.kind === "yes" ? "approval.number" : "approval.words";
+    countMetric(ctx, name, calls);
+  };
   const answer = (line: string, spoken: boolean): Promise<string> | undefined => {
     const front = asks.asked();
     if (spoken && front) {
@@ -276,6 +287,7 @@ export function mountAsks(
       if (asks.list().length > 0) addressed = true;
       return undefined;
     }
+    tally(taken, front?.code);
     const reply = handle(taken);
     if (!reply) return undefined;
     answering += 1;

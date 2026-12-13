@@ -242,6 +242,7 @@ pub(super) const RULES: &[Rule] = &[
     rule("退出{}", Make::App(|app| Command::QuitApp(Some(app)), true)),
     rule("关闭{}", Make::App(|app| Command::QuitApp(Some(app)), true)),
     rule("切换到{}", Make::App(Command::SwitchApp, true)),
+    rule("我说的是{}", Make::Words(|said| Command::Meant(bare(said)))),
     rule("点击{}", Make::Words(|said| Command::Press(bare(said)))),
     rule("按下{}", Make::Words(|said| Command::Press(bare(said)))),
     rule("输入{}", Make::Words(Command::Type)),

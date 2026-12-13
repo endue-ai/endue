@@ -27,6 +27,8 @@
   "keeps.store.factsHint": "Was sie über Sie weiß und wie Sie Dinge mögen, auch Ihre Korrekturen.",
   "keeps.store.episodes": "Gemerkte Wortwechsel",
   "keeps.store.episodesHint": "Was Sie gefragt haben, was sie tat und antwortete, über die Sitzung hinaus behalten.",
+  "keeps.store.lessons": "Was sie gelernt hat",
+  "keeps.store.lessonsHint": "Wörter, die sie falsch verstanden hat, und was gemeint war, Wege, die in Ihren Apps funktioniert haben, und Entscheidungen, die Sie immer wieder treffen.",
   "keeps.store.conversations": "Gespräche",
   "keeps.store.conversationsHint": "Jedes Gespräch mit ihr, Zeile für Zeile.",
   "keeps.store.delegations": "An Agenten übergebene Arbeit",
@@ -39,6 +41,8 @@
   "keeps.store.shortcutsHint": "Die Kurzbefehle und Szenen, die sie ausführen darf, und ihre Sätze.",
   "keeps.store.protocols": "Beigebrachte Sätze",
   "keeps.store.protocolsHint": "Die Sätze, die Sie ihr beigebracht haben, und die Schritte dazu.",
+  "keeps.store.words": "Ihre Wörter",
+  "keeps.store.wordsHint": "Namen und Begriffe, die Sie hinzugefügt haben, damit sie sie so hört, wie Sie sie sagen.",
   "keeps.store.feed": "Was sie anspricht",
   "keeps.store.feedHint": "Was sie Ihnen sagt, bevor Sie fragen, und was daraus wurde.",
   "keeps.store.habits": "Bemerkte Gewohnheiten",
@@ -58,6 +62,10 @@
   "keeps.count.facts": {
     "one": "1 Fakt",
     "other": "{count} Fakten"
+  },
+  "keeps.count.lessons": {
+    "one": "{count} Lektion",
+    "other": "{count} Lektionen"
   },
   "keeps.count.episodes": {
     "one": "1 Wortwechsel",
@@ -86,6 +94,10 @@
   "keeps.count.protocols": {
     "one": "{count} Satz",
     "other": "{count} Sätze"
+  },
+  "keeps.count.words": {
+    "one": "{count} Wort",
+    "other": "{count} Wörter"
   },
   "keeps.count.timing": {
     "one": "1 Notiz",
