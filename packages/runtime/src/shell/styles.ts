@@ -6,6 +6,7 @@ import "./kit.css";
 import "../wallpaper/wallpaper.css";
 import "./chrome.css";
 import "./bottom.css";
+import "./talk-ask.css";
 import "./attachments.css";
 import "./floats.css";
 import "../system/system.css";

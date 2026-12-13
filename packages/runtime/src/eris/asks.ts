@@ -57,6 +57,8 @@ export class Asks {
   readonly #after = new Map<string, number>();
   #asked: Asked | undefined;
   readonly #listeners = new Set<() => void>();
+  /** Hear when the question in front changes, or the queue does: the talk line shows it. */
+  readonly #fronts = new Set<() => void>();
 
   /** Add a question, or replace the one with its id where it stands. */
   add(ask: Ask): void {
@@ -111,12 +113,14 @@ export class Asks {
       while (code === before);
     this.#after.delete(ask.id);
     this.#asked = { id: ask.id, ...(code ? { code } : {}), unclear: 0 };
+    this.#told();
     return code;
   }
 
   /** Nothing is in front any more; the question still waits. */
   clear(): void {
     this.#asked = undefined;
+    this.#told();
   }
 
   /** Read `line` as the answer to the question in front; undefined leaves the line to Eris. */
@@ -161,6 +165,12 @@ export class Asks {
     return () => this.#listeners.delete(listener);
   }
 
+  /** Hear each time the question in front, or the queue, changes; `put` alone tells only these. */
+  onFront(listener: () => void): () => void {
+    this.#fronts.add(listener);
+    return () => this.#fronts.delete(listener);
+  }
+
   /** Every call that waits, each allowed once, if none takes a number; a task's input waits on. */
   #all(ask: Ask): Taken | undefined {
     const calls = this.#items.filter((a) => !a.reply);
@@ -190,6 +200,11 @@ export class Asks {
 
   #changed(): void {
     for (const listener of [...this.#listeners]) listener();
+    this.#told();
+  }
+
+  #told(): void {
+    for (const listener of [...this.#fronts]) listener();
   }
 }
 

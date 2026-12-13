@@ -8,6 +8,8 @@
  * An agent at work is joined to the windows it looks at by links of its own (`agent-links.ts`), not
  * to the talk line.
  */
+
+import { erisText } from "../eris/copy";
 import { helpersButton } from "../eris/helpers-panel";
 import { erisOrb as orb } from "../eris/orb";
 import { chordKeys } from "../sequences/chord";
@@ -19,6 +21,7 @@ import { h, listen, render } from "./dom";
 import { icon } from "./icons";
 import { longPress } from "./long-press";
 import { currentAddress, nextTalkTo } from "./talk-address";
+import { talkAsk } from "./talk-ask";
 import { addressName, talkChip } from "./talk-chip";
 import { mountTalkPlace } from "./talk-place";
 
@@ -119,8 +122,10 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     icon("mic", 16),
   );
   const chip = talkChip(ctx, () => draw());
+  // Her question waits here, over the line, until the person answers it (ADR 0725).
+  const ask = talkAsk(ctx, () => draw());
   // Tab order open, as the rows read: field, agents, microphone, then the chip and who answers.
-  el.append(launch, fieldOrb, agentButton, mic, shortcut, grip, chip.el, who, agents);
+  el.append(launch, fieldOrb, agentButton, mic, shortcut, grip, chip.el, who, agents, ask.el);
   const field = el.querySelector<HTMLElement>(".composer-field");
   if (field) {
     agentButton.before(field);
@@ -146,7 +151,9 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     el.toggleAttribute("data-pointer", hovered);
     const address = chip.draw();
     el.dataset.address = address.kind;
-    launchText.textContent = label();
+    const asking = ask.draw();
+    el.toggleAttribute("data-asking", asking);
+    launchText.textContent = asking ? erisText(s.lang, "ask.placeholder") : label();
     launch.setAttribute("aria-label", label());
     launch.setAttribute("aria-expanded", String(open));
     launch.hidden = open;
@@ -172,8 +179,9 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     }
     shortcut.hidden = !first;
     launch.setAttribute("aria-keyshortcuts", combos.join(" "));
-    input.placeholder =
-      address.kind === "agent"
+    input.placeholder = asking
+      ? erisText(s.lang, "ask.placeholder")
+      : address.kind === "agent"
         ? ctx.tr("talkPlaceholderAgent", { x: addressName(ctx, address) })
         : ctx.tr("talkPlaceholder");
     whoText.textContent = ctx.tr("talkAnswers", { x: whoAnswers(ctx) });
@@ -327,10 +335,12 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
   return () => {
     for (const off of offs) off();
     place.dispose();
+    ask.dispose();
     for (const part of [launch, grip, chip.el, who, fieldOrb, agentButton, mic, shortcut, agents])
       part.remove();
     el.classList.remove("talk-pill");
     delete el.dataset.state;
     delete el.dataset.address;
+    el.removeAttribute("data-asking");
   };
 }

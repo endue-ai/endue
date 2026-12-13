@@ -123,6 +123,20 @@ describe("a spoken turn", () => {
     expect(t.spoken).toEqual(["아직 하고 있어요."]);
   });
 
+  it("says on her card and HUD that she waits for the person while a question of hers waits", () => {
+    const t = setup();
+    t.board.begin(true);
+    t.at(9000);
+    expect(t.card.at(-1)?.text).toBe("아직 하고 있어요.");
+    t.set.waiting(true);
+    t.at(12_000);
+    expect(t.card.at(-1)?.text).toBe("답을 기다리고 있어요.");
+    expect(t.hud.at(-1)?.text).toBe("답을 기다리고 있어요.");
+    t.set.waiting(false);
+    t.at(13_000);
+    expect(t.card.at(-1)?.text).not.toBe("답을 기다리고 있어요.");
+  });
+
   it("stops the line and says no more once her answer begins", () => {
     const t = setup();
     t.board.begin(true);

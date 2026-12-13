@@ -302,8 +302,10 @@ export class ProgressBoard implements TurnWatch {
       if (t.asked && at >= t.asked.until) delete t.asked;
       const facts = this.#facts(t);
       const s = standing(facts);
-      const text =
-        t.asked?.line || shownOf(lang(), s, this.deps.percent(), facts.at) || t.line || "";
+      // A question of hers waits on the person (ADR 0621): the card says so, not that she works.
+      const text = this.deps.waiting()
+        ? erisText(lang(), "ask.waiting")
+        : t.asked?.line || shownOf(lang(), s, this.deps.percent(), facts.at) || t.line || "";
       if (text)
         view = {
           text,
