@@ -49,6 +49,7 @@ const APP_ICONS: Record<string, IconName> = {
   "endue.routines": "clock",
   "endue.screens": "cast",
   "endue.sheets": "table",
+  "endue.shortcuts": "device",
   "endue.sidebar": "panel",
   "endue.slides": "slides",
   "endue.social-studio": "chat",
