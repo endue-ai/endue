@@ -2,7 +2,8 @@
 //! and deleted. `os(service)` is keyring-core over the login Keychain on macOS, Credential Manager on
 //! Windows and the Secret Service on Linux; `fake` keeps secrets in memory for tests, here and in the
 //! crates above; `file` keeps them in one private file, for development builds (ADR 0730). A
-//! keychain that does not answer (no Secret Service, a locked or missing store) is `unsupported`, so the caller can keep the secret elsewhere; any other failure is `io_error`.
+//! keychain that does not answer (no Secret Service, a locked or missing store) is `unsupported`, so
+//! the caller can keep the secret elsewhere; any other failure is `io_error`.
 
 use std::fmt;
 use std::sync::Arc;
