@@ -5191,6 +5191,9 @@ export type BridgeRequest =
   | StudioGoalsAckRequest
   | StudioGoalsDefinitionRequest
   | StudioGoalsDecideRequest
+  | StudioMessagesFindRequest
+  | StudioMessagesPinRequest
+  | StudioMessagesPinsRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -10029,7 +10032,7 @@ export interface StudioWork {
   groups: StudioWorkGroup[];
 }
 
-/** One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty). */
+/** One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty), and when the person pinned it. */
 export interface StudioMessage {
   id: string;
   role: StudioMessageRole;
@@ -10040,6 +10043,8 @@ export interface StudioMessage {
   question?: StudioQuestion;
   /** How many files the person's line carried (ADR 0740). */
   attachments?: number;
+  /** When the person pinned it (ADR 0750); absent while it is not. */
+  pinnedAt?: string;
 }
 
 export interface StudioMessagesListRequest {
@@ -11149,6 +11154,84 @@ export interface StudioMemoriesTransitionParams {
 /** Result of studio.memories.transition: the promise as it now stands. */
 export interface StudioMemoriesTransitionResult {
   memory: StudioMemoryItem;
+}
+
+export interface StudioMessagesFindRequest {
+  id: RequestId;
+  method: "studio.messages.find";
+  params: StudioMessagesFindParams;
+}
+
+/** Parameters of studio.messages.find: words (2 to 64 characters) to find in one conversation. */
+export interface StudioMessagesFindParams {
+  conversationId: StudioAgentId;
+  query: string;
+  scope: StudioManagePermission;
+}
+
+/** Where the words fall in a snippet: the first character and the one after the last. */
+export interface StudioFoundSpan {
+  start: number;
+  end: number;
+}
+
+/** One match: its message, a snippet around it, and where the words fall in the snippet. */
+export interface StudioFoundMessage {
+  messageId: string;
+  snippet: string;
+  spans: StudioFoundSpan[];
+}
+
+/** Result of studio.messages.find: every match in reading order, and whether endue AI cut the list (at 200). */
+export interface StudioMessagesFindResult {
+  matches: StudioFoundMessage[];
+  truncated: boolean;
+}
+
+export interface StudioMessagesPinRequest {
+  id: RequestId;
+  method: "studio.messages.pin";
+  params: StudioMessagesPinParams;
+}
+
+/** Parameters of studio.messages.pin: pin or unpin one of the person's or the agent's messages. */
+export interface StudioMessagesPinParams {
+  conversationId: StudioAgentId;
+  messageId: string;
+  pinned: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.messages.pin: when the message was pinned; absent once it is not. */
+export interface StudioMessagesPinResult {
+  pinnedAt?: string;
+}
+
+export interface StudioMessagesPinsRequest {
+  id: RequestId;
+  method: "studio.messages.pins";
+  params: StudioMessagesPinsParams;
+}
+
+/** Parameters of studio.messages.pins: the conversation whose pins to read. */
+export interface StudioMessagesPinsParams {
+  conversationId: StudioAgentId;
+  scope: StudioManagePermission;
+}
+
+/** A pinned message: who said it, its first words (none for one a rewind removed), when it was made and pinned, and whether a rewind removed it. */
+export interface StudioPinnedMessage {
+  messageId: string;
+  role: StudioMessageRole;
+  text: string;
+  createdAt?: string;
+  pinnedAt: string;
+  removed: boolean;
+}
+
+/** Result of studio.messages.pins: the pins, the first pinned first. */
+export interface StudioMessagesPinsResult {
+  pins: StudioPinnedMessage[];
 }
 
 export interface StudioProjectEventTicket {
@@ -15186,6 +15269,9 @@ export interface BridgeMethodMap {
     result: StudioGoalsDefinitionResult;
   };
   "studio.goals.decide": { params: StudioGoalsDecideParams; result: StudioGoalsDecideResult };
+  "studio.messages.find": { params: StudioMessagesFindParams; result: StudioMessagesFindResult };
+  "studio.messages.pin": { params: StudioMessagesPinParams; result: StudioMessagesPinResult };
+  "studio.messages.pins": { params: StudioMessagesPinsParams; result: StudioMessagesPinsResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15637,6 +15723,9 @@ export const BRIDGE_METHODS = [
   "studio.goals.ack",
   "studio.goals.definition",
   "studio.goals.decide",
+  "studio.messages.find",
+  "studio.messages.pin",
+  "studio.messages.pins",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

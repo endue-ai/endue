@@ -248,3 +248,32 @@
   .thread-chevron { transition: none; }
 }
 .thread-field.input:focus-visible { outline: none; box-shadow: none; }
+
+/* Find in conversation and pinned messages (ADR 0750). */
+.thread-meta { display: flex; align-items: center; gap: var(--space-1); }
+.thread-pin-toggle { width: 22px; height: 22px; opacity: 0; }
+.thread-row:hover .thread-pin-toggle,
+.thread-row:focus-within .thread-pin-toggle,
+.thread-pin-toggle[aria-pressed="true"] { opacity: 1; }
+.thread-pinned { display: inline-flex; align-items: center; gap: 2px; color: var(--desk-text-muted); font-size: var(--text-xs); }
+.thread-row[data-found] { border-radius: var(--radius-md); outline: 2px solid var(--desk-accent); outline-offset: 4px; }
+.thread-head-tools { display: flex; flex: none; align-items: center; gap: var(--space-1); }
+.thread-head-tool { position: relative; }
+.thread-head-count { position: absolute; top: 0; right: 0; min-width: 14px; padding: 0 3px; border-radius: var(--radius-full); background: var(--desk-button-primary-bg); color: var(--desk-button-primary-fg); font-size: var(--text-2xs); line-height: 14px; text-align: center; }
+.thread-tools { display: grid; flex: none; gap: var(--space-2); max-height: 45%; padding: var(--space-2) var(--space-3); overflow-y: auto; border-bottom: var(--desk-border-width) solid var(--desk-border); }
+.thread-tools[hidden] { display: none; }
+.thread-find { display: grid; gap: var(--space-1); }
+.thread-find-row { display: flex; align-items: center; gap: var(--space-1); }
+.thread-find-field { flex: 1; min-width: 0; }
+.thread-find-count { flex: none; color: var(--desk-text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.thread-find-snippet { margin: 0; overflow: hidden; color: var(--desk-text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.thread-find-snippet mark { background: color-mix(in srgb, var(--desk-accent) 30%, transparent); color: inherit; }
+.thread-pins { display: grid; gap: var(--space-2); }
+.thread-pins-head { display: flex; align-items: center; justify-content: space-between; }
+.thread-pins-title { margin: 0; font-size: var(--text-sm); font-weight: 600; }
+.thread-pin-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.thread-pin { display: grid; gap: var(--space-1); padding: var(--space-2); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.thread-pin-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.thread-pin-who { font-size: var(--text-xs); font-weight: 600; }
+.thread-pin-text { margin: 0; font-size: var(--text-sm); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.thread-pin-actions { display: flex; gap: var(--space-1); }

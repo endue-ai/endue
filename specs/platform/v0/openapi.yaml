@@ -1416,6 +1416,98 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/search:
+    get:
+      operationId: searchConversationMessages
+      tags: [conversations]
+      summary: Find words in one conversation, every match in reading order
+      description: >-
+        Find words (2 to 64 characters once endue AI drops wildcard and filter characters) in one
+        conversation: with conversation_id and collapse=false endue AI answers every match, up to
+        200, in reading order, each with its message, a snippet and where the words fall in it;
+        truncated says the list was cut (ADR 0750). endue reads no other search.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 64 }
+        - name: conversation_id
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+        - name: collapse
+          in: query
+          required: true
+          schema: { const: "false" }
+      responses:
+        "200":
+          description: The matches, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationSearchEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/messages/{message_id}/pin:
+    parameters:
+      - name: conversation_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      - name: message_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+    put:
+      operationId: pinMessage
+      tags: [conversations]
+      summary: Pin a message; pinning it again keeps the first time
+      description: >-
+        Pin the person's or the agent's message; 404 for one that is not there, not the person's,
+        or cannot be pinned (a tool row, a rewound message).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "200":
+          description: The message and when it was pinned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: unpinMessage
+      tags: [conversations]
+      summary: Unpin a message
+      description: Unpin a message; pinned_at answers null.
+      responses:
+        "200":
+          description: The message, unpinned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/pins:
+    get:
+      operationId: listConversationPins
+      tags: [conversations]
+      summary: The conversation's pinned messages, the first pinned first
+      description: >-
+        The conversation's pinned messages in the order they were pinned: who said it, its first
+        words (cut at 600 characters; empty for one a rewind removed), when it was made and pinned,
+        and whether a rewind removed it.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The pins, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/conversations/{conversation_id}/messages:
     get:
       operationId: listConversationMessages
@@ -2137,6 +2229,70 @@ components:
         run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
       required: [run_id]
       additionalProperties: false
+    ConversationSearchEnvelope:
+      description: The matches of a search in one conversation, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  conversation_id: { type: string }
+                  message_id: { type: string }
+                  snippet: { type: string }
+                  highlights:
+                    type: array
+                    items:
+                      type: array
+                      prefixItems: [{ type: integer, minimum: 0 }, { type: integer, minimum: 0 }]
+                      minItems: 2
+                      maxItems: 2
+                  matched_in: { type: string, enum: [title, content, tool] }
+                required: [conversation_id, snippet, highlights, matched_in]
+            truncated: { type: boolean }
+          required: [items, truncated]
+      required: [success, data]
+    MessagePinEnvelope:
+      description: A message and when it was pinned (null once unpinned), in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            message_id: { type: string }
+            pinned_at: { type: [string, "null"], format: date-time }
+          required: [message_id, pinned_at]
+      required: [success, data]
+    MessagePinListEnvelope:
+      description: A conversation's pinned messages, the first pinned first, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  message_id: { type: string }
+                  conversation_id: { type: string }
+                  thread_title: { type: [string, "null"] }
+                  role: { type: string, enum: [user, assistant] }
+                  content: { type: string }
+                  created_at: { type: string, format: date-time }
+                  pinned_at: { type: string, format: date-time }
+                  removed: { type: boolean }
+                required: [message_id, conversation_id, role, content, created_at, pinned_at, removed]
+          required: [items]
+      required: [success, data]
     MessageListEnvelope:
       type: object
       properties:
@@ -2181,6 +2337,7 @@ components:
             required: [function]
         metadata: { $ref: "#/components/schemas/RowMetadata" }
         interaction: { $ref: "#/components/schemas/MessageInteraction" }
+        pinned_at: { type: [string, "null"], format: date-time }
         created_at: { type: string, format: date-time }
       required: [id, role, created_at]
     ToolRow:

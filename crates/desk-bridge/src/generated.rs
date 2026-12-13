@@ -8251,6 +8251,9 @@ pub enum BridgeRequest {
     StudioGoalsAck(StudioGoalsAckRequest),
     StudioGoalsDefinition(StudioGoalsDefinitionRequest),
     StudioGoalsDecide(StudioGoalsDecideRequest),
+    StudioMessagesFind(StudioMessagesFindRequest),
+    StudioMessagesPin(StudioMessagesPinRequest),
+    StudioMessagesPins(StudioMessagesPinsRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -15644,7 +15647,7 @@ pub struct StudioWork {
     pub groups: Vec<StudioWorkGroup>,
 }
 
-/// One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty).
+/// One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty), and when the person pinned it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioMessage {
@@ -15662,6 +15665,9 @@ pub struct StudioMessage {
     /// How many files the person's line carried (ADR 0740).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<u64>,
+    /// When the person pinned it (ADR 0750); absent while it is not.
+    #[serde(rename = "pinnedAt", default, skip_serializing_if = "Option::is_none")]
+    pub pinned_at: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -17403,6 +17409,117 @@ pub struct StudioMemoriesTransitionParams {
 #[serde(deny_unknown_fields)]
 pub struct StudioMemoriesTransitionResult {
     pub memory: StudioMemoryItem,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesFindRequest {
+    pub id: RequestId,
+    pub method: StudioMessagesFindRequestMethod,
+    pub params: StudioMessagesFindParams,
+}
+
+/// Parameters of studio.messages.find: words (2 to 64 characters) to find in one conversation.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesFindParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    pub query: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Where the words fall in a snippet: the first character and the one after the last.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioFoundSpan {
+    pub start: u64,
+    pub end: u64,
+}
+
+/// One match: its message, a snippet around it, and where the words fall in the snippet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioFoundMessage {
+    #[serde(rename = "messageId")]
+    pub message_id: String,
+    pub snippet: String,
+    pub spans: Vec<StudioFoundSpan>,
+}
+
+/// Result of studio.messages.find: every match in reading order, and whether endue AI cut the list (at 200).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesFindResult {
+    pub matches: Vec<StudioFoundMessage>,
+    pub truncated: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinRequest {
+    pub id: RequestId,
+    pub method: StudioMessagesPinRequestMethod,
+    pub params: StudioMessagesPinParams,
+}
+
+/// Parameters of studio.messages.pin: pin or unpin one of the person's or the agent's messages.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    #[serde(rename = "messageId")]
+    pub message_id: String,
+    pub pinned: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.messages.pin: when the message was pinned; absent once it is not.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinResult {
+    #[serde(rename = "pinnedAt", default, skip_serializing_if = "Option::is_none")]
+    pub pinned_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinsRequest {
+    pub id: RequestId,
+    pub method: StudioMessagesPinsRequestMethod,
+    pub params: StudioMessagesPinsParams,
+}
+
+/// Parameters of studio.messages.pins: the conversation whose pins to read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinsParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// A pinned message: who said it, its first words (none for one a rewind removed), when it was made and pinned, and whether a rewind removed it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioPinnedMessage {
+    #[serde(rename = "messageId")]
+    pub message_id: String,
+    pub role: StudioMessageRole,
+    pub text: String,
+    #[serde(rename = "createdAt", default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(rename = "pinnedAt")]
+    pub pinned_at: String,
+    pub removed: bool,
+}
+
+/// Result of studio.messages.pins: the pins, the first pinned first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMessagesPinsResult {
+    pub pins: Vec<StudioPinnedMessage>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -26325,6 +26442,30 @@ pub enum StudioMemoriesTransitionRequestMethod {
     StudioMemoriesTransition,
 }
 
+/// The `method` of [`StudioMessagesFindRequest`]: always `"studio.messages.find"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMessagesFindRequestMethod {
+    #[default]
+    #[serde(rename = "studio.messages.find")]
+    StudioMessagesFind,
+}
+
+/// The `method` of [`StudioMessagesPinRequest`]: always `"studio.messages.pin"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMessagesPinRequestMethod {
+    #[default]
+    #[serde(rename = "studio.messages.pin")]
+    StudioMessagesPin,
+}
+
+/// The `method` of [`StudioMessagesPinsRequest`]: always `"studio.messages.pins"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMessagesPinsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.messages.pins")]
+    StudioMessagesPins,
+}
+
 /// The `method` of [`StudioProjectsListRequest`]: always `"studio.projects.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioProjectsListRequestMethod {
@@ -27627,6 +27768,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-memory.schema.json",
         include_str!("../../../specs/bridge/v0/studio-memory.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-messages.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-messages.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-project-events.schema.json",

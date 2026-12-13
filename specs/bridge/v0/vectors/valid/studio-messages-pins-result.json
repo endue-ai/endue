@@ -1,0 +1,23 @@
+{
+  "target": "StudioMessagesPinsResult",
+  "description": "a pin, and one on a message a rewind removed",
+  "instance": {
+    "pins": [
+      {
+        "messageId": "msg_2",
+        "role": "assistant",
+        "text": "Your dentist is on Friday at 3.",
+        "createdAt": "2026-12-12T09:00:00Z",
+        "pinnedAt": "2026-12-12T09:05:00Z",
+        "removed": false
+      },
+      {
+        "messageId": "msg_5",
+        "role": "user",
+        "text": "",
+        "pinnedAt": "2026-12-12T10:01:00Z",
+        "removed": true
+      }
+    ]
+  }
+}

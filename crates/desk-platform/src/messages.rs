@@ -45,6 +45,9 @@ pub struct ChatMessage {
     /// How many files the person's line carried (ADR 0740).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub attachments: u32,
+    /// When the person pinned it (ADR 0750).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned_at: Option<String>,
 }
 
 fn is_zero(n: &u32) -> bool {
@@ -181,6 +184,7 @@ pub(crate) fn fold(items: &[Value]) -> Vec<ChatMessage> {
             } else {
                 0
             },
+            pinned_at: row.pinned_at.clone().filter(|at| !at.is_empty()),
         });
     }
     for tool in &tools {

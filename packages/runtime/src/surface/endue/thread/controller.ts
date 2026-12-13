@@ -25,6 +25,10 @@ export interface ThreadControl {
   retry(): Promise<void>;
   /** Read the page before the oldest message held. */
   older(): Promise<void>;
+  /** Read older pages until `messageId` is held (ADR 0750); whether it is. */
+  reveal(messageId: string): Promise<boolean>;
+  /** A message pinned at `pinnedAt`, or unpinned (ADR 0750). */
+  pinned(messageId: string, pinnedAt: string | undefined): void;
   /** Why the last send failed, if it did. */
   failure(): string;
   /** The question cards' picks and answers (ADR 0729). */
@@ -43,6 +47,8 @@ export interface ConditionsControl {
 }
 
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
+/** The older pages read at most to reach a match (30 messages each). */
+const REVEAL_PAGES = 10;
 
 /** A message id the platform keeps one send of: letters and digits, 8 to 64. */
 function messageId(): string {
@@ -110,6 +116,16 @@ export function threadControl(
       failure = reason instanceof Error ? reason.message : String(reason);
       set({ ...t, reading: false }, "messages");
     }
+  }
+
+  async function older() {
+    const first = t.messages[0];
+    if (!t.conversationId || !t.hasMore || t.reading || !first) return;
+    const mine = generation;
+    set({ ...t, reading: true }, "messages");
+    const page = await bridge.messages(t.conversationId, first.id).catch(() => undefined);
+    if (mine !== generation) return;
+    set(page ? withPage(t, page, true) : { ...t, reading: false }, "messages");
   }
 
   async function send(text: string, files: readonly Attachment[] = []) {
@@ -255,14 +271,23 @@ export function threadControl(
       t = rest;
       await send(line);
     },
-    async older() {
-      const first = t.messages[0];
-      if (!t.conversationId || !t.hasMore || t.reading || !first) return;
-      const mine = generation;
-      set({ ...t, reading: true }, "messages");
-      const page = await bridge.messages(t.conversationId, first.id).catch(() => undefined);
-      if (mine !== generation) return;
-      set(page ? withPage(t, page, true) : { ...t, reading: false }, "messages");
+    older,
+    async reveal(messageId) {
+      for (let page = 0; page <= REVEAL_PAGES; page++) {
+        if (t.messages.some((m) => m.id === messageId)) return true;
+        const held = t.messages.length;
+        await older();
+        if (t.messages.length === held) return false;
+      }
+      return t.messages.some((m) => m.id === messageId);
+    },
+    pinned(messageId, pinnedAt) {
+      const messages = t.messages.map((m) => {
+        if (m.id !== messageId) return m;
+        const { pinnedAt: _, ...rest } = m;
+        return pinnedAt ? { ...rest, pinnedAt } : rest;
+      });
+      set({ ...t, messages }, "messages");
     },
     failure: () => failure,
     dispose() {

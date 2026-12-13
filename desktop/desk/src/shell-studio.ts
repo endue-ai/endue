@@ -76,6 +76,13 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
       },
       read: (conversationId) =>
         core.call("studio.conversations.read", { conversationId, ...STUDIO }),
+      find: (conversationId, query) =>
+        core.call("studio.messages.find", { conversationId, query, ...STUDIO }),
+      pin: async (conversationId, messageId, pinned) =>
+        (await core.call("studio.messages.pin", { conversationId, messageId, pinned, ...STUDIO }))
+          .pinnedAt,
+      pins: async (conversationId) =>
+        (await core.call("studio.messages.pins", { conversationId, ...STUDIO })).pins,
       models: (agentId) => core.call("studio.agents.models", { agentId, ...STUDIO }),
       approval: async (conversationId, approvalLevel) =>
         (

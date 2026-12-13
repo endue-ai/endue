@@ -2,13 +2,13 @@
  * An endue agent's window (ADR 0411, amending ADR 0129 and ADR 0232): the agent's conversation as
  * endue.ai composes it. A header with the agent and its Home and Studio tabs; at the side "New
  * chat", its topics and conversations, and its routines and outputs (a drawer under 720 px); on
- * Home the thread with each turn's work and the composer; on Studio the board the card's back showed (ADR 0232), unchanged. The frame
+ * Home the thread with each turn's work and the composer, which can be searched and its messages
+ * pinned (ADR 0750); on Studio the board the card's back showed (ADR 0232), unchanged. The frame
  * is built once and its parts redrawn on their own, so the draft, the caret and the reading place
  * survive every change.
  */
 import type { ShellCtx } from "../../shell/context";
 import { h, render } from "../../shell/dom";
-import { icon } from "../../shell/icons";
 import {
   agentConversationPage,
   agentHome,
@@ -23,15 +23,17 @@ import { lineSpecs, studioBoardView } from "./board";
 import { boardLines } from "./board-lines";
 import { studioBoard } from "./board-model";
 import { studioInspector } from "./inspect/inspector";
-import { agentFront, dotOf } from "./model";
-import { actions, avatar, notice, type Page, readLine, text } from "./parts";
+import { agentFront } from "./model";
+import { actions, notice, type Page, readLine, text } from "./parts";
 import { composer } from "./thread/composer";
 import { plainConditions } from "./thread/conditions";
 import type { ConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
+import { threadHead, threadIntro } from "./thread/head";
 import { agentConversations, seenOf, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
 import { sidePanel } from "./thread/side-view";
+import { threadTools } from "./thread/tools";
 import { messageRows, runRow } from "./thread/view";
 import "./thread/thread.css";
 import "./thread/side.css";
@@ -63,7 +65,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     h("div", { class: "thread-column" }, list, run),
   );
   const foot = h("div", { class: "thread-foot" });
-  const home = h("div", { class: "thread-home", role: "tabpanel" }, scroll, foot);
+  const home = h("div", { class: "thread-home", role: "tabpanel" });
   const studio = h("div", { class: "thread-studio", role: "tabpanel" });
   const panel = h("div", { class: "thread-panel", "data-side-panel": "" });
   const inspector = studioInspector(ctx, id, () => ctx.store.get().endue.flipped.includes(view));
@@ -148,6 +150,12 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
       })
     : undefined;
 
+  // Find in conversation and pinned messages (ADR 0750), over the thread.
+  const kit =
+    thread && control ? threadTools(ctx, thread, control, list, () => drawHead()) : undefined;
+  home.append(...(kit ? [kit.el] : []), scroll, foot);
+  el.addEventListener("keydown", (e) => kit?.key(e));
+
   /** Keep the newest row in view: on open and after the person sends. */
   let stuck = true;
   const pin = () => {
@@ -165,66 +173,23 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     lists?.show(undefined);
     lists?.menu(undefined);
     control?.select(conversationId, topicId);
+    kit?.reset();
     drawSide();
     drawHead();
     input.focus();
   };
 
   function drawHead() {
-    const s = ctx.store.get();
     const agent = agentOf();
     if (!agent) return;
-    const front = agentFront(s.lang, agent, s.endue.facets[id], s.endue.conversations);
-    const onStudio = s.endue.flipped.includes(view);
-    const tab = (key: "home" | "studio", glyph: string, label: string) =>
-      h(
-        "button",
-        {
-          class: `segment thread-tab${(key === "studio") === onStudio ? " is-selected" : ""}`,
-          type: "button",
-          role: "tab",
-          "data-tab": key,
-          "data-key": `tab-${key}`,
-          "aria-selected": (key === "studio") === onStudio ? "true" : "false",
-          onClick: () => flipCard(ctx, view, key === "studio"),
-        },
-        icon(glyph, 14),
-        h("span", { class: "thread-tab-label" }, label),
-      );
-    render(head, () => [
-      h(
-        "button",
-        {
-          class: "icon-button thread-side-toggle",
-          type: "button",
-          "aria-label": text(ctx, "threadToggleSide"),
-          "aria-expanded": drawer ? "true" : "false",
-          "aria-controls": side.id,
-          "data-action": "toggle-side",
-          "data-key": "toggle-side",
-          onClick: () => {
-            drawer = !drawer;
-            el.dataset.drawer = drawer ? "open" : "closed";
-            drawHead();
-          },
-        },
-        icon("panel", 16),
-      ),
-      h(
-        "span",
-        { class: "thread-who" },
-        avatar(front.initial, front.colour, false, s.endue.pictures[id]),
-        h("span", { class: `dot ${dotOf(front.presence)} thread-who-dot`, "aria-hidden": "true" }),
-        h("span", { class: "thread-name endue-title" }, front.name),
-        h("span", { class: "thread-handle" }, front.handle),
-      ),
-      h(
-        "div",
-        { class: "segmented thread-tabs", role: "tablist", "aria-label": text(ctx, "threadTabs") },
-        tab("home", "chat", text(ctx, "threadHome")),
-        tab("studio", "layers", text(ctx, "studio")),
-      ),
-    ]);
+    const toggleSide = () => {
+      drawer = !drawer;
+      drawHead();
+    };
+    const tools = (control && kit?.head()) ?? [];
+    render(head, () =>
+      threadHead(ctx, { id, view, agent, drawer, sideId: side.id, toggleSide, tools }),
+    );
     el.dataset.drawer = drawer ? "open" : "closed";
   }
 
@@ -253,40 +218,10 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     side.setAttribute("aria-label", text(ctx, "threadSide"));
   }
 
-  /** The agent's card, where a new chat starts: who it is and what it is like. */
-  function intro() {
-    const s = ctx.store.get();
+  const intro = () => {
     const agent = agentOf();
-    if (!agent) return null;
-    const front = agentFront(s.lang, agent, s.endue.facets[id], s.endue.conversations);
-    return h(
-      "li",
-      { class: "thread-intro" },
-      avatar(front.initial, front.colour, true, s.endue.pictures[id]),
-      h(
-        "h2",
-        { class: "endue-name" },
-        h("span", { class: "endue-title" }, front.name),
-        h("span", { class: "endue-badge" }, text(ctx, "badge")),
-      ),
-      h("p", { class: "endue-handle" }, [front.handle, front.role].filter(Boolean).join(" · ")),
-      h(
-        "p",
-        { class: "endue-presence", "data-presence": front.presence },
-        h("span", { class: `dot ${dotOf(front.presence)}`, "aria-hidden": "true" }),
-        front.presenceLabel,
-      ),
-      front.description ? h("p", { class: "endue-desc" }, front.description) : null,
-      front.chips.length
-        ? h(
-            "ul",
-            { class: "endue-chips" },
-            front.chips.map((chip) => h("li", { class: "tag" }, chip)),
-          )
-        : null,
-      h("p", { class: "thread-note" }, text(ctx, "threadEmpty", { name: front.name })),
-    );
-  }
+    return agent ? threadIntro(ctx, id, agent) : null;
+  };
 
   const rows = () => ({
     open: opened,
@@ -301,6 +236,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     },
     failure: control?.failure() ?? "",
     ...(control ? { ask: control.ask } : {}),
+    ...(kit ? { pin: kit.pin } : {}),
   });
 
   function drawThread(all: boolean) {
