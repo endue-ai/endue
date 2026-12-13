@@ -42,6 +42,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen, parts: &[&str]) -> Option<A
     }
     Some(match *parts {
         ["api", "v1", "media"] => media(state, seen),
+        ["api", "v1", "ai", "agents", agent, "topics"] => {
+            super::side::create_topic(state, agent, seen)
+        }
         ["api", "v1", "ai", "conversations"] => {
             let agent = seen.body["agent_id"].as_str().unwrap_or_default();
             if !state
@@ -132,6 +135,28 @@ fn one(state: &mut State, seen: &Seen, conversation: &str, rest: &[&str]) -> Opt
                 row["approval_level"] = json!(level);
             }
             success(row)
+        }
+        ("PATCH", []) if seen.body.get("approval_level").is_none() => {
+            let agent = state.agent_of(conversation)?;
+            let at = state.tick();
+            let row = state
+                .conversations
+                .iter_mut()
+                .find(|c| c["id"] == conversation)?;
+            match (seen.body.get("pinned"), seen.body["status"].as_str()) {
+                (Some(pinned), None) => {
+                    row["pinned_at"] = if pinned == true {
+                        json!(at)
+                    } else {
+                        Value::Null
+                    };
+                }
+                (None, Some(status @ ("active" | "archived"))) => row["status"] = json!(status),
+                _ => return Some(error(400, "VALIDATION_ERROR", "One change at a time")),
+            }
+            let mut answer = row.clone();
+            answer["agent_id"] = json!(agent);
+            success(answer)
         }
         ("PATCH", []) => {
             let agent = state.agent_of(conversation)?;

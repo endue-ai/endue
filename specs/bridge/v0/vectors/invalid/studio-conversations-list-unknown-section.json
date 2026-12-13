@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a section the sidebar does not have",
+  "instance": {
+    "id": 28,
+    "method": "studio.conversations.list",
+    "params": { "agentId": "ag_fixture", "section": "folders", "scope": { "permission": "studio:manage" } }
+  }
+}

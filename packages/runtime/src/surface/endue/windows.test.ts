@@ -56,7 +56,7 @@ describe("an endue agent's window (ADR 0411)", () => {
     // The side: New chat, then Miso's conversations, the newest first and open.
     const side = el.querySelector(".thread-side");
     expect(side?.querySelector("[data-action=new-chat]")?.textContent).toBe("New chat");
-    expect(texts(side, "[data-section^=thread] .thread-side-title")).toEqual([
+    expect(texts(side, "[data-section=recent] .thread-side-title")).toEqual([
       "Move Friday's dentist",
       "Sort this week's mail",
     ]);
@@ -286,8 +286,8 @@ describe("an endue agent's window (ADR 0411)", () => {
     await settle();
     expect(texts(el, ".thread-head [role=tab]")).toEqual(["홈", "Studio"]);
     expect(el.querySelector("[data-action=new-chat]")?.textContent).toBe("새 채팅");
-    expect(el.querySelector("[data-section=threadRecent] .thread-side-heading")?.textContent).toBe(
-      "최근",
+    expect(el.querySelector("[data-section=recent] .thread-side-heading")?.textContent).toBe(
+      "최근 대화 내역",
     );
     expect(el.querySelector<HTMLTextAreaElement>(".thread-field")?.placeholder).toBe("답장");
     expect(el.querySelector(".thread-send")?.textContent).toBe("보내기");

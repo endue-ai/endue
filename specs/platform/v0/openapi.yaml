@@ -457,6 +457,23 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TopicListEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTopic
+      tags: [topics]
+      summary: Make a topic for the agent, with its main conversation
+      description: As endue.ai's "Create topic" with a name alone; endue AI picks its icon.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TopicCreateRequest" }
+      responses:
+        "201":
+          description: The new topic.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TopicCreatedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/routines:
     get:
       operationId: listRoutines
@@ -674,6 +691,32 @@ paths:
         - name: running
           in: query
           schema: { type: boolean }
+        - name: pinned
+          in: query
+          description: The pinned ones alone.
+          schema: { type: boolean }
+        - name: status
+          in: query
+          description: active unless given; archived for the ones put away.
+          schema: { type: string, enum: [active, archived] }
+        - name: topic
+          in: query
+          description: none for the conversations outside every topic.
+          schema: { const: none }
+        - name: exclude_origin
+          in: query
+          description: routine leaves out the conversations a routine runs in.
+          schema: { const: routine }
+        - name: source
+          in: query
+          description: >-
+            Where the conversations came in from: channel (a paired Slack, Discord, …), live (endue
+            Live visitors) or api (the agent's API; via none or mcp tells the two apart).
+          schema: { type: string, enum: [channel, live, api] }
+        - name: via
+          in: query
+          description: With source=api, mcp for the conversations that came in over MCP, none for the rest.
+          schema: { type: string, enum: [mcp, none] }
         - $ref: "#/components/parameters/Page"
         - name: limit
           in: query
@@ -728,9 +771,10 @@ paths:
     patch:
       operationId: updateConversation
       tags: [conversations]
-      summary: Change when the agent asks the person in this conversation
+      summary: Change when the agent asks the person in this conversation, pin it or put it away
       description: >-
-        The approval level takes effect from the next run; a card already shown stays as it is.
+        One change at a time: the approval level (from the next run; a card already shown stays as
+        it is), pinned, or the status (archived puts it away, active brings it back).
       parameters:
         - name: conversation_id
           in: path
@@ -1389,11 +1433,32 @@ components:
         matters; the default), allow_all (never, in this conversation alone).
       enum: [ask, auto, allow_all]
     ConversationPatch:
+      description: One change at a time, as endue.ai's row menu and composer make them.
       type: object
       properties:
         approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
-      required: [approval_level]
+        pinned: { type: boolean }
+        status: { type: string, enum: [active, archived] }
+      minProperties: 1
+      maxProperties: 1
       additionalProperties: false
+    TopicCreateRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+      required: [name]
+      additionalProperties: false
+    TopicCreatedEnvelope:
+      description: The new topic (with its main conversation), in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            topic: { $ref: "#/components/schemas/Topic" }
+          required: [topic]
+      required: [data]
     AgentModels:
       description: The models an agent may use and its default; bare, or as data in an envelope.
       type: object
@@ -2625,6 +2690,19 @@ components:
         last_message_preview: { type: [string, "null"] }
         current_tool: { type: [string, "null"] }
         last_run_error_code: { type: [string, "null"] }
+        metadata:
+          description: >-
+            Where the conversation came in from, of what it holds: its source (live, api), how
+            (via mcp) and, from a channel, the channel's provider and name.
+          type: ["object", "null"]
+          properties:
+            source: { type: string }
+            via: { type: string }
+            channel:
+              type: object
+              properties:
+                provider: { type: string }
+                name: { type: string }
         created_at: { type: string }
         updated_at: { type: string }
       required: [id, agent_id, status, message_count, created_at, updated_at]

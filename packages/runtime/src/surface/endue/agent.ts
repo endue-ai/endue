@@ -28,7 +28,7 @@ import { composer } from "./thread/composer";
 import { plainConditions } from "./thread/conditions";
 import type { ConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
-import { agentConversations, sideRows } from "./thread/side";
+import { agentConversations, seenOf, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
 import { sidePanel } from "./thread/side-view";
 import { messageRows, runRow } from "./thread/view";
@@ -87,10 +87,11 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
       send: (line, files) => {
         const t = control?.thread();
         const topic = t && !t.conversationId ? t.topicId : undefined;
+        const fresh = !!t && !t.conversationId;
         void control?.send(line, files).then(() => {
           if (control.failure()) input.giveBack(files);
           pin();
-          if (topic) lists?.made(topic);
+          if (fresh) lists?.made(topic);
         });
         pin();
       },
@@ -160,6 +161,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     chosen = true;
     drawer = false;
     lists?.show(undefined);
+    lists?.menu(undefined);
     control?.select(conversationId, topicId);
     drawSide();
     drawHead();
@@ -226,14 +228,18 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
 
   /** The side's lists and the outputs the facets read, for the side and the panel. */
   const sideMore = () => {
-    const f = ctx.store.get().endue.facets[id];
-    const outputs = f?.state === "ready" ? (f.value.outputs ?? { count: 0 }) : undefined;
+    const s = ctx.store.get();
+    const f = s.endue.facets[id];
+    const facets = f?.state === "ready" ? f.value : undefined;
     return (
       lists && {
         lists,
-        outputs,
+        outputs: facets ? (facets.outputs ?? { count: 0 }) : undefined,
+        facets,
+        conversations: s.endue.conversations,
         newThread: (topicId: string) => choose(undefined, topicId),
         openWeb: openAgent,
+        openStudio: () => flipCard(ctx, view, true),
       }
     );
   };
@@ -406,6 +412,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     drawPanel();
     if (onStudio) drawStudio();
     else lines.dispose();
+    lists?.noticed(seenOf(s.endue.conversations, id));
   };
   draw();
   void readFacets(ctx, id);

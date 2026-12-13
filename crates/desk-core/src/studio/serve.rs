@@ -235,14 +235,23 @@ impl Core {
         let platform = self.platform_for(caller, params.scope)?;
         let page = params.page.unwrap_or(1).max(1);
         let limit = params.limit.unwrap_or(CONVERSATIONS).clamp(1, 100);
-        let query = ConversationQuery {
-            agent_id: params.agent_id,
-            topic_id: params.topic_id,
-            awaiting_input: params.awaiting_input,
-            running: params.running,
-            page: Some(page),
-            limit: Some(limit),
-        };
+        if params.section.is_some() && params.agent_id.is_none() {
+            return Err(crate::core_studio::invalid(
+                "Name the agent whose side it is.",
+            ));
+        }
+        let query = super::side_edit::section(
+            params.section,
+            ConversationQuery {
+                agent_id: params.agent_id,
+                topic_id: params.topic_id,
+                awaiting_input: params.awaiting_input,
+                running: params.running,
+                page: Some(page),
+                limit: Some(limit),
+                ..ConversationQuery::default()
+            },
+        );
         let answer = platform.conversations(&query).map_err(failed)?;
         json(StudioConversationsListResult {
             has_more: page.saturating_mul(limit) < answer.total,

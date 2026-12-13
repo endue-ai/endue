@@ -16,6 +16,8 @@ const CONVERSATIONS = 50;
 const MESSAGES = 30;
 /** The threads, and the routines, read at a time in an agent's side. */
 const SIDE = 50;
+/** The conversations read at a time in one section of the side, as endue.ai's sidebar reads them. */
+const SECTION = 20;
 /** The only pages the shell opens: endue.ai's. */
 const WEB = "https://endue.ai/";
 
@@ -92,6 +94,13 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         (await core.call("studio.conversations.list", { agentId, topicId, limit: SIDE, ...STUDIO }))
           .conversations,
       routines: (agentId) => core.call("studio.routines.list", { agentId, limit: SIDE, ...STUDIO }),
+      section: (agentId, section) =>
+        core.call("studio.conversations.list", { agentId, section, limit: SECTION, ...STUDIO }),
+      createTopic: async (agentId, name) =>
+        (await core.call("studio.topics.create", { agentId, name, ...STUDIO })).topic,
+      async update(conversationId, change) {
+        await core.call("studio.conversations.update", { conversationId, ...change, ...STUDIO });
+      },
     },
     async open(url) {
       if (!url.startsWith(WEB)) throw new Error(`only endue.ai's pages open here: ${url}`);

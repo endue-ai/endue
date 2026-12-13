@@ -28,6 +28,8 @@ mod projects;
 mod rows;
 #[path = "studio/side.rs"]
 mod side;
+#[path = "studio/side_lists.rs"]
+mod side_lists;
 #[path = "studio/spaces.rs"]
 mod spaces;
 #[path = "studio/thread.rs"]

@@ -1,0 +1,9 @@
+{
+  "target": "StudioTopicsCreateParams",
+  "description": "a topic's name has at most 80 characters",
+  "instance": {
+    "agentId": "ag_fixture",
+    "name": "Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt",
+    "scope": { "permission": "studio:manage" }
+  }
+}

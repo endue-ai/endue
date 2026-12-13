@@ -185,9 +185,12 @@ fn valid_answers_read_into_the_client_types() {
             "AgentModels" => {}
             // An upload's answer is read for its id (`media.rs`): checked in `tests/media.rs`.
             "MediaEnvelope" => {}
+            // A new topic is read for its row (`topics.rs`): checked in `tests/side_lists.rs`.
+            "TopicCreatedEnvelope" => {}
             "CreateAgentRequest"
             | "AgentConversationInput"
             | "ConversationPatch"
+            | "TopicCreateRequest"
             | "AgentConversationTurn"
             | "InteractionResponse"
             | "CancelRunRequest"
@@ -387,6 +390,9 @@ fn chat_vectors_read_into_the_clients_types() {
             json!({ "agent_id": "ag_1", "approval_level": "allow_all" }),
         ),
         ("ConversationPatch", json!({ "approval_level": "ask" })),
+        ("ConversationPatch", json!({ "pinned": false })),
+        ("ConversationPatch", json!({ "status": "archived" })),
+        ("TopicCreateRequest", json!({ "name": "Launch" })),
         (
             "AgentConversationTurn",
             json!({ "agent_id": "ag_1", "content": "Sum these", "stream": true,

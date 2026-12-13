@@ -22,7 +22,7 @@ fn cut(text: String, max: usize) -> String {
     }
 }
 
-fn topic(t: Topic) -> Option<StudioTopic> {
+pub(super) fn topic(t: Topic) -> Option<StudioTopic> {
     let name = cut(t.name, 200);
     if name.trim().is_empty() {
         return None;

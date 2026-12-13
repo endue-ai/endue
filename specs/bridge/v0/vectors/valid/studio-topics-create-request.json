@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "make a topic by its name",
+  "instance": {
+    "id": 25,
+    "method": "studio.topics.create",
+    "params": { "agentId": "ag_fixture", "name": "Launch", "scope": { "permission": "studio:manage" } }
+  }
+}

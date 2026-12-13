@@ -26,7 +26,7 @@ import {
   sampleStudio,
   slugOf,
 } from "./studio-fixtures";
-import { type StudioSide, sampleSide, sideHandlers, topicThreads } from "./studio-side";
+import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
 
 export { DEFAULT_PERSONALITY, type StudioRecord } from "./studio-fixtures";
@@ -73,7 +73,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
   const spaces = options.agents === false ? [] : sampleSpaces(epoch);
   const side: StudioSide =
     options.agents === false
-      ? { topics: {}, routines: {}, threads: [], failing: {}, reads: [] }
+      ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
       : sampleSide(epoch);
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
@@ -299,11 +299,18 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       };
     },
     "studio.conversations.list": (
-      { agentId, awaitingInput, running, page, limit, topicId },
+      { agentId, awaitingInput, running, section, page, limit, topicId },
       caller,
     ) => {
       gate(caller);
-      const matching = (topicId ? topicThreads(side, conversations, topicId) : conversations)
+      if (section && !agentId)
+        throw new StubError("invalid_params", "Choose the agent whose side this is.");
+      const from = section
+        ? sectionOf(side, conversations, section)
+        : topicId
+          ? topicThreads(side, conversations, topicId)
+          : conversations;
+      const matching = from
         .filter((c) => !agentId || c.agentId === agentId)
         .filter((c) => !awaitingInput || c.awaitingInput === true)
         .filter((c) => !running || c.lastRunStatus === "running");
@@ -322,7 +329,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       (id) => records.some(({ agent }) => agent.id === id && agent.status === "active"),
       now,
     ),
-    ...sideHandlers(side, gate),
+    ...sideHandlers(side, conversations, gate, now),
   };
 
   return {

@@ -53,7 +53,7 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
       ["Pricing page copy", "Launch checklist"],
     );
     // The recent list keeps the person's conversations; a topic's threads stay in their topic.
-    expect(texts(el, "[data-section=threadRecent] .thread-side-title")).not.toContain(
+    expect(texts(el, "[data-section=recent] .thread-side-title")).not.toContain(
       "Pricing page copy",
     );
     // A thread opens in the thread, where the composer continues it.
@@ -100,8 +100,8 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
 
   it("routines_say_what_starts_them", async () => {
     const { el } = await mounted();
-    press(el, "[data-side-tab=home]");
-    expect(el.querySelector("[data-count=routines]")?.textContent).toBe("3");
+    // The tile counts the routines that are on, as endue.ai's does.
+    expect(el.querySelector("[data-count=routines]")?.textContent).toBe("2");
     press(el, "[data-panel=routines]");
     const shown = panel(el);
     expect(shown?.hidden).toBe(false);
@@ -125,7 +125,6 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
 
   it("outputs_show_their_count_from_the_facets", async () => {
     const { el, bridge } = await mounted();
-    press(el, "[data-side-tab=home]");
     expect(el.querySelector("[data-count=outputs]")?.textContent).toBe("4");
     press(el, "[data-panel=outputs]");
     expect(panel(el)?.querySelector("[data-list=outputs]")?.textContent).toContain(
@@ -141,7 +140,6 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
     expect(empty.el.querySelector("[data-section=topics] [data-none]")?.textContent).toBe(
       "No topics yet.",
     );
-    press(empty.el, "[data-side-tab=home]");
     press(empty.el, "[data-panel=routines]");
     expect(panel(empty.el)?.querySelector("[data-none]")?.textContent).toBe(
       "Hand off something that repeats",

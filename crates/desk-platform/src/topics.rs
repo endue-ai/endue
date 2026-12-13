@@ -10,6 +10,11 @@ use crate::http::{encode, with_query};
 use crate::wire_side::{Rows, TopicRow};
 use crate::{Platform, Result};
 
+#[derive(Deserialize)]
+struct Made {
+    topic: TopicRow,
+}
+
 /// The most topics the platform answers on one page, and the side reads.
 pub const MAX_TOPICS: u32 = 100;
 
@@ -57,6 +62,26 @@ impl Platform {
             .into_iter()
             .map(Topic::from)
             .collect())
+    }
+
+    /// Make a topic for the agent by its name, as endue.ai's "Create topic" does (with its main
+    /// conversation; endue AI picks its icon).
+    pub fn create_topic(&self, agent_id: &str, name: &str) -> Result<Topic> {
+        let name = name.trim();
+        if name.is_empty() || name.chars().count() > 80 {
+            return Err(crate::PlatformError::new(
+                crate::ErrorKind::Invalid,
+                "A topic's name has 1 to 80 characters",
+            ));
+        }
+        let path = format!("/api/v1/ai/agents/{}/topics", encode(agent_id));
+        let made: Made = self.read(
+            Method::Post,
+            &path,
+            Some(&json!({ "name": name })),
+            "the new topic",
+        )?;
+        Ok(Topic::from(made.topic))
     }
 
     /// A new thread in the agent's topic `topic_id`, as endue.ai's "New thread" makes one: the

@@ -49,6 +49,21 @@ impl Platform {
                 ("topic_id", query.topic_id.clone()),
                 ("awaiting_input", flag(query.awaiting_input)),
                 ("running", flag(query.running)),
+                ("pinned", flag(query.pinned)),
+                (
+                    "status",
+                    flag(query.archived).map(|_| "archived".to_owned()),
+                ),
+                (
+                    "topic",
+                    flag(query.outside_topics).map(|_| "none".to_owned()),
+                ),
+                (
+                    "exclude_origin",
+                    flag(query.without_routines).map(|_| "routine".to_owned()),
+                ),
+                ("source", query.source.clone()),
+                ("via", query.via.clone()),
                 ("page", query.page.map(|p| p.to_string())),
                 ("limit", query.limit.map(|l| l.to_string())),
             ],

@@ -21,9 +21,11 @@ import type {
   StudioChatSendParams,
   StudioChatSendResult,
   StudioConversation,
+  StudioConversationsListResult,
   StudioConversationsReadResult,
   StudioMessagesListResult,
   StudioRoutinesListResult,
+  StudioSideSection,
   StudioSpace,
   StudioSpacesCreateParams,
   StudioSpacesGetResult,
@@ -256,7 +258,16 @@ export interface StudioSideBridge {
   threads(agentId: string, topicId: string): Promise<StudioConversation[]>;
   /** The first page of the agent's routines and how many it has. */
   routines(agentId: string): Promise<StudioRoutinesListResult>;
+  /** One section of the side, read as endue.ai's sidebar reads it (ADR 0741); absent on an older host. */
+  section?(agentId: string, section: StudioSideSection): Promise<StudioConversationsListResult>;
+  /** Make a topic by its name (ADR 0741). */
+  createTopic?(agentId: string, name: string): Promise<StudioTopic>;
+  /** Pin or unpin a conversation, or put it away or bring it back (ADR 0741). */
+  update?(conversationId: string, change: SideChange): Promise<void>;
 }
+
+/** One change to a conversation from the side: its pin, or whether it is put away. */
+export type SideChange = { pinned: boolean } | { archived: boolean };
 
 export interface StudioShellBridge {
   work?: import("../surface/space-work/types").WorkClient;

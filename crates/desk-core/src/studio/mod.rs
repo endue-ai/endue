@@ -22,6 +22,7 @@ mod projects;
 mod rows;
 mod serve;
 mod side;
+mod side_edit;
 mod spaces;
 mod thread;
 mod work;

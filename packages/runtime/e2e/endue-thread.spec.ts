@@ -44,9 +44,9 @@ test("an agent's window reads its thread, sends a line, and stops a run", async 
   });
   expect(box?.w).toBeGreaterThan(600);
   await expect(view.locator(".thread-head [role=tab]")).toHaveText(["Home", "Studio"]);
-  await expect(view.locator(".thread-side-row[aria-current=true] .thread-side-title")).toHaveText(
-    "Move Friday's dentist",
-  );
+  await expect(
+    view.locator("[data-section=recent] .thread-side-row[aria-current=true] .thread-side-title"),
+  ).toHaveText("Move Friday's dentist");
   await expect(view.locator(".thread-bubble")).toHaveText([
     "Move Friday's dentist",
     "Thanks. Can you go on?",

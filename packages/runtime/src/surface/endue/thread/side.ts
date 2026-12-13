@@ -1,14 +1,17 @@
 /**
- * The side of an agent's window (ADR 0411): "New chat", then the agent's pinned and recent
- * conversations. A row whose run is in flight shows the star; one that waits for the person says
- * so. Under 720 px of window it is a drawer over the thread.
+ * The side of an agent's window (ADR 0411): "New chat", then the agent's conversations. With
+ * endue.ai's sections (ADR 0741) it is endue.ai's sidebar: the Routines and Outputs tiles, then the
+ * Chat, Channels and Resources tabs; else the store's pinned and recent conversations. A row whose
+ * run is in flight shows the star; one that waits for the person says so; with edits a row has a
+ * menu to pin it or put it away. Under 720 px of window it is a drawer over the thread.
  */
 import type { StudioConversation } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
 import { text } from "../parts";
 import { when } from "./model";
-import { homeBox, type SideViewOptions, sideTabs, topicsSection } from "./side-view";
+import { chatTab, outsideTab, resourcesTab, rowMenu } from "./side-tabs";
+import { type SideViewOptions, sideTabs, sideTiles, topicsSection } from "./side-view";
 
 export interface SideOptions {
   selected: string | undefined;
@@ -29,19 +32,48 @@ export function agentConversations(
   };
 }
 
-export function row(ctx: ShellCtx, c: StudioConversation, o: SideOptions): HTMLElement {
+/** Where a row stands, when it can stand in more than one section; and its menu, with edits. */
+export interface RowPlace {
+  section: string;
+  menu?: HTMLElement;
+}
+
+/** How the agent's conversations in the store stand: when it changes, the side reads its sections again. */
+export function seenOf(all: StudioConversation[], agentId: string): string {
+  return all
+    .filter((c) => c.agentId === agentId)
+    .map((c) =>
+      [
+        c.id,
+        c.status,
+        c.lastRunStatus,
+        c.awaitingInput,
+        c.pinnedAt,
+        c.title,
+        c.lastMessageAt,
+      ].join(),
+    )
+    .join("|");
+}
+
+export function row(
+  ctx: ShellCtx,
+  c: StudioConversation,
+  o: SideOptions,
+  place?: RowPlace,
+): HTMLElement {
   const running = c.lastRunStatus === "running";
   const at = c.lastMessageAt ?? c.updatedAt;
   return h(
     "li",
-    {},
+    place?.menu ? { class: "thread-side-item" } : {},
     h(
       "button",
       {
         class: `menu-item thread-side-row${o.selected === c.id ? " is-selected" : ""}`,
         type: "button",
         "data-conversation": c.id,
-        "data-key": `conversation-${c.id}`,
+        "data-key": place ? `${place.section}-conversation-${c.id}` : `conversation-${c.id}`,
         ...(o.selected === c.id ? { "aria-current": "true" } : {}),
         onClick: () => o.choose(c.id),
       },
@@ -67,6 +99,7 @@ export function row(ctx: ShellCtx, c: StudioConversation, o: SideOptions): HTMLE
         when(ctx.store.get().lang, at, ctx.wall()),
       ),
     ),
+    place?.menu ?? null,
   );
 }
 
@@ -89,7 +122,7 @@ function section(
   );
 }
 
-/** The side: its tabs when the host reads topics and routines, then Home's box or Chat's lists. */
+/** The side: with endue.ai's sections its tiles and tabs, else New chat and the store's lists. */
 export function sideRows(
   ctx: ShellCtx,
   agentId: string,
@@ -97,10 +130,28 @@ export function sideRows(
   more?: Omit<SideViewOptions, "row">,
 ): Child[] {
   if (!more) return chatRows(ctx, agentId, o);
-  const view: SideViewOptions = { ...more, row: (c) => row(ctx, c, o) };
-  if (more.lists.state().tab === "home") return [sideTabs(ctx, more.lists), homeBox(ctx, view)];
-  const [newChat, ...lists] = chatRows(ctx, agentId, o);
-  return [sideTabs(ctx, more.lists), newChat, topicsSection(ctx, view), ...lists];
+  const lists = more.lists;
+  const view: SideViewOptions = {
+    ...more,
+    row: (c, section) =>
+      row(ctx, c, o, {
+        section,
+        ...(lists.edits ? { menu: rowMenu(ctx, c, section, lists) } : {}),
+      }),
+  };
+  const [newChat, ...stored] = chatRows(ctx, agentId, o);
+  if (!lists.sections) return [newChat, sideTiles(ctx, view), topicsSection(ctx, view), ...stored];
+  const tab = lists.state().tab;
+  return [
+    newChat,
+    sideTiles(ctx, view),
+    sideTabs(ctx, lists),
+    ...(tab === "chat"
+      ? chatTab(ctx, view, agentId)
+      : tab === "channels"
+        ? outsideTab(ctx, view)
+        : resourcesTab(ctx, view)),
+  ];
 }
 
 function chatRows(ctx: ShellCtx, agentId: string, o: SideOptions): Child[] {
