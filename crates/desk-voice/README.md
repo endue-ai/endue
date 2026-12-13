@@ -8,7 +8,8 @@ newer ones after that (ADR 0457). `Player` streams an approved reply locally in 
 (`Voice::pick`, Aiden by default, ADR 0618) and interrupts it when the turn ends.
 It speaks the desk's six languages: the local voice where its helper has the language (Korean and
 English), the system's voice in the others (ADR 0493).
-The bundled helper reuses its mapped weights between turns. See ADR 0422.
+The bundled helper reuses its mapped weights between turns and ends after three quiet minutes
+(`player::IDLE`, about 1.3 GB let go). See ADR 0422 and ADR 0733.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add
 `-- --include-ignored` to verify the full offline installation. `just test-e2e eris-local-voice.spec.ts`

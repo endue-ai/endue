@@ -1,5 +1,6 @@
 //! A warm helper has a private pipe. Revoking the choice or interrupting a turn kills the process,
 //! including any audio queued at the device. Old process notifications cannot finish a newer turn.
+//! A warm helper left with nothing to say for `IDLE` ends too: its weights are let go.
 use crate::held;
 use std::{
     io::{self, BufRead, BufReader, Write},
@@ -7,7 +8,13 @@ use std::{
     process::{Child, ChildStdout, Command, Stdio},
     sync::{Arc, Mutex, Weak},
     thread,
+    time::Duration,
 };
+
+/// How long a warm local voice waits for its next line before its process ends. The helper holds
+/// about 1.3 GB of the computer's memory while it waits (1.8 GB while it speaks), and loads again
+/// in about a second; the microphone's opening warms it, so a spoken turn does not wait for it.
+pub const IDLE: Duration = Duration::from_secs(180);
 
 type End = dyn Fn(String, bool) + Send + Sync;
 
@@ -29,6 +36,8 @@ struct Request {
 #[derive(Default)]
 struct State {
     epoch: u64,
+    /// Each use of the warm helper (a warm, a line, its end): its idle end waits for the last one.
+    uses: u64,
     child: Option<Child>,
     model: Option<PathBuf>,
     request: Option<Request>,
@@ -54,25 +63,41 @@ pub struct Player {
     helper: PathBuf,
     state: Arc<Mutex<State>>,
     end: Arc<End>,
+    idle: Duration,
 }
 
 impl Player {
     pub fn new(helper: PathBuf, end: impl Fn(String, bool) + Send + Sync + 'static) -> Self {
+        Self::idling(helper, IDLE, end)
+    }
+
+    /// A player whose warm helper ends after `idle` with nothing to say.
+    pub fn idling(
+        helper: PathBuf,
+        idle: Duration,
+        end: impl Fn(String, bool) + Send + Sync + 'static,
+    ) -> Self {
         Self {
             helper,
             state: Arc::default(),
             end: Arc::new(end),
+            idle,
         }
     }
 
     /// Load already-approved weights while the user speaks. No text or audio is sent to the helper.
     pub fn warm(&self, dir: &Path) {
         let mut s = held(&self.state);
-        if s.request.is_some() || (s.child.is_some() && s.model.as_deref() == Some(dir)) {
+        if s.request.is_some() {
             return;
         }
-        s.retire();
-        let _ = self.local(&mut s, dir);
+        if s.child.is_none() || s.model.as_deref() != Some(dir) {
+            s.retire();
+            if self.local(&mut s, dir).is_err() {
+                return;
+            }
+        }
+        rest(&mut s, Arc::downgrade(&self.state), self.idle);
     }
 
     fn local(&self, s: &mut State, dir: &Path) -> io::Result<()> {
@@ -98,6 +123,7 @@ impl Player {
         }
         let model = model.filter(|_| has_local(lang));
         let mut s = held(&self.state);
+        s.uses = s.uses.wrapping_add(1);
         let previous = s.request.take();
         if previous.is_some() || s.model.as_deref() != model {
             s.retire();
@@ -200,19 +226,40 @@ impl Player {
         let weak = Arc::downgrade(&self.state);
         let helper = self.helper.clone();
         let end = self.end.clone();
+        let idle = self.idle;
         let out = out.ok_or_else(|| io::Error::other("voice pipe closed"));
         let watched = out.and_then(|out| {
-            thread::Builder::new().spawn(move || watch(weak, helper, end, out, epoch, local))
+            thread::Builder::new().spawn(move || watch(weak, helper, end, idle, out, epoch, local))
         });
         // Without its watch, nothing would know when the program ends.
         watched.map(drop).inspect_err(|_| s.retire())
     }
 }
 
+/// The warm helper was used: unless it is used again within `idle`, its process ends then.
+fn rest(s: &mut State, state: Weak<Mutex<State>>, idle: Duration) {
+    s.uses = s.uses.wrapping_add(1);
+    let after = s.uses;
+    // Without its thread the helper stays warm, as it did before it could rest.
+    let _ = thread::Builder::new()
+        .name("eris-voice-idle".into())
+        .spawn(move || {
+            thread::sleep(idle);
+            let Some(shared) = state.upgrade() else {
+                return;
+            };
+            let mut s = held(&shared);
+            if s.uses == after && s.request.is_none() && s.model.is_some() {
+                s.retire();
+            }
+        });
+}
+
 fn watch(
     state: Weak<Mutex<State>>,
     helper: PathBuf,
     end: Arc<End>,
+    idle: Duration,
     out: ChildStdout,
     epoch: u64,
     local: bool,
@@ -235,6 +282,7 @@ fn watch(
                 if let Some(r) = s.request.take() {
                     end(r.id, true);
                 }
+                rest(&mut s, Weak::clone(&state), idle);
             }
             _ => {}
         }
@@ -246,6 +294,7 @@ fn watch(
         helper,
         state: shared,
         end,
+        idle,
     };
     let mut s = held(&player.state);
     if s.epoch != epoch {
@@ -300,10 +349,9 @@ mod tests {
         assert_eq!(refused.to_string(), "invalid voice request");
     }
 
-    #[test]
-    fn completed_turns_share_a_helper_and_late_stops_cannot_interrupt_the_next_request() {
-        let dir = tempfile::tempdir().unwrap();
-        let helper = dir.path().join("helper");
+    /// A helper that plays each line at once, but a line with `wait`, which it never finishes.
+    fn helper(dir: &Path) -> PathBuf {
+        let helper = dir.join("helper");
         fs::write(
             &helper,
             "#!/bin/sh
@@ -317,6 +365,13 @@ done
         )
         .unwrap();
         fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
+        helper
+    }
+
+    #[test]
+    fn completed_turns_share_a_helper_and_late_stops_cannot_interrupt_the_next_request() {
+        let dir = tempfile::tempdir().unwrap();
+        let helper = helper(dir.path());
         let (tx, rx) = mpsc::channel();
         let player = Player::new(helper, move |id, ok| tx.send((id, ok)).unwrap());
         let start = |id, text| {
@@ -346,5 +401,64 @@ done
         assert_ne!(pid(), first_pid);
         player.stop(None);
         assert!(player.state.lock().unwrap().child.is_none());
+    }
+
+    #[test]
+    fn a_warm_helper_with_nothing_to_say_ends_after_its_idle_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let idle = Duration::from_secs(2);
+        let (tx, rx) = mpsc::channel();
+        let player = Player::idling(helper(dir.path()), idle, move |id, ok| {
+            tx.send((id, ok)).unwrap()
+        });
+        let pid = || player.state.lock().unwrap().child.as_ref().map(Child::id);
+        let gone = || {
+            let until = std::time::Instant::now() + idle * 5;
+            while pid().is_some() && std::time::Instant::now() < until {
+                thread::sleep(Duration::from_millis(20));
+            }
+            pid().is_none()
+        };
+        let say = |id: &str| {
+            player
+                .start(Some(dir.path()), id, "hello", "ko", "aiden")
+                .unwrap();
+            assert_eq!(
+                rx.recv_timeout(Duration::from_secs(5)).unwrap(),
+                (id.into(), true)
+            );
+        };
+
+        player.warm(dir.path());
+        let warmed = pid().unwrap();
+        assert!(gone(), "a warm helper nobody used stayed");
+
+        say("first");
+        let first = pid().unwrap();
+        // A line within the idle time keeps the helper and begins its wait again.
+        thread::sleep(idle / 4);
+        say("second");
+        assert_eq!(pid(), Some(first));
+        assert!(gone(), "the helper stayed after its last line");
+
+        // The next line starts it again.
+        say("third");
+        assert!(pid().is_some_and(|p| p != warmed && p != first));
+        player.stop(None);
+        assert_eq!(pid(), None);
+    }
+
+    #[test]
+    fn a_line_under_way_keeps_its_helper_past_the_idle_time() {
+        let dir = tempfile::tempdir().unwrap();
+        let idle = Duration::from_millis(300);
+        let player = Player::idling(helper(dir.path()), idle, |_, _| {});
+        player.warm(dir.path());
+        player
+            .start(Some(dir.path()), "long", "wait", "ko", "aiden")
+            .unwrap();
+        thread::sleep(idle * 3);
+        assert!(player.state.lock().unwrap().child.is_some());
+        player.stop(None);
     }
 }
