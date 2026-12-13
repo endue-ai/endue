@@ -82,6 +82,12 @@ pub struct State {
     pub connections: Vec<Value>,
     /// The endue OS devices attached to agents (`agent_id` names each one's agent).
     pub os_devices: Vec<Value>,
+    /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
+    pub knowledge_collections: Vec<Value>,
+    pub knowledge_documents: Vec<Value>,
+    pub knowledge_versions: Vec<Value>,
+    /// Text already added, by its idempotency key: what was answered.
+    pub(super) knowledge_keys: BTreeMap<String, Value>,
     /// Agents' memories, as ai-agent-service keeps them (`agent_id` names each one's agent), the
     /// newest first (`fake/memories.rs`).
     pub memories: Vec<Value>,
@@ -140,6 +146,10 @@ impl State {
             installed_skills: Vec::new(),
             connections: Vec::new(),
             os_devices: Vec::new(),
+            knowledge_collections: Vec::new(),
+            knowledge_documents: Vec::new(),
+            knowledge_versions: Vec::new(),
+            knowledge_keys: BTreeMap::new(),
             spaces: Vec::new(),
             account: FakeAccount::default(),
             connectors: FakeConnectors::default(),

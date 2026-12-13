@@ -145,6 +145,38 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
           await core.call("studio.devices.remove", { agentId, deviceId, ...STUDIO });
         },
       },
+      knowledge: {
+        list: async (agentId) =>
+          (await core.call("studio.knowledge.list", { agentId, ...STUDIO })).documents,
+        async add(agentId, title, content) {
+          await core.call("studio.knowledge.add", { agentId, title, content, ...STUDIO });
+        },
+        async save(agentId, documentId, title, content, version) {
+          await core.call("studio.knowledge.save", {
+            agentId,
+            documentId,
+            title,
+            content,
+            version,
+            ...STUDIO,
+          });
+        },
+        update: async (agentId, documentId, change, version) =>
+          (
+            await core.call("studio.knowledge.update", {
+              agentId,
+              documentId,
+              ...change,
+              version,
+              ...STUDIO,
+            })
+          ).document,
+        async remove(agentId, documentId, version) {
+          await core.call("studio.knowledge.remove", { agentId, documentId, version, ...STUDIO });
+        },
+        read: (agentId, documentId, versionId) =>
+          core.call("studio.knowledge.read", { agentId, documentId, versionId, ...STUDIO }),
+      },
       memories: {
         list: (agentId, query, page) =>
           core.call("studio.memories.list", {

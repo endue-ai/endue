@@ -253,6 +253,31 @@ function studioShell(
           await on("studio.devices.remove")({ agentId, deviceId, scope }, "desk");
         },
       },
+      knowledge: {
+        list: async (agentId) =>
+          (await on("studio.knowledge.list")({ agentId, scope }, "desk")).documents,
+        async add(agentId, title, content) {
+          await on("studio.knowledge.add")({ agentId, title, content, scope }, "desk");
+        },
+        async save(agentId, documentId, title, content, version) {
+          await on("studio.knowledge.save")(
+            { agentId, documentId, title, content, version, scope },
+            "desk",
+          );
+        },
+        update: async (agentId, documentId, change, version) =>
+          (
+            await on("studio.knowledge.update")(
+              { agentId, documentId, ...change, version, scope },
+              "desk",
+            )
+          ).document,
+        async remove(agentId, documentId, version) {
+          await on("studio.knowledge.remove")({ agentId, documentId, version, scope }, "desk");
+        },
+        read: async (agentId, documentId, versionId) =>
+          on("studio.knowledge.read")({ agentId, documentId, versionId, scope }, "desk"),
+      },
       memories: {
         list: async (agentId, query, page) =>
           on("studio.memories.list")(

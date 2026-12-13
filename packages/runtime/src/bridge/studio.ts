@@ -23,12 +23,14 @@ import {
   DEFAULT_PERSONALITY,
   EMPTY_ROWS,
   type StudioRecord,
+  sampleAgentId,
   sampleCatalog,
   sampleConversations,
   sampleFace,
   sampleStudio,
   slugOf,
 } from "./studio-fixtures";
+import { knowledgeHandlers, type StudioKnowledge, sampleKnowledge } from "./studio-knowledge";
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
 import { resourceHandlers, sampleConnections } from "./studio-resources";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
@@ -65,6 +67,8 @@ export interface StudioStub {
   installed: StudioInstalledSkill[];
   /** The person's connections to services (ADR 0745); tests edit them in place. */
   connections: StudioConnection[];
+  /** The agents' documents (ADR 0746); tests edit them in place. */
+  knowledge: StudioKnowledge;
   /** Sign the stub in or out, as account.signIn and account.signOut would. */
   setSignedIn(signedIn: boolean): void;
 }
@@ -89,6 +93,8 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
   const memories: StudioMemories = options.agents === false ? {} : sampleMemories(epoch);
   const installed = sampleInstalled();
   const connections = sampleConnections();
+  const knowledge: StudioKnowledge =
+    options.agents === false ? {} : sampleKnowledge(sampleAgentId(1), now());
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
   );
@@ -366,6 +372,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ...memoryHandlers(memories, gate, now),
     ...abilityHandlers(find, installed, gate, now),
     ...resourceHandlers(find, connections, gate),
+    ...knowledgeHandlers(knowledge, gate, now),
   };
 
   return {
@@ -379,6 +386,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     memories,
     installed,
     connections,
+    knowledge,
     setSignedIn: (next) => {
       signedIn = next;
     },

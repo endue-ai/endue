@@ -20,13 +20,15 @@ export type InspectPart =
   | "tools"
   | "skills"
   | "connectors"
-  | "devices";
+  | "devices"
+  | "knowledge";
 
 /** What the host changes beyond the agent's profile and settings. */
 export interface InspectHost {
   memories?: boolean;
   abilities?: boolean;
   resources?: boolean;
+  knowledge?: boolean;
 }
 
 /**
@@ -44,6 +46,7 @@ export function inspectPart(
   if ((section === "trait" || section === "tools" || section === "skills") && host.abilities)
     return section;
   if ((section === "connectors" || section === "devices") && host.resources) return section;
+  if (section === "knowledge" && host.knowledge) return "knowledge";
   return undefined;
 }
 
@@ -182,6 +185,7 @@ export function inspectControl(
         memories: !!edit.memories,
         abilities: !!edit.abilities,
         resources: !!edit.resources,
+        knowledge: !!edit.knowledge,
       });
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });

@@ -235,6 +235,48 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("the inspector reads and changes an agent's documents (ADR 0746)", async () => {
+    const document = {
+      id: "kd_1",
+      title: "Office hours",
+      state: "searchable" as const,
+      enabled: true,
+      archived: false,
+      version: 1,
+    };
+    const { studio, calls } = setup({
+      "studio.knowledge.list": () => ({ documents: [document] }),
+      "studio.knowledge.add": () => ({ added: true }),
+      "studio.knowledge.save": () => ({ saved: true }),
+      "studio.knowledge.update": () => ({ document }),
+      "studio.knowledge.remove": () => ({ removed: true }),
+      "studio.knowledge.read": () => ({ title: "Office hours", content: "From 9." }),
+    });
+    const knowledge = studio.edit?.knowledge;
+    if (!knowledge) throw new Error("no knowledge");
+    expect(await knowledge.list("ag_1")).toEqual([document]);
+    await knowledge.add("ag_1", "Office hours", "From 9.");
+    await knowledge.save("ag_1", "kd_1", "Office hours", "From 10.", 1);
+    await knowledge.update("ag_1", "kd_1", { enabled: false }, 2);
+    await knowledge.remove("ag_1", "kd_1", 3);
+    expect((await knowledge.read("ag_1", "kd_1", "kv_1")).content).toBe("From 9.");
+    expect(calls().map((c) => c.method)).toEqual([
+      "studio.knowledge.list",
+      "studio.knowledge.add",
+      "studio.knowledge.save",
+      "studio.knowledge.update",
+      "studio.knowledge.remove",
+      "studio.knowledge.read",
+    ]);
+    expect(calls()[3]?.params).toEqual({
+      agentId: "ag_1",
+      documentId: "kd_1",
+      enabled: false,
+      version: 2,
+      scope: STUDIO,
+    });
+  });
+
   test("the inspector changes an agent's connectors and devices (ADR 0745)", async () => {
     const connector = { id: "cbind_1", connectionId: "conn_1", enabled: true, name: "Gmail" };
     const device = { id: "dev_1", kind: "computer" as const, name: "MacBook", workspace: false };

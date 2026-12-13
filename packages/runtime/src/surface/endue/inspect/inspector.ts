@@ -13,6 +13,8 @@ import { text } from "../parts";
 import { type AbilitiesControl, abilitiesControl } from "./abilities-control";
 import { skillsPart, toolsPart, traitPart } from "./abilities-view";
 import { type InspectControl, type InspectPart, inspectControl, savedOf } from "./inspect";
+import { type KnowledgeControl, knowledgeControl } from "./knowledge-control";
+import { knowledgePart } from "./knowledge-view";
 import { type MemoryControl, memoryControl } from "./memory-control";
 import { memoryPart } from "./memory-view";
 import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
@@ -30,10 +32,19 @@ const TITLES: Record<Exclude<InspectPart, "connectors">, BoardKey> = {
   tools: "tools",
   skills: "skillsUnread",
   devices: "devicesTitle",
+  knowledge: "knowledge",
 };
 
 /** The parts that change row by row: they have no Save. */
-const ROWS: InspectPart[] = ["memory", "trait", "tools", "skills", "connectors", "devices"];
+const ROWS: InspectPart[] = [
+  "memory",
+  "trait",
+  "tools",
+  "skills",
+  "connectors",
+  "devices",
+  "knowledge",
+];
 
 export interface StudioInspector {
   el: HTMLElement;
@@ -120,7 +131,21 @@ export function studioInspector(
     return resources;
   };
 
+  /** The Documents part's control, while it is open (ADR 0746). */
+  let knowledge: KnowledgeControl | undefined;
+  const knowledgeOf = () => {
+    if (!knowledge && edit?.knowledge) {
+      knowledge = knowledgeControl(edit.knowledge, agentId, () => draw());
+      void knowledge.read();
+    }
+    return knowledge;
+  };
+
   function body(part: InspectPart): Child[] {
+    if (part === "knowledge") {
+      const k = knowledgeOf();
+      return k ? knowledgePart(ctx, k) : [];
+    }
     if (part === "memory") {
       const m = memoryOf();
       return m ? memoryPart(ctx, m) : [];
@@ -169,6 +194,7 @@ export function studioInspector(
       memory.dispose();
       memory = undefined;
     }
+    if (part !== "knowledge") knowledge = undefined;
     if (!part) {
       abilities = undefined;
       resources = undefined;
@@ -186,6 +212,7 @@ export function studioInspector(
         ? abilitiesOf()?.state()
         : undefined,
       part === "connectors" || part === "devices" ? resourcesOf()?.state() : undefined,
+      part === "knowledge" ? knowledgeOf()?.state() : undefined,
       s.busy,
       s.failure,
       s.saved,

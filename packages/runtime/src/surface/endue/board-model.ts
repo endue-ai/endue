@@ -184,6 +184,9 @@ export function studioBoard(
           : t("noMemory"),
       muted: !memory?.memories,
     },
+    // The agent's documents (ADR 0746): what they are, in endue.ai's place after Memory; the
+    // facets do not count them, the inspector lists them.
+    { section: "knowledge", label: t("knowledge"), value: t("knowledgeValue"), muted: true },
     {
       section: "trait",
       label: t("traits"),

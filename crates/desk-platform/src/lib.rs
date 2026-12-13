@@ -26,6 +26,7 @@ mod facets;
 pub mod fake;
 mod frames;
 mod http;
+mod knowledge;
 mod me;
 mod media;
 mod memories;
@@ -64,6 +65,10 @@ pub use conditions::{
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
 pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
+pub use knowledge::{
+    KnowledgeChange, KnowledgeCollection, KnowledgeDocument, KnowledgeVersion, MAX_KNOWLEDGE_TEXT,
+    MAX_KNOWLEDGE_TITLE,
+};
 pub use media::{MAX_ATTACHMENTS, MAX_MEDIA, UPLOAD_TIMEOUT};
 pub use memories::{
     MAX_MEMORIES, MAX_MEMORY_KEY, MAX_MEMORY_TEXT, MemoryChange, MemoryQuery, MemoryRow,

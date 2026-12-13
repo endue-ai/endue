@@ -81,3 +81,7 @@ p.studio-insp-hint { margin: 0; }
 .studio-ab-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .studio-ab-head .desk-check { flex: none; }
 .studio-ab-foot { display: grid; justify-items: start; gap: var(--space-1); }
+
+/* Documents (ADR 0746): a document's text, read only. */
+.studio-kn-source { display: grid; gap: var(--space-1); justify-items: start; }
+.studio-kn-text { box-sizing: border-box; width: 100%; max-height: 240px; margin: 0; padding: var(--space-2); overflow: auto; border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-sm); font: inherit; font-size: var(--text-xs); white-space: pre-wrap; overflow-wrap: anywhere; }

@@ -1,0 +1,459 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-knowledge.schema.json",
+  "title": "endue bridge v0: an endue AI agent's documents in its window's Studio",
+  "description": "What the window's Studio inspector reads and changes of an agent's documents (endue.ai's personal knowledge, ADR 0746): the first collection's documents (studio.knowledge.list), a text document added (studio.knowledge.add) or saved as a new version (studio.knowledge.save), one used in answers or not, archived or restored (studio.knowledge.update) or deleted (studio.knowledge.remove), and one version's text (studio.knowledge.read). Only the shell reads a document's text or changes one.",
+  "$defs": {
+    "StudioDocumentState": {
+      "description": "How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived.",
+      "type": "string",
+      "enum": [
+        "searchable",
+        "processing",
+        "updating",
+        "stale",
+        "failed",
+        "excluded",
+        "archived"
+      ]
+    },
+    "StudioDocument": {
+      "description": "One of the agent's documents: its title and state, whether it is used in answers or archived, its version for the next change, its latest and searched version numbers, the latest version's id (to read its text) and when it changed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/StudioDocumentState"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "versionNo": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "searchableNo": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "latestVersionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "state",
+        "enabled",
+        "archived",
+        "version"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeListParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeListParams": {
+      "description": "Parameters of studio.knowledge.list: the agent whose documents.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeListResult": {
+      "description": "Result of studio.knowledge.list: the first collection's documents, the newest change first; none when the agent has no collection yet.",
+      "type": "object",
+      "properties": {
+        "documents": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioDocument"
+          }
+        }
+      },
+      "required": [
+        "documents"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeAddRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.add"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeAddParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeAddParams": {
+      "description": "Parameters of studio.knowledge.add: a text document for the agent's first collection, made (My documents) when it has none.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "content": {
+          "description": "A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 524288
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "title",
+        "content",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeAddResult": {
+      "description": "Result of studio.knowledge.add: endue AI indexes it in the background.",
+      "type": "object",
+      "properties": {
+        "added": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "added"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeSaveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.save"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeSaveParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeSaveParams": {
+      "description": "Parameters of studio.knowledge.save: a document's title and text as a new version.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "documentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "content": {
+          "description": "A document's text, 512 KB at most (endue AI's limit, in bytes; the core checks it).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 524288
+        },
+        "version": {
+          "description": "The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "documentId",
+        "title",
+        "content",
+        "version",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeSaveResult": {
+      "description": "Result of studio.knowledge.save.",
+      "type": "object",
+      "properties": {
+        "saved": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "saved"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeUpdateParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeUpdateParams": {
+      "description": "Parameters of studio.knowledge.update: exactly one of enabled (used in answers) and archived.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "documentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "version": {
+          "description": "The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "documentId",
+        "version",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeUpdateResult": {
+      "description": "Result of studio.knowledge.update: the document as it now stands.",
+      "type": "object",
+      "properties": {
+        "document": {
+          "$ref": "#/$defs/StudioDocument"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeRemoveParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeRemoveParams": {
+      "description": "Parameters of studio.knowledge.remove: the document to delete, at its version.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "documentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "version": {
+          "description": "The document's version as it was read (row_version): a change on a document that moved on is refused (already_exists).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "documentId",
+        "version",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeRemoveResult": {
+      "description": "Result of studio.knowledge.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeReadRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.knowledge.read"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKnowledgeReadParams"
+        }
+      },
+      "required": [
+        "id",
+        "method",
+        "params"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeReadParams": {
+      "description": "Parameters of studio.knowledge.read: one version of a document.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "documentId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "versionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": [
+        "agentId",
+        "documentId",
+        "versionId",
+        "scope"
+      ],
+      "additionalProperties": false
+    },
+    "StudioKnowledgeReadResult": {
+      "description": "Result of studio.knowledge.read: the version's title and text.",
+      "type": "object",
+      "properties": {
+        "title": {
+          "type": "string"
+        },
+        "content": {
+          "type": "string"
+        },
+        "versionNo": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "title",
+        "content"
+      ],
+      "additionalProperties": false
+    }
+  }
+}
