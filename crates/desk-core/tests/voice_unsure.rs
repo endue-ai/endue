@@ -46,11 +46,7 @@ fn a_line_near_two_names_is_asked_back_aloud_and_the_answer_heard() {
     let listed = named(&lists, "voice.list");
     let choices = listed.first().expect("the choices are listed");
     assert_eq!(choices.data()["items"], json!(["Seed", "Sid"]));
-    assert_eq!(
-        choices.to,
-        Some(vec!["desk".to_owned()]),
-        "to the runtime alone"
-    );
+    assert_eq!(choices.to, Some(vec!["desk".to_owned()]), "to the runtime alone");
 
     let picked = hear(&core, "첫 번째요");
     assert_eq!(picked["heard"], "eris");
@@ -86,10 +82,7 @@ fn that_is_x_teaches_a_word_the_next_capture_hears_with() {
     assert_eq!(noted["line"], "기억할게요: 무즈 → Muse");
     assert_eq!(noted["mark"], "done");
     let again = hear(&core, "무즈 시안 보여 줘");
-    assert_eq!(
-        again["text"], "Muse 시안 보여 줘",
-        "put right before it is read"
-    );
+    assert_eq!(again["text"], "Muse 시안 보여 줘", "put right before it is read");
 
     let params = json!({ "scope": { "permission": "audio:capture" },
         "transcribe": { "lang": "ko" } });
@@ -97,10 +90,7 @@ fn that_is_x_teaches_a_word_the_next_capture_hears_with() {
     let words = speech.words();
     let heard_with = words.last().expect("the recogniser started");
     assert!(heard_with.contains(&"Muse".to_owned()), "{heard_with:?}");
-    assert!(
-        !heard_with.contains(&"무즈".to_owned()),
-        "what was misheard is not a word"
-    );
+    assert!(!heard_with.contains(&"무즈".to_owned()), "what was misheard is not a word");
     let stop = json!({ "captureId": started["captureId"],
         "scope": { "permission": "audio:capture" } });
     call(&core, "desk", "audio.capture.stop", stop).unwrap();
