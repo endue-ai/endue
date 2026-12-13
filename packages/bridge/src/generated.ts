@@ -9851,6 +9851,8 @@ export interface StudioChatAskParams {
   agentId: StudioAgentId;
   spaceId?: StudioSpaceId;
   question: string;
+  /** Eris sends this question for the person: endue AI marks the message as sent through her from the desk, so the agent's conversation shows who asked. */
+  viaEris?: boolean;
   scope: StudioManagePermission;
 }
 

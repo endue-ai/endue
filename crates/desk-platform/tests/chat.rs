@@ -55,6 +55,28 @@ fn creates_a_reviewed_agent_conversation_and_returns_the_terminal_message() {
 }
 
 #[test]
+fn an_eris_turn_marks_the_message_as_hers_from_the_desk() {
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Fixture", "Read the outline");
+    let platform = Platform::new(fake.url(), Arc::new(Token)).unwrap();
+    let conversation = platform.agent_conversation(&agent).unwrap();
+    let turn = platform
+        .eris_turn(&conversation, "Is it ready?", "desk_eris")
+        .unwrap();
+    assert_eq!(turn.state, ChatState::Done);
+    assert_eq!(turn.text.as_deref(), Some("The outline is ready."));
+    let path = format!("/api/v1/ai/conversations/{}/runs", conversation.id);
+    let sent = fake.seen_at("POST", &path);
+    assert_eq!(
+        sent[0].body,
+        json!({
+            "agent_id": agent, "content": "Is it ready?", "stream": true, "client_message_id": "desk_eris",
+            "sent_via": { "by": "eris", "surface": "desk" }
+        })
+    );
+}
+
+#[test]
 fn uses_the_space_binding_and_keeps_incomplete_streams_out_of_the_answer() {
     let fake = FakePlatform::start();
     let mut space = FakeSpace::new("sp_fixture", "Launch");

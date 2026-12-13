@@ -6,7 +6,7 @@
 
 use desk_sys::net::Method;
 use serde::Deserialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 pub use crate::wire_chat::ChatDone;
 
@@ -74,6 +74,19 @@ fn conversation_path(id: &str, rest: &str) -> String {
     format!("/api/v1/ai/conversations/{}/{rest}", encode(id))
 }
 
+/// A text turn's run request. Eris's marks the message on endue AI as sent through her from the
+/// desk, which the agent's conversation shows; a server that does not know the marker ignores it.
+fn turn_body(conversation: &ChatConversation, text: &str, message_id: &str, eris: bool) -> Value {
+    let mut body = json!({
+        "agent_id": conversation.agent_id, "content": text, "stream": true,
+        "client_message_id": message_id
+    });
+    if eris {
+        body["sent_via"] = json!({ "by": "eris", "surface": "desk" });
+    }
+    body
+}
+
 impl Platform {
     /// The person's own Eris on endue AI and her conversation, which the web talks in too; `None`
     /// when the account has none, or she is turned off.
@@ -133,6 +146,19 @@ impl Platform {
         self.stream_turn(conversation, text, message_id, &mut |_| {})
     }
 
+    /// One text turn Eris sends for the person, read to its end like `chat_turn`, and marked on
+    /// endue AI as hers from the desk.
+    pub fn eris_turn(
+        &self,
+        conversation: &ChatConversation,
+        text: &str,
+        message_id: &str,
+    ) -> Result<ChatTurn> {
+        let body = turn_body(conversation, text, message_id, true);
+        let path = conversation_path(&conversation.id, "runs");
+        self.run_stream(Method::Post, &path, Some(&body), &mut |_| {})
+    }
+
     /// Send one text turn and hand each of its run's events to `on` as it arrives. The same
     /// `message_id` sent again joins the run it started instead of starting another.
     pub fn stream_turn(
@@ -142,10 +168,7 @@ impl Platform {
         message_id: &str,
         on: &mut dyn FnMut(ChatEvent),
     ) -> Result<ChatTurn> {
-        let body = json!({
-            "agent_id": conversation.agent_id, "content": text, "stream": true,
-            "client_message_id": message_id
-        });
+        let body = turn_body(conversation, text, message_id, false);
         let path = conversation_path(&conversation.id, "runs");
         self.run_stream(Method::Post, &path, Some(&body), on)
     }

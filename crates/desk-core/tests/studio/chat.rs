@@ -133,6 +133,31 @@ fn a_usage_refusal_before_the_run_exists_says_why() {
 }
 
 #[test]
+fn erises_question_is_marked_as_hers_and_the_persons_is_not() {
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Fixture", "Read the outline");
+    let core = desk("studio-chat-via-eris", &fake);
+    grant(&core, "desk", json!({"permission": "studio:manage"}));
+    let mut asked = params(&agent, None);
+    asked["viaEris"] = json!(true);
+    let reply = call(&core, "desk", "studio.chat.ask", asked).unwrap();
+    assert_eq!(reply["state"], "done", "{reply}");
+    call(&core, "desk", "studio.chat.ask", params(&agent, None)).unwrap();
+    let sent: Vec<Value> = fake
+        .seen()
+        .into_iter()
+        .filter(|r| r.method == "POST" && r.path.ends_with("/runs"))
+        .map(|r| r.body)
+        .collect();
+    assert_eq!(sent.len(), 2, "{sent:?}");
+    assert_eq!(
+        sent[0]["sent_via"],
+        json!({"by": "eris", "surface": "desk"})
+    );
+    assert!(sent[1].get("sent_via").is_none(), "{}", sent[1]);
+}
+
+#[test]
 fn eris_ask_still_waits_for_review() {
     let fake = FakePlatform::start();
     let agent = fake.state().add_agent("Fixture", "Read the outline");
