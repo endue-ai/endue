@@ -70,6 +70,7 @@ pub mod run_event;
 pub mod sandbox;
 pub mod scheme;
 pub mod sight;
+mod speaker_model;
 pub mod stall_restart;
 pub mod system_notices;
 pub mod tray;

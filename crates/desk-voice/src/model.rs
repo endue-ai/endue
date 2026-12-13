@@ -1,7 +1,9 @@
 //! Only fixed data files from a model's official repository reach the cache: the CustomVoice voice
-//! (ADR 0422) and whisper.cpp's multilingual small model, Eris's hearing on Windows and Linux (ADR
-//! 0492). The full Hub commit makes URLs immutable. Unchanged inference files keep the current
+//! (ADR 0422), whisper.cpp's multilingual small model, Eris's hearing on Windows and Linux (ADR
+//! 0492), and the speaker model of the voice check (ADR 0613). The full Hub commit makes URLs
+//! immutable; the speaker model is pinned by its hash. Unchanged inference files keep the current
 //! consent version.
+use crate::kind::Kind;
 use crate::transfer::{Transfer, curl};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -12,33 +14,7 @@ use std::{
 };
 
 const VERIFIED: &str = "verified.json";
-const HUB: &str = "https://huggingface.co";
-
-/// Which model: each has its repository, its Hub listing and the manifest the build ships.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum Kind {
-    /// Her voice, Qwen3-TTS CustomVoice (Apache-2.0).
-    Voice,
-    /// Her hearing where the system has no recogniser: whisper.cpp's `ggml-small-q5_1.bin` (MIT).
-    Hearing,
-}
-
-impl Kind {
-    /// The model's repository on Hugging Face.
-    fn id(self) -> &'static str {
-        match self {
-            Kind::Voice => "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
-            Kind::Hearing => "ggerganov/whisper.cpp",
-        }
-    }
-
-    fn manifest(self) -> &'static str {
-        match self {
-            Kind::Voice => include_str!("model.json"),
-            Kind::Hearing => include_str!("hearing.json"),
-        }
-    }
-}
+pub(crate) const HUB: &str = "https://huggingface.co";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Release {
@@ -120,6 +96,9 @@ impl Release {
     }
 
     pub fn latest(kind: Kind) -> io::Result<Self> {
+        if kind.pinned() {
+            return Ok(Self::initial(kind));
+        }
         let out = curl()
             .args(["--max-time", "15", "--max-filesize", "8388608"])
             .arg(format!("{HUB}/api/models/{}?blobs=true", kind.id()))
@@ -221,12 +200,7 @@ impl Release {
 
 impl Asset {
     fn url(&self, revision: &str, kind: Kind) -> String {
-        let route = if self.hash.len() == 64 {
-            "resolve"
-        } else {
-            "raw"
-        };
-        format!("{HUB}/{}/{route}/{revision}/{}", kind.id(), self.name)
+        kind.url(revision, &self.name, self.hash.len() == 64)
     }
 
     fn verified(&self, path: &Path) -> io::Result<bool> {
