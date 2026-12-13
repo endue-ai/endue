@@ -137,6 +137,8 @@ pub struct Core {
     pub(crate) voice: crate::core_voice::Voice,
     /// A short line's cheap path before the brain (ADR 0472).
     pub(crate) quick: crate::core_quick::Quick,
+    /// What Eris did for the person's last requests (ADR 0655).
+    pub(crate) acts: crate::core_acts::Acts,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
     /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
@@ -147,8 +149,12 @@ pub struct Core {
     pub(crate) shortcuts: crate::core_shortcuts::Seat,
     /// The local MCP servers (ADR 0560): the device file and what the supervisor reports.
     pub(crate) mcp: crate::core_mcp::McpSeat,
+    /// What serves the phone page (ADR 0645), once the boot attaches it.
+    pub(crate) phone: crate::core_phone::Seat,
     /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
     pub(crate) hands: crate::core_hands::Hands,
+    /// Reading the room (ADR 0630): the sensor, the microphone's meter and the state now.
+    pub(crate) attention: crate::core_attention::Seat,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -230,12 +236,15 @@ impl Core {
             computer: Default::default(),
             voice: Default::default(),
             quick: Default::default(),
+            acts: Default::default(),
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),
             shortcuts: Default::default(),
             mcp: Default::default(),
+            phone: Default::default(),
             hands: Default::default(),
+            attention: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),

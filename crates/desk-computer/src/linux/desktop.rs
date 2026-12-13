@@ -17,21 +17,10 @@ pub(crate) struct Entry {
     pub terminal: bool,
 }
 
-/// The XDG data folders, most important first: `$XDG_DATA_HOME` (else `~/.local/share`), then
-/// `$XDG_DATA_DIRS` (else `/usr/local/share:/usr/share`).
+/// The XDG data folders a launch reads entries from: the person's own and the system's shared
+/// ones, never a shared folder outside the system's roots (ADR 0694, `apps::linux_entry_dirs`).
 pub(crate) fn data_dirs() -> Vec<PathBuf> {
-    let home = desk_env::XDG_DATA_HOME
-        .get()
-        .filter(|p| p.is_absolute())
-        .or_else(|| desk_env::HOME.get().map(|home| home.join(".local/share")));
-    let shared = desk_env::named("XDG_DATA_DIRS")
-        .and_then(|value| value.into_string().ok())
-        .filter(|value| !value.trim().is_empty())
-        .unwrap_or_else(|| "/usr/local/share:/usr/share".to_owned());
-    home.into_iter()
-        .chain(shared.split(':').map(PathBuf::from))
-        .filter(|p| p.is_absolute())
-        .collect()
+    crate::apps::linux_data_dirs()
 }
 
 /// The entry file of `id` (with or without `.desktop`) in the first of `dirs` that has it.

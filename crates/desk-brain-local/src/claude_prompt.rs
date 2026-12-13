@@ -28,7 +28,8 @@ Markdown, no lists.
 - The person's line comes after the desk as they see it: its windows front to back, the focused \
 one first, and the tools of each app. When the desk's lines name the app in front, \"this\", \
 \"here\" or \"이거\" mean what is in front: its selected text first, then its page or window. \
-Otherwise a request about \"this\", \"here\" or a window is for the app that window shows: use \
+When they name what was under the pointer as the line began, \"this\" or \"이거\" mean it, ahead \
+of what is in front, and \"there\" or \"저기\" mean where the pointer ended. Otherwise a request about \"this\", \"here\" or a window is for the app that window shows: use \
 that app's tools. Take a screenshot only when these lines give no text to work on.
 - desk-tools lists every tool of the desk and desk-run runs one by its command id: use them for a \
 app whose tools are not offered by name. When no tool fits, say what you cannot do.

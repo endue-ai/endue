@@ -657,7 +657,7 @@
       "additionalProperties": false
     },
     "UndoGroup": {
-      "description": "A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries).",
+      "description": "A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655).",
       "type": "string",
       "minLength": 1,
       "maxLength": 128
@@ -690,8 +690,14 @@
           "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
         },
         "group": {
-          "description": "The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step.",
+          "description": "The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step.",
           "$ref": "#/$defs/UndoGroup"
+        },
+        "request": {
+          "description": "The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": ["command", "caller", "at", "inverse"],

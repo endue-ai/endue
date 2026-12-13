@@ -10,8 +10,16 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { chmodSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { $, browser, expect } from "@wdio/globals";
-import { dataFile, MODE, press, shellReady, waitForData } from "../support/desk";
+import { browser, expect } from "@wdio/globals";
+import {
+  BRAINS,
+  closeBrains,
+  dataFile,
+  openBrains,
+  press,
+  shellReady,
+  waitForData,
+} from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 
 /** Where this spec's echo brain listens: `wdio.conf.ts` points the app's `DESK_ECHO_URL` there. */
@@ -79,16 +87,15 @@ const tell = (text: string) =>
     return true;
   }, text);
 
-/** The echo brain, picked in the rail as a person does (`persist.spec.ts`). */
+/** The echo brain, picked in the avatar's menu as a person does (`persist.spec.ts`). */
 async function pickEcho(): Promise<void> {
-  const brains = `${MODE} [data-popover=brain]`;
-  if (!(await $(brains).isExisting())) await press(`${MODE} [data-key=rail-brain]`);
-  await press(`${brains} [data-key=brain-echo]`);
+  await openBrains();
+  await press(`${BRAINS} [data-key=brain-echo]`);
   type Settings = { desk?: Record<string, unknown> };
   const picked = (value: unknown) =>
     (value as Settings | undefined)?.desk?.["brain.use"] === "echo";
   await waitForData("settings.json", picked, "brain.use: echo under desk");
-  if (await $(brains).isExisting()) await press(`${MODE} [data-key=rail-brain]`);
+  await closeBrains();
 }
 
 const TASKS = [

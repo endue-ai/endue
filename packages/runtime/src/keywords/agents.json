@@ -1,0 +1,130 @@
+{
+  "desk.runs.list": {
+    "en": ["agent runs", "recent runs", "run history"],
+    "ko": ["실행 기록", "최근 실행"],
+    "ja": ["実行履歴", "最近の実行"],
+    "zh": ["运行记录", "最近运行"],
+    "fr": ["exécutions récentes", "historique des exécutions"],
+    "de": ["Läufe", "letzte Ausführungen"]
+  },
+  "desk.agents.list": {
+    "en": ["local agents", "claude code"],
+    "ko": ["로컬 에이전트", "에이전트 목록"],
+    "ja": ["ローカルエージェント", "エージェント一覧"],
+    "zh": ["本地代理", "代理列表"],
+    "fr": ["agents locaux", "liste des agents"],
+    "de": ["lokale Agenten", "Agentenliste"]
+  },
+  "desk.agents.sessions": {
+    "en": ["agent sessions", "past sessions"],
+    "ko": ["에이전트 세션", "지난 세션"],
+    "ja": ["エージェントのセッション", "過去のセッション"],
+    "zh": ["代理会话", "历史会话"],
+    "fr": ["sessions des agents", "sessions passées"],
+    "de": ["Agentensitzungen", "frühere Sitzungen"]
+  },
+  "desk.agents.transcript": {
+    "en": ["read session", "conversation"],
+    "ko": ["세션 읽기", "대화 내용"],
+    "ja": ["セッションを読む", "会話の内容"],
+    "zh": ["读取会话", "对话记录"],
+    "fr": ["lire la session", "conversation"],
+    "de": ["Sitzung lesen", "Gesprächsverlauf"]
+  },
+  "desk.agents.import": {
+    "en": ["import sessions", "keep sessions"],
+    "ko": ["세션 가져오기", "세션 보관"],
+    "ja": ["セッションを取り込む", "インポート"],
+    "zh": ["导入会话", "保存会话"],
+    "fr": ["importer les sessions", "archiver"],
+    "de": ["Sitzungen importieren", "archivieren"]
+  },
+  "desk.agents.ask": {
+    "en": ["ask claude code", "ask codex", "hand work"],
+    "ko": ["에이전트에게 시키기", "에이전트에게 물어보기", "일 맡기기"],
+    "ja": ["エージェントに頼む", "エージェントに聞く"],
+    "zh": ["让代理处理", "问代理"],
+    "fr": ["confier un travail", "interroger un agent"],
+    "de": ["Agent fragen", "Arbeit übergeben"]
+  },
+  "desk.agents.dispatch": {
+    "en": ["several agents", "in parallel"],
+    "ko": ["여러 에이전트", "동시에 맡기기", "병렬"],
+    "ja": ["複数のエージェント", "並列で", "同時に任せる"],
+    "zh": ["多个代理", "并行", "同时分派"],
+    "fr": ["plusieurs agents", "en parallèle"],
+    "de": ["mehrere Agenten", "parallel"]
+  },
+  "desk.agents.runs": {
+    "en": ["handed work", "progress"],
+    "ko": ["맡긴 작업", "진행 상황", "에이전트 실행"],
+    "ja": ["任せた作業", "進行状況"],
+    "zh": ["交付的工作", "进度"],
+    "fr": ["travaux confiés", "progression"],
+    "de": ["übergebene Arbeit", "Fortschritt"]
+  },
+  "desk.agents.accounts": {
+    "en": ["agent accounts", "signed in"],
+    "ko": ["에이전트 계정", "로그인한 계정"],
+    "ja": ["エージェントのアカウント", "アカウント"],
+    "zh": ["代理账户", "账号"],
+    "fr": ["comptes des agents", "comptes"],
+    "de": ["Agentenkonten", "Konten"]
+  },
+  "desk.agents.usage": {
+    "en": ["token usage", "how many tokens"],
+    "ko": ["토큰 사용량", "얼마나 썼어"],
+    "ja": ["トークン使用量", "使用量"],
+    "zh": ["令牌用量", "用了多少"],
+    "fr": ["consommation de jetons", "jetons utilisés"],
+    "de": ["Tokenverbrauch", "verbrauchte Tokens"]
+  },
+  "desk.agents.limits": {
+    "en": ["rate limit", "quota left", "usage limit"],
+    "ko": ["사용 한도", "남은 한도"],
+    "ja": ["利用上限", "残り"],
+    "zh": ["使用上限", "剩余额度"],
+    "fr": ["limites", "quota restant"],
+    "de": ["Limit", "verbleibendes Kontingent"]
+  },
+  "desk.agents.reporter": {
+    "en": ["limits reporter"],
+    "ko": ["한도 리포터", "상태 줄"],
+    "ja": ["上限レポーター", "ステータスライン"],
+    "zh": ["额度报告", "状态栏"],
+    "fr": ["rapporteur de limites", "barre de statut"],
+    "de": ["Limit-Reporter", "Statuszeile"]
+  },
+  "desk.endue.agents": {
+    "en": ["endue agents", "cloud agents", "my agents"],
+    "ko": ["엔듀 에이전트", "클라우드 에이전트", "내 에이전트"],
+    "ja": ["クラウドエージェント", "自分のエージェント"],
+    "zh": ["云端代理", "我的代理"],
+    "fr": ["agents cloud", "mes agents"],
+    "de": ["Cloud-Agenten", "meine Agenten"]
+  },
+  "desk.endue.spaces": {
+    "en": ["spaces", "front desk"],
+    "ko": ["스페이스", "스페이스 목록"],
+    "ja": ["スペース", "スペース一覧"],
+    "zh": ["空间", "空间列表"],
+    "fr": ["espaces", "liste des espaces"],
+    "de": ["Spaces", "Bereiche"]
+  },
+  "desk.endue.space": {
+    "en": ["read space", "space goal"],
+    "ko": ["스페이스 보기", "스페이스 목표"],
+    "ja": ["スペースを見る", "スペースの目標"],
+    "zh": ["查看空间", "空间目标"],
+    "fr": ["voir un espace", "objectif"],
+    "de": ["Space ansehen", "Ziel"]
+  },
+  "desk.endue.ask": {
+    "en": ["ask an agent", "ask a cloud agent", "question"],
+    "ko": ["에이전트에게 묻기", "물어봐 줘", "질문"],
+    "ja": ["エージェントに質問", "聞いて"],
+    "zh": ["询问代理", "提问"],
+    "fr": ["poser une question", "interroger"],
+    "de": ["Agent fragen", "Frage stellen"]
+  }
+}

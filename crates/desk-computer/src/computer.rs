@@ -74,6 +74,15 @@ pub trait Computer: Send + Sync {
         let windows = self.windows(WindowScope::OnScreen)?;
         Ok(Front::from_windows(&windows, pid))
     }
+    /// The deepest element under `point` of the screen, in whatever app shows it (ADR 0617), for
+    /// "this" said while pointing: its role, title and frame. `not_found` when nothing is there; the
+    /// default answers `unsupported`, as a computer that cannot hit-test does.
+    fn element_at(&self, _point: Point) -> Result<Element, Error> {
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "the computer driver cannot hit-test the screen",
+        ))
+    }
     /// The current pointer location in screen points.
     fn pointer_position(&self) -> Result<Point, Error> {
         Err(Error::new(

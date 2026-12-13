@@ -11,7 +11,7 @@ use desk_bridge::{
     ApprovalAction, BridgeError, ComputerActivityState, ComputerControlPermission, ComputerDone,
     ErrorCode, Permission, RunState,
 };
-use desk_computer::apps::App;
+use desk_computer::apps::{App, AppOp};
 use desk_computer::screen::WindowAct;
 use desk_computer::{Action, Computer, Done, Point};
 
@@ -141,10 +141,22 @@ impl Core {
                 self.act_ended(acting, &summary, &label, Err(&stopped));
                 return Err(stopped);
             }
-            let harmless = matches!(
-                act.method,
-                ApprovalAction::ComputerInputMove | ApprovalAction::ComputerInputScroll
-            );
+            // A hide is undone by showing the app again (ADR 0662): no card, as a move.
+            let hides = !act.actions.is_empty()
+                && act.actions.iter().all(|a| {
+                    matches!(
+                        a,
+                        Action::App {
+                            op: AppOp::Hide,
+                            ..
+                        }
+                    )
+                });
+            let harmless = hides
+                || matches!(
+                    act.method,
+                    ApprovalAction::ComputerInputMove | ApprovalAction::ComputerInputScroll
+                );
             if !harmless {
                 let approval = Approval::Computer {
                     method: act.method,

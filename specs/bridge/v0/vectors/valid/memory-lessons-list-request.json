@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "memory.lessons.list the words she heard wrongly",
+  "instance": {
+    "id": 44,
+    "method": "memory.lessons.list",
+    "params": {
+      "what": "word",
+      "scope": {
+        "permission": "memory:read"
+      }
+    }
+  }
+}

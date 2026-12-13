@@ -108,6 +108,18 @@ export interface Runtime {
 export interface RuntimeNotices {
   /** Hear every notice that shows: not one do not disturb holds back. Returns what stops it. */
   onShown(listener: (notice: Notice) => void): () => void;
+  /**
+   * Hear every notice as it arrives, those do not disturb holds back too (`held`): Eris's feed
+   * takes what Usage, Traffic and Fleet tell (ADR 0625). Returns what stops it. Hosts that
+   * only show notices may leave it out.
+   */
+  onPushed?(listener: (notice: Notice) => void): () => void;
   /** Act on notice `id` as a click would: its first action with `action`, else open its source. */
   activate(id: string, action: boolean): Promise<void>;
+  /**
+   * How many notices arrived since the notification centre was last open, and each change to that
+   * (the rail's tile, ADR 0710). Hosts that only show notices may leave them out.
+   */
+  unread?(): number;
+  onChange?(listener: () => void): () => void;
 }

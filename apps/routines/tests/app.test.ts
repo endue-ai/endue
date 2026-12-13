@@ -9,6 +9,9 @@ import { app, readsText, routineOf, whenText } from "../ui/app.js";
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8");
 const manifest = JSON.parse(read("app.json"));
+const catalogs = Object.fromEntries(
+  ["en", "ko", "ja", "zh", "fr", "de"].map((l) => [l, JSON.parse(read(`messages/${l}.json`))]),
+);
 
 function desk() {
   const calls: [string, unknown][] = [];
@@ -46,16 +49,23 @@ function desk() {
   return { calls, commands };
 }
 
-it("adds a routine from the form, runs it, and answers a held call", async () => {
+async function opened(language: "en" | "ko" = "en") {
   document.documentElement.innerHTML = read("ui/index.html");
   const d = desk();
   const host = createTestHost({
     appId: manifest.id,
     grants: manifest.permissions,
     commands: d.commands,
+    language,
+    messages: { folder: manifest.messages, catalogs },
   });
   await defineUiApp(app, host.transport);
   await host.settle();
+  return d;
+}
+
+it("adds a routine from the form and runs it", async () => {
+  const d = await opened();
   expect(document.getElementById("empty")?.hidden).toBe(false);
   expect(document.getElementById("held")?.hidden).toBe(false);
 
@@ -82,15 +92,20 @@ it("adds a routine from the form, runs it, and answers a held call", async () =>
   );
   runNow?.click();
   await expect.poll(() => d.calls.some(([what]) => what === "run")).toBe(true);
+});
 
-  const approve = [...document.querySelectorAll<HTMLButtonElement>("#held-rows button")].find(
-    (b) => b.textContent === "Approve",
-  );
-  approve?.click();
-  await expect
-    .poll(() => d.calls.find(([what]) => what === "answer")?.[1])
-    .toEqual({ heldId: "h-1", answer: "approve" });
-  await expect.poll(() => document.getElementById("held")?.hidden).toBe(true);
+it("lists a held call with Answer Eris and no buttons: the person answers her in words", async () => {
+  const d = await opened();
+  expect(document.getElementById("held")?.hidden).toBe(false);
+  const rows = document.querySelectorAll("#held-rows li");
+  expect(rows).toHaveLength(1);
+  expect(rows[0]?.textContent).toContain("Send mail");
+  expect(rows[0]?.textContent).toContain("Answer Eris");
+  expect(rows[0]?.querySelectorAll("button")).toHaveLength(0);
+  expect(d.calls.some(([what]) => what === "answer")).toBe(false);
+
+  await opened("ko");
+  expect(document.querySelector("#held-rows li")?.textContent).toContain("Eris에게 답하세요");
 });
 
 it("says when a routine runs in words", () => {

@@ -11,6 +11,7 @@ const SECTIONS = [
   "account",
   "general",
   "voice",
+  "phone",
   "appearance",
   "keyboard",
   "hands",

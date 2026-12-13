@@ -183,6 +183,11 @@ pub enum Command {
     StopAll,
     /// Let everything that was stopped go on again.
     ResumeAll,
+    /// Go on with her answer from where the person cut in (JV-02c); while everything is halted
+    /// the grammar reads the same words as [`Command::ResumeAll`]. It goes to her, not the computer.
+    GoOn,
+    /// Say her last answer again (JV-02c). It goes to her, not the computer.
+    SayAgain,
     /// Drop what waits for an answer.
     Cancel,
     /// Take back the last act.
@@ -191,4 +196,6 @@ pub enum Command {
     Verb(String, Option<String>),
     /// A phrase the person taught, and the lines it stands for.
     Learned(String, Vec<String>),
+    /// "그건 X라고 해": what was just heard wrong is X, from now on (ADR 0696).
+    Meant(String),
 }

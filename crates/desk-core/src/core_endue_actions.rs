@@ -66,6 +66,7 @@ impl Core {
             || self.invoke_calendar(&provider, &data)
             || self.invoke_contacts(&provider, &data)
             || self.invoke_shortcuts(&provider, &data)
+            || self.invoke_protocol_lines(&provider, &data)
         {
             return;
         }

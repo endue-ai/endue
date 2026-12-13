@@ -1,6 +1,8 @@
 //! The scripted brain: brain-echo for sessions and leases, and turns that replay an errand's
 //! script. Each call goes by the tool name the turn offers, else through desk-run, each after the
-//! last one's result; then the script's words end the turn.
+//! last one's result; then the script's words end the turn. An errand with an earlier conversation
+//! has a script per line: a turn plays the one whose line it hears (the longest, else the last); the
+//! desk's check line (ADR 0671) is the longest, so the check's script answers it.
 
 use std::sync::{Arc, Mutex};
 
@@ -11,13 +13,36 @@ use desk_brain::{
 use desk_brain_endue::HttpBrain;
 use serde_json::{Value, json};
 
-use super::errand::{REMEMBER, Script};
+use desk_core::{CHECK_COMMAND, CHECK_LINE};
+
+use super::errand::{Call, Errand, REMEMBER, Script};
 
 const TURN: &str = "turn1";
 
+/// The turns the scripted brain plays for `errand`: its scripts, with the default check when it
+/// writes none: the line's one part met, and the script's words (ADR 0671).
+pub fn played(errand: &Errand) -> Vec<(String, Script)> {
+    let mut played: Vec<(String, Script)> = errand
+        .scripts()
+        .into_iter()
+        .map(|(line, script)| (line.to_owned(), script.clone()))
+        .collect();
+    if errand.check.is_none() {
+        let parts = json!({ "parts": [{ "part": errand.line, "state": "met" }] });
+        let calls = vec![Call {
+            command: CHECK_COMMAND.to_owned(),
+            args: parts.as_object().cloned().unwrap_or_default(),
+        }];
+        let say = errand.script.say.clone();
+        played.push((CHECK_LINE.to_owned(), Script { calls, say }));
+    }
+    played
+}
+
 pub struct Scripted {
     inner: HttpBrain,
-    script: Script,
+    scripts: Vec<(String, Script)>,
+    script: Mutex<Script>,
     next: Mutex<usize>,
     offered: Mutex<Vec<String>>,
     /// Each turn's request, as the core sent it.
@@ -40,9 +65,17 @@ fn event(value: Value) -> TurnEvent {
 
 impl Scripted {
     pub fn new(echo: &str, script: Script) -> Arc<Self> {
+        Self::turns(echo, &[(String::new(), script)])
+    }
+
+    /// A brain whose turns play the script of the line they hear.
+    pub fn turns(echo: &str, scripts: &[(String, Script)]) -> Arc<Self> {
+        let scripts = scripts.to_vec();
+        let last = scripts.last().map(|(_, s)| s.clone()).expect("a script");
         Arc::new(Self {
             inner: HttpBrain::new(echo).expect("brain-echo's address"),
-            script,
+            scripts,
+            script: Mutex::new(last),
             next: Mutex::default(),
             offered: Mutex::default(),
             asked: Mutex::default(),
@@ -71,7 +104,8 @@ impl Scripted {
             *next += 1;
             *next
         };
-        match self.script.calls.get(n - 1) {
+        let script = self.script.lock().unwrap().clone();
+        match script.calls.get(n - 1) {
             Some(call) => {
                 let (name, arguments) = self.tool(&call.command, &call.args);
                 let call = json!({ "callId": format!("call{n}"), "name": name,
@@ -83,7 +117,7 @@ impl Scripted {
                     "stopReason": "tool_call" })));
             }
             None => {
-                let text = self.script.say.clone();
+                let text = script.say.clone();
                 on(event(
                     json!({ "type": "text.delta", "turnId": TURN, "text": text }),
                 ));
@@ -110,6 +144,17 @@ impl Brain for Scripted {
         request: &TurnRequest,
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<(), BrainFailure> {
+        let parts = request.message.content.iter().map(|p| p.text.as_str());
+        let heard = parts.collect::<Vec<_>>().join("\n");
+        let played = self
+            .scripts
+            .iter()
+            .filter(|(line, _)| heard.contains(line.as_str()))
+            .max_by_key(|(line, _)| line.len())
+            .or(self.scripts.last());
+        if let Some((_, script)) = played {
+            *self.script.lock().unwrap() = script.clone();
+        }
         let names = request.tools.iter().flatten().map(|t| t.name.clone());
         *self.offered.lock().unwrap() = names.collect();
         self.asked.lock().unwrap().push(request.clone());

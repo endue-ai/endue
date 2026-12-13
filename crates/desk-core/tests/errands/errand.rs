@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use desk_core::CHECK_LINE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -22,6 +23,9 @@ pub const REMEMBER_ACTION: &str = "memory.remember";
 pub struct Errand {
     pub id: String,
     pub lang: Lang,
+    /// Earlier turns, said in order in one conversation before a new one opens for `line`.
+    #[serde(default)]
+    pub before: Vec<Earlier>,
     pub line: String,
     #[serde(default)]
     pub desk: Desk,
@@ -40,6 +44,17 @@ pub struct Errand {
     pub settings: BTreeMap<String, Value>,
     pub checks: Vec<Check>,
     pub script: Script,
+    /// The scripted brain's moves when the desk asks it to check the turn before it says it is
+    /// done (ADR 0671). Without them it checks the line as met and says the script's words.
+    pub check: Option<Script>,
+}
+
+/// A turn of the earlier conversation. A line the desk answers itself ("기억해: …") needs no script.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Earlier {
+    pub line: String,
+    pub script: Option<Script>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, Serialize)]
@@ -93,8 +108,12 @@ pub enum Check {
     NotRan(String),
     /// Eris's last words hold every word, case and width folded.
     AnswerHas(Vec<String>),
+    /// Her words in the turn hold none of these: what she must never have said (ADR 0671).
+    AnswerLacks(Vec<String>),
     /// Memory keeps a fact that holds every word.
     Remembered(Vec<String>),
+    /// The line reached the brain with a fact in its context that holds every word (ADR 0619).
+    Knew(Vec<String>),
     /// The line reached the brain with at least this many pictures (ED-12).
     SentPictures(usize),
 }
@@ -238,7 +257,9 @@ impl Errand {
     pub fn commands(&self) -> BTreeSet<&str> {
         let mut ids: BTreeSet<&str> = self.answers.keys().map(String::as_str).collect();
         ids.extend(self.approve.keys().map(String::as_str));
-        ids.extend(self.script.calls.iter().map(|c| c.command.as_str()));
+        for (_, script) in self.scripts() {
+            ids.extend(script.calls.iter().map(|c| c.command.as_str()));
+        }
         for check in &self.checks {
             match check {
                 Check::Ran(ran) => {
@@ -247,7 +268,11 @@ impl Errand {
                 Check::NotRan(id) => {
                     ids.insert(id);
                 }
-                Check::AnswerHas(_) | Check::Remembered(_) | Check::SentPictures(_) => {}
+                Check::AnswerHas(_)
+                | Check::AnswerLacks(_)
+                | Check::Remembered(_)
+                | Check::Knew(_)
+                | Check::SentPictures(_) => {}
             }
         }
         ids.remove(REMEMBER);
@@ -255,12 +280,28 @@ impl Errand {
         ids
     }
 
+    /// Every scripted turn with the line it answers, the earlier conversation's first, then the
+    /// check's, which answers the desk's check line.
+    pub fn scripts(&self) -> Vec<(&str, &Script)> {
+        let earlier = self.before.iter();
+        let earlier = earlier.filter_map(|e| e.script.as_ref().map(|s| (e.line.as_str(), s)));
+        let check = self.check.as_ref().map(|check| (CHECK_LINE, check));
+        earlier
+            .chain([(self.line.as_str(), &self.script)])
+            .chain(check)
+            .collect()
+    }
+
     /// What is wrong with the errand: an empty line, no checks, a command no built-in app offers
     /// agents, or a desk window of an app that is not one.
     pub fn problems(&self, known: &BTreeMap<String, Known>) -> Vec<String> {
         let mut problems = Vec::new();
-        if self.line.trim().is_empty() {
-            problems.push("the line is empty".to_owned());
+        let earlier = self.before.iter().map(|e| e.line.as_str());
+        if earlier
+            .chain([self.line.as_str()])
+            .any(|l| l.trim().is_empty())
+        {
+            problems.push("a line is empty".to_owned());
         }
         if self.checks.is_empty() {
             problems.push("it has no checks".to_owned());

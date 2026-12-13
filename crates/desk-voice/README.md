@@ -4,7 +4,8 @@ The Mac desktop's local Qwen3-TTS voice, model cache, versioned choice, and syst
 Only the main runtime can use it. First-run audio ships in the onboarding app.
 
 `Voice` downloads the official 0.6B CustomVoice release once the person has said yes, and looks for
-newer ones after that (ADR 0457). `Player` streams an approved reply locally and interrupts it when the turn ends.
+newer ones after that (ADR 0457). `Player` streams an approved reply locally in the person's pick of `voices::VOICES`
+(`Voice::pick`, Aiden by default, ADR 0618) and interrupts it when the turn ends.
 It speaks the desk's six languages: the local voice where its helper has the language (Korean and
 English), the system's voice in the others (ADR 0493).
 The bundled helper reuses its mapped weights between turns. See ADR 0422.
@@ -15,7 +16,7 @@ covers consent and Settings. `just test-app-e2e --spec e2e/specs/launch.spec.ts`
 greeting in a fresh offline home (`HF_HUB_OFFLINE=1`).
 
 Build the helper with `node scripts/eris-voice/build.mjs <directory>`. Its private stdin takes
-JSON lines with `text` and `lang`. Use `eris-voice MODEL --render out.wav` to render one line.
+JSON lines with `text`, `lang` and `voice`. Use `eris-voice MODEL --render out.wav` to render one line.
 To regenerate the shipped English script, run
 `node scripts/eris-voice/record.mjs <eris-voice> <verified-model-directory>` (Aiden, seed 42, English
 and Korean; ADR 0446).

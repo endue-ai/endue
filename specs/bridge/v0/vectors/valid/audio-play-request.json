@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.play queues the last piece of one of her lines",
+  "instance": {
+    "id": 10,
+    "method": "audio.play",
+    "params": {
+      "line": "r1",
+      "pcm": "AAABAAIA",
+      "sampleRate": 24000,
+      "last": true,
+      "text": "네, 지금 열게요."
+    }
+  }
+}

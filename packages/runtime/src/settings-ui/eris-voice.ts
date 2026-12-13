@@ -7,8 +7,17 @@
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
  * switch here, and a row that puts it back at the top centre. What she sees of the app in front
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
- * manner (ADR 0616), how she addresses the person and how much she says, another.
- * Only the person changes these: an agent writes its own settings, never the desk's.
+ * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
+ * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
+ * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
+ * promised to say and cancels it (`eris-promises.ts`); Your phrases (ADR 0622) lists what she was
+ * taught to run on a phrase (`eris-protocols.ts`); Progress (ADR 0670) is how she tells how far
+ * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
+ * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
+ * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Response time (ADR
+ * 0611) shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
+ * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes these:
+ * an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -25,6 +34,15 @@ import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { mountBriefingSettings } from "./eris-briefing";
+import { mountFeedSettings } from "./eris-feed";
+import { mountKeepsSettings } from "./eris-keeps";
+import { erisLatency } from "./eris-latency";
+import { mountMetricsSettings } from "./eris-metrics";
+import { mountProgressSettings } from "./eris-progress";
+import { mountPromiseSettings } from "./eris-promises";
+import { mountProtocolSettings } from "./eris-protocols";
+import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -219,6 +237,22 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
   });
+  // What she says before she is asked (ADR 0625).
+  const feed = mountFeedSettings(settings, language);
+  // How she opens the day and closes it (ADR 0626).
+  const briefing = mountBriefingSettings(settings, commands, language);
+  // What she promised to say, and a Cancel for each (ADR 0650).
+  const promises = mountPromiseSettings(commands, language);
+  // What she runs on a phrase she was taught (ADR 0622).
+  const phrases = mountProtocolSettings(settings, commands, language);
+  // How she tells how far along she is (ADR 0670).
+  const progress = mountProgressSettings(settings, language);
+  // How she does, against her targets (ADR 0666).
+  const metrics = mountMetricsSettings(settings, commands, language);
+  // Everything she keeps about the person, to open or erase (ADR 0667).
+  const keeps = mountKeepsSettings(commands, language);
+  // The names and phrases she should hear as the person says them (ADR 0696).
+  const words = mountWordSettings(settings, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -240,8 +274,31 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("erisSees")),
       h("div", { class: "settings-group-rows" }, seen),
     ),
+    words.el,
+    feed.el,
+    briefing.el,
+    promises.el,
+    phrases.el,
+    progress.el,
+    metrics.el,
+    keeps.el,
     ...(options.more ?? []),
+    // How quickly she answered (ADR 0611).
+    erisLatency(language),
     approvals,
   );
-  return { el, dispose: off };
+  return {
+    el,
+    dispose: () => {
+      off();
+      feed.dispose();
+      briefing.dispose();
+      promises.dispose();
+      phrases.dispose();
+      progress.dispose();
+      metrics.dispose();
+      keeps.dispose();
+      words.dispose();
+    },
+  };
 }

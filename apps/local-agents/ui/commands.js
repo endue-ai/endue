@@ -28,6 +28,13 @@ const fromAgent = (/** @type {Invocation | undefined} */ invocation) =>
   invocation?.caller.startsWith("agent:") ? invocation.caller : undefined;
 
 /**
+ * The invocation a call from or for an agent names to the core, so the program it runs is confined
+ * to that agent's grants whatever the setting says (ADR 0665).
+ */
+const confinedBy = (/** @type {Invocation | undefined} */ invocation) =>
+  fromAnAgent(invocation) ? invocation?.invocationId : undefined;
+
+/**
  * @param {{ commands: AppCommands, bridge: Pick<AppBridge, "call"> }} ctx
  * @param {App} app
  * @param {Talk} talk
@@ -122,6 +129,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
       folder,
       fromAgent(invocation),
       invocation?.invocationId,
+      confinedBy(invocation),
     );
   });
   answer(`${p}.work`, async ({ prompt, agent, model, folder }, invocation) =>
@@ -132,6 +140,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
       folder,
       fromAgent(invocation),
       invocation?.invocationId,
+      confinedBy(invocation),
     ),
   );
   answer(`${p}.chat`, async ({ agent, prompt }) => {

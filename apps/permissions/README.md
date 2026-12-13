@@ -1,13 +1,13 @@
 # apps/permissions
 
 The person's side of the permission engine, in the community folder format and on the public bridge
-API only. Its one surface is a hidden overlay, never a window (ADR 0190): each `perm.prompt` and each
-`perm.approval` (an agent's irreversible call, ADR 0078) shows it in front of everything, whole at any
-size, with the keys; the answer goes back with `perm.answer` or `perm.approve`. A card answered elsewhere
-or withdrawn leaves with `perm.settled`. One card shows at a time; pending cards survive a reload.
-Opened by the person (the palette, Eris), it lists every caller's grants to revoke, the brain's agents
-(`agent:<id>`, ADR 0072) under their own heading, and this session's refusals (CORE-03), each with
-Allow (`perm.grant`) to take it back.
+API only. Its one surface is a hidden overlay, never a window (ADR 0190): each `perm.prompt` shows it
+in front of everything, whole at any size, with the keys; the answer goes back with `perm.answer`. An
+agent's irreversible call (`perm.approval`, ADR 0078) is Eris's question, answered in words (ADR 0621);
+with the setting `approval-cards` on it gets a card too (`perm.approve`). A card answered elsewhere
+leaves with `perm.settled`; one shows at a time; pending ones survive a reload. Opened by the person,
+it lists every caller's grants to revoke, the brain's agents (`agent:<id>`, ADR 0072) under their own
+heading, and this session's refusals (CORE-03), each with Allow (`perm.grant`) to take it back.
 
 | Permission | Why |
 | --- | --- |
@@ -21,7 +21,7 @@ Allow (`perm.grant`) to take it back.
 | `ui/model.js` · `ui/approval.js` | The grant list and the prompt; the approval card, then what a write did |
 | `ui/refusals.js` | This session's refusals and confined processes', kept across a reload, with Allow |
 | `ui/overlay.js` | When the overlay shows, hides and shows the list |
-| `ui/controller.js` | Bridge calls and events, the card queue, Escape |
+| `ui/controller.js` · `ui/asked.js` | Bridge calls and events, the card queue, Escape; Eris asks approvals, Review runs `desk.eris.ask-now` |
 | `ui/view.js` · `ui/arming.js` · `ui/main.js` | The DOM (dialogs, the list, a status live region); a card's arming delay; mounting |
 
 A request is broad (CORE-03) when it names a shell or interpreter in `proc:spawn`, a host wildcard over

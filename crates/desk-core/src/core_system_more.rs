@@ -105,7 +105,7 @@ impl MoreSet {
 }
 
 /// What can be read and what has no way: `unsupported` is none, anything else fails the call.
-fn readable<T>(read: Result<T, desk_sys::Error>) -> Result<Option<T>, BridgeError> {
+pub(crate) fn readable<T>(read: Result<T, desk_sys::Error>) -> Result<Option<T>, BridgeError> {
     match read {
         Ok(value) => Ok(Some(value)),
         Err(e) if e.code == ErrorCode::Unsupported => Ok(None),
@@ -123,6 +123,9 @@ fn pane_in(pane: SystemPane) -> (Pane, SystemGroup) {
         SystemPane::Bluetooth => (Pane::Bluetooth, SystemGroup::Radios),
         SystemPane::Displays => (Pane::Displays, SystemGroup::Display),
         SystemPane::Focus => (Pane::Focus, SystemGroup::Focus),
+        SystemPane::Sound => (Pane::Sound, SystemGroup::Sound),
+        SystemPane::Keyboard => (Pane::Keyboard, SystemGroup::Appearance),
+        SystemPane::Battery => (Pane::Battery, SystemGroup::Power),
     }
 }
 

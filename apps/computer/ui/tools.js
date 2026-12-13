@@ -2,6 +2,7 @@
 // computer.* calls it makes. Every act carries the invocation it serves, so the core holds it as
 // the agent's (the person's approval card, the run with its screenshot), and the scope the person's
 // app list allows. Plain functions over a bridge, tested on the SDK's test host.
+import { diskTools } from "./disks.js";
 import { outline, point, refOf } from "./outline.js";
 
 /** @typedef {{ call(method: string, params: unknown): Promise<any> }} Bridge */
@@ -30,11 +31,19 @@ export const TOOLS = [
   "windows",
   "place",
   "window",
+  "hide",
+  "volumes",
+  "eject",
+  "empty-trash",
 ].map((name) => PREFIX + name);
 /** The tools that only read. */
 export const READS = new Set(
-  ["look", "find", "point", "apps", "status", "verbs", "windows"].map((name) => PREFIX + name),
+  ["look", "find", "point", "apps", "status", "verbs", "windows", "volumes"].map(
+    (name) => PREFIX + name,
+  ),
 );
+/** The tools that cannot be taken back: the core holds each call for the person (ADR 0662). */
+export const IRREVERSIBLE = new Set([`${PREFIX}empty-trash`]);
 
 /** The display that holds most of `frame`, else the main one. */
 const displayOf = (/** @type {any[]} */ displays, /** @type {any} */ frame) => {
@@ -130,6 +139,7 @@ export function createTools(bridge, scopes) {
 
   /** @type {Record<string, (args: Record<string, any>, invocation: Invocation) => Promise<unknown>>} */
   const run = {
+    ...diskTools(act, see, app, done),
     async look(args) {
       const root = await rootOf(args.app);
       const tree = await see("computer.ax.tree", { ...root, depth: args.depth ?? 8, nodes: 300 });

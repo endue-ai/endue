@@ -1,7 +1,7 @@
 /**
  * desk.routines (ADR 0500): the desk.* commands over the core's routines.*, which the runtime alone
- * may call. A run that ends says its answer in a notice; a call held for the person offers Approve
- * and Deny there. Do-not-disturb holds the notices, never the runs (the notify policy). The runtime
+ * may call. A run that ends says its answer in a notice; a call held for the person is noticed,
+ * and Eris asks it, to be answered in words (ADR 0621). Do-not-disturb holds the notices, never the runs (the notify policy). The runtime
  * tells the core whether the person is at the desk: present on their input, at most once a minute,
  * and away when the desk goes out of sight. Coming back, one notice lists what ran while they were
  * away. Agents may list and propose; adding, changing and removing always wait for the person.
@@ -141,14 +141,12 @@ export function installRoutines(
   const held = (call: RoutineHeld) => {
     if (call.state !== "waiting") return;
     const name = names.get(call.routineId) ?? call.routineId;
+    // Eris asks it, and the person answers her in words (ADR 0621): no button here.
     notify({
       caller: OWNER,
       title: `${name} waits for you: ${call.title}`,
+      body: "Eris asks you about it: answer her in words.",
       level: "warning",
-      actions: [
-        { label: "Approve", command: ANSWER, args: { heldId: call.heldId, answer: "approve" } },
-        { label: "Deny", command: ANSWER, args: { heldId: call.heldId, answer: "deny" } },
-      ],
     });
   };
   offs.add(

@@ -155,7 +155,7 @@ export function mountAccountBar(root: HTMLElement, ctx: ShellCtx): () => void {
     // still reach it. Closed with the focus inside and nothing else opened, the avatar has it back.
     const popover = slot.querySelector<HTMLElement>(".account-popover");
     if (popover && view !== last) {
-      const first = view === "account" ? popover.querySelector<HTMLElement>("button") : null;
+      const first = view !== "attention" ? popover.querySelector<HTMLElement>("button") : null;
       (first ?? popover).focus();
     } else if (popover && held && !slot.contains(root.ownerDocument.activeElement)) popover.focus();
     else if (!popover && held && s.popover === null) face()?.focus();
@@ -182,7 +182,7 @@ export function mountAccountBar(root: HTMLElement, ctx: ShellCtx): () => void {
   draw();
   void readUser();
   const off = ctx.store.watch(
-    (s) => [s.attention, s.popover, s.lang, s.modeId, s.modes, s.spaceId, s.spaces],
+    (s) => [s.attention, s.popover, s.lang, s.modeId, s.modes, s.spaceId, s.spaces, s.brain],
     draw,
   );
   return () => {

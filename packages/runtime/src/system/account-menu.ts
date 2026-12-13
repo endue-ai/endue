@@ -1,18 +1,19 @@
 /**
- * What the avatar's popover holds (issue 293, design issue 291). At first a menu of two rows, Inbox
- * with its count and Settings with its key, over what the account popover always held: the person,
- * endue ID, the profile and the space. Once Inbox is chosen, the inbox's list stands in the same
- * place. The arrows, Home and End walk the popover's buttons.
+ * What the avatar's popover holds (issue 293, design issue 291). At first a menu of three rows, Inbox
+ * with its count, the brain Eris thinks with (ADR 0710) and Settings with its key, over what the
+ * account popover always held: the person, endue ID, the profile and the space. Once Inbox or the
+ * brain is chosen, its view stands in the same place. The arrows, Home and End walk the buttons.
  */
 import type { ShellCtx } from "../shell/context";
 import { type Child, h } from "../shell/dom";
 import { icon } from "../shell/icons";
 import type { DeskState } from "../shell/state";
+import { brainChoice, brainSaid } from "./account-brain";
 import type { AccountKey } from "./account-copy";
 import type { EndueId } from "./endue-id";
 
-/** The avatar's popover: its menu, or the inbox's list. */
-export type AccountView = "account" | "attention";
+/** The avatar's popover: its menu, the inbox's list, or the brains to choose from. */
+export type AccountView = "account" | "attention" | "brain";
 
 export interface AccountMenu {
   ctx: ShellCtx;
@@ -32,7 +33,7 @@ export interface AccountMenu {
 
 /** Which of the avatar's views `s` shows, if any. */
 export const viewOf = (s: DeskState): AccountView | null =>
-  s.popover === "account" || s.popover === "attention" ? s.popover : null;
+  s.popover === "account" || s.popover === "attention" || s.popover === "brain" ? s.popover : null;
 
 /** A row of the menu: its icon, its words and, at the right, its count or its key. */
 const row = (key: string, name: string, glyph: string, label: string, run: () => void, at: Child) =>
@@ -55,11 +56,12 @@ const row = (key: string, name: string, glyph: string, label: string, run: () =>
 const line = (label: string, value: string | undefined): Child =>
   value ? h("div", { class: "pop-row" }, label, h("span", { class: "pop-muted" }, value)) : null;
 
-/** The menu's two rows and a rule, then the person, endue ID, the profile and the space. */
+/** The menu's rows and a rule, then the person, endue ID, the profile and the space. */
 function menu(view: AccountMenu, s: DeskState): Child[] {
   const { tr } = view;
   const count = s.attention.length;
   const key = view.ctx.keyOf("desk.settings.open");
+  const brain = brainSaid(view.ctx, s);
   return [
     h(
       "div",
@@ -76,6 +78,15 @@ function menu(view: AccountMenu, s: DeskState): Child[] {
         tr("inbox"),
         () => view.run("desk.inbox.open"),
         count ? h("span", { class: "badge" }, count) : null,
+      ),
+      // The brain in force and its dot: on this computer, in the cloud, none (ADR 0094).
+      row(
+        "account-brain",
+        brain.label,
+        "brain",
+        brain.label,
+        () => view.ctx.store.set({ popover: "brain" }),
+        h("span", { class: `dot dot-${brain.dot}`, "aria-hidden": "true" }),
       ),
       row(
         "account-settings",
@@ -139,11 +150,18 @@ export function accountPopover(view: AccountMenu, s: DeskState, which: AccountVi
     {
       class: "popover account-popover",
       role: "dialog",
-      "aria-label": view.tr(which === "attention" ? "inbox" : "account"),
+      "aria-label":
+        which === "brain"
+          ? view.ctx.tr("brain")
+          : view.tr(which === "attention" ? "inbox" : "account"),
       "data-popover": which,
       tabindex: "-1",
     },
-    which === "attention" ? inbox(view, s) : menu(view, s),
+    which === "attention"
+      ? inbox(view, s)
+      : which === "brain"
+        ? brainChoice(view.ctx, s)
+        : menu(view, s),
   );
 }
 

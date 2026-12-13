@@ -1,5 +1,9 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
+import { BRIEFING_SETTINGS } from "../briefing/settings";
+import { CHECK_SETTINGS } from "../eris/check";
+import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -15,6 +19,8 @@ export const ERIS_CONTEXT_SKIP = "desk.eris.context-skip";
 /** How Eris addresses the person and how much she says (ADR 0616). */
 export const ERIS_ADDRESS = "desk.eris.address";
 export const ERIS_TALK = "desk.eris.talk";
+/** The names and phrases Eris should hear as the person says them (ADR 0696). */
+export const ERIS_WORDS = "desk.eris.words";
 export const TALK_CHOICES = ["brief", "normal", "chatty"] as const;
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
@@ -74,6 +80,20 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       'Seconds Eris keeps listening after a spoken line ran, so the next one needs no name (ADR 0601). Silence through them, "stop" or "rest" ends it; 0 turns it off.',
   },
+  "desk.eris.answer-window": {
+    kind: "integer",
+    default: 10,
+    minimum: 5,
+    maximum: 60,
+    description:
+      "Seconds after Eris finishes a question in which a spoken answer counts (ADR 0623). Later, the question waits on her HUD and a spoken yes goes to her as a new line; a typed answer counts any time.",
+  },
+  "desk.eris.protocols": {
+    kind: "array",
+    default: [],
+    description:
+      'Your phrases for runs of steps (ADR 0622): { phrase, steps, wins? }, a step { kind: "line", text } | { kind: "routine", id, name } | { kind: "agent", source, agent, name, task }, each with goOn? to go on when it fails. Up to 50 phrases of 16 steps. Teach Eris in words or edit them in Settings › Eris voice.',
+  },
   "desk.eris.earcons": {
     kind: "boolean",
     default: true,
@@ -92,6 +112,105 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Where the person left Eris's HUD, kept by the desk per display: { last, places: { display: { x, y } } } in points from the display's top left. Settings › Eris voice puts it back at the top.",
   },
+  "desk.eris.feed.calendar": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris tells you before a meeting on your calendar starts (ADR 0625). She reads the events in the desk's index on this computer, after you allow it once.",
+  },
+  "desk.eris.feed.mail": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris tells you when important mail arrives: flagged, from an address in desk.eris.feed.vip, or with an urgent word in its subject (ADR 0625). She reads the messages in the desk's index on this computer, after you allow it once.",
+  },
+  "desk.eris.feed.system": {
+    kind: "boolean",
+    default: true,
+    description: "Eris tells you when the battery runs low or the disk fills up (ADR 0625).",
+  },
+  "desk.eris.feed.usage": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Usage tells: a limit coming close (ADR 0625).",
+  },
+  "desk.eris.feed.traffic": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Traffic tells: a program sending somewhere new (ADR 0625).",
+  },
+  "desk.eris.feed.fleet": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
+  },
+  "desk.eris.feed.habits": {
+    kind: "boolean",
+    default: true,
+    description:
+      "When you run the same commands at about the same time on three days or more, Eris asks once whether to make them a routine (ADR 0628). Only command names and times are kept on this computer.",
+  },
+  "desk.eris.feed.content-on-speakers": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Whether Eris says what a line is about on speakers (ADR 0629). Off, she says only that a meeting is near or an important mail came, and the names stay on screen; with headphones she says it all.",
+  },
+  "desk.eris.feed.quiet": {
+    kind: "array",
+    default: [],
+    description:
+      'The kinds Eris no longer brings up first, added when you say "don\'t tell me about these" right after one (ADR 0629): calendar, mail, system:battery, system:disk, usage, traffic, fleet, pace:stretch, pace:night, habits. She still answers when asked.',
+  },
+  "desk.eris.feed.pace": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Eris says a gentle word after a long stretch without a break and once late at night (ADR 0627), from your input on the desk only. Off until you turn it on.",
+  },
+  "desk.eris.feed.pace-stretch": {
+    kind: "integer",
+    default: 90,
+    minimum: 15,
+    maximum: 480,
+    description:
+      "How many minutes of work without a five-minute break before Eris says so (ADR 0627).",
+  },
+  "desk.eris.feed.pace-night": {
+    kind: "string",
+    default: "23:00",
+    pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$",
+    description:
+      "From when, until 05:00, Eris says once that it is late, HH:MM in 24 hours (ADR 0627).",
+  },
+  "desk.eris.feed.daily-limit": {
+    kind: "integer",
+    default: 8,
+    minimum: 0,
+    maximum: 50,
+    description:
+      "How many lines Eris says first in a day, from her feed (ADR 0625). Past it, a line shows on her card without her voice; 0: she never speaks first from it.",
+  },
+  "desk.eris.feed.meeting-lead": {
+    kind: "integer",
+    default: 10,
+    minimum: 1,
+    maximum: 120,
+    description: "How many minutes before a meeting Eris tells it (ADR 0625).",
+  },
+  ...BRIEFING_SETTINGS,
+  "desk.eris.metrics": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Count how well Eris works (ADR 0666): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
+  },
+  "desk.eris.feed.vip": {
+    kind: "array",
+    default: [],
+    description:
+      "Email addresses whose unread mail is always important to Eris's feed (ADR 0625). Set it in init.yaml.",
+  },
   [ERIS_CONTEXT]: {
     kind: "boolean",
     default: true,
@@ -103,6 +222,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: "",
     description:
       "Apps Eris never reads with your line (ADR 0615): bundle ids or app names, comma separated (com.example.Bank, Notes). Password managers and the keychain are always left out.",
+  },
+  [ERIS_WORDS]: {
+    kind: "array",
+    default: [],
+    description:
+      'Your words (ADR 0696): names and phrases Eris should hear as you say them (a project, a person, an agent), a list or one comma separated line. The recognisers on this computer start each line with them, and a line that almost says one is asked back. Saying "그건 X라고 해" adds one to her memory too. Nothing leaves this computer.',
   },
   [ERIS_ADDRESS]: {
     kind: "string",
@@ -162,6 +287,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["right", "left"],
     description: "The hand followed first when both are in view.",
   },
+  // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
+  ...ATTENTION_SETTINGS,
+  // How far along she is (ADR 0670): by voice, how often, the percentage.
+  ...PROGRESS_SETTINGS,
+  // Her check before she says a task is done (ADR 0671).
+  ...CHECK_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

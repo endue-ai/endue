@@ -30,7 +30,19 @@ export interface AgentFloat {
   at?: { x: number; y: number };
 }
 
-export type RailId = "brain" | "sees" | "tasks" | "desks" | "vm" | "listen" | "arrange";
+/**
+ * The rail's tiles (ADR 0710): the time and the next event; a timer and the work in progress, while
+ * there are any; the notifications, the sound, the battery and Wi-Fi, listening; and Arrange.
+ */
+export type RailId =
+  | "clock"
+  | "timer"
+  | "progress"
+  | "notify"
+  | "sound"
+  | "power"
+  | "listen"
+  | "arrange";
 
 /** Something that needs the person, in the inbox; `action` is a button that runs a command. */
 export interface AttentionItem {
@@ -40,6 +52,8 @@ export interface AttentionItem {
 }
 export type Popover =
   | RailId
+  /** The brain Eris thinks with, in the avatar's popover (ADR 0710; ADR 0094). */
+  | "brain"
   | "attention"
   | "account"
   | "drawer"
@@ -130,11 +144,10 @@ export interface DeskState {
    */
   adopted: Adopted[];
   attention: AttentionItem[];
-  desks: { id: string; name: string; busy: boolean; here: boolean }[];
   brain: BrainStatus;
-  sees: { folders: string[]; calendar: boolean; mail: boolean; mic: boolean };
-  vm: "resting" | "on" | "none";
   listening: boolean;
+  /** Kept listening (a long press on Eris, ADR 0711): her ear opens again after every line. */
+  keepListening: boolean;
   popover: Popover;
   dialog: "new-mode" | null;
   eris: { state: ErisState; density: DensityName; soul: SoulStyle; saying: string };
@@ -245,11 +258,9 @@ export function emptyState(lang: Lang): DeskState {
     drawer: [],
     adopted: [],
     attention: [],
-    desks: [],
     brain: { mode: "offline" },
-    sees: { folders: [], calendar: false, mail: false, mic: false },
-    vm: "resting",
     listening: false,
+    keepListening: false,
     popover: null,
     dialog: null,
     eris: { state: "idle", density: "balanced", soul: "wisp", saying: "" },
@@ -264,7 +275,7 @@ export function emptyState(lang: Lang): DeskState {
 
 /**
  * The sample desk the dev page and the fixtures start with (never the app): drawer items dated
- * from `epoch` in wall-clock milliseconds, things that need attention, other desks, a local brain.
+ * from `epoch` in wall-clock milliseconds, things that need attention, a local brain.
  */
 export function sampleState(lang: Lang, epoch = Date.now()): DeskState {
   return {
@@ -278,13 +289,7 @@ export function sampleState(lang: Lang, epoch = Date.now()): DeskState {
       { id: "a-overlap", text: "Two meetings overlap at 14:00" },
       { id: "a-pay", text: "Approve the invoice from Studio" },
     ],
-    desks: [
-      { id: "laptop", name: "MacBook Air", busy: false, here: true },
-      { id: "studio-pc", name: "Studio PC", busy: true, here: false },
-    ],
     brain: { mode: "local", model: "llama-3.2-3b" },
-    sees: { folders: ["~/Documents"], calendar: true, mail: false, mic: true },
-    vm: "resting",
     listening: true,
   };
 }

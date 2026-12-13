@@ -42,7 +42,9 @@ example name: build-shell
 brain-echo port="8787":
     node examples/brain-echo/server.mjs --port {{port}}
 
-# `summary <report>` prints a kept report again, `compare <a> <b>` what changed (docs/qa/eris-errands.md)
+# `summary <report>` prints a kept report again, `compare <a> <b>` what changed (docs/qa/eris-errands.md).
+# A run and a summary say whether the share done meets the target (`--target 90%`, else the recorded
+# one) and exit 1 when it does not
 # Run Eris's errands against a real brain (endue, codex, claude, local[:model], echo) and print how she did
 [positional-arguments]
 eval-eris *args:

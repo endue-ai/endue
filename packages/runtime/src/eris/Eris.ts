@@ -1,10 +1,11 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
-import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
-import { erisText } from "./copy";
+import { onAsking } from "./ask-mount";
+import { echoEar } from "./barge";
+import { mountCheck } from "./check-mount";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { EARCONS_SETTING, earconContext, earconOf, earcons } from "./earcons";
@@ -13,27 +14,29 @@ import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
 import { FOLLOW_UP_SETTING, followUpOf, showFollow } from "./follow";
 import { askHearing } from "./hearing-model";
-import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
 import { mountHud, withHud } from "./hud-mount";
+import { mountKeep } from "./keep";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
-import { erisVoices, offerVoice, warmVoice } from "./local-voice";
-import { mannerOf } from "./manner";
+import { warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
-import { voiceIf } from "./mouth";
+import { mountProgress } from "./progress-mount";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
 import { workingMoons } from "./satellites";
 import { createScene } from "./scene";
+import { spokenAnswer, spokenVoice } from "./spoken";
 import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
-import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
+import { turnEarcons } from "./turn-earcons";
+import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
+import { cutWork, WorkEar, workEar, workOf } from "./work-ear";
 
 const DEFAULT_TOP = 40;
 const CUES: Partial<Record<ErisState, Cue>> = { listening: "listen", thinking: "think" };
@@ -46,8 +49,10 @@ export interface ErisHandle {
   setState(state: ErisState): void;
   /** A typed line's turn: its card (FT-06), fed as the line goes; `about`, the windows it names. */
   turn(line: string, about?: string[]): TurnHandle;
-  /** Start a spoken turn (or, while she listens, stop listening and answer). */
+  /** Start a spoken turn (or, while she listens, stop listening and answer); kept, end it. */
   talk(): void;
+  /** Keep her listening after every line, or stop (a long press, ADR 0711). */
+  keep(): void;
   dispose(): void;
 }
 
@@ -77,9 +82,13 @@ export function mountEris(
   );
   root.append(el, soul.live);
   // The card's changes are said where her lines are, once per change.
-  const turns = mountTurns(ctx, (text) => {
-    soul.live.textContent = text;
-  });
+  const turns = mountTurns(
+    ctx,
+    (text) => {
+      soul.live.textContent = text;
+    },
+    () => progress.board,
+  );
   // Her HUD over other apps hears what her lines show (ADR 0604).
   const eye = mountHud(ctx, (line, mark) => said.shown(line, mark));
   const said = withHud(mountSaid(root, ctx, soul.el, turns.card), eye.hud);
@@ -131,21 +140,28 @@ export function mountEris(
     ctx,
   );
   const unmounted = new AbortController();
-  const erisMode = () => activeMode(ctx.store.get())?.eris;
-  const told = () =>
-    ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
-  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
-  const speakReply: typeof aloud = (text, lang) => {
-    const shell = root.closest<HTMLElement>(".shell") ?? root;
-    if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
-    return aloud(text, lang);
-  };
+  // Her voices, her ack and the times to her first sound (ADR 0611).
+  const spoken = spokenVoice(ctx, root, unmounted.signal);
+  // How far along she is (JV-25, ADR 0670): on her card and HUD, and said at milestones.
+  const progress = mountProgress(ctx, {
+    card: turns.card,
+    hud: eye.hud,
+    speak: (line) => spoken.deps.voice(line, ctx.store.get().lang) ?? undefined,
+    show: (line) => void speakLine(line, undefined),
+    announce: (line) => {
+      soul.live.textContent = line;
+    },
+  });
   const hey = heyFor(ctx, () => talk, wake);
+  const keep = mountKeep(ctx, el, () => talk, wake);
   const sounds = earcons({
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  const talk = new Talk({
+  // Heard, thinking and answer, from the turn's phase (ADR 0698).
+  const turnSounds = turnEarcons((earcon) => sounds.play(earcon));
+  // Her spoken turn, counted for how she does (ADR 0666).
+  const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
@@ -158,34 +174,16 @@ export function mountEris(
         return "refused";
       }
       warmVoice(ctx.bridge.voice, lang);
-      return (await openMic(lang, audio, ctx.bridge.audio, ear)) ?? "none";
+      spoken.warm(lang);
+      return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
-    // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
-    // (ADR 0089), and she speaks once every errand is back.
-    answer: async (text) => {
-      if (wantsHelpers(text)) {
-        await ctx.runtime.commands.run("desk.eris.helpers");
-        return { text: erisText(ctx.store.get().lang, "helpers.title") };
-      }
-      said.began(true);
-      soul.stop(ctx.ticker.now());
-      const turn = turns.begin(text, [], true);
-      try {
-        const step = (s: Parameters<typeof errands.step>[0]) => {
-          errands.step(s);
-          turn.step(s);
-        };
-        const reply = await ctx.bridge.brain.say(text, step, undefined, turn.hooks);
-        turn.end(reply);
-        return reply;
-      } catch (error) {
-        turn.end({ text: "", reason: "failed" });
-        throw error;
-      } finally {
-        await errands.finish();
-      }
+    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
+    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
+    answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
+    hearing: (words) => {
+      said.hearing(words);
+      turnSounds.words(words);
     },
-    hearing: (words) => said.hearing(words),
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -193,7 +191,9 @@ export function mountEris(
     },
     failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
-    voice: voiceIf(() => mannerOf(ctx.store.get()).voice, speakReply),
+    ...spoken.deps,
+    // While her voice plays through the desk, she hears the person cut in (ADR 0610).
+    cutEar: () => echoEar(ctx.bridge.audio, ctx.store.get().lang),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -203,6 +203,7 @@ export function mountEris(
     // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
     listensAgain: () => !ctx.bridge.audio?.wake,
+    kept: keep,
     followUp: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)),
     // The one line a heard line ended with and its mark, kept until the person speaks again,
     // and the earcon its mark calls for.
@@ -230,12 +231,20 @@ export function mountEris(
           wake();
         });
   observer?.observe(el);
+  // While she works, "잠깐" stops it (ADR 0612).
+  const working = new WorkEar(
+    (lang) => workEar(ctx.bridge.audio, lang),
+    () => ctx.store.get().lang,
+  );
   const frame = (now: number) => {
     const s = ctx.store.get();
     // Idle with something waiting on the person, she stands heads-up with how many (ADR 0502).
     const { state, waiting } = poseOf(ctx);
     const reduced = ctx.reduced();
     const heard = talk.update(now);
+    const cut = working.update(now, workOf(ctx, talk, turns));
+    if (cut) cutWork(ctx, talk, turns, cut);
+    turnSounds.update(talk.phase, now);
     const host = ctx.bridge.audio.levels();
     const levels = { user: louder(host.user, heard), eris: host.eris };
     const rings = voice.update(now, levels, reduced, CUES[state] ?? "none");
@@ -297,6 +306,7 @@ export function mountEris(
 
   /** A word to her from her own button goes to her, whoever the talk line spoke to (`talkTo`). */
   const toHer = () => {
+    if (keep.press()) return;
     if (ctx.store.get().talkTo !== null) ctx.store.set({ talkTo: null });
     talk.toggle(ctx.ticker.now());
   };
@@ -306,6 +316,7 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
+    onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
     watchWaiting(ctx, wake),
@@ -319,6 +330,7 @@ export function mountEris(
     watchCard(said.el, wake),
     defineSummon(ctx, hey.hold),
     hey.stop,
+    keep.stop,
     defineStop(ctx, () => stopAll(ctx, talk, turns)),
     defineModelCommands(ctx),
     // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the
@@ -359,6 +371,9 @@ export function mountEris(
     }),
     erisKeys(el, ctx, { talk, turns, toHer, position, wake }),
     eye.dispose,
+    progress.dispose,
+    // Her check before she says a task is done (JV-26, ADR 0671).
+    mountCheck(ctx),
   ];
 
   return {
@@ -374,13 +389,15 @@ export function mountEris(
     },
     talk() {
       wake();
-      talk.toggle(ctx.ticker.now());
+      if (!keep.press()) talk.toggle(ctx.ticker.now());
     },
+    keep: keep.toggle,
     dispose() {
       unmounted.abort();
       pace.dispose();
       observer?.disconnect();
       talk.dispose();
+      working.close();
       sounds.dispose();
       errands.dispose();
       turns.dispose();

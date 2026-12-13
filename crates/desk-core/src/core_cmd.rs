@@ -47,7 +47,12 @@ struct Invocation {
     kind: Kind,
     approval: Option<ProviderApproval>,
     agent: Option<AgentInvocation>,
+    /// The agent, MCP server or routine it is for: whose grants the provider's spawns run within.
+    holder: Option<String>,
     delegation: Option<context::DelegatedOperation>,
+    /// Its desk turn (one of Eris's: her act, ADR 0655); a redo's entry's group and request.
+    turn: Option<String>,
+    again: Option<(Option<String>, Option<String>)>,
 }
 
 /// Registered commands in registration order, and the invocations still waiting for an answer.
@@ -164,11 +169,13 @@ impl Core {
             Kind::Undo | Kind::Redo => (self.command(id), false),
         };
         // The run and the hold are the agent's the call was made for, else the caller's.
+        let asked_for = made_for;
         let made_for = if agent_of(made_for).is_some() {
             made_for
         } else {
             caller
         };
+        let holder = Self::confined_caller([made_for, asked_for]);
         let info = info.ok_or_else(|| error(ErrorCode::NotFound, format!("no command {id}")))?;
         if let Some(schema) = &info.args_schema {
             check_args(schema, args.as_ref())?;
@@ -222,7 +229,10 @@ impl Core {
                         run: run.clone(),
                         turn: current_task(),
                     }),
+                    holder,
                     delegation,
+                    turn: current_task(),
+                    again: None,
                 },
             );
             invocation_id
@@ -332,16 +342,30 @@ impl Core {
         self.run_answered(invocation_id, result.as_ref(), failure);
         // An ok answer of an undoable command lands on the undo stack; an inverse's does not, and a
         // redo's leaves what is left to redo (ADR 0077).
+        // One of Eris's acts is kept, and its entry carries her request's group (ADR 0655).
+        let ok = error.is_none() && invocation.kind == Kind::Command;
+        let turn = invocation.turn.as_deref().filter(|_| ok);
+        let hers = turn.and_then(|turn| {
+            self.her_act(
+                &invocation.id,
+                &invocation.caller,
+                turn,
+                invocation.undo.is_some(),
+            )
+        });
         if let (None, Some(inverse), false) =
             (&error, &invocation.undo, invocation.kind == Kind::Undo)
         {
-            let entry = self.command_entry(
+            let mut entry = self.command_entry(
                 &invocation.id,
                 invocation.args.clone(),
                 result.clone(),
                 &invocation.caller,
                 inverse,
             );
+            if let Some((group, request)) = hers.or_else(|| invocation.again.clone()) {
+                (entry.group, entry.request) = (group, request);
+            }
             self.push_undo(entry, invocation.kind == Kind::Command);
         }
         self.events()
@@ -367,6 +391,13 @@ impl Core {
         };
         self.answered(invocation_id, invocation, None, Some(failure));
         true
+    }
+
+    /// Redo `invocation_id`'s answer keeps `entry`'s group and request (ADR 0655).
+    pub(crate) fn regroup(&self, invocation_id: &str, entry: &desk_bridge::UndoEntry) {
+        if let Some(invocation) = self.commands().pending.get_mut(invocation_id) {
+            invocation.again = Some((entry.group.clone(), entry.request.clone()));
+        }
     }
 
     /// The registered command `id`.

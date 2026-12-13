@@ -247,6 +247,13 @@ fn a_terminal_approval_authorizes_only_one_matching_spawn_by_its_provider() {
     let terminal = "endue.terminal";
     let id = "endue.terminal.run";
     let core = terminal_desk(&home);
+    if desk_confine::availability() == desk_confine::Availability::None {
+        // Where nothing confines, Eris's program runs only once the person let it run unconfined
+        // (ADR 0691); this test is about the approval, so that answer is given beforehand.
+        let unconfined = json!({ "permission": "proc:spawn", "commands": ["/bin/cat"],
+            "unconfined": true });
+        grant(&core, ERIS, unconfined);
+    }
     let deliveries = core.events().subscribe_addressed();
     let (_, pending) = approve_first(&core, &deliveries, || {
         call(

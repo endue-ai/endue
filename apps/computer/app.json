@@ -257,6 +257,52 @@
         "agent": true
       },
       {
+        "id": "endue.computer.hide",
+        "title": "Computer: Hide an app",
+        "titleMessage": "command.hide",
+        "description": "Hide a running app with its windows, by name, bundle id or pid, as the Dock's Hide does. Open or switch to it again to show it. No card: showing it undoes it.",
+        "args": {
+          "type": "object",
+          "properties": { "app": { "type": "string", "minLength": 1, "maxLength": 255 } },
+          "additionalProperties": false,
+          "required": ["app"]
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.computer.volumes",
+        "title": "Computer: Disks that can be ejected",
+        "titleMessage": "command.volumes",
+        "description": "The disks that can be ejected now, as the Finder's sidebar shows them: disk images and external or removable disks, each with its name and path. Never the startup disk.",
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.computer.eject",
+        "title": "Computer: Eject a disk",
+        "titleMessage": "command.eject",
+        "description": "Eject a disk by its name or path from endue.computer.volumes, as the Finder's Eject does. When the system refuses (a program still uses the disk), its words are the answer; nothing is forced.",
+        "args": {
+          "type": "object",
+          "properties": { "disk": { "type": "string", "minLength": 1, "maxLength": 1024 } },
+          "additionalProperties": false,
+          "required": ["disk"]
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.computer.empty-trash",
+        "title": "Computer: Empty the Trash",
+        "titleMessage": "command.emptyTrash",
+        "description": "Empty the Trash, as the Finder's Empty Trash does: everything in it is deleted for good. It cannot be taken back, so the person approves every call, and a call while they are away waits for them.",
+        "keywords": ["trash", "bin", "empty", "delete", "휴지통", "비워"],
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
         "id": "endue.computer.status",
         "title": "Computer: Check permissions",
         "titleMessage": "command.status",

@@ -1,7 +1,7 @@
 //! What Eris knows when she thinks, and what she keeps after (ADR 0096). Before a brain.say turn
 //! the core gathers its context, the same shape for every brain (`specs/brain/v0` `TurnContext`):
-//! the facts memory finds for the line, her newest episodes, and what is open on the desk. After a
-//! turn that ended in words it keeps the turn as an episode. Her `desk-remember` tool keeps a fact
+//! the facts memory recalls for the line, her newest episodes, and what is open on the desk. After
+//! a turn that ended in words it keeps the turn as an episode. Her `desk-remember` tool keeps a fact
 //! through memory.remember, which ADR 0078's approval holds for the person when her approval level
 //! is `every` (ADR 0464, core_memory.rs).
 
@@ -50,12 +50,13 @@ impl Core {
     /// The context of a turn on `line`; none on a desk that keeps no memory and has nothing open.
     pub(crate) fn turn_context(&self, line: &str) -> Option<TurnContext> {
         let (facts, episodes) = self.memory().map_or((None, None), |memory| {
-            // Every fact while there are few; past that, those that bear on the line.
+            // Every fact while there are few; past that, those that bear on the line, by its
+            // words and by what it names in other words (ADR 0619).
             let all = memory.list(Some(MemoryKind::Fact), FACTS + 1, None).ok();
             let facts = match all {
                 Some(page) if page.entries.len() <= FACTS => page.entries,
                 _ => memory
-                    .search(line, Some(MemoryKind::Fact), FACTS)
+                    .recall(line, Some(MemoryKind::Fact), FACTS)
                     .map(|hits| hits.into_iter().map(|hit| hit.entry).collect())
                     .unwrap_or_default(),
             };

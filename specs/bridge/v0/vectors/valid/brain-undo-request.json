@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime takes back what Eris did for the person's last request",
+  "instance": { "id": 41, "method": "brain.undo", "params": {} }
+}

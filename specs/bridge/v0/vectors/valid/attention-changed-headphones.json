@@ -1,0 +1,18 @@
+{
+  "target": "BridgeEvent",
+  "description": "sound goes to headphones, and a noted moment holds her",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": ["asked"],
+        "unknown": [],
+        "voice": false,
+        "hud": true,
+        "listen": true,
+        "output": "headphones",
+        "since": "2026-12-12T11:05:00.000Z"
+      }
+    }
+  }
+}

@@ -70,6 +70,8 @@
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStopRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeLearnRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeForgetRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioPlayRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioHushRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceOpenRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceCloseRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceSnapshotRequest" },
@@ -98,6 +100,8 @@
         { "$ref": "brain.schema.json#/$defs/BrainRunRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainStopRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainHaltRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainUndoRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainActsRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsCardRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainSpacesListRequest" },
@@ -177,6 +181,8 @@
         { "$ref": "memory.schema.json#/$defs/MemoryRememberRequest" },
         { "$ref": "memory.schema.json#/$defs/MemoryForgetRequest" },
         { "$ref": "memory.schema.json#/$defs/MemorySearchRequest" },
+        { "$ref": "memory.schema.json#/$defs/MemoryLessonsListRequest" },
+        { "$ref": "memory.schema.json#/$defs/MemoryLessonsForgetRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentListRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentCancelRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentReportRequest" },
@@ -276,7 +282,11 @@
         { "$ref": "computer.schema.json#/$defs/ComputerAppsLaunchRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerFilesOpenRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAppsActivateRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerAppsHideRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAppsQuitRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVolumesListRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVolumesEjectRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerTrashEmptyRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAxTreeRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAxFindRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerPointRequest" },
@@ -331,7 +341,18 @@
         { "$ref": "mcp.schema.json#/$defs/McpGetPromptRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
-        { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" }
+        { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneStatusRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneSetEnabledRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhonePairRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneAsksRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneTellRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneLineTakenRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNoteRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNotesRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" }
       ]
     },
     "BridgeResponse": {
@@ -408,6 +429,7 @@
         { "$ref": "audio.schema.json#/$defs/AudioEndedEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioCapturingEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeEvent" },
+        { "$ref": "audio.schema.json#/$defs/AudioPlayedEvent" },
         { "$ref": "voice.schema.json#/$defs/VoiceNumbersEvent" },
         { "$ref": "voice.schema.json#/$defs/VoiceListEvent" },
         { "$ref": "hands.schema.json#/$defs/HandsFrameEvent" },
@@ -447,7 +469,10 @@
         { "$ref": "computer.schema.json#/$defs/ComputerPointEvent" },
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
-        { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" }
+        { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
+        { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" },
+        { "$ref": "phone.schema.json#/$defs/PhoneLineEvent" },
+        { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }
   }

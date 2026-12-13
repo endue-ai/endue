@@ -7,6 +7,7 @@ use desk_bridge::{AudioHeardData, AudioHeardEvent, BridgeError, BridgeEvent, Err
 use desk_sys::audio::Authorization;
 use desk_sys::speech::{Recogniser, Recognition};
 
+use super::cut_in::Cutter;
 use crate::events::EventBus;
 use crate::handler::{error, sys_error};
 
@@ -42,11 +43,12 @@ pub(super) fn allowed(speech: &dyn Recogniser) -> Result<(), BridgeError> {
     ))
 }
 
-/// `audio.heard` for a capture's caller.
+/// `audio.heard` for a capture's caller, and its cut-in ear, if it is one (ADR 0610).
 pub(super) struct Heard {
     pub(super) capture_id: String,
     pub(super) caller: String,
     pub(super) events: EventBus,
+    pub(super) cut: Option<Arc<Cutter>>,
 }
 
 impl Heard {
@@ -61,8 +63,14 @@ impl Heard {
             capture_id: self.capture_id.clone(),
             caller: self.caller.clone(),
             events: self.events.clone(),
+            cut: self.cut.clone(),
         };
-        let on_words = Box::new(move |text: String| heard.publish(text, false));
+        let on_words = Box::new(move |text: String| {
+            if let Some(cut) = &heard.cut {
+                cut.heard(&text);
+            }
+            heard.publish(text, false);
+        });
         speech.start(lang, sample_rate, on_words).map_err(sys_error)
     }
 
@@ -92,6 +100,7 @@ pub(super) fn finish(
         capture_id: capture_id.to_owned(),
         caller: caller.to_owned(),
         events: events.clone(),
+        cut: None,
     };
     heard.publish(words.finish(), true);
 }

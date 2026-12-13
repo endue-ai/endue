@@ -1,0 +1,10 @@
+{
+  "target": "BrainUndoResult",
+  "description": "nothing undone: the person changed the same thing after her",
+  "instance": {
+    "request": "Go dark",
+    "done": [],
+    "kept": [],
+    "after": ["Appearance"]
+  }
+}

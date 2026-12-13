@@ -25,6 +25,32 @@ export interface Speech {
   readonly done: Promise<void>;
   readonly waitForEnd?: boolean;
   stop(): void;
+  /**
+   * Only where her voice plays through the desk's own output (ADR 0610): an echo ear can hear the
+   * person past it, and `listener` gets the words that cut her, before `done` resolves.
+   */
+  onCut?(listener: (heard: string) => void): void;
+  /**
+   * A sentence of the line begins to sound (ADR 0611): its index, its text, and whether the voice
+   * could tell (`exact` false: when the sentence was handed to it).
+   */
+  onBegin?(listener: (index: number, text: string, exact: boolean) => void): void;
+}
+
+/** Her voice saying a reply while the brain still streams it (ADR 0611). */
+export interface SpeechQueue extends Speech {
+  /** The next finished sentence. */
+  push(sentence: string): void;
+  /** No more sentences: `done` resolves once the last is said. */
+  end(): void;
+}
+
+/** One turn's times from the end of the person's line to her first sound, in ms (ADR 0611). */
+export interface Measured {
+  ack?: number;
+  answer?: number;
+  /** A voice that cannot tell when its sound starts was timed from when it was handed the line. */
+  approximate: boolean;
 }
 
 export interface Reply {
@@ -51,6 +77,20 @@ export interface HandsFreeHeard {
   text?: string;
   /** The line ended the conversation (stop, rest): no follow-up window opens. */
   ends?: boolean;
+  /** A question back to say aloud before she listens again (ADR 0696); `line` shows it too. */
+  say?: string;
+}
+
+/**
+ * Kept listening (a long press on her, ADR 0711): while it is on she listens again after every
+ * line, and a listen that hears no words ends without a line of hers.
+ */
+export interface Kept {
+  on(): boolean;
+  /** It ends: "stop" or "rest" was heard, the turn was cancelled, or her ear cannot hear. */
+  end(): void;
+  /** Whether a line's last words end it ("stop", "rest"), where hands-free use does not hear it. */
+  ends(words: string): boolean;
 }
 
 /** Hands-free use: every heard line goes to it first, and she listens again after each. */
@@ -66,6 +106,8 @@ export interface TalkDeps {
   handsFree?(): HandsFree | undefined;
   /** False where her name, not the end of a line, opens her ear again (ADR 0503). */
   listensAgain?(): boolean;
+  /** Kept listening; absent where nothing keeps her ear open. */
+  kept?: Kept;
   /**
    * Where her name opens her ear: seconds she keeps listening after a line ran, without her name
    * (`desk.eris.follow-up`, ADR 0601); 0 for none.
@@ -80,9 +122,13 @@ export interface TalkDeps {
   shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
   /** Ask for the microphone and open it once the person allows it. */
   openEar(signal: AbortSignal): Promise<Opened>;
-  answer(heard: string): Promise<Reply>;
-  /** The words heard so far, shown under her; "" when there are none. */
-  hearing(words: string): void;
+  /** The brain's answer; `soFar` hears the answer so far while it streams (ADR 0611). */
+  answer(heard: string, soFar?: (text: string) => void): Promise<Reply>;
+  /**
+   * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
+   * the line's last words, "" when none came (ADR 0666 counts such a wake as false).
+   */
+  hearing(words: string, final?: boolean): void;
   /**
    * She cannot hear words here: say `line` (once a session; null after) and open the talk line
    * with the caret in it.
@@ -94,6 +140,17 @@ export interface TalkDeps {
   line(text: string, words: WordTime[], pulses: number[]): number;
   /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
   voice(text: string, lang: Language): Speech | null;
+  /**
+   * Her ear while a line that can be cut in on plays (ADR 0610): an on-device capture with her
+   * voice taken out; null where the desk cannot take it out. Nothing it hears leaves the computer.
+   */
+  cutEar?(): Promise<Ear | null>;
+  /** Her voice for a reply that streams in; null when she has no voice, as `voice`. */
+  voiceQueue?(lang: Language): SpeechQueue | null;
+  /** A short ack while the brain thinks ("네, 볼게요"), made or kept on this computer; or null. */
+  ack?(lang: Language): Speech | null;
+  /** A turn's first-sound times, once her answer began to sound (ADR 0611). */
+  measured?(run: Measured): void;
   setState(state: ErisState): void;
   /** Stop the soul text and the pulses that have not left the core. */
   hush(): void;

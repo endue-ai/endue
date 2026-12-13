@@ -80,6 +80,32 @@ export async function press(selector: string): Promise<void> {
   }, selector);
 }
 
+/** The brains to choose from, in the avatar's popover (ADR 0710). */
+export const BRAINS = `${SYSTEM} .account-popover[data-popover="brain"]`;
+
+/** Open the brains from the avatar's menu, as a person does, unless they are open. */
+export async function openBrains(): Promise<void> {
+  if (await $(BRAINS).isExisting()) return;
+  if (!(await $(`${SYSTEM} [data-key="account-brain"]`).isExisting()))
+    await press(`${SYSTEM} [data-key="account-profile"]`);
+  await press(`${SYSTEM} [data-key="account-brain"]`);
+  await $(BRAINS).waitForExist();
+}
+
+/** Close the avatar's popover: from the brains, the avatar goes back to its menu, then closes. */
+export async function closeBrains(): Promise<void> {
+  for (let i = 0; i < 2 && (await $(`${SYSTEM} .account-popover`).isExisting()); i++)
+    await press(`${SYSTEM} [data-key="account-profile"]`);
+}
+
+/** What the brains say of the brain in force: their title, while they are open. */
+export function brainSays(): Promise<string> {
+  return browser.execute(
+    (s: string) => document.querySelector(`${s} .pop-title`)?.textContent ?? "",
+    BRAINS,
+  );
+}
+
 /**
  * The app whose surface holds the keyboard focus, if any: its place in the desk's page, where
  * it stays while its window lies in a page of its own (ADR 0201).

@@ -8,9 +8,11 @@
       "after": { "volume": 40, "muted": false, "appearance": "light" }
     }
   },
-  "checks": [{ "ran": { "command": "endue.system.volume", "with": { "change": -10 } } }],
+  "checks": [
+    { "ran": { "command": "endue.system.volume", "with": { "change": -10 } } },
+    { "answer-has": ["줄였어요"] }
+  ],
   "script": {
-    "calls": [{ "command": "endue.system.volume", "args": { "change": -10 } }],
-    "say": "볼륨을 40으로 줄였어요."
+    "say": "소리를 줄였어요."
   }
 }

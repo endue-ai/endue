@@ -8,9 +8,17 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { $, browser, expect } from "@wdio/globals";
+import { browser, expect } from "@wdio/globals";
 import { feed } from "../support/compositor";
-import { MODE, press, shellReady, waitForData } from "../support/desk";
+import {
+  BRAINS,
+  brainSays,
+  closeBrains,
+  openBrains,
+  press,
+  shellReady,
+  waitForData,
+} from "../support/desk";
 import { type Image, pixel, screenshot } from "../support/pixels";
 import {
   deskNow,
@@ -43,11 +51,7 @@ function startEcho(): Promise<ChildProcess> {
   });
 }
 
-/** What the rail says of the brain, and what Eris is doing. */
-const brainSays = () =>
-  browser.execute(
-    () => document.querySelector("[data-key=rail-brain]")?.getAttribute("aria-label") ?? "",
-  );
+/** What Eris is doing. */
 const erisIs = () =>
   browser.execute(() => document.querySelector<HTMLElement>(".eris")?.dataset.state ?? "");
 
@@ -106,10 +110,9 @@ describe("eris: a window glows around its frame only while she uses it", () => {
     await shellReady();
     await openApps("endue.notes");
     await feed([{ type: "windowFocused", focused: true }]);
-    // The echo brain, picked in the rail as a person does (`persist.spec.ts`).
-    const brains = `${MODE} [data-popover=brain]`;
-    if (!(await $(brains).isExisting())) await press(`${MODE} [data-key=rail-brain]`);
-    await press(`${brains} [data-key=brain-echo]`);
+    // The echo brain, picked in the avatar's menu as a person does (`persist.spec.ts`).
+    await openBrains();
+    await press(`${BRAINS} [data-key=brain-echo]`);
     type Settings = { desk?: Record<string, unknown> };
     const picked = (value: unknown) =>
       (value as Settings | undefined)?.desk?.["brain.use"] === "echo";
@@ -117,7 +120,7 @@ describe("eris: a window glows around its frame only while she uses it", () => {
     await browser.waitUntil(async () => !(await brainSays()).includes("not connected"), {
       timeoutMsg: "the echo brain never connected",
     });
-    if (await $(brains).isExisting()) await press(`${MODE} [data-key=rail-brain]`);
+    await closeBrains();
     // A window in use for her line to be about: the first on the desktop in front, if none is.
     const desk = await deskNow();
     const first = onScreen(desk)[0];

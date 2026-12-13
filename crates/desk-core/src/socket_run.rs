@@ -4,7 +4,8 @@
 //! a scope is asked for at its first use, and nothing the person granted Eris does. The turn reads
 //! none of Eris's memory, keeps no episode, offers no desk-remember and leaves the desk's session
 //! alone. A call that waits for the person's approval says so (`waiting`); with nobody to answer,
-//! the approval is held, never decided for the person. The caller leaving stops the turn, as
+//! the approval is held, never decided for the person. No always grant lets such a call through
+//! unasked (ADR 0664): the turn may run with nobody there. The caller leaving stops the turn, as
 //! brain.stop does, unless a call of it waits for an approval: that stays for the person.
 
 use std::collections::HashMap;

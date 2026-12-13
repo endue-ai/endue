@@ -1,3 +1,4 @@
+import type { Attention } from "../attention/state";
 import type { BrainTurnReason } from "../bridge/types";
 import type { ErisState } from "../eris/states";
 import type { TurnHandle } from "../eris/turn";
@@ -30,6 +31,13 @@ export interface ShellCtx extends Ctx {
   pickFile?: () => Promise<string | null>;
   /** Where each window's DOM lies, this page or a page of its own (ADR 0201); absent in a desk without. */
   pages?: WindowDocs;
+  /**
+   * Reading the room (ADR 0630): what the desk tells of the person now, kept from the core's
+   * attention.changed. Whoever has Eris speak first asks it (`gate.ts`); absent in a desk without.
+   */
+  attention?: Attention;
+  /** Show a line on her HUD for a while without a sound (ADR 0631); absent without a HUD. */
+  brief?: (line: string) => void;
   /** Eris's controls for parts that make her react (the composer, the rail). */
   eris: {
     say(text: string, words?: { word: string; at: number }[]): void;
@@ -41,6 +49,8 @@ export interface ShellCtx extends Ctx {
     setState(state: ErisState): void;
     /** Start or end a spoken turn (FT-02), as a click on her does; the talk line's microphone. */
     talk?(): void;
+    /** Keep her listening, or stop: a long press on her or on the microphone (ADR 0711). */
+    keep?(): void;
     /** A typed line's turn, shown on her card (FT-06); `about`, the windows the line names. */
     turn?(line: string, about?: string[]): TurnHandle | undefined;
   };

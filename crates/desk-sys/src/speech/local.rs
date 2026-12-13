@@ -7,6 +7,7 @@
 //! the point of use, from the folder desk-voice keeps it in: `choice.json` names the version the
 //! person chose and whether they said yes, and `<version>/verified.json` lists the files that came
 //! whole and passed their checksums. Without both, no language is supported and nothing starts.
+//! The person's own words reach the helper as whisper's prompt (`super::prompt`, ADR 0696).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -17,7 +18,7 @@ use std::thread;
 use std::time::Duration;
 
 use super::helper::{self, Slot};
-use super::{Authorization, OnWords, Recogniser, Recognition};
+use super::{Authorization, OnWords, Recogniser, Recognition, prompt};
 use crate::{Error, ErrorCode};
 
 /// The languages the multilingual model hears: the desk's six (ADR 0458).
@@ -141,6 +142,16 @@ impl Recogniser for Local {
         sample_rate: u32,
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error> {
+        self.start_with(lang, sample_rate, &[], on_words)
+    }
+
+    fn start_with(
+        &self,
+        lang: &str,
+        sample_rate: u32,
+        words: &[String],
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
         let model = match self.ready() {
             Some(model) if LANGS.contains(&lang) => model,
             _ => {
@@ -165,6 +176,7 @@ impl Recogniser for Local {
                 model,
                 lang: lang.to_owned(),
                 rate: sample_rate,
+                prompt: prompt(words),
             }),
             samples: Vec::new(),
             since: 0,
@@ -185,11 +197,13 @@ struct Run {
     model: PathBuf,
     lang: String,
     rate: u32,
+    /// The person's words, as the helper's prompt.
+    prompt: Option<String>,
 }
 
 impl Run {
     fn hear(&self, samples: &[i16], slot: &Slot) -> std::io::Result<String> {
-        let cmd = helper::command(&self.helper, &self.model, &self.lang);
+        let cmd = helper::command(&self.helper, &self.model, &self.lang, self.prompt.as_deref());
         helper::run(cmd, &self.lang, self.rate, samples, slot)
     }
 

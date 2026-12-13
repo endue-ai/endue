@@ -198,6 +198,8 @@ export async function mount(
     /** When the state is kept (keep.js createPace); both at once by default. */
     snapshotMs?: number;
     restMs?: number;
+    /** How long an agent's restart waits for the program to end (ADR 0693). */
+    restartMs?: number;
     /** The desk's language; English by default. */
     language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
   } = {},
@@ -230,6 +232,7 @@ export async function mount(
           platform: options.platform ?? "mac",
           snapshotMs: options.snapshotMs ?? 0,
           restMs: options.restMs ?? 0,
+          ...(options.restartMs ? { restartMs: options.restartMs } : {}),
           ...(options.looking ? { looking: options.looking } : {}),
           ...(options.now ? { now: options.now } : {}),
         });

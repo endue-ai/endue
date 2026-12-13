@@ -195,6 +195,13 @@ fn an_agents_ask_runs_read_only_in_a_folder_it_names() {
         "agent:mira",
         json!({ "permission": "agents:manage" }),
     );
+    if desk_confine::availability() == desk_confine::Availability::None {
+        // Where nothing confines, mira's run starts only once the person let it run unconfined
+        // (ADR 0691); this test is about the access and the folder, so that answer is given.
+        let unconfined = json!({ "permission": "proc:spawn", "commands": ["claude"],
+            "unconfined": true });
+        grant(&core, "agent:mira", unconfined);
+    }
     let ask = |params: Value| {
         let mut params = params;
         params["scope"] = json!({ "permission": "agents:manage" });

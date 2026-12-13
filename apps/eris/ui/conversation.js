@@ -61,11 +61,12 @@ export function createConversation(doc, state) {
           who.parentElement?.dataset.role === "user" ? "conversation.you" : "conversation.eris",
         );
     },
-    begin(text, attachment) {
+    /** The person's line, with the names of the files that go with it, and her answer to come. */
+    begin(text, /** @type {string[]} */ names = []) {
       const follow = follows();
       add({
         role: "user",
-        text: attachment ? t("conversation.attached", { text, path: attachment }) : text,
+        text: names.length ? t("conversation.attached", { text, path: names.join(", ") }) : text,
       });
       current = { role: "assistant", text: "" };
       const made = add(current);

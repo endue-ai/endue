@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "not then: keep a timing note for the line she said first",
+  "instance": {
+    "id": 7,
+    "method": "attention.note",
+    "params": { "saidAt": "2026-12-12T11:00:00.000Z", "line": "빌드가 끝났어요." }
+  }
+}

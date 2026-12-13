@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a tier 3 question carries its number",
+  "instance": {
+    "id": 24,
+    "method": "phone.asks",
+    "params": { "items": [{ "id": "approval:a7", "line": "메일을 보낼까요?", "tier": 3 }] }
+  }
+}

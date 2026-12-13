@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a disk image ejected by its path, for an agent's invocation",
+  "instance": {
+    "id": 9,
+    "method": "computer.volumes.eject",
+    "params": {
+      "path": "/Volumes/Installer",
+      "invocationId": "inv-9",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

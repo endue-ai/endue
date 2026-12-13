@@ -1,0 +1,11 @@
+{
+  "phone.yes": "好了。",
+  "phone.no": "我不做了。",
+  "phone.later": "我稍后再问。",
+  "phone.sent": "已转达。",
+  "phone.failed": "没有成功。",
+  "phone.number": "此操作无法撤销,不能用话语允许。要允许,请输入这个数字:{code}。",
+  "phone.wrongNumber": "数字不对。要允许,请输入这个数字:{code}。",
+  "phone.atDesk": "我留着,等你在桌前回答。",
+  "phone.unclear": "请回答“好”“不”或“稍后”。"
+}

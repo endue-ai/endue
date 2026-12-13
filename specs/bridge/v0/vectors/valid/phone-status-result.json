@@ -1,0 +1,20 @@
+{
+  "target": "PhoneStatusResult",
+  "description": "listening, one phone paired and its page open",
+  "instance": {
+    "status": {
+      "enabled": true,
+      "state": "listening",
+      "url": "http://192.168.0.12:47321/",
+      "devices": [
+        {
+          "id": "Zt3kQ9-x_2a",
+          "name": "iPhone · Safari",
+          "pairedAt": "2026-12-12T10:00:00Z",
+          "seenAt": "2026-12-12T10:05:00Z",
+          "open": true
+        }
+      ]
+    }
+  }
+}

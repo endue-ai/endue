@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "her catch-up line, told to the open phone pages while the person is away",
+  "instance": {
+    "id": 22,
+    "method": "phone.tell",
+    "params": { "text": "그동안 세 가지가 있었어요.", "kind": "catchUp" }
+  }
+}
