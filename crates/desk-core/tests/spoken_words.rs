@@ -67,7 +67,11 @@ fn capture(core: &Core, speech: &FakeRecogniser, caller: &str) -> Vec<String> {
     let started = call(core, caller, "audio.capture.start", params).unwrap();
     let stop = json!({ "captureId": started["captureId"], "scope": scope() });
     call(core, caller, "audio.capture.stop", stop).unwrap();
-    speech.words().last().cloned().expect("the recogniser started")
+    speech
+        .words()
+        .last()
+        .cloned()
+        .expect("the recogniser started")
 }
 
 #[test]
@@ -75,7 +79,11 @@ fn the_desks_own_ear_starts_with_the_persons_words() {
     let (core, speech) = desk("spoken-words-own");
     set_words(&core, json!(["Kairos", "Orbis", " ", "Kairos"]));
     let words = capture(&core, &speech, "desk");
-    assert_eq!(&words[..2], ["Kairos", "Orbis"], "their own words first, once each");
+    assert_eq!(
+        &words[..2],
+        ["Kairos", "Orbis"],
+        "their own words first, once each"
+    );
 }
 
 #[test]

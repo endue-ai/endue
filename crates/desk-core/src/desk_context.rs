@@ -28,6 +28,9 @@ const SCREEN: usize = 3_840;
 #[derive(Clone, Copy)]
 pub(crate) struct Line<'a> {
     pub text: &'a str,
+    /// What was said before it, for a turn that runs beside one that holds the conversation's
+    /// session (ADR 0727): the brain reads it first.
+    pub primer: Option<&'a str>,
     pub language: Option<crate::language::Language>,
     pub desk: Option<&'a BrainDesk>,
     /// What the person handed her with it (ED-12), read.
@@ -41,6 +44,8 @@ pub(crate) struct Said {
     pub attached: Vec<crate::attachments::Attached>,
     pub person: bool,
     pub language: Option<crate::language::Language>,
+    /// What was said before it, for when the turn has to run beside another (ADR 0727).
+    pub primer: Option<String>,
 }
 
 /// A turn's message: the desk in words (`desk`, when the line came with it), then the line, then

@@ -85,6 +85,7 @@ impl Core {
             attached: read.items,
             person: false,
             language: None,
+            primer: None,
         };
         // Held while the turn starts, so its end finds it listed.
         let mut runs = self.brain_runs.lock();

@@ -82,11 +82,18 @@ impl Core {
         let read = self.read_attachments(&given, person)?;
         let reads = self.grant_turn_reads(&read.paths);
         let names: Vec<String> = read.items.iter().map(|a| a.name().to_owned()).collect();
+        // A turn that comes while another holds the session runs beside it, and reads first what
+        // was said before it (ADR 0727).
+        let beside = picked.conversation.busy().then(|| {
+            let store = crate::conversations_turn::lock(&self.conversations);
+            store.current().and_then(|id| store.beside(id))
+        });
         let said = Said {
             desk: params.desk,
             attached: read.items,
             person,
             language: if person { self.eris_language() } else { None },
+            primer: beside.flatten(),
         };
         let heard = self
             .events()
