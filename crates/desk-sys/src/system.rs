@@ -35,7 +35,9 @@ mod windows_os;
 pub use choice::{Choice, Choices, Media, not_listed};
 pub use disk::{Disk, disk_of, home_disk};
 pub use linux_power::power_from;
-pub use more::{Bluetooth, BluetoothDevice, Pane, Wifi, no_way};
+pub use more::{
+    Bluetooth, BluetoothDevice, Pane, Privacy, Wifi, mac_privacy, no_way, windows_privacy,
+};
 
 /// The highest output volume; 0 is silent.
 pub const MAX_VOLUME: u8 = 100;

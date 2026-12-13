@@ -5254,6 +5254,8 @@ export type BridgeRequest =
   | SystemStateRequest
   | SystemSetRequest
   | SystemActRequest
+  | SystemAccessRequest
+  | SystemAccessOpenRequest
   | RoutinesListRequest
   | RoutinesSetRequest
   | RoutinesRemoveRequest
@@ -12741,6 +12743,66 @@ export type SystemPane =
   | "keyboard"
   | "battery";
 
+/** Read what this computer lets the desk use, one entry per need. Reads only: it never shows a system prompt. Only the desk (its runtime) calls it; any other caller is permission_denied. */
+export interface SystemAccessRequest {
+  id: RequestId;
+  method: "system.access";
+  params: SystemAccessParams;
+}
+
+/** Parameters of system.access: none. */
+export type SystemAccessParams = Record<string, never>;
+
+/** Result of system.access: every need, in a fixed order. */
+export interface SystemAccessResult {
+  needs: SystemAccessNeed[];
+}
+
+/** One permission and its state on this computer. */
+export interface SystemAccessNeed {
+  need: SystemNeed;
+  state: SystemAccessState;
+}
+
+/** A permission an assistant feature needs: the microphone, speech recognition, Accessibility (reading and using other apps), Screen Recording (seeing the screen), the camera, Calendar, Reminders, Contacts, automation (sending Apple Events to Mail, Shortcuts and other apps) and notifications. */
+export type SystemNeed =
+  | "microphone"
+  | "speech"
+  | "accessibility"
+  | "screenRecording"
+  | "camera"
+  | "calendar"
+  | "reminders"
+  | "contacts"
+  | "automation"
+  | "notifications";
+
+/** granted: allowed. denied: the person said no; only the system's settings change it. notAsked: never asked; the feature's first use asks. restricted: a policy (parental controls, device management) forbids it. unknown: the desk cannot read it here; its page tells. unsupported: this computer has no such thing for the desk. */
+export type SystemAccessState =
+  | "granted"
+  | "denied"
+  | "notAsked"
+  | "restricted"
+  | "unknown"
+  | "unsupported";
+
+/** Open the page of the system's settings where the person allows or forbids a need. Only the desk (its runtime) calls it; any other caller is permission_denied. */
+export interface SystemAccessOpenRequest {
+  id: RequestId;
+  method: "system.accessOpen";
+  params: SystemAccessOpenParams;
+}
+
+/** Parameters of system.accessOpen. */
+export interface SystemAccessOpenParams {
+  need: SystemNeed;
+}
+
+/** Result of system.accessOpen: whether the page was handed to the system; false where this computer has no page for it. */
+export interface SystemAccessOpenResult {
+  opened: boolean;
+}
+
 /** Result of system.act: the act was handed to the system. */
 export interface SystemActResult {
   done: true;
@@ -14139,6 +14201,8 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "system.access": { params: SystemAccessParams; result: SystemAccessResult };
+  "system.accessOpen": { params: SystemAccessOpenParams; result: SystemAccessOpenResult };
   "routines.list": { params: RoutinesListParams; result: RoutinesListResult };
   "routines.set": { params: RoutinesSetParams; result: RoutinesSetResult };
   "routines.remove": { params: RoutinesRemoveParams; result: RoutinesRemoveResult };
@@ -14473,6 +14537,8 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "system.access",
+  "system.accessOpen",
   "routines.list",
   "routines.set",
   "routines.remove",

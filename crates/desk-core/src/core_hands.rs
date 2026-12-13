@@ -56,6 +56,14 @@ impl Core {
         self
     }
 
+    /// The camera's access now, none without a tracker (system.access, ADR 0643). Reads only.
+    pub(crate) fn camera_access(&self) -> Option<Authorization> {
+        self.hands
+            .tracker
+            .as_ref()
+            .map(|tracker| tracker.authorization())
+    }
+
     pub(crate) fn hands_start(&self, caller: &str, params: HandsStartParams) -> Answer {
         runtime_only(caller)?;
         let tracker = self.hands.tracker.clone().ok_or_else(|| {

@@ -68,6 +68,18 @@ impl Core {
         self
     }
 
+    /// The microphone's and the speech recogniser's access now, each none without its source
+    /// (system.access, ADR 0643). Reads only: never asks.
+    pub(crate) fn hearing_access(&self) -> (Option<Authorization>, Option<Authorization>) {
+        let input = self.audio.input.as_ref().map(|input| input.authorization());
+        let speech = self
+            .audio
+            .speech
+            .as_ref()
+            .map(|speech| speech.authorization());
+        (input, speech)
+    }
+
     /// What tells voices apart for audio.speaker.* (ADR 0613); without one they are `unsupported`.
     pub fn with_speaker(mut self, speaker: Arc<dyn SpeakerModel>) -> Self {
         self.audio.speaker = Some(speaker);

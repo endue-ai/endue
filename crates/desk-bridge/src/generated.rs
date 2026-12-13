@@ -8314,6 +8314,8 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    SystemAccess(SystemAccessRequest),
+    SystemAccessOpen(SystemAccessOpenRequest),
     RoutinesList(RoutinesListRequest),
     RoutinesSet(RoutinesSetRequest),
     RoutinesRemove(RoutinesRemoveRequest),
@@ -19986,6 +19988,100 @@ pub enum SystemPane {
     Battery,
 }
 
+/// Read what this computer lets the desk use, one entry per need. Reads only: it never shows a system prompt. Only the desk (its runtime) calls it; any other caller is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessRequest {
+    pub id: RequestId,
+    pub method: SystemAccessRequestMethod,
+    pub params: SystemAccessParams,
+}
+
+/// Parameters of system.access: none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessParams {}
+
+/// Result of system.access: every need, in a fixed order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessResult {
+    pub needs: Vec<SystemAccessNeed>,
+}
+
+/// One permission and its state on this computer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessNeed {
+    pub need: SystemNeed,
+    pub state: SystemAccessState,
+}
+
+/// A permission an assistant feature needs: the microphone, speech recognition, Accessibility (reading and using other apps), Screen Recording (seeing the screen), the camera, Calendar, Reminders, Contacts, automation (sending Apple Events to Mail, Shortcuts and other apps) and notifications.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemNeed {
+    #[serde(rename = "microphone")]
+    Microphone,
+    #[serde(rename = "speech")]
+    Speech,
+    #[serde(rename = "accessibility")]
+    Accessibility,
+    #[serde(rename = "screenRecording")]
+    ScreenRecording,
+    #[serde(rename = "camera")]
+    Camera,
+    #[serde(rename = "calendar")]
+    Calendar,
+    #[serde(rename = "reminders")]
+    Reminders,
+    #[serde(rename = "contacts")]
+    Contacts,
+    #[serde(rename = "automation")]
+    Automation,
+    #[serde(rename = "notifications")]
+    Notifications,
+}
+
+/// granted: allowed. denied: the person said no; only the system's settings change it. notAsked: never asked; the feature's first use asks. restricted: a policy (parental controls, device management) forbids it. unknown: the desk cannot read it here; its page tells. unsupported: this computer has no such thing for the desk.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemAccessState {
+    #[serde(rename = "granted")]
+    Granted,
+    #[serde(rename = "denied")]
+    Denied,
+    #[serde(rename = "notAsked")]
+    NotAsked,
+    #[serde(rename = "restricted")]
+    Restricted,
+    #[serde(rename = "unknown")]
+    Unknown,
+    #[serde(rename = "unsupported")]
+    Unsupported,
+}
+
+/// Open the page of the system's settings where the person allows or forbids a need. Only the desk (its runtime) calls it; any other caller is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessOpenRequest {
+    pub id: RequestId,
+    pub method: SystemAccessOpenRequestMethod,
+    pub params: SystemAccessOpenParams,
+}
+
+/// Parameters of system.accessOpen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessOpenParams {
+    pub need: SystemNeed,
+}
+
+/// Result of system.accessOpen: whether the page was handed to the system; false where this computer has no page for it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAccessOpenResult {
+    pub opened: bool,
+}
+
 /// Result of system.act: the act was handed to the system.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24741,6 +24837,22 @@ pub enum SystemActRequestMethod {
     #[default]
     #[serde(rename = "system.act")]
     SystemAct,
+}
+
+/// The `method` of [`SystemAccessRequest`]: always `"system.access"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemAccessRequestMethod {
+    #[default]
+    #[serde(rename = "system.access")]
+    SystemAccess,
+}
+
+/// The `method` of [`SystemAccessOpenRequest`]: always `"system.accessOpen"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemAccessOpenRequestMethod {
+    #[default]
+    #[serde(rename = "system.accessOpen")]
+    SystemAccessOpen,
 }
 
 /// The `method` of [`ThemeSaveRequest`]: always `"theme.save"`.
