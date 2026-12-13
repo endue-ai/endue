@@ -63,6 +63,7 @@ export function frontDeskConversation(
       },
       retry: () => void control.retry(),
       failure: control.failure(),
+      ask: control.ask,
     };
     render(rows, () => messageRows(ctx, t, options));
     render(status, () => [

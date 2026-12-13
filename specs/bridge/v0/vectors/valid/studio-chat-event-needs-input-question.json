@@ -1,0 +1,26 @@
+{
+  "target": "BridgeEvent",
+  "description": "the run waits for the person's approval, with its card",
+  "instance": {
+    "event": "studio.chat.event",
+    "data": {
+      "conversationId": "cnv_fixture",
+      "runId": "run_2",
+      "kind": "needsInput",
+      "message": "Send the invitation?",
+      "question": {
+        "correlationId": "call_ask_1",
+        "kind": "approval",
+        "text": "Send the invitation?",
+        "options": [
+          { "value": "approve", "label": "Send" },
+          { "value": "cancel", "label": "Cancel" }
+        ],
+        "multi": false,
+        "approve": "approve",
+        "safe": "cancel",
+        "always": true
+      }
+    }
+  }
+}

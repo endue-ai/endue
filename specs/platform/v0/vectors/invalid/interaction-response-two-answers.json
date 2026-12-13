@@ -1,0 +1,5 @@
+{
+  "target": "InteractionResponse",
+  "description": "one answer: a value, values or steps",
+  "instance": { "correlation_id": "call_1", "selected": "a", "selected_values": ["a"] }
+}

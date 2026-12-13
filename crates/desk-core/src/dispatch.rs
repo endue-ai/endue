@@ -224,6 +224,7 @@ impl Core {
             R::StudioChatSend(r) => (r.id, self.studio_chat_send(caller, r.params)),
             R::StudioChatAttach(r) => (r.id, self.studio_chat_attach(caller, r.params)),
             R::StudioChatStop(r) => (r.id, self.studio_chat_stop(caller, r.params)),
+            R::StudioChatAnswer(r) => (r.id, self.studio_chat_answer(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

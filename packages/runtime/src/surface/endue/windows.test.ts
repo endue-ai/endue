@@ -285,7 +285,7 @@ describe("an endue agent's window (ADR 0411)", () => {
     const { el } = await mounted("agent", MISO, "ko");
     await settle();
     expect(texts(el, ".thread-head [role=tab]")).toEqual(["홈", "Studio"]);
-    expect(el.querySelector("[data-action=new-chat]")?.textContent).toBe("새 대화");
+    expect(el.querySelector("[data-action=new-chat]")?.textContent).toBe("새 채팅");
     expect(el.querySelector("[data-section=threadRecent] .thread-side-heading")?.textContent).toBe(
       "최근",
     );

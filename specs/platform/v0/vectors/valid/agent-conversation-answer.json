@@ -1,0 +1,16 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "the person's answer to a two-step question",
+  "instance": {
+    "agent_id": "ag_1",
+    "interaction_response": {
+      "correlation_id": "call_ask_3",
+      "selections": [
+        { "step_id": "length", "selected": "short" },
+        { "step_id": "parts", "selected_values": ["sales", "costs"] }
+      ]
+    },
+    "client_message_id": "desk_0123456789",
+    "stream": true
+  }
+}

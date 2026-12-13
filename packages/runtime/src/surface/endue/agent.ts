@@ -264,6 +264,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
       if (page) void openOnWeb(ctx, page).catch(() => undefined);
     },
     failure: control?.failure() ?? "",
+    ...(control ? { ask: control.ask } : {}),
   });
 
   function drawThread(all: boolean) {

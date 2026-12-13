@@ -27,6 +27,7 @@ mod http;
 mod me;
 mod messages;
 mod pictures;
+mod question;
 mod routines;
 mod run;
 mod schedule;
@@ -56,6 +57,10 @@ pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
 pub use messages::{ChatMessage, ChatRole, MAX_MESSAGES, MessagePage};
 pub use pictures::{DRAWN_URL, Face, MAX_PICTURE, Picture};
+pub use question::{
+    Answered, PlanLine, Question, QuestionAnswer, QuestionKind, QuestionOption, QuestionPlan,
+    QuestionStep, StepAnswer,
+};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
 pub use topics::{MAX_TOPICS, Topic};

@@ -1,0 +1,44 @@
+{
+  "target": "MessageListEnvelope",
+  "description": "a question the run stopped on, answered, and one still waiting",
+  "instance": {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "msg_10",
+          "run_id": "run_10",
+          "role": "assistant",
+          "content": null,
+          "created_at": "2026-12-13T09:00:00.000Z",
+          "interaction": {
+            "correlation_id": "call_ask_10",
+            "interaction_type": "choice",
+            "payload": {
+              "type": "choice",
+              "message": "Which time?",
+              "options": [
+                { "value": "14", "label": "2 pm" },
+                { "value": "16", "label": "4 pm" }
+              ]
+            },
+            "answered": { "selected": "14", "answered_at": "2026-12-13T09:01:00.000Z" }
+          }
+        },
+        {
+          "id": "msg_11",
+          "run_id": "run_11",
+          "role": "assistant",
+          "content": "One more thing.",
+          "created_at": "2026-12-13T09:02:00.000Z",
+          "interaction": {
+            "correlation_id": "call_ask_11",
+            "interaction_type": "text",
+            "payload": { "type": "text", "message": "Who should I invite?" }
+          }
+        }
+      ],
+      "has_more": false
+    }
+  }
+}

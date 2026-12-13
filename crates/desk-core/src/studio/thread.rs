@@ -2,8 +2,9 @@
 //! followed as it goes, a stop, and the last read. A send or an attach comes only from the shell,
 //! as the person's own act in the window, so it asks nothing; Eris's `desk.endue.ask` keeps its
 //! review (ADR 0395). A run's steps go to that caller only, as `studio.chat.event`; deltas are
-//! joined so at most one leaves every 50 ms. Only text, times, the phase, counts and a group's
-//! label and provider cross: no argument, result or reasoning.
+//! joined so at most one leaves every 50 ms. Only text, times, the phase, counts, a group's label
+//! and provider, and a question's card (ADR 0729, `answer.rs`) cross: no argument, result or
+//! reasoning.
 
 use std::thread;
 use std::time::{Duration, Instant};
@@ -13,7 +14,7 @@ use desk_bridge::{
     StudioChatEventData, StudioChatEventKind, StudioChatSendParams, StudioChatSendResult,
     StudioChatStopParams, StudioChatStopResult, StudioConversationsReadParams,
     StudioConversationsReadResult, StudioMessage, StudioMessageRole, StudioMessagesListParams,
-    StudioMessagesListResult, StudioWork, StudioWorkGroup,
+    StudioMessagesListResult, StudioQuestion, StudioWork, StudioWorkGroup,
 };
 use desk_platform::{ChatConversation, ChatEvent, ChatRole, ChatWork, Platform, wire::AgentStatus};
 
@@ -27,7 +28,7 @@ const DELTA_EVERY: Duration = Duration::from_millis(50);
 const MAX_TEXT: usize = 12_000;
 const MAX_MESSAGE: usize = 500;
 
-fn shell_only(caller: &str) -> Result<(), desk_bridge::BridgeError> {
+pub(super) fn shell_only(caller: &str) -> Result<(), desk_bridge::BridgeError> {
     if caller == "desk" {
         return Ok(());
     }
@@ -35,6 +36,16 @@ fn shell_only(caller: &str) -> Result<(), desk_bridge::BridgeError> {
         ErrorCode::PermissionDenied,
         "Only the person, in the agent's window, talks in its conversation.".to_owned(),
     ))
+}
+
+/// A message id the platform keeps one send of: 8 to 64 letters, digits, - or _.
+pub(super) fn message_id_of(id: &str) -> Result<String, desk_bridge::BridgeError> {
+    if !(8..=64).contains(&id.len()) || id_of(id).is_none() {
+        return Err(invalid(
+            "Choose a message ID of 8 to 64 letters, digits, - or _.",
+        ));
+    }
+    Ok(id.to_owned())
 }
 
 fn conversation_id(text: &str) -> Result<String, desk_bridge::BridgeError> {
@@ -82,7 +93,7 @@ struct Forward {
 
 impl Forward {
     fn publish(&self, kind: StudioChatEventKind, text: Option<String>, work: Option<StudioWork>) {
-        self.message(kind, text, work, None);
+        self.message(kind, text, work, None, None);
     }
 
     fn message(
@@ -91,6 +102,7 @@ impl Forward {
         text: Option<String>,
         work: Option<StudioWork>,
         message: Option<String>,
+        question: Option<StudioQuestion>,
     ) {
         let data = StudioChatEventData {
             conversation_id: self.conversation.clone(),
@@ -99,6 +111,7 @@ impl Forward {
             text: text.map(|t| cut(t, MAX_TEXT)),
             work,
             message: message.map(|m| cut(m, MAX_MESSAGE)),
+            question,
         };
         let event = BridgeEvent::StudioChat(StudioChatEvent {
             event: Default::default(),
@@ -134,14 +147,18 @@ impl Forward {
                     ChatEvent::Work(w) => {
                         self.publish(StudioChatEventKind::Work, None, Some(work(w)))
                     }
-                    ChatEvent::NeedsInput { message } => {
-                        self.message(StudioChatEventKind::NeedsInput, None, None, message)
-                    }
+                    ChatEvent::NeedsInput { message, question } => self.message(
+                        StudioChatEventKind::NeedsInput,
+                        None,
+                        None,
+                        message,
+                        question.map(|q| super::answer::question(*q)),
+                    ),
                     ChatEvent::Completed { text } => {
                         self.publish(StudioChatEventKind::Completed, Some(text), None)
                     }
                     ChatEvent::Failed { message } => {
-                        self.message(StudioChatEventKind::Failed, None, None, Some(message))
+                        self.message(StudioChatEventKind::Failed, None, None, Some(message), None)
                     }
                     ChatEvent::Cancelled => {
                         self.publish(StudioChatEventKind::Cancelled, None, None)
@@ -154,7 +171,7 @@ impl Forward {
 }
 
 /// Follow a run on its own thread; `read` streams it, calling back with each step.
-fn follow<F>(
+pub(super) fn follow<F>(
     core: &Core,
     caller: &str,
     conversation: ChatConversation,
@@ -225,6 +242,7 @@ impl Core {
                     created_at: m.created_at,
                     run_id: m.run_id.as_deref().and_then(id_of),
                     work: m.work.map(work),
+                    question: m.question.map(super::answer::question),
                 })
             })
             .take(100)
@@ -254,12 +272,7 @@ impl Core {
             .map(|id| id_of(id).ok_or_else(|| invalid("Choose a topic ID.")))
             .transpose()?;
         let text = words(&params.text, "text", 8000)?;
-        let message = params.message_id.clone();
-        if !(8..=64).contains(&message.len()) || id_of(&message).is_none() {
-            return Err(invalid(
-                "Choose a message ID of 8 to 64 letters, digits, - or _.",
-            ));
-        }
+        let message = message_id_of(&params.message_id)?;
         let platform = self.platform_for(caller, params.scope)?;
         let conversation = match (given, space_id.as_deref()) {
             (expected, Some(space_id)) => {

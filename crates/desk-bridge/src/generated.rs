@@ -8211,6 +8211,7 @@ pub enum BridgeRequest {
     StudioChatSend(StudioChatSendRequest),
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
+    StudioChatAnswer(StudioChatAnswerRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -15452,7 +15453,7 @@ pub struct StudioWork {
     pub groups: Vec<StudioWorkGroup>,
 }
 
-/// One message of a conversation as the thread shows it: the person's or the agent's text, when, and for an answer the run and its work.
+/// One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioMessage {
@@ -15465,6 +15466,8 @@ pub struct StudioMessage {
     pub run_id: Option<StudioAgentId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub work: Option<StudioWork>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<StudioQuestion>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -15636,7 +15639,7 @@ pub enum StudioChatEventKind {
     Cancelled,
 }
 
-/// One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it), completed (text is the final answer), failed (message: what failed), cancelled.
+/// One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it; question: its card, when the desk can show it), completed (text is the final answer), failed (message: what failed), cancelled.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioChatEventData {
@@ -15651,6 +15654,8 @@ pub struct StudioChatEventData {
     pub work: Option<StudioWork>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<StudioQuestion>,
 }
 
 /// A step of a run the shell sent or attached to, to that caller only.
@@ -17247,6 +17252,169 @@ pub struct StudioProjectsDisputeRequest {
 }
 
 pub type StudioProjectsDisputeResult = StudioProjectTicket;
+
+/// choice (one, several or in steps), text, approval (approve and safe name its two values), plan, or elsewhere: a card endue.ai draws in its own way (connect an app, a sign-in, a settings or space change, a delegation, a proposal, a skill, a rank order).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioQuestionKind {
+    #[serde(rename = "choice")]
+    Choice,
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "approval")]
+    Approval,
+    #[serde(rename = "plan")]
+    Plan,
+    #[serde(rename = "elsewhere")]
+    Elsewhere,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestionOption {
+    pub value: String,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestionStep {
+    pub id: String,
+    pub text: String,
+    pub options: Vec<StudioQuestionOption>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recommended: Option<String>,
+    pub multi: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestionPlanLine {
+    pub title: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestionPlan {
+    pub goal: String,
+    pub steps: Vec<StudioQuestionPlanLine>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub note: Option<String>,
+}
+
+/// One step's answer: the value chosen, or the values chosen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioStepAnswer {
+    #[serde(rename = "stepId")]
+    pub step_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected: Option<String>,
+    #[serde(
+        rename = "selectedValues",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub selected_values: Option<Vec<String>>,
+}
+
+/// What the person answered and when; typed when they answered in the composer instead of the card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestionAnswered {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected: Option<String>,
+    #[serde(
+        rename = "selectedValues",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub selected_values: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selections: Option<Vec<StudioStepAnswer>>,
+    pub typed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<String>,
+}
+
+/// The question a run stopped on, as its card shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioQuestion {
+    #[serde(rename = "correlationId")]
+    pub correlation_id: StudioCorrelationId,
+    pub kind: StudioQuestionKind,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub placeholder: Option<String>,
+    pub options: Vec<StudioQuestionOption>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recommended: Option<String>,
+    pub multi: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<Vec<StudioQuestionStep>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approve: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub safe: Option<String>,
+    /// The approval may be kept for this agent (endue.ai's "Always allow for this agent").
+    pub always: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<StudioQuestionPlan>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answered: Option<StudioQuestionAnswered>,
+}
+
+/// The id of the call that asked.
+pub type StudioCorrelationId = String;
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChatAnswerRequest {
+    pub id: RequestId,
+    pub method: StudioChatAnswerRequestMethod,
+    pub params: StudioChatAnswerParams,
+}
+
+/// Parameters of studio.chat.answer: the person's answer to the question the conversation's run stopped on; exactly one of selected, selectedValues and selections. always keeps an approval for the agent, only where the question offers it. messageId makes a repeated answer safe. The run it resumes follows as studio.chat.event. Only the shell may answer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChatAnswerParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    #[serde(rename = "correlationId")]
+    pub correlation_id: StudioCorrelationId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected: Option<String>,
+    #[serde(
+        rename = "selectedValues",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub selected_values: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selections: Option<Vec<StudioStepAnswer>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub always: Option<bool>,
+    #[serde(rename = "messageId")]
+    pub message_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.chat.answer: the conversation answered in; the run it resumes follows as studio.chat.event.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChatAnswerResult {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+}
 
 /// A space's id on endue AI.
 pub type StudioSpaceId = String;
@@ -24505,6 +24673,14 @@ pub enum StudioProjectsDisputeRequestMethod {
     StudioProjectsDispute,
 }
 
+/// The `method` of [`StudioChatAnswerRequest`]: always `"studio.chat.answer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioChatAnswerRequestMethod {
+    #[default]
+    #[serde(rename = "studio.chat.answer")]
+    StudioChatAnswer,
+}
+
 /// The `method` of [`StudioSpacesUpdateRequest`]: always `"studio.spaces.update"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioSpacesUpdateRequestMethod {
@@ -25571,6 +25747,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-projects-3.schema.json",
         include_str!("../../../specs/bridge/v0/studio-projects-3.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-question.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-question.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-spaces.schema.json",

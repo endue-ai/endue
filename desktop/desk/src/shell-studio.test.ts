@@ -102,6 +102,7 @@ describe("studio for the shell (ADR 0129)", () => {
       "studio.messages.list": () => ({ messages: [], hasMore: false }),
       "studio.chat.send": () => ({ conversationId: "cnv_1" }),
       "studio.chat.stop": () => ({ stopped: true }),
+      "studio.chat.answer": () => ({ conversationId: "cnv_1" }),
       "studio.conversations.read": () => ({ previousReadAt: at }),
     });
     const client = new BridgeClient({
@@ -121,6 +122,13 @@ describe("studio for the shell (ADR 0129)", () => {
       messageId: "desk_12345678",
     });
     await thread.stop("cnv_1", "run_1");
+    await thread.answer({
+      agentId: "ag_1",
+      conversationId: "cnv_1",
+      correlationId: "call_1",
+      selected: "approve",
+      messageId: "desk_87654321",
+    });
     expect(await thread.read("cnv_1")).toBe(at);
     stub.emit({ event: "studio.chat.event", data: { conversationId: "cnv_1", kind: "started" } });
     stub.emit({ event: "brain.status", data: { state: "ready" } } as never);
@@ -145,6 +153,17 @@ describe("studio for the shell (ADR 0129)", () => {
       {
         method: "studio.chat.stop",
         params: { conversationId: "cnv_1", runId: "run_1", scope: STUDIO },
+      },
+      {
+        method: "studio.chat.answer",
+        params: {
+          agentId: "ag_1",
+          conversationId: "cnv_1",
+          correlationId: "call_1",
+          selected: "approve",
+          messageId: "desk_87654321",
+          scope: STUDIO,
+        },
       },
       { method: "studio.conversations.read", params: { conversationId: "cnv_1", scope: STUDIO } },
     ]);
