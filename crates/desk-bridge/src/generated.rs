@@ -21,6 +21,9 @@ pub struct AppManifest {
     /// One sentence about what the app does.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
+    /// The icon that stands for the app in its windows' titles, the launcher and the search: a name of the desk's icon set (@endue-ai/ui). With none, or a name the set lacks, the app shows the box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub icon: Option<IconName>,
     /// Everything the app may ask for. Each one is still granted by the person at first use.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub permissions: Option<Vec<Permission>>,
@@ -71,6 +74,9 @@ pub type AppId = String;
 
 /// A role an app fills: role: and a lowercase name.
 pub type Role = String;
+
+/// The name of an icon of the desk's set: lowercase words joined by hyphens.
+pub type IconName = String;
 
 /// Semantic version, for example 0.1.0 or 1.2.3-beta.1.
 pub type Version = String;

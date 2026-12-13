@@ -18,6 +18,10 @@
           "description": "One sentence about what the app does.",
           "type": "string"
         },
+        "icon": {
+          "description": "The icon that stands for the app in its windows' titles, the launcher and the search: a name of the desk's icon set (@endue-ai/ui). With none, or a name the set lacks, the app shows the box.",
+          "$ref": "#/$defs/IconName"
+        },
         "permissions": {
           "description": "Everything the app may ask for. Each one is still granted by the person at first use.",
           "type": "array",
@@ -209,6 +213,12 @@
       "type": "string",
       "pattern": "^role:[a-z][a-z0-9-]*$",
       "maxLength": 64
+    },
+    "IconName": {
+      "description": "The name of an icon of the desk's set: lowercase words joined by hyphens.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]*$",
+      "maxLength": 32
     },
     "Version": {
       "description": "Semantic version, for example 0.1.0 or 1.2.3-beta.1.",
