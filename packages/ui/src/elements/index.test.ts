@@ -11,5 +11,6 @@ describe("defineElements", () => {
       expect(customElements.get(name)).toBe(element);
       expect(document.createElement(name)).toBeInstanceOf(element);
     }
+    expect(Object.keys(elements)).toContain("desk-icon");
   });
 });

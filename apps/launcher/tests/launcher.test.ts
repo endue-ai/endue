@@ -11,13 +11,22 @@ import { label } from "../ui/words.js";
 import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
-const appInfo = (id: string, name: string, more: object = {}) => ({
-  id,
-  status: "ready",
-  enabled: true,
-  manifest: { id, name, kind: "ui", surfaces: [{ id: "main", placement: "center" }] },
-  ...more,
-});
+const appInfo = (id: string, name: string, more: { icon?: string } & object = {}) => {
+  const { icon, ...rest } = more;
+  return {
+    id,
+    status: "ready",
+    enabled: true,
+    manifest: {
+      id,
+      name,
+      kind: "ui",
+      ...(icon ? { icon } : {}),
+      surfaces: [{ id: "main", placement: "center" }],
+    },
+    ...rest,
+  };
+};
 
 function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
   const answers = { listed, opens };
@@ -35,6 +44,8 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
       close: () => app?.close(),
     },
     say,
+    // The desk's set, as far as these tests go.
+    (name) => name === "terminal",
   );
   label(document, say);
   view.status("");
@@ -48,11 +59,11 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
           if (!answers.listed) throw new Error("permission_denied");
           return {
             apps: [
-              appInfo("endue.terminal", "Terminal"),
+              appInfo("endue.terminal", "Terminal", { icon: "terminal" }),
               appInfo("endue.browser", "Browser", { enabled: false }),
               appInfo("endue.notes", "Notes"),
               appInfo("endue.git", "Git", { status: "failed", error: "entry is missing" }),
-              appInfo("endue.calendar", "Calendar"),
+              appInfo("endue.calendar", "Calendar", { icon: "no-such-icon" }),
             ],
           };
         }
@@ -103,6 +114,21 @@ describe("the launcher", () => {
     // The same command puts it away.
     await app.toggle();
     expect(visible()).toBe(false);
+  });
+
+  it("a tile shows its app's icon, and its letters when it names none", async () => {
+    const { app } = mount();
+    await app.toggle();
+    const face = (id: string) => document.querySelector(`#all .tile[data-app="${id}"] .face`);
+    const icon = face("endue.terminal")?.querySelector("desk-icon");
+    expect(icon?.getAttribute("name")).toBe("terminal");
+    expect(icon?.getAttribute("size")).toBe("20");
+    expect(face("endue.terminal")?.textContent).toBe("");
+    expect(face("endue.notes")?.textContent).toBe("N");
+    // A name the desk's set lacks is no icon: the letters tell such apps apart.
+    expect(face("endue.calendar")?.textContent).toBe("C");
+    expect(face("endue.calendar")?.querySelector("desk-icon")).toBeNull();
+    expect(face("endue.terminal")?.getAttribute("aria-hidden")).toBe("true");
   });
 
   it("filters as the person types, and says when no app has that name", async () => {
