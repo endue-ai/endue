@@ -288,5 +288,13 @@
   "shell.taskStopped": "Angehalten",
   "shell.taskEmpty": "Gerade läuft nichts. Sag oder schreib Eris eine Bitte, dann erscheint sie hier.",
   "shell.taskVoiceHint": "Sag „stop task 2“ auf Englisch oder Koreanisch, um sie anzuhalten",
-  "shell.taskCount": "{n} in Arbeit"
+  "shell.taskCount": "{n} in Arbeit",
+  "shell.taskNeeds": "Wartet auf deine Freigabe: {what}",
+  "shell.taskAnswering": "Schreibt die Antwort",
+  "shell.taskThinking": "Denkt nach",
+  "shell.taskSteps": "Was sie getan hat",
+  "shell.taskDetails": "Details zur Aufgabe {line}",
+  "shell.taskSpoken": "Per Stimme gebeten",
+  "shell.taskTyped": "Getippt",
+  "shell.taskCalls": "{n} Aufrufe"
 }

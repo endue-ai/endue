@@ -1,0 +1,73 @@
+/**
+ * Which of her tasks a desk command of hers belongs to (ADR 0757). Her turns run side by side
+ * (ADR 0727), and the desk hears a built-in she runs (`Commands.watchRuns`) with its arguments but
+ * not its turn, while each turn's steps say the command but not the arguments. A turn's calls run one
+ * after another and the core tells a call's step before it runs it, so a run goes to the task with
+ * the oldest open call of that command; a run heard before its step waits for it. Pure.
+ */
+
+/** Runs kept while no step has claimed them yet: the person's own runs are never claimed. */
+const KEPT_UNCLAIMED = 8;
+
+/** What is done with a run once its task is known: at once, or as soon as it is. */
+export class RunSlot<T> {
+  #owner: T | undefined;
+  #known = false;
+  #queued: Array<(owner: T) => void> = [];
+
+  /** Do `act` for the run's task. */
+  do(act: (owner: T) => void): void {
+    if (this.#known) act(this.#owner as T);
+    else this.#queued.push(act);
+  }
+
+  claim(owner: T): void {
+    this.#owner = owner;
+    this.#known = true;
+    const queued = this.#queued;
+    this.#queued = [];
+    for (const act of queued) act(owner);
+  }
+}
+
+export class RunMatcher<T> {
+  readonly #calls: Array<{ command: string; callId: string; owner: T }> = [];
+  readonly #runs: Array<{ command: string; slot: RunSlot<T> }> = [];
+
+  /** A call of `owner`'s went out: a run of `command` heard before it is its own. */
+  call(owner: T, command: string, callId: string): void {
+    const at = this.#runs.findIndex((r) => r.command === command);
+    if (at >= 0) {
+      const [run] = this.#runs.splice(at, 1);
+      run?.slot.claim(owner);
+      return;
+    }
+    this.#calls.push({ command, callId, owner });
+  }
+
+  /** The call came back: an app's command is never heard as a run, so it waits no longer. */
+  ended(callId: string): void {
+    const at = this.#calls.findIndex((c) => c.callId === callId);
+    if (at >= 0) this.#calls.splice(at, 1);
+  }
+
+  /** The desk runs `command` for her: the slot of the task it belongs to. */
+  run(command: string): RunSlot<T> {
+    const slot = new RunSlot<T>();
+    const at = this.#calls.findIndex((c) => c.command === command);
+    if (at >= 0) {
+      const [call] = this.#calls.splice(at, 1);
+      if (call) slot.claim(call.owner);
+      return slot;
+    }
+    this.#runs.push({ command, slot });
+    if (this.#runs.length > KEPT_UNCLAIMED) this.#runs.shift();
+    return slot;
+  }
+
+  /** `owner`'s turn ended: none of its calls is waited for. */
+  drop(owner: T): void {
+    for (let i = this.#calls.length - 1; i >= 0; i--)
+      if (this.#calls[i]?.owner === owner) this.#calls.splice(i, 1);
+  }
+}

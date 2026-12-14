@@ -288,5 +288,13 @@
   "shell.taskStopped": "Stopped",
   "shell.taskEmpty": "Nothing is at work. Say or type a request to Eris and it shows here.",
   "shell.taskVoiceHint": "Say \"stop task 2\" or \"how is task 1 going?\"",
-  "shell.taskCount": "{n} at work"
+  "shell.taskCount": "{n} at work",
+  "shell.taskNeeds": "Waiting for your OK: {what}",
+  "shell.taskAnswering": "Writing the answer",
+  "shell.taskThinking": "Thinking",
+  "shell.taskSteps": "What it did",
+  "shell.taskDetails": "Details of task {line}",
+  "shell.taskSpoken": "Asked by voice",
+  "shell.taskTyped": "Typed",
+  "shell.taskCalls": "{n} calls"
 }
