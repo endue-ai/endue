@@ -1,6 +1,6 @@
 # Cutting in over Eris, by hand
 
-What a person checks on a Mac for #1270 (ADR 0610). The automated tests play recorded voices
+What a person checks on a Mac for #1270 (ADR 0610) and #1478 (ADR 0757). The automated tests play recorded voices
 through synthesized rooms; real speakers, rooms, microphones and Bluetooth delays are only here.
 
 ## Before
@@ -19,7 +19,9 @@ through synthesized rooms; real speakers, rooms, microphones and Bluetooth delay
 | 3 | While she speaks, say "아니, 내일 일정" | She stops and answers "내일 일정"; "아니" is not part of what she answers |
 | 4 | While she speaks, say "멈춰" and nothing else | She stops and says nothing more |
 | 5 | Say "wait", "no" and "stop" over her in English | As in 2 to 4 |
-| 6 | While she speaks, say something that is not a cut-in ("음, 그래서") | She keeps speaking |
+| 6 | While she speaks, say only that you listen ("응", "음, 그래서", "yeah") | She keeps speaking |
+| 6a | While she speaks, just ask something else ("오늘 날씨 알려 줘", no "잠깐") | She stops within a second of the second word and answers "오늘 날씨 알려 줘", every word of it (ADR 0757) |
+| 6b | While she speaks, read her own sentence aloud with her, softly | She keeps speaking |
 | 7 | Play music at a normal level from another app while she speaks | She keeps speaking |
 | 8 | Play a talk show from another app (a TV across the room) while she speaks | She keeps speaking, even when the show says "stop" or "no" |
 | 9 | Turn endue AI's voice off and ask again; say "잠깐" over her | Her ear is closed: she does not stop (ADR 0601) |

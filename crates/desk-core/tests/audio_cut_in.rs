@@ -1,8 +1,9 @@
-//! Cutting in over her (ADR 0610): while her line plays, a runtime capture with `echo` and words
-//! ends it when a near voice's first words are a cut-in, and nothing else does: her own voice, music,
-//! a far TV, a line that is not a cut-in, an app's capture, or a capture without echo or words. Her
-//! voice is recorded and played through a fake output into a room (`echo_room`); the words are a
-//! scripted recogniser's, by frame.
+//! Cutting in over her (ADR 0610, ADR 0757): while her line plays, a runtime capture with `echo` and
+//! words ends it when a near voice's first words are a cut-in, or when it says two words of its own,
+//! and nothing else does: her own voice, music, a far TV, words that only say the person listens,
+//! her own line's words, an app's capture, or a capture without echo or words. Her voice is recorded
+//! and played through a fake output into a room (`echo_room`); the words are a scripted
+//! recogniser's, by frame.
 
 mod echo_room;
 mod support;
@@ -122,13 +123,7 @@ fn a_cut_in_over_her_line_hushes_it_within_300_ms() {
             .skip(WORDS_AT + 1)
             .flat_map(|s| s.played.clone())
             .collect();
-        let late = (WORDS_AT + 1..steps.len())
-            .find(|&k| rms(&steps[k].played) == 0.0)
-            .map(|k| (k - WORDS_AT) * 20);
-        assert!(
-            late.is_some_and(|ms| ms <= 300),
-            "{lang} {said:?}: her sound stopped {late:?} ms after the words"
-        );
+        stopped_in_time(&steps, said);
         assert!(
             after.iter().skip(FRAME).all(|&x| x == 0.0),
             "{lang}: and stays stopped"
@@ -142,14 +137,26 @@ type Words<'a> = &'a [(usize, &'a str)];
 #[test]
 fn her_voice_music_and_a_far_tv_do_not_cut_her() {
     let len = 10 * RATE;
-    let cases: [(&str, Vec<f32>, &str, Words); 3] = [
+    let cases: [(&str, Vec<f32>, &str, Words); 5] = [
         ("her line alone", vec![], "ko", &[(WORDS_AT, "아니")]),
+        (
+            "her line misheard",
+            vec![],
+            "ko",
+            &[(WORDS_AT, "내일 일정 알려줘")],
+        ),
         ("music", music(len), "ko", &[]),
         ("a far TV", far_tv(len), "en", &[(WORDS_AT, "stop")]),
+        (
+            "a far TV talking",
+            far_tv(len),
+            "en",
+            &[(WORDS_AT, "and now the weather")],
+        ),
     ];
     for (what, around, lang, words) in cases {
         let mut scene = scene(
-            &format!("no-cut-{lang}-{}", what.len()),
+            &format!("no-cut-{lang}-{}", what.replace(' ', "-")),
             words,
             &[lang, "en"],
         );
@@ -161,24 +168,76 @@ fn her_voice_music_and_a_far_tv_do_not_cut_her() {
     }
 }
 
+/// Her sound stopped within 300 ms of the words, and stays stopped.
+fn stopped_in_time(steps: &[Step], what: &str) {
+    let late = (WORDS_AT + 1..steps.len())
+        .find(|&k| rms(&steps[k].played) == 0.0)
+        .map(|k| (k - WORDS_AT) * 20);
+    assert!(
+        late.is_some_and(|ms| ms <= 300),
+        "{what}: her sound stopped {late:?} ms after the words"
+    );
+}
+
 #[test]
-fn a_line_that_is_not_a_cut_in_does_not_cut_her() {
-    // A near voice whose first words are no cut-in, or a cut-in her own line says.
-    let lines = [
-        ("내일 일정 알려줘", None),
-        ("아니", Some("아니요, 그건 아직이에요.")),
+fn a_line_of_the_persons_own_cuts_her_and_is_kept_whole() {
+    let cases = [
+        ("ko", "내일 일정 알려줘", "ko-speech"),
+        ("ko", "응 오늘 날씨는 어때", "ko-speech"),
+        ("en", "what is the weather today", "en-speech"),
+        ("ja", "今日の天気を教えて", "en-speech"),
+        ("zh", "明天的天气怎么样", "en-speech"),
+        ("fr", "quel temps fait il", "en-speech"),
+        ("de", "wie spät ist es", "en-speech"),
     ];
-    for (k, (said, text)) in lines.into_iter().enumerate() {
-        let mut scene = scene(&format!("no-cut-line-{k}"), &[(WORDS_AT, said)], &["ko"]);
+    for (lang, said, who) in cases {
+        let mut scene = scene(
+            &format!("own-{lang}-{}", said.len()),
+            &[(WORDS_AT, said)],
+            &[lang, "en"],
+        );
         warm(&mut scene);
-        let capture = ear(&scene, "desk", "ko", true, true);
-        over_her(&mut scene, &capture, &person("ko-speech"), text);
+        let capture = ear(&scene, "desk", lang, true, true);
+        let steps = over_her(&mut scene, &capture, &person(who), None);
+        let data = ended(&mut scene).unwrap_or_else(|| panic!("{lang} {said:?} did not cut her"));
+        assert_eq!(data["reason"], "cut", "{lang} {said:?}");
+        // Nothing came before the person's words: all of them are their next line.
+        assert_eq!(data["heard"], "", "{lang} {said:?}");
+        assert_eq!(data["captureId"], capture.as_str());
+        stopped_in_time(&steps, said);
+    }
+}
+
+#[test]
+fn listening_words_and_her_own_words_do_not_cut_her() {
+    let lines = [
+        ("ko", "응 그래", None),
+        ("ko", "고마워", None),
+        ("en", "yeah okay", None),
+        ("ko", "오늘 날씨는", Some("오늘 날씨는 맑아요.")),
+        ("ko", "아니", Some("아니요, 그건 아직이에요.")),
+        ("en", "the meeting", Some("The meeting is at noon.")),
+    ];
+    for (k, (lang, said, text)) in lines.into_iter().enumerate() {
+        let who = if lang == "ko" {
+            "ko-speech"
+        } else {
+            "en-speech"
+        };
+        let mut scene = scene(&format!("no-cut-line-{k}"), &[(WORDS_AT, said)], &[lang]);
+        warm(&mut scene);
+        let capture = ear(&scene, "desk", lang, true, true);
+        over_her(&mut scene, &capture, &person(who), text);
         assert_eq!(
             ended(&mut scene).unwrap()["reason"],
             "done",
             "{said:?} cut her"
         );
     }
+}
+
+#[test]
+fn only_the_runtimes_echo_ear_with_words_cuts_her() {
     // An app's capture, a capture without echo, and one without words never cut her.
     for (k, (caller, echo, words)) in [
         ("example.hello", true, true),
@@ -188,7 +247,11 @@ fn a_line_that_is_not_a_cut_in_does_not_cut_her() {
     .into_iter()
     .enumerate()
     {
-        let mut scene = scene(&format!("no-cut-ear-{k}"), &[(WORDS_AT, "잠깐")], &["ko"]);
+        let mut scene = scene(
+            &format!("no-cut-ear-{k}"),
+            &[(WORDS_AT, "잠깐 내일 일정")],
+            &["ko"],
+        );
         warm(&mut scene);
         let capture = ear(&scene, caller, "ko", echo, words);
         over_her(&mut scene, &capture, &person("ko-speech"), None);
