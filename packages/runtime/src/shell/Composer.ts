@@ -161,7 +161,8 @@ export function mountComposer(
     ctx.store.set({ composer: { open: true, text: "", selected: 0 } });
     input.focus();
   };
-  const rows = mountTalkList(ctx, { el, list, input, attached, core, own, close, clear });
+  const say = (text: string) => void send(text);
+  const rows = mountTalkList(ctx, { el, list, input, attached, core, own, say, close, clear });
   const drawList = () => {
     const s = ctx.store.get().composer;
     sendButton.hidden = !s.open || !s.text.trim();
@@ -304,6 +305,7 @@ export function mountComposer(
       (open) => {
         void fold(open);
         if (open) rows.opened();
+        else rows.folded();
         // Closed from anywhere (Escape, a command): leave nothing half-typed behind.
         if (!open && input.value) input.value = "";
         if (!open && document.activeElement === input) input.blur();
@@ -336,7 +338,8 @@ export function mountComposer(
         submit(k.metaKey || k.ctrlKey);
       } else if (k.key === "Escape") {
         k.preventDefault();
-        close();
+        // What the line asks steps back first (a value before, or out of the question).
+        if (!rows.escape()) close();
       }
     }),
     // Describe hands back a sentence that was not about the desk's look.

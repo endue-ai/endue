@@ -172,6 +172,8 @@ describe("palette picks", () => {
     const palette = await mount();
     const pick = palette.callbacks.get("desk.palette.pick");
     const answer = pick?.({ title: "Rename a2.md", items: [], free: true, query: "a2.md" });
+    // Shown once the palette knows the desk has no talk line to ask it on (ADR 0755).
+    await vi.advanceTimersByTimeAsync(0);
     expect(palette.input.value).toBe("a2.md");
     expect(palette.selected()?.dataset.id).toBe("a2.md");
     palette.type("notes.md");
@@ -183,6 +185,7 @@ describe("palette picks", () => {
     const palette = await mount();
     const pick = palette.callbacks.get("desk.palette.pick");
     const folder = pick?.({ title: "Add a folder", items: [], free: true, placeholder: "~/path" });
+    await vi.advanceTimersByTimeAsync(0);
     expect(palette.list.textContent).toBe("");
     palette.type("~/Projects");
     expect(palette.list.textContent).toContain("Use “~/Projects”");

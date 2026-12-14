@@ -44,6 +44,8 @@ export interface Found {
   keys?: string;
   /** What Enter does, in words, and does. */
   does: string;
+  /** Enter leaves the line open: a command that asks for its values asks them there. */
+  stay?: boolean;
   run(): unknown;
   /** What Mod+Enter does when it is something else; `stay` leaves the line open for what to say. */
   also?: { does: string; stay?: boolean; run(): unknown };
@@ -66,8 +68,9 @@ export interface Finder {
 export interface FinderDeps {
   /** The core, for what apps published and this computer's index; a desk without one finds less. */
   core?: Pick<BridgeClient, "call">;
-  /** A file goes with the next line. */
+  /** A file goes with the next line; a command's values are asked on the line (ADR 0755). */
   attach(path: string): void;
+  askArgs(command: CommandInfo): void;
 }
 
 /** Rows over the line's own option, rows a group gives, rows of commands and apps found in pieces. */
@@ -85,7 +88,6 @@ const named = (query: string) =>
 export const PAUSE_MS = 120;
 const HISTORY = "talk.history";
 const PROVIDERS = "desk.palette.providers";
-const ASK = "desk.palette.ask";
 const READ = { permission: "search:read" } as const;
 const SYSTEM = { permission: "search:system" } as const;
 /** Commands the list never offers: the palette's own, and what opens this line. */
@@ -94,10 +96,10 @@ const OWN = new Set([
   "desk.palette.pick",
   "desk.palette.cancel",
   "desk.palette.items",
-  ASK,
   PROVIDERS,
   "desk.shell.talk",
   "desk.shell.find",
+  "desk.shell.pick",
 ]);
 /** The providers whose results may run any command: the desk's own and the palette's (ADR 0432). */
 const ANY = new Set(["desk", "desk.palette"]);
@@ -151,8 +153,8 @@ export function createFinder(ctx: ShellCtx, deps: FinderDeps, changed: () => voi
 
   const command = (c: CommandInfo): Found => {
     const keys = ctx.keyOf(c.id);
-    // One that needs args asks for each in the palette's window, as it did there.
-    const ask = c.needs === "args" && commands.has(ASK);
+    // One that needs values asks for each on the line, then runs.
+    const ask = c.needs === "args";
     return {
       key: `command:${c.id}`,
       kind: "command",
@@ -160,7 +162,8 @@ export function createFinder(ctx: ShellCtx, deps: FinderDeps, changed: () => voi
       icon: "terminal",
       ...(keys ? { keys } : {}),
       does: ctx.tr("findRun"),
-      run: () => (ask ? gesture(ASK, { command: c.id }) : gesture(c.id)),
+      ...(ask ? { stay: true } : {}),
+      run: () => (ask ? deps.askArgs(c) : gesture(c.id)),
     };
   };
   const app = (info: AppInfo): Found => ({

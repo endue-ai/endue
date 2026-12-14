@@ -33,6 +33,8 @@ export interface Choice {
   chosen?: boolean;
   /** A pick leaves the line open and empty, for what to say next. */
   stay?: boolean;
+  /** A pick leaves the line as the row's run left it: a question's answer moves the line itself. */
+  keep?: boolean;
   /** What Enter does, in a word or two: said on the row while it is the chosen one. */
   does?: string;
   run: () => unknown;
@@ -50,6 +52,7 @@ export function foundChoice(found: Found, chosen: (found: Found) => void): Choic
     ...(found.keys ? { key: found.keys } : {}),
     lead: () => icon(found.icon, 16),
     does: found.does,
+    ...(found.stay ? { stay: true } : {}),
     run: () => {
       chosen(found);
       return found.run();

@@ -5,9 +5,9 @@
 // results follow the commands in one group each. The first row is the selected one until the
 // person moves the selection; the first list is what they used last, the apps, then the commands.
 // A command that needs args asks for each in turn (args.js) before it runs. In the desk the talk
-// line is where the person searches (ADR 0732): desk.palette.open goes there when the desk has one,
-// and this window shows for a pick, for a command's args (desk.palette.ask) and as the window of
-// its own outside the desk.
+// line is where the person searches and picks (ADR 0732, ADR 0755): desk.palette.open and
+// desk.palette.pick go there when the desk has one, and this window shows where the line cannot ask
+// (under a dialog) and as the window of its own outside the desk.
 import { CommandFailed, defineUiApp } from "@endue-ai/app-sdk";
 import { answer, askingMode, back, start } from "./args.js";
 import { element, reportFailure } from "./dom.js";
@@ -234,15 +234,11 @@ defineUiApp({
       else ask(step.asking, mode.from);
     };
 
-    /**
-     * Escape while asking: the question before, or the list the command was chosen from; asked
-     * from the talk line (desk.palette.ask), there is no list here to go back to.
-     */
+    /** Escape while asking: the question before, or the list the command was chosen from. */
     const stepBack = () => {
       const before = back(mode.asking);
       if (before) ask(before, mode.from);
-      else if (mode.from) show(mode.from);
-      else cancel();
+      else show(mode.from);
     };
 
     const run = async (row, command, args, action = null) => {
@@ -363,49 +359,52 @@ defineUiApp({
       });
     });
 
-    ctx.commands.on(
-      "desk.palette.pick",
-      (args) =>
-        new Promise((resolve, reject) => {
-          const items = Array.isArray(args?.items) ? args.items : [];
-          show({
-            kind: "pick",
-            title: args?.title,
-            titleId: args?.title ? undefined : "pick.title",
-            placeholder: args?.placeholder ?? "",
-            // The text the input starts with, as for desk.palette.open: a rename's old name.
-            query: typeof args?.query === "string" ? args.query : "",
-            free: args?.free === true,
-            entries: items.map((item) => ({
-              id: String(item.id),
-              label: item.label ?? String(item.id),
-              detail: item.detail,
-            })),
-            resolve,
-            cancel: () =>
-              reject(new CommandFailed("desk.palette.pick", "cancelled", "nothing was picked")),
-          });
-        }),
-    );
+    /**
+     * One of many, asked on the desk's talk line (ADR 0755): `{ id }` once picked; undefined where
+     * the line cannot ask it (under a dialog, or no line), so this window asks instead.
+     */
+    const pickInTalkLine = async (args) => {
+      const pick = "desk.shell.pick";
+      if (native || mode) return undefined;
+      const commands = await ctx.commands.list().catch(() => []);
+      if (!commands.some((command) => command.id === pick)) return undefined;
+      try {
+        const answer = await ctx.commands.run(pick, args ?? {});
+        return answer?.declined || answer?.id === undefined ? undefined : { id: String(answer.id) };
+      } catch (error) {
+        if (error?.code === "cancelled")
+          throw new CommandFailed("desk.palette.pick", "cancelled", "nothing was picked");
+        return undefined;
+      }
+    };
+
+    ctx.commands.on("desk.palette.pick", async (args) => {
+      const there = await pickInTalkLine(args);
+      if (there) return there.id;
+      return new Promise((resolve, reject) => {
+        const items = Array.isArray(args?.items) ? args.items : [];
+        show({
+          kind: "pick",
+          title: args?.title,
+          titleId: args?.title ? undefined : "pick.title",
+          placeholder: args?.placeholder ?? "",
+          // The text the input starts with, as for desk.palette.open: a rename's old name.
+          query: typeof args?.query === "string" ? args.query : "",
+          free: args?.free === true,
+          entries: items.map((item) => ({
+            id: String(item.id),
+            label: item.label ?? String(item.id),
+            detail: item.detail,
+          })),
+          resolve,
+          cancel: () =>
+            reject(new CommandFailed("desk.palette.pick", "cancelled", "nothing was picked")),
+        });
+      });
+    });
 
     ctx.commands.on("desk.palette.cancel", () => {
       cancel();
-    });
-
-    // A command the talk line's list chose that needs args: asked here, one at a time, then run.
-    ctx.commands.on("desk.palette.ask", async (args) => {
-      const id = typeof args?.command === "string" ? args.command : "";
-      const listed = await ctx.bridge.call("cmd.list", {
-        scope: { permission: "cmd:invoke", ids: ["*"] },
-      });
-      const [entry] = commandEntries(
-        listed.commands.filter((command) => command.id === id),
-        [],
-        new Set(),
-      );
-      if (!entry) throw new Error(`desk.palette.ask: no command ${id} whose args can be typed`);
-      if (runnable(entry)) await ctx.commands.run(id);
-      else ask(start(entry), undefined);
     });
 
     // The palette's own provider: items whose text matches, from the index (data:read).

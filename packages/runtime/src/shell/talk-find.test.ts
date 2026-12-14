@@ -29,6 +29,7 @@ describe("what the talk line's list finds", () => {
   const call = vi.fn();
   const notify = vi.fn();
   const attach = vi.fn();
+  const askArgs = vi.fn();
   const changed = vi.fn();
   let wm: ReturnType<typeof testWindowManager>;
 
@@ -44,7 +45,7 @@ describe("what the talk line's list finds", () => {
       command("desk.windows.place-all", "Place every window", { needs: "structure" }),
       command("desk.palette.open", "Search Desk and this computer"),
       command("example.find", "Find in Example", { provider: "example.app" }),
-      command("desk.palette.ask", "Ask for a command's values", { provider: "desk.palette" }),
+      command("desk.shell.pick", "Pick one on the talk line"),
     ];
     installed = [
       app("endue.terminal", "Terminal"),
@@ -145,7 +146,7 @@ describe("what the talk line's list finds", () => {
         notify,
       },
     } as unknown as ShellCtx;
-    finder = createFinder(ctx, { core: { call } as never, attach }, changed);
+    finder = createFinder(ctx, { core: { call } as never, attach, askArgs }, changed);
   });
 
   afterEach(() => {
@@ -181,6 +182,9 @@ describe("what the talk line's list finds", () => {
     // app that failed.
     finder.ask("pal");
     expect(finder.found().strong).toEqual([]);
+    // Nor the line's own way of asking one of many.
+    finder.ask("pick one");
+    expect(finder.found().strong).toEqual([]);
     finder.ask("place");
     expect(finder.found().strong).toEqual([]);
     finder.ask("theme");
@@ -189,10 +193,15 @@ describe("what the talk line's list finds", () => {
     expect(finder.found().strong).toEqual([]);
   });
 
-  it("a_command_that_needs_args_asks_for_them_in_the_palettes_window", () => {
+  it("a_command_that_needs_args_asks_for_them_on_the_line_which_stays_open", () => {
     finder.ask("rename");
-    void finder.found().strong[0]?.run();
-    expect(run).toHaveBeenCalledWith("desk.palette.ask", { command: "desk.shell.desktop-rename" });
+    const rename = finder.found().strong[0];
+    expect(rename?.stay).toBe(true);
+    void rename?.run();
+    expect(askArgs).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "desk.shell.desktop-rename" }),
+    );
+    expect(run).not.toHaveBeenCalledWith("desk.shell.desktop-rename", expect.anything());
   });
 
   it("an_open_window_is_found_by_its_title_and_mod_enter_hands_it_to_eris", async () => {

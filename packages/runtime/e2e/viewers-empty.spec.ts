@@ -1,5 +1,6 @@
 // The apps that open files, opened by hand with no file: each says what it opens and offers Open
-// file, which has the focus when the window takes the keys and runs the desk's own "Open a file".
+// file, which has the focus when the window takes the keys and runs the desk's own "Open a file",
+// asked on the talk line (ADR 0755).
 import { expect, type Page, test } from "@playwright/test";
 import { VIEWERS } from "./fixture/viewers";
 import { DESK, openShell } from "./shell-helpers";
@@ -14,7 +15,6 @@ const run = (page: Page, id: string, args?: unknown) =>
 const iframe = (page: Page, app: string) =>
   page.locator(`.desk-surface[data-surface="${app}"] iframe`);
 const frame = (page: Page, app: string) => iframe(page, app).contentFrame();
-const palette = (page: Page) => page.frameLocator('[data-surface="desk.palette"] iframe');
 
 /** Open `app` by hand and give its window the keys, as the window manager does on the desk. */
 async function open(page: Page, app: string) {
@@ -65,7 +65,9 @@ test("Open file opens the file the person picks, in the window it was pressed in
   await open(page, "endue.images");
   const images = frame(page, "endue.images");
   await page.keyboard.press("Enter");
-  await expect(palette(page).getByTestId("query")).toBeFocused();
+  await expect(page.locator("#composer-input")).toBeFocused();
+  await expect(page.locator(".composer-heading")).toBeVisible();
+  await expect(page.locator('[data-surface="desk.palette"]')).toBeHidden();
   await page.keyboard.type("~/Documents/photo.jpg");
   await page.keyboard.press("Enter");
   await expect(images.locator("#name")).toHaveText("photo.jpg");
