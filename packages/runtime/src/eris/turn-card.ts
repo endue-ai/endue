@@ -7,7 +7,9 @@
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
  * per state change, and the end in words for screen readers only. How far along the turn is
  * (JV-25, ADR 0670) takes the working line's words when known, with a bar for its percentage;
- * what she checked before saying it is done (JV-26, ADR 0671) shows under her answer.
+ * what she checked before saying it is done (JV-26, ADR 0671) shows under her answer. A new turn
+ * starts with an empty answer; her last answer, when it was on screen, stays apart at the top under
+ * "Previous answer" (`turn-before.ts`, #1479), so the answer to come is never read as the old one.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
@@ -18,6 +20,7 @@ import { erisText } from "./copy";
 import type { Helper } from "./delegation";
 import type { ProgressView } from "./progress-board";
 import { prose } from "./prose";
+import { mountTurnBefore } from "./turn-before";
 import { mountTurnChecked } from "./turn-checked";
 import { mountTurnHelpers } from "./turn-helpers";
 import { type Component, type Hint, type Row, TurnModel } from "./turn-model";
@@ -93,6 +96,7 @@ export function mountTurnCard(
     for (const [k, v] of Object.entries(vars ?? {})) text = text.replaceAll(`{${k}}`, String(v));
     return text;
   };
+  const before = mountTurnBefore(doc, lang);
   const label = h("span", { class: "turn-line-label" });
   const words = h("span", { class: "turn-line-words" });
   const line = h("p", { class: "turn-line" }, label, " ", words);
@@ -126,6 +130,7 @@ export function mountTurnCard(
   const el = h(
     "div",
     { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
+    before.el,
     line,
     rows,
     answer,
@@ -231,8 +236,12 @@ export function mountTurnCard(
   const visible = (t: TurnModel | undefined): t is TurnModel => {
     if (!t || closed) return false;
     // A turn with no step is her card's text and soul text, as before: the card is for the work,
-    // and for a turn that runs long before its first step, so it can be stopped.
-    return t.rows().length > 0 || (!t.outcome && now() - t.started >= THINKING_MS);
+    // and for a turn that runs long before its first step, so it can be stopped. Under her previous
+    // answer it shows at once and keeps its own answer, so the new line and the new answer are seen
+    // under the old one, not in its place.
+    if (t.rows().length > 0) return true;
+    if (before.showing()) return !t.outcome || t.answer.trim() !== "";
+    return !t.outcome && now() - t.started >= THINKING_MS;
   };
 
   /** Draw what changed: rows on a state change, the answer as it fills, the working line's words. */
@@ -276,6 +285,12 @@ export function mountTurnCard(
   return {
     el,
     begin(said, about, spoken = false) {
+      // Her last answer stays apart only while it is on screen; the new turn's own starts empty.
+      const last = turn;
+      const onScreen = !el.hidden && last !== undefined && last.answer.trim() !== "";
+      before.show(onScreen ? { line: last.line, answer: last.answer } : null);
+      answer.replaceChildren();
+      answer.hidden = true;
       turn = new TurnModel(said, now(), about);
       closed = false;
       progress = null;
@@ -319,6 +334,7 @@ export function mountTurnCard(
     running: () => turn !== undefined && !turn.outcome,
     close() {
       closed = true;
+      before.show(null);
       draw();
     },
     tick() {
