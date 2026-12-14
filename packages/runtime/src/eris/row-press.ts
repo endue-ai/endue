@@ -1,5 +1,5 @@
 /**
- * A press on a row of where Eris went (ADR 0409), on her card or in the task panel (ADR 0757): its
+ * A press on a row of where Eris went (ADR 0409), on her card or in the task panel (ADR 0758): its
  * window forward, else its app, a local agent's screen, or an endue agent's conversation (the one
  * its answer named, else the agent's home).
  */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { RunMatcher } from "./task-runs";
 
-describe("which task a run of hers belongs to (ADR 0757)", () => {
+describe("which task a run of hers belongs to (ADR 0758)", () => {
   it("gives a run to the task whose call of that command is oldest", () => {
     const runs = new RunMatcher<string>();
     const got: string[] = [];

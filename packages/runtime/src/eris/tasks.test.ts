@@ -79,7 +79,7 @@ describe("her tasks (ADR 0728)", () => {
     expect(store.get().erisTasks.at(-1)?.n).toBe(1);
   });
 
-  it("keeps how it goes: where it went, her plan, her check, the work it handed off (ADR 0757)", () => {
+  it("keeps how it goes: where it went, her plan, her check, the work it handed off (ADR 0758)", () => {
     const store = new Store(emptyState("en"));
     let clock = 0;
     const one = trackTask(store, "Send Mina the notes", false, () => clock);

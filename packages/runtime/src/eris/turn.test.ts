@@ -292,7 +292,7 @@ describe("her turn and its progress", () => {
   });
 });
 
-describe("each task keeps its own runs (ADR 0757)", () => {
+describe("each task keeps its own runs (ADR 0758)", () => {
   it("gives her plan and handed work to the turn whose call it was, not to the newest", () => {
     const { t, store, start } = turns();
     const older = t.begin("plan my week");

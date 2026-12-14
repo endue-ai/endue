@@ -8,7 +8,7 @@
  * words on the talk line (ADR 0725), so its button only puts the caret there. Both are overlays
  * (`.popover`), the parts the compositor draws above every window and lets hear the pointer.
  * Each group says how many it holds and folds; each task unfolds to how it goes (`task-row.ts`,
- * ADR 0757): open ones unfolded, ended ones folded, until the person turns one.
+ * ADR 0758): open ones unfolded, ended ones folded, until the person turns one.
  */
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { ShellCtx } from "./context";

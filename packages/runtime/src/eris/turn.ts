@@ -11,7 +11,7 @@
  * the work it handed off. What she checked before saying it is done (`desk.eris.check`, ADR 0671)
  * shows on the card, and each turn's check is counted. Every turn is a task of hers (ADR 0728), and
  * what a run of hers names, her plan, her check and the work she hands off go to the task whose call
- * it is, whichever turn the card follows (`task-runs.ts`, ADR 0757).
+ * it is, whichever turn the card follows (`task-runs.ts`, ADR 0758).
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { countMetric } from "../metrics/count";
@@ -172,7 +172,7 @@ export function mountTurns(
       more: hintOf(result),
     };
   };
-  /** Which task a run of hers belongs to: her turns run side by side (ADR 0757). */
+  /** Which task a run of hers belongs to: her turns run side by side (ADR 0758). */
   const runs = new RunMatcher<TaskHandle>();
   /** The task's side of a run: what it names, her plan and check, what its answer tells. */
   const toTask = (id: string, args: unknown, hint: Hint) => {

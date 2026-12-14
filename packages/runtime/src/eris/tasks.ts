@@ -4,7 +4,7 @@
  * newest, no longer shows them all: this list does, in the store, for the task panel
  * (`shell/task-panel.ts`) and for the person's words that name one ("2번 멈춰", `task-intent.ts`).
  * Each running task keeps a number from 1, the smallest free when it began, so a number said aloud
- * names the same task until it ends. Each task also keeps how it goes (ADR 0757): a row per app,
+ * names the same task until it ends. Each task also keeps how it goes (ADR 0758): a row per app,
  * window or agent it went to, as her card's (`turn-model.ts`), the plan she gave
  * (`desk.eris.progress`), what she checked (`desk.eris.check`), the work she handed to other agents,
  * and her reply. Pure but for `trackTask`, which writes the store.

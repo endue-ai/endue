@@ -1,5 +1,5 @@
 /**
- * What the task panel says of one of her tasks (ADR 0757), from what the task keeps
+ * What the task panel says of one of her tasks (ADR 0758), from what the task keeps
  * (`eris/tasks.ts`): the one line under its request (what it does or waits for now, or how it
  * ended), how far along it is, a sentence per place it went (as her card says them), the work it
  * handed to other agents and how a task is grouped. Pure: `task-row.ts` draws it.

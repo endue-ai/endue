@@ -36,7 +36,7 @@ const row = (more: Partial<Row>): Row => ({
 const helper = (id: string, state: Helper["state"], batch = "b1"): Helper =>
   ({ id, batch, name: id, task: "Run the tests", state, text: "", source: "local" }) as Helper;
 
-describe("what the task panel says of a task (ADR 0757)", () => {
+describe("what the task panel says of a task (ADR 0758)", () => {
   it("says what a running task does now, from her plan first", () => {
     const at = row({ name: "Reminders", title: "List reminders", state: "working" });
     expect(summaryOf("en", tr, task(), [], 1000)).toEqual({ text: "taskStarting", working: true });

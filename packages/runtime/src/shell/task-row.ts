@@ -1,5 +1,5 @@
 /**
- * One of her tasks in the task panel (ADR 0757), drawn from `task-detail.ts`: a head that unfolds it
+ * One of her tasks in the task panel (ADR 0758), drawn from `task-detail.ts`: a head that unfolds it
  * (its number, its request, the one line of what it does now with the star while she is at it, how
  * long), and under it, along a thread line, how far along it is, a row per place it went (a press
  * brings it forward, as on her card), the work it handed to other agents, what she checked and her
