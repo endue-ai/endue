@@ -1,10 +1,13 @@
-import type {
-  CloudHeard,
-  CloudSpoken,
-  CloudVoiceHost,
-  ErisVoiceHost,
-  mountDesk,
-  VoiceStatus,
+import {
+  type CloudHeard,
+  type CloudSpoken,
+  type CloudVoiceHost,
+  type ErisVoiceHost,
+  type mountDesk,
+  type Piece,
+  pipedLine,
+  type VoiceOutHost,
+  type VoiceStatus,
 } from "@endue-ai/runtime";
 import { invoke, listen } from "./host";
 import { type Lang, words } from "./words";
@@ -59,8 +62,16 @@ export function cloudVoice(): CloudVoiceHost {
 const call = (action: string, args: Record<string, unknown> = {}) =>
   invoke<VoiceStatus>("eris_voice", { action, ...args });
 
-/** Subscribe before starting audio, including when interrupted while setting up the listener. */
-function playback(action: "speak" | "recording", id: string, args: Record<string, unknown>) {
+/**
+ * Subscribe before starting audio, including when interrupted while setting up the listener. With
+ * `piece`, the shell sends the line's samples here instead of playing them (ADR 0759).
+ */
+function playback(
+  action: "speak" | "recording",
+  id: string,
+  args: Record<string, unknown>,
+  piece?: Piece,
+) {
   let stopped = false;
   let sent = false;
   let off: (() => void) | undefined;
@@ -68,11 +79,26 @@ function playback(action: "speak" | "recording", id: string, args: Record<string
   const done = new Promise<void>((resolve, reject) => {
     finish = resolve;
     void (async () => {
-      off = await listen<{ id: string; ok: boolean }>("eris://voice-ended", ({ payload }) => {
-        if (payload.id !== id) return;
-        if (payload.ok) resolve();
-        else reject(Error("Voice playback unavailable"));
-      });
+      const ended = await listen<{ id: string; ok: boolean }>(
+        "eris://voice-ended",
+        ({ payload }) => {
+          if (payload.id !== id) return;
+          if (payload.ok) resolve();
+          else reject(Error("Voice playback unavailable"));
+        },
+      );
+      const pieces = piece
+        ? await listen<{ id: string; pcm: string; rate: number }>(
+            "eris://voice-pcm",
+            ({ payload }) => {
+              if (payload.id === id) piece(payload.pcm, payload.rate);
+            },
+          )
+        : undefined;
+      off = () => {
+        ended();
+        pieces?.();
+      };
       if (stopped) {
         off();
         return;
@@ -91,16 +117,27 @@ function playback(action: "speak" | "recording", id: string, args: Record<string
   };
 }
 
-export function nativeVoice(): ErisVoiceHost {
+/**
+ * The shell's local and system voices. Given the desk's own output (`out`), her lines play there
+ * (ADR 0759): the shell sends their samples, and the person can cut in over her.
+ */
+export function nativeVoice(out?: VoiceOutHost): ErisVoiceHost {
+  const speak = (args: Record<string, unknown>, text: string) => {
+    const plain = () => playback("speak", crypto.randomUUID(), args);
+    if (!out) return plain();
+    const id = crypto.randomUUID();
+    const piped = (piece: Piece) => playback("speak", id, { ...args, pipe: true }, piece);
+    return pipedLine(out, text, piped, plain);
+  };
   return {
     status: () => call("status"),
     choose: (version, change) => call("choose", { version, ...change }),
     later: () => call("later"),
     retry: () => call("retry"),
-    warm: () => void call("warm").catch(() => {}),
+    warm: () => void call("warm", out ? { pipe: true } : {}).catch(() => {}),
+    cuts: out !== undefined,
     pick: (voice) => call("pick", { voice }),
-    speak: (text, lang, voice) =>
-      playback("speak", crypto.randomUUID(), voice ? { text, lang, voice } : { text, lang }),
+    speak: (text, lang, voice) => speak(voice ? { text, lang, voice } : { text, lang }, text),
     // Her recorded fixed lines (ADR 0697), played by the shell from apps/eris/ui/recordings.
     recording: (key) => playback("recording", `recording-${crypto.randomUUID()}`, { key }),
     cloud: cloudVoice(),

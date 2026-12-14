@@ -3,13 +3,15 @@
  * voice, the system voice or Web Speech. Sentences pushed while she speaks wait and are said
  * together once she is done, so each pause between lines is one synthesis, not one per sentence.
  * Pushes in the same moment go as one line. Such a voice cannot say when its sound starts, so each
- * line's beginning is reported, not exact, when it is handed over.
+ * line's beginning is reported, not exact, when it is handed over. Where the voice's lines can be
+ * cut in on (`cuts`, ADR 0759), a cut ends the whole reply, and the words that cut her are passed on.
  */
 import type { Speech, SpeechQueue } from "./talk-types";
 
-export function queueOf(say: (text: string) => Speech | null): SpeechQueue {
+export function queueOf(say: (text: string) => Speech | null, cuts = false): SpeechQueue {
   const waiting: string[] = [];
   const begins: ((index: number, text: string, exact: boolean) => void)[] = [];
+  const cutters: ((heard: string) => void)[] = [];
   let next = 0;
   let ended = false;
   let stopped = false;
@@ -32,6 +34,10 @@ export function queueOf(say: (text: string) => Speech | null): SpeechQueue {
     speaking = true;
     for (const begin of begins) begin(index, text, false);
     current = say(text);
+    current?.onCut?.((heard) => {
+      for (const cut of cutters) cut(heard);
+      queue.stop();
+    });
     const over = () => {
       speaking = false;
       current = null;
@@ -45,7 +51,7 @@ export function queueOf(say: (text: string) => Speech | null): SpeechQueue {
     scheduled = true;
     queueMicrotask(run);
   };
-  return {
+  const queue: SpeechQueue = {
     done,
     waitForEnd: true,
     push(sentence) {
@@ -67,5 +73,7 @@ export function queueOf(say: (text: string) => Speech | null): SpeechQueue {
     onBegin(listener) {
       begins.push(listener);
     },
+    ...(cuts ? { onCut: (cut: (heard: string) => void) => cutters.push(cut) } : {}),
   };
+  return queue;
 }

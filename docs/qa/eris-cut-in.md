@@ -1,13 +1,14 @@
 # Cutting in over Eris, by hand
 
-What a person checks on a Mac for #1270 (ADR 0610). The automated tests play recorded voices
-through synthesized rooms; real speakers, rooms, microphones and Bluetooth delays are only here.
+What a person checks on a Mac for #1270 (ADR 0610) and #1484 (ADR 0759). The automated tests play
+recorded voices through synthesized rooms; real speakers, rooms, microphones and Bluetooth delays are
+only here.
 
 ## Before
 
 - A desk signed in to endue AI with endue AI's voice on (Settings › Eris voice), the desk's language
-  Korean, then English. Her voice must come from endue AI: the local and system voices still play
-  outside the desk, and her ear stays closed while they speak.
+  Korean, then English. Then 9 to 9c again with endue AI's voice off: the local voice (downloaded)
+  and the Mac's system voice play through the desk too (ADR 0759).
 - The built-in speakers and microphone first, then wired headphones, then Bluetooth headphones.
 
 ## Checklist
@@ -22,7 +23,10 @@ through synthesized rooms; real speakers, rooms, microphones and Bluetooth delay
 | 6 | While she speaks, say something that is not a cut-in ("음, 그래서") | She keeps speaking |
 | 7 | Play music at a normal level from another app while she speaks | She keeps speaking |
 | 8 | Play a talk show from another app (a TV across the room) while she speaks | She keeps speaking, even when the show says "stop" or "no" |
-| 9 | Turn endue AI's voice off and ask again; say "잠깐" over her | Her ear is closed: she does not stop (ADR 0601) |
+| 9 | Turn endue AI's voice off, with the local voice on, and ask again; say "잠깐" over her | She stops as in 2: the local voice plays through the desk (ADR 0759) |
+| 9a | As 9, the first time after the desk starts | Her first sound comes within about a second of the end of your line, as before |
+| 9b | Turn the local voice off too (the system voice speaks) and say "잠깐" over her | She stops as in 2; a long first sentence starts a little later than before |
+| 9c | Switch the desk to Japanese (the system voice) and say "待って" over her | She stops as in 2 |
 | 10 | Repeat 2 and 7 with Bluetooth headphones | Write down whether it works: a delay past about half a second defeats the canceller |
 
 ## Write down

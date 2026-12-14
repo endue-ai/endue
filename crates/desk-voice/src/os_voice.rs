@@ -131,6 +131,32 @@ pub(crate) fn speaker_on(os: Os, lang: &str, dirs: &[&str]) -> io::Result<Comman
     }
 }
 
+/// The rate the system's voice renders a piped line at (ADR 0759).
+pub(crate) const RENDER_RATE: u32 = 24_000;
+
+/// The system's voice for `lang` saying its stdin into a 16-bit mono WAV at `path` instead of the
+/// device, for the desk to play (ADR 0759). Only the Mac's `say` does; elsewhere none.
+pub(crate) fn renderer(lang: &str, path: &Path) -> io::Result<Command> {
+    renderer_on(Os::this(), lang, path)
+}
+
+pub(crate) fn renderer_on(os: Os, lang: &str, path: &Path) -> io::Result<Command> {
+    if os != Os::Mac {
+        return Err(io::Error::new(
+            io::ErrorKind::Unsupported,
+            "only the Mac's system voice renders a line to a file",
+        ));
+    }
+    let mut cmd = speaker_on(os, lang, &DIRS)?;
+    cmd.args([
+        "--file-format=WAVE",
+        &format!("--data-format=LEI16@{RENDER_RATE}"),
+        "-o",
+    ]);
+    cmd.arg(path);
+    Ok(cmd)
+}
+
 /// A player for the packaged WAV at `path`, to its end.
 pub(crate) fn player(path: &Path) -> io::Result<Command> {
     player_on(Os::this(), path, &DIRS)
@@ -176,6 +202,26 @@ mod tests {
         cmd.get_envs()
             .find(|(key, _)| *key == name)
             .and_then(|(_, value)| value.map(|v| v.to_string_lossy().into_owned()))
+    }
+
+    #[test]
+    fn only_the_mac_renders_a_line_to_a_file_with_fixed_arguments() {
+        let path = Path::new("/tmp/eris say.wav");
+        let cmd = renderer_on(Os::Mac, "ko", path).unwrap();
+        assert_eq!(cmd.get_program(), "/usr/bin/say");
+        let all = args(&cmd);
+        let tail = &all[all.len() - 4..];
+        assert_eq!(
+            tail,
+            [
+                "--file-format=WAVE",
+                "--data-format=LEI16@24000",
+                "-o",
+                "/tmp/eris say.wav"
+            ]
+        );
+        assert!(renderer_on(Os::Linux, "ko", path).is_err());
+        assert!(renderer_on(Os::Windows, "ko", path).is_err());
     }
 
     #[test]

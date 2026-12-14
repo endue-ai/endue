@@ -33,6 +33,11 @@ export interface ErisVoiceHost {
   later(): Promise<VoiceStatus>;
   retry(): Promise<VoiceStatus>;
   warm?(): void;
+  /**
+   * Her lines (`speak`) play through the desk's own output, so the person can cut in on them
+   * (ADR 0759): each one it says then has `onCut`.
+   */
+  cuts?: boolean;
   /** Keep `voice`, one of `voices`, as hers (ADR 0618). */
   pick?(voice: string): Promise<VoiceStatus>;
   /** `voice` says it in another voice than hers: a sample in Settings. */
@@ -156,12 +161,14 @@ function inHerVoice(host: ErisVoiceHost, play: () => Speech): Speech {
 /**
  * One of her fixed lines plays its recording, in her voice, whatever voice engine this desk has
  * (ADR 0697). Other lines go to the native host, which already falls back to macOS speech. A host
- * without native playback, and any step that fails, ends in Web Speech.
+ * without native playback, and any step that fails, ends in Web Speech. Where the host's lines can
+ * be cut in on (`cuts`, ADR 0759), so can the line it says, and the words that cut her are passed on.
  */
 export function replyVoice(host?: ErisVoiceHost) {
   if (!host) return speakAloud;
   return (text: string, lang: TalkLang): Speech => {
     let stopped = false;
+    const cuts: ((heard: string) => void)[] = [];
     const record = host.recording?.bind(host);
     const clip = record ? recordedClip(text, lang) : undefined;
     const tries: Array<() => Speech | null> = [
@@ -179,6 +186,10 @@ export function replyVoice(host?: ErisVoiceHost) {
         active = null;
       }
       if (!active) return next(i + 1);
+      active.onCut?.((heard) => {
+        stopped = true;
+        for (const cut of cuts) cut(heard);
+      });
       return active.done.catch(() => (i + 1 < tries.length ? next(i + 1) : undefined));
     };
     const done = next(0);
@@ -190,6 +201,7 @@ export function replyVoice(host?: ErisVoiceHost) {
         active?.stop();
         active = null;
       },
+      ...(host.cuts ? { onCut: (cut: (heard: string) => void) => cuts.push(cut) } : {}),
     };
   };
 }
@@ -238,7 +250,7 @@ export function erisVoices(
   };
   const ear: CloudEar | undefined = cloud ? { host: cloud, on } : undefined;
   const local = replyVoice(host);
-  const voices = cloudVoices({ host: cloud, on, local, out });
+  const voices = cloudVoices({ host: cloud, on, local, out, localCuts: host?.cuts === true });
   const acks = ackVoice({ host: cloud, on, local, play: player({ out }), storage });
   return { aloud: voices.reply, queue: voices.queue, acks, ear };
 }
