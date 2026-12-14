@@ -24,3 +24,6 @@
 .talk-ask-heading::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--desk-warning); }
 .talk-ask-line { margin: 0; font-size: var(--text-base); line-height: 1.45; }
 .talk-ask-hints { margin: 0; font-size: var(--text-xs); color: var(--desk-text-muted); }
+/* Open with nothing typed, the answers are the list's rows (ADR 0755): the card does not say them
+   again. */
+.talk-pill.is-open[data-listed]:not([data-question]) .talk-ask-hints { display: none; }

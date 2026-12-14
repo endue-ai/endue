@@ -125,6 +125,16 @@
 .composer-does .kbd { margin-left: 0; }
 .composer-option .kbd + .composer-does,
 .composer-does + .composer-does { margin-left: var(--space-3); }
+/* What the line asks heads its rows (ADR 0755): the question, and why the last answer was refused,
+   in the danger text a failure is said in. */
+.composer-heading {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-3) var(--space-2);
+  color: var(--desk-text-muted); font-size: var(--text-xs);
+  list-style: none;
+}
+.composer-question { color: var(--desk-text); font-weight: 600; }
+.composer-why { color: var(--desk-danger-text); }
 
 /* What goes with the next line: the agent chosen, what a sweep handed over, the attachments. Each
    is a chip on the card's surface, so it reads over the desk and in the tray alike. */

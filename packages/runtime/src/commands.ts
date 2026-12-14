@@ -64,6 +64,8 @@ export interface CommandInfo {
    * `structure` a list or an object only a key or an agent can give. Absent: it runs as it is.
    */
   needs?: "args" | "structure";
+  /** What it takes, as its provider described it: the line asks a person for the values. */
+  argsSchema?: Record<string, unknown>;
 }
 
 /** Types a person cannot type: a list or a structure of args. */
@@ -419,6 +421,7 @@ export class Commands {
           ...(c.readOnly ? { readOnly: true } : {}),
           ...(c.irreversible ? { irreversible: true } : {}),
           ...(needsOf(c.argsSchema) ? { needs: needsOf(c.argsSchema) } : {}),
+          ...(c.argsSchema ? { argsSchema: c.argsSchema } : {}),
         },
       ]),
     );

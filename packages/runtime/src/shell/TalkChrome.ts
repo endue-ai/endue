@@ -175,11 +175,13 @@ export function mountTalkChrome(
     // The key opens the line: open, there is nothing left for it to say.
     shortcut.hidden = !first || open;
     launch.setAttribute("aria-keyshortcuts", combos.join(" "));
-    input.placeholder = asking
-      ? erisText(s.lang, "ask.placeholder")
-      : address.kind === "agent"
-        ? ctx.tr("talkPlaceholderAgent", { x: addressName(ctx, address) })
-        : ctx.tr("talkPlaceholder");
+    // While the line asks one of many or a value, its list says what the field says (talk-list.ts).
+    if (!el.hasAttribute("data-question"))
+      input.placeholder = asking
+        ? erisText(s.lang, "ask.placeholder")
+        : address.kind === "agent"
+          ? ctx.tr("talkPlaceholderAgent", { x: addressName(ctx, address) })
+          : ctx.tr("talkPlaceholder");
     // One button ends the row: the microphone, and Send in its place once the field holds words.
     mic.hidden = !open || !ctx.eris?.talk || s.composer.text.trim() !== "";
     mic.toggleAttribute("data-kept", s.keepListening);

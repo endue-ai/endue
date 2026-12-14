@@ -199,12 +199,13 @@ export function remember(history, id, max) {
   return [id, ...history.filter((other) => other !== id)].slice(0, Math.max(0, max));
 }
 
-/** The palette's own commands: the first list does not offer them. */
+/** The palette's own commands, and the talk line's that stand for them: never offered. */
 export const OWN = new Set([
   "desk.palette.open",
   "desk.palette.pick",
   "desk.palette.cancel",
   "desk.palette.items",
-  "desk.palette.ask",
   "desk.palette.providers",
+  "desk.shell.find",
+  "desk.shell.pick",
 ]);

@@ -3,7 +3,6 @@
   "command.open": "デスクとこのコンピュータを検索",
   "command.pick": "複数の中から選ぶ",
   "command.cancel": "パレットを閉じる",
-  "command.ask": "コマンドに必要な値を尋ねて実行",
   "command.items": "項目を検索",
   "search.label": "endue とこのコンピュータを検索",
   "search.title": "endue を検索",

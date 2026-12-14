@@ -3,7 +3,6 @@
   "command.open": "endue und diesen Computer durchsuchen",
   "command.pick": "Aus mehreren auswählen",
   "command.cancel": "Palette schließen",
-  "command.ask": "Werte eines Befehls erfragen und ihn ausführen",
   "command.items": "Einträge durchsuchen",
   "search.label": "endue und diesen Computer durchsuchen",
   "search.title": "endue durchsuchen",
