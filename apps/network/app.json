@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Who is on the network this computer is on, how safe it is and why it is slow: a map of the devices around the router with their IP address, MAC address, manufacturer and ping, a checkup scored out of 100 with what to do, the Wi-Fi channels around with their congestion, and a log of devices that come and go. Only the private network it is on, only macOS's own programs, ports checked per device after the person allows it.",
+  "icon": "network",
   "permissions": [
     {
       "permission": "proc:spawn",

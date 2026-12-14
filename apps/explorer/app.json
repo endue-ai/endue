@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Shows the folders the person allows as a tree, opens files in the app the desk names, and follows changes on disk.",
+  "icon": "folder",
   "permissions": [
     {
       "permission": "fs:read",

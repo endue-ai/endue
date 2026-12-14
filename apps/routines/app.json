@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "What Eris does by herself on this computer (ADR 0500): routines that run at set times while the desk runs, the calls they held for you (Eris asks you about each, ADR 0621), and what each run did.",
+  "icon": "clock",
   "permissions": [
     {
       "permission": "cmd:invoke",

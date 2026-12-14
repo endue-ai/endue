@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "What the desk holds now, read-only: the render tree, surfaces and buffers, the last commands, grants, settings by layer, apps and bridge calls. Filters, and exports JSON as desk inspect prints it.",
+  "icon": "eye",
   "permissions": [
     { "permission": "perm:manage" },
     { "permission": "app:manage" },

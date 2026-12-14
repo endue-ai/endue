@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens saved web pages, web archives, link files and feeds read-only: pages drawn sanitized in a shadow root, nothing run, nothing fetched.",
+  "icon": "compass",
   "permissions": [
     {
       "permission": "cmd:invoke",

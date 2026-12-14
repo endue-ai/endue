@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CommandInfo, CommandSpec } from "../commands";
 import { CORE_SETTINGS } from "../core/defaults";
 import { Settings } from "../settings";
+import { appIconsFrom } from "../shell/app-icons";
 import type { ShellCtx } from "../shell/context";
 import { Store, sampleState } from "../shell/state";
 import korean from "./messages/ko.json";
@@ -76,7 +77,10 @@ const focused = () => (document.activeElement as HTMLElement | null)?.dataset.ke
 const rightClick = (el: HTMLElement) =>
   el.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true }));
 
-afterEach(() => document.body.replaceChildren());
+afterEach(() => {
+  document.body.replaceChildren();
+  appIconsFrom(() => []);
+});
 
 describe("the shortcut bar (ADR 0274)", () => {
   it("holds Search, then a +, and tells its layer it has two buttons", () => {
@@ -95,10 +99,13 @@ describe("the shortcut bar (ADR 0274)", () => {
 
   it("a press runs its command, or opens its app, and closes what was open", async () => {
     const { settings, store, ran, button } = setup();
+    // The apps as the desk lists them: Notes names its icon in its manifest.
+    const named = { id: "endue.notes", manifest: { id: "endue.notes", icon: "note" } } as AppInfo;
+    appIconsFrom(() => [named]);
     settings.set(SHORTCUTS, [{ command: "desk.palette.open" }, { app: "endue.notes" }]);
     const notes = button("shortcut-app:endue.notes");
     expect(notes.getAttribute("aria-label")).toBe("Notes");
-    // A built-in app shows its windows' own icon (ADR 0273).
+    // An app shows its windows' own icon, the one it names (ADR 0273).
     expect(notes.querySelector("svg")?.dataset.icon).toBe("note");
     expect(notes.querySelector(".shortcut-letter")).toBeNull();
     store.set({ popover: "account" });

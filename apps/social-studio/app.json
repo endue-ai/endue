@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Every social account the endue account connects in one window: the accounts' posts, the replies and mentions to them, their numbers, and drafts written once and published to each account.",
+  "icon": "chat",
   "permissions": [
     {
       "permission": "data:read",

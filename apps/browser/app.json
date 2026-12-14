@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "Surf the web in a desk window: a live page under an address field, with back, forward, reload and stop. The page is its own browser, apart from the desk: it reads nothing of the desk and keeps its cookies to itself. The desk's assistant can read the page and scroll, click and type in it for you.",
+  "icon": "globe",
   "permissions": [
     {
       "permission": "web:browse"

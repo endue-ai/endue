@@ -6,6 +6,7 @@
   "messages": "messages",
   "entry": "ui/index.html",
   "description": "Edit raster images with layers, masks, brushes, geometry and color adjustments. Export the visible composite as PNG.",
+  "icon": "image",
   "permissions": [
     { "permission": "fs:read", "paths": ["/**"] },
     { "permission": "fs:write", "paths": ["/**"] }

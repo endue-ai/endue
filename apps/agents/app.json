@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "Every agent as a card: your endue AI agents and the agent programs on this computer, in one Home, one Studio and New agent, with a chat to local agents.",
+  "icon": "brain",
   "permissions": [
     {
       "permission": "studio:manage"

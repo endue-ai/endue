@@ -11,7 +11,7 @@ import { label } from "../ui/words.js";
 import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
-const appInfo = (id: string, name: string, more: { icon?: string } & object = {}) => {
+const appInfo = (id: string, name: string, more: Record<string, unknown> = {}) => {
   const { icon, ...rest } = more;
   return {
     id,
@@ -45,7 +45,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
     },
     say,
     // The desk's set, as far as these tests go.
-    (name) => name === "terminal",
+    (name: string) => name === "terminal",
   );
   label(document, say);
   view.status("");

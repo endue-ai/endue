@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "The person's macOS Shortcuts for Eris (ADR 0640): which ones she may run, whether each runs at once or waits for a yes, and the phrases that run one from voice and the talk line. HomeKit scenes, lights and devices are reached through them; elsewhere a local MCP server is the way.",
+  "icon": "device",
   "permissions": [
     {
       "permission": "cmd:invoke",

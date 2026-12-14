@@ -64,20 +64,27 @@ body {
   gap: var(--desk-space-2);
   min-height: 0;
   padding: var(--desk-space-4) var(--desk-space-2);
-  background: var(--desk-card);
   text-align: center;
 }
 
-.tile .initial {
+/* The app's face, the design system's large square avatar: the icon the app names in the text
+   colour, or its letters, muted, when it names none. */
+.tile .face {
   display: grid;
-  width: var(--desk-space-12);
-  height: var(--desk-space-12);
-  border-radius: var(--desk-radius-lg);
-  background: var(--desk-primary-soft);
-  color: var(--desk-primary-text);
-  font-size: var(--desk-text-xl);
+  box-sizing: border-box;
+  width: var(--desk-space-10);
+  height: var(--desk-space-10);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
   place-items: center;
+}
+
+.tile .face desk-icon {
+  color: var(--desk-text);
 }
 
 .tile .name {
@@ -87,9 +94,10 @@ body {
   text-overflow: ellipsis;
 }
 
+/* The chosen tile is the hover surface, outlined in the ring's colour. */
 .tile[aria-selected="true"] {
-  border-color: var(--desk-primary);
-  background: var(--desk-primary-soft);
+  border-color: var(--desk-ring);
+  background: var(--desk-hover);
 }
 
 .tile .reason {
@@ -116,7 +124,7 @@ body {
 }
 
 .tile[aria-disabled="true"] {
-  border-style: dashed;
+  border: 1px dashed var(--desk-border);
   color: var(--desk-text-muted);
 }
 

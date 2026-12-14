@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "The computer itself (ADR 0470, ADR 0471, ADR 0660): its volume, mute, sound output, what is playing, light or dark mode, input source, power, Wi-Fi, Bluetooth, brightness and do-not-disturb on one page, with the same controls Eris and other agents use, keeping it awake, and lock, sleep, restart and shut down.",
+  "icon": "monitor",
   "permissions": [
     {
       "permission": "system:read"

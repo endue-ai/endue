@@ -2,6 +2,8 @@
 // bridge API only, as a community app would. launcher.js holds the behaviour, model.js what is
 // listed and in which order, view.js the DOM.
 import { defineUiApp } from "@endue-ai/app-sdk";
+// The desk's elements (`<desk-icon>` in the tiles) and its icon set.
+import { hasIcon } from "@endue-ai/ui";
 import { createLauncher } from "./launcher.js";
 import { createView } from "./view.js";
 import { label } from "./words.js";
@@ -21,6 +23,7 @@ defineUiApp({
         close: () => app?.close(),
       },
       t,
+      hasIcon,
     );
     label(document, t);
     view.status("");

@@ -5,7 +5,7 @@
 // titles of the shell's own views; desk-wm holds the desk itself (#83), and the live set it sends
 // back is the seam's (compositor-wm.test.ts). A surface moved in the page is the same surface; one
 // released is not named.
-import { iconPath, type RemoteSurface } from "@endue-ai/runtime";
+import { appIconsFrom, iconPath, type RemoteSurface } from "@endue-ai/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cardOf, type DeskReport, startCompositorDesk } from "./compositor-desk";
 
@@ -138,6 +138,10 @@ describe("the desk the page publishes", () => {
   it("names each view's icon and the width the person gave the map (ADR 0273)", () => {
     const { win, tick } = frames();
     const r = runtime(["endue.terminal"]);
+    // The apps as the desk lists them: the terminal names its icon in its manifest.
+    appIconsFrom(() => [
+      { id: "endue.terminal", manifest: { id: "endue.terminal", icon: "terminal" } } as never,
+    ]);
     const store = (r.desk as { store: { set(s: object): void; get(): { wm: object } } }).store;
     const terminal = { id: "endue.terminal", app: "endue.terminal", panes: null };
     const launcher = { id: "window-1", panes: { id: "p1", kind: "view", view: "launcher" } };
@@ -155,6 +159,7 @@ describe("the desk the page publishes", () => {
     tick();
     expect(reports[1]?.map).toEqual({ folded: false, width: 288 });
     stop();
+    appIconsFrom(() => []);
   });
 
   it("stops looking every frame once the desk is still, and a change or the compositor's word starts it again", async () => {

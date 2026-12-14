@@ -13,7 +13,9 @@ app is opened on screen since the desk has no dock (ADR 0217); the palette opens
 | Moves | The arrows through the grid (left and right stay the field's while it holds text) |
 | Goes away | Escape, a press on the ground around the grid, or opening an app |
 
-An app that failed to load keeps its tile, dashed, and says why it cannot open.
+A tile shows the icon its app names in its manifest (`icon`, one of the desk's set, drawn by
+`<desk-icon>`), or the app's letters when it names none. An app that failed to load keeps its tile,
+dashed, and says why it cannot open.
 
 | Permission | Why |
 | --- | --- |

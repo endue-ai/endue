@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "ui/strings/manifest",
   "description": "A client for PostgreSQL on the desk's own sessions, and MySQL / MariaDB and SQLite through their own command-line clients without a shell: connections, an explorer of every object kind with DDL and row counts, SQL consoles with highlighting, autocomplete, formatting and parameters, results that keep NULL apart with sorting, filtering, paging, a value viewer, a record view, copy and export, pending cell edits applied in one transaction, query plans, history and starred queries, and guards for read-only and production connections.",
+  "icon": "database",
   "permissions": [
     {
       "permission": "proc:spawn",

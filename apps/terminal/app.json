@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "The person's shell in a pseudo-terminal the core runs: several terminals on one surface, with the desk's theme, keys and buffers.",
+  "icon": "terminal",
   "permissions": [
     {
       "permission": "proc:spawn",

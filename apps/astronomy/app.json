@@ -5,6 +5,7 @@
   "kind": "ui",
   "autoload": true,
   "description": "Explore planetary systems, world calendars and the 24 solar terms on one clock.",
+  "icon": "moon",
   "messages": "messages",
   "entry": "ui/index.html",
   "surfaces": [

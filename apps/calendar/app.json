@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Opens iCalendar (RFC 5545) files in month, week, day and agenda views: repeating events, time zones, reminders, and an editor that writes back everything it read. The system calendar's events show beside them, and an agent's changes to them are saved through the desk.",
+  "icon": "calendar",
   "permissions": [
     {
       "permission": "fs:read",
