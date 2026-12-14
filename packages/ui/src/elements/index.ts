@@ -7,6 +7,7 @@ import { DeskButton } from "./button";
 import { DeskCard } from "./card";
 import { DeskDialog } from "./dialog";
 import { DeskEditTier, EDIT_TIERS, type EditTier } from "./edit-tier";
+import { DeskIcon } from "./icon";
 import { DeskInput } from "./input";
 import { DeskList } from "./list";
 import { DeskMarkdown } from "./markdown";
@@ -46,6 +47,7 @@ export {
   DeskCard,
   DeskDialog,
   DeskEditTier,
+  DeskIcon,
   DeskInput,
   DeskList,
   DeskMarkdown,
@@ -75,6 +77,7 @@ export const elements = {
   "desk-edit-tier": DeskEditTier,
   "desk-universal-view": DeskUniversalView,
   "desk-agent-session": DeskAgentSession,
+  "desk-icon": DeskIcon,
 } as const;
 
 /** Define every element that is not defined yet; safe to call more than once. */
@@ -101,5 +104,6 @@ declare global {
     "desk-edit-tier": DeskEditTier;
     "desk-universal-view": DeskUniversalView;
     "desk-agent-session": DeskAgentSession;
+    "desk-icon": DeskIcon;
   }
 }

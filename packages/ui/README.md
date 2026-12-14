@@ -13,10 +13,10 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
   OKLCH lightness; `parseColor`, `contrast`, presets; `extractColors({ width, height, data })` (k-means in
   OKLab) and `paletteFrom(colors, scheme)` make a gated palette, the most saturated as primary.
 - `@endue-ai/ui/tokens.css`: defaults; `@endue-ai/ui/base.css`: the kit, then `patterns.css`, `forced-colors.css`.
-- `@endue-ai/ui/elements`: `defineElements()`, `elements` (by tag name) and their classes:
-  `desk-button`, `desk-input`, `desk-list`, `desk-dialog`, `desk-menu`, `desk-toast`, `desk-table`,
-  `desk-agenda`, `desk-stat`, `desk-card`, `desk-markdown`, `desk-progress`, `desk-edit-tier`,
-  `desk-universal-view`, `desk-agent-session` (a `SessionView` and a slotted composer).
+- `@endue-ai/ui/elements`: `defineElements()`, `elements` (by tag name) and their classes: `desk-button`,
+  `desk-input`, `desk-list`, `desk-dialog`, `desk-menu`, `desk-toast`, `desk-table`, `desk-agenda`, `desk-stat`,
+  `desk-card`, `desk-markdown`, `desk-progress`, `desk-edit-tier`, `desk-universal-view`, `desk-agent-session`
+  (a `SessionView` and a slotted composer), `desk-icon` (`name`, `size`, `label`; the root's `ICONS`).
 - Universal views (ADR 0087, `specs/view/v0/universal.schema.json`): `@endue-ai/ui/universal` (also in the root)
   reads entries into rows (`rowsOf`) and models `timelineOf`, `calendarOf`, `kanbanOf`, `listOf`, `textOf`,
   `chatOf`, `agentOf`, `attentionOf` (ADR 0542), `chartOf` (a series per group, five at most, ADR 0637).
