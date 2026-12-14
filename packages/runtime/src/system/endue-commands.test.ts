@@ -71,9 +71,23 @@ it("finds eligible cloud targets and returns an exact reviewed reply to Eris", a
     ...reply,
     conversationUrl: "https://endue.ai/spaces/sp_team/admin",
   });
-  expect(ask).toHaveBeenCalledExactlyOnceWith(request);
+  expect(ask).toHaveBeenCalledExactlyOnceWith({ ...request, viaEris: true });
   off();
   expect(defined.size).toBe(0);
+});
+
+it("marks only Eris's own question as hers", async () => {
+  const { ask, run, off } = desk();
+  const request = { agentId: "ag_cloud", question: "What is ready?" };
+  await run(ASK_ENDUE, request, { caller: "agent:local-coder" });
+  await run(ASK_ENDUE, request, {});
+  await run(ASK_ENDUE, request);
+  expect(ask.mock.calls.map(([asked]) => asked)).toEqual([
+    request,
+    request,
+    { ...request, viaEris: true },
+  ]);
+  off();
 });
 
 it("links to the current web conversation and space Front Desk paths", () => {

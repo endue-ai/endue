@@ -15584,6 +15584,9 @@ pub struct StudioChatAskParams {
     #[serde(rename = "spaceId", default, skip_serializing_if = "Option::is_none")]
     pub space_id: Option<StudioSpaceId>,
     pub question: String,
+    /// Eris sends this question for the person: endue AI marks the message as sent through her from the desk, so the agent's conversation shows who asked.
+    #[serde(rename = "viaEris", default, skip_serializing_if = "Option::is_none")]
+    pub via_eris: Option<bool>,
     pub scope: StudioManagePermission,
 }
 

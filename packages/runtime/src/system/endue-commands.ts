@@ -6,6 +6,7 @@ import type { ShellCtx } from "../shell/context";
 import { agentConversationPage, spaceConversationPage } from "./endue-ids";
 
 export const ASK_ENDUE = "desk.endue.ask";
+const ERIS = "agent:eris";
 const ID = "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$";
 const id = { type: "string", pattern: ID };
 const LIMIT = 8000;
@@ -119,7 +120,9 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
         run: async (args, from): Promise<CloudAnswer> => {
           if (from.caller && !from.caller.startsWith("agent:"))
             throw new CommandError("failed", "Use the desk's agent question action.");
-          const result = await ask(question(args));
+          // Eris's own question is marked on endue AI as hers from the desk; anyone else's is not.
+          const fromEris = from.caller === ERIS;
+          const result = await ask({ ...question(args), ...(fromEris ? { viaEris: true } : {}) });
           return {
             ...result,
             conversationUrl: result.spaceId

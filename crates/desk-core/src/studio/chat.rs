@@ -73,7 +73,13 @@ impl Core {
         }
         let conversation_id = id_of(&conversation.id)
             .ok_or_else(|| invalid("endue AI returned an invalid conversation identifier."))?;
-        let turn = match platform.chat_turn(&conversation, &question, &message) {
+        // Eris's question is marked on endue AI as hers from the desk; the person's own is not.
+        let sent = if params.via_eris == Some(true) {
+            platform.eris_turn(&conversation, &question, &message)
+        } else {
+            platform.chat_turn(&conversation, &question, &message)
+        };
+        let turn = match sent {
             Ok(turn) => turn,
             Err(e) if e.kind == ErrorKind::Offline => ChatTurn::interrupted(),
             Err(e) => return Err(failed(e)),

@@ -34,6 +34,10 @@
           "minLength": 1,
           "maxLength": 8000
         },
+        "viaEris": {
+          "type": "boolean",
+          "description": "Eris sends this question for the person: endue AI marks the message as sent through her from the desk, so the agent's conversation shows who asked."
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
