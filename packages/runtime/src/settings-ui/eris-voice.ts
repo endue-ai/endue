@@ -46,6 +46,7 @@ import { mountNeedsSettings } from "./eris-needs";
 import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
 import { mountProtocolSettings } from "./eris-protocols";
+import { mountThreadSettings } from "./eris-threads";
 import { mountVoiceCheckSettings } from "./eris-voice-check";
 import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
@@ -252,6 +253,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const phrases = mountProtocolSettings(settings, commands, language);
   // How she tells how far along she is (ADR 0670).
   const progress = mountProgressSettings(settings, language);
+  // How strongly her work shows round the windows she uses (ADR 0767).
+  const threads = mountThreadSettings(settings, language);
   // How she does, against her targets (ADR 0666).
   const metrics = mountMetricsSettings(settings, commands, language);
   // Everything she keeps about the person, to open or erase (ADR 0667).
@@ -291,6 +294,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     promises.el,
     phrases.el,
     progress.el,
+    threads.el,
     metrics.el,
     keeps.el,
     ...(voiceCheck ? [voiceCheck.el] : []),
@@ -309,6 +313,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       promises.dispose();
       phrases.dispose();
       progress.dispose();
+      threads.dispose();
       metrics.dispose();
       keeps.dispose();
       voiceCheck?.dispose();

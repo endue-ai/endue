@@ -499,5 +499,13 @@
   "settingsUi.erisWordsHint": "Eris가 들은 그대로 알아들어야 할 프로젝트, 사람, 에이전트 이름이나 표현을 쉼표로 나눠 적습니다. 말한 직후 \"그건 X라고 해\"라고 해도 추가됩니다. 이 컴퓨터 밖으로 나가지 않습니다.",
   "settingsUi.erisWordsExample": "Kairos, Orbis, 영화 모드",
   "settingsUi.erisCheck": "끝내기 전 확인",
-  "settingsUi.erisCheckHint": "무언가를 바꾼 일은 끝났다고 말하기 전에 요청한 부분을 하나씩 확인하고, 빠진 것은 그대로 말해요."
+  "settingsUi.erisCheckHint": "무언가를 바꾼 일은 끝났다고 말하기 전에 요청한 부분을 하나씩 확인하고, 빠진 것은 그대로 말해요.",
+  "settingsUi.erisThreads": "작업 표시",
+  "settingsUi.erisThreadsIntensity": "세기",
+  "settingsUi.erisThreadsIntensityHint": "Eris가 쓰는 창 주변에 작업이 얼마나 보일지 정해요. 차분하게는 실을 멈춘 채 옅게 그리고, 끄기는 창 주변에 아무것도 그리지 않고 제목 표시줄 태그만 남겨요.",
+  "settingsUi.erisThreadsRich": "풍부하게",
+  "settingsUi.erisThreadsCalm": "차분하게",
+  "settingsUi.erisThreadsOff": "끄기",
+  "settingsUi.erisThreadsChips": "값 조각 보이기",
+  "settingsUi.erisThreadsChipsHint": "빈 데스크 위 실 옆에 \"메일 3통 찾음\" 같은 최근 한 줄을 보여요. 화면을 공유하는 동안에는 보이지 않아요."
 }

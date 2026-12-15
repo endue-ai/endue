@@ -20,8 +20,9 @@ import { handedGist } from "./agent-steps";
 import { batonLabel } from "./thread-baton";
 import { mountThreadCanvas } from "./thread-canvas";
 import { Conductor, type ErisThread, type PlacedThread } from "./threads";
+import { intensityOf, movesAt } from "./threads-settings";
 
-type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced">;
+type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced"> & Partial<Pick<ShellCtx, "runtime">>;
 type CanvasCtx = Ctx & Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
 
 /**
@@ -83,7 +84,13 @@ export function mountThreads(ctx: Ctx): () => void {
     if (s.erisReading > 0) return;
     const now = ctx.ticker.now();
     const threads: PlacedThread[] = conductor
-      .update(s.erisTasks, s.helpers, now, ctx.reduced())
+      // Calm or off, as with reduced motion, nothing grows out or runs back (ADR 0767).
+      .update(
+        s.erisTasks,
+        s.helpers,
+        now,
+        !movesAt(intensityOf(ctx.runtime?.settings), ctx.reduced()),
+      )
       .map((t) => placedOf(s, t));
     if (JSON.stringify(threads) !== JSON.stringify(s.erisThreads))
       ctx.store.set({ erisThreads: threads });

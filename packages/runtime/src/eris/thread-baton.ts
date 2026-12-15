@@ -5,7 +5,7 @@
  * (`desk.eris.baton-hold`), then rides out on the next agent's thread once no other baton is still
  * on its way in, and stays a moment near its end, where the thread's line then stands (`CHIP_AT`). It says who the baton comes from, how many files
  * they changed and how many lines the person added. With reduced motion nothing rides: the chip
- * shows near the next agent's end. The canvas (`thread-canvas.ts`) places it with `chipBox`.
+ * shows near the next agent's end. Its chip is placed with `chipBox` (`thread-chips.ts`).
  */
 import type { DeskState } from "../shell/state";
 import { clipped, GIST_MAX } from "./agent-steps";

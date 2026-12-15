@@ -1,0 +1,145 @@
+/**
+ * The chips on Eris's threads (ADR 0760, ADR 0767). A place's latest line (`gist`) comes out of the
+ * window and rides back along its thread as a chip, to stand at `CHIP_AT` of the way; a baton passing
+ * from one agent to the next rides its own chip through her in place of the line (JN-03,
+ * `thread-baton.ts`). A chip shows only where it lies over open desk, none while the screen is
+ * shared (ADR 0632) and none while the person turned chips off (`threads-settings.ts`). A press on
+ * a chip opens its step in the task panel (`thread-link.ts`). The canvas (`thread-canvas.ts`)
+ * places them each frame it draws.
+ */
+import { cubicBezier } from "../ease";
+import type { ShellCtx } from "../shell/context";
+import { h } from "../shell/dom";
+import type { Box } from "./errand-targets";
+import { Relays, STAY_MS } from "./thread-baton";
+import { CHIP_AT, type Way } from "./thread-draw";
+import { bow } from "./thread-way";
+import type { PlacedThread } from "./threads";
+
+/** How far above its thread a chip sits. */
+const CHIP_LIFT = 10;
+/** How long a new line takes to ride back from the window's end to where it stands. */
+export const RIDE_MS = 720;
+const rideEase = cubicBezier(0.2, 0, 0.2, 1);
+
+/** A way a chip can ride: a thread to one end. */
+export type ChipWay = Way & { thread: PlacedThread };
+
+/**
+ * Where a chip `width` by `height` sits on `way` at `t` of it (0 at her, 1 at its end): centred
+ * above the thread's point there. A chip that rides along a thread moves `t`.
+ */
+export function chipBox(way: Way, t: number, width: number, height: number): Box {
+  const at = bow(way.from, way.to, t, way.bend);
+  return { x: at.x - width / 2, y: at.y - CHIP_LIFT - height, w: width, h: height };
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+export interface Chips {
+  /**
+   * Place the chips of `ways` at `now`, with no window in `boxes` under one; none unless `show`.
+   * Whether one still rides.
+   */
+  place(
+    ways: readonly ChipWay[],
+    boxes: readonly Box[],
+    now: number,
+    reduced: boolean,
+    show: boolean,
+  ): boolean;
+  dispose(): void;
+}
+
+/** The chips, in `layer`. */
+export function mountChips(layer: HTMLElement, ctx: Pick<ShellCtx, "ticker">): Chips {
+  const shown = new Map<string, HTMLElement>();
+  /** When each chip's line came: it rides back along its thread from then. */
+  const came = new Map<string, number>();
+  /** The batons passing between agents (JN-03), and each one's chip, by its thread. */
+  const relays = new Relays();
+  const batons = new Map<string, HTMLElement>();
+  let later: (() => void) | undefined;
+
+  /** Put `chip` at `t` of `way`, hidden where it would lie over a window. */
+  const put = (chip: HTMLElement, way: Way, t: number, boxes: readonly Box[]) => {
+    const box = chipBox(way, t, chip.offsetWidth, chip.offsetHeight);
+    chip.hidden = boxes.some((b) => overlaps(box, b));
+    chip.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
+  };
+
+  /** Place `way`'s line chip; whether it is still riding back. */
+  const lineChip = (way: ChipWay, boxes: readonly Box[], now: number, reduced: boolean) => {
+    const { thread } = way;
+    let chip = shown.get(thread.id);
+    if (!chip) {
+      chip = h("span", { class: "eris-thread-chip" });
+      layer.append(chip);
+      shown.set(thread.id, chip);
+    }
+    chip.dataset.thread = thread.id;
+    chip.dataset.colour = thread.colour;
+    if (chip.textContent !== thread.gist) {
+      chip.textContent = thread.gist ?? "";
+      came.set(thread.id, now);
+    }
+    const rode = reduced ? 1 : Math.min(1, (now - (came.get(thread.id) ?? now)) / RIDE_MS);
+    put(chip, way, 1 - (1 - CHIP_AT) * rideEase(rode), boxes);
+    return rode < 1;
+  };
+
+  return {
+    place(ways, boxes, now, reduced, show) {
+      let riding = false;
+      // A baton passing between agents goes in its own chip, in her colour, in place of the line.
+      const passed = new Set<string>();
+      for (const { way, spot } of relays.spots(ways, now, reduced)) {
+        const { thread } = way;
+        if (!show || !thread.relay) continue;
+        passed.add(thread.id);
+        const chip =
+          batons.get(thread.id) ?? layer.appendChild(h("span", { class: "eris-thread-chip" }));
+        batons.set(thread.id, chip);
+        Object.assign(chip.dataset, { thread: thread.id, baton: thread.baton });
+        chip.dataset.colour = thread.baton === "held" ? "amber" : "gold";
+        if (chip.textContent !== thread.relay) chip.textContent = thread.relay;
+        put(chip, way, spot.t, boxes);
+        if (spot.moves) riding = true;
+      }
+      for (const [id, chip] of batons) {
+        if (passed.has(id)) continue;
+        chip.remove();
+        batons.delete(id);
+      }
+      // With nothing running on frames, the frame after a baton's stay takes it away.
+      if (reduced && passed.size && !later) {
+        later = ctx.ticker.after(STAY_MS, () => {
+          later = undefined;
+          ctx.ticker.wake();
+        });
+      }
+      // A chip for each thread with a line, at its first end.
+      const chipped = new Set<string>();
+      for (const way of ways) {
+        const { thread } = way;
+        if (!show || !thread.gist || chipped.has(thread.id) || passed.has(thread.id)) continue;
+        if (thread.phase === "back" || thread.phase === "pulled" || thread.phase === "out")
+          continue;
+        chipped.add(thread.id);
+        if (lineChip(way, boxes, now, reduced)) riding = true;
+      }
+      for (const [id, chip] of shown) {
+        if (chipped.has(id)) continue;
+        chip.remove();
+        shown.delete(id);
+        came.delete(id);
+      }
+      return riding;
+    },
+    dispose() {
+      later?.();
+      for (const chip of [...shown.values(), ...batons.values()]) chip.remove();
+    },
+  };
+}

@@ -90,6 +90,11 @@
   border-bottom: 1px solid var(--desk-border);
 }
 .task-row:last-child { border-bottom: 0; }
+/* What a thread pressed on the desk opened (task-threads.ts, ADR 0767): the hover surface, a moment. */
+:is(.task-row, .task-step)[data-picked] {
+  border-radius: var(--radius-sm);
+  background: var(--desk-hover);
+}
 /* The head unfolds the task: number, request and what it does now, time, fold mark. */
 .task-head {
   display: grid;

@@ -5,19 +5,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Attention } from "../attention/state";
 import { ManualClock } from "../clock";
+import { Settings } from "../settings";
+import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { Ticker } from "../shell/ticker";
 import { RELAY_MS, STAY_MS } from "./thread-baton";
-import {
-  agentEndIn,
-  chipBox,
-  endsOf,
-  mountThreadCanvas,
-  RIDE_MS,
-  waysOf,
-  windowBoxes,
-} from "./thread-canvas";
+import { agentEndIn, endsOf, mountThreadCanvas, waysOf, windowBoxes } from "./thread-canvas";
+import { chipBox, RIDE_MS } from "./thread-chips";
+import { bow } from "./thread-way";
 import type { PlacedThread } from "./threads";
+import { THREADS_CHIPS, THREADS_INTENSITY, THREADS_SETTINGS } from "./threads-settings";
 
 const thread = (more: Partial<PlacedThread> = {}): PlacedThread => ({
   id: "1:app:endue.mail",
@@ -108,8 +105,14 @@ describe("the thread canvas", () => {
     vi.restoreAllMocks();
   });
 
-  const mount = () =>
-    mountThreadCanvas(shell, { store, ticker: new Ticker(clock), reduced: () => false, attention });
+  const mount = (settings?: Settings) =>
+    mountThreadCanvas(shell, {
+      store,
+      ticker: new Ticker(clock),
+      reduced: () => false,
+      attention,
+      ...(settings ? { runtime: { settings } as unknown as ShellCtx["runtime"] } : {}),
+    });
   const canvas = () => shell.querySelector<HTMLCanvasElement>("canvas.eris-threads");
   /** What the canvas says it drew for `one` alone. */
   const canvasWays = (one: PlacedThread) => {
@@ -288,5 +291,95 @@ describe("the thread canvas", () => {
     clock.advance(16);
     expect(chips().map((c) => c.textContent)).toEqual(["Editing a.ts"]);
     end();
+  });
+
+  it("draws still and faint when calm, nothing round the windows when off, and no chip with chips off (ADR 0767)", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(60);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(18);
+    const settings = new Settings();
+    settings.setDefaults(THREADS_SETTINGS);
+    const end = mount(settings);
+    const x = () => Number(chip()?.style.transform.match(/translate\(([-\d.]+)px/)?.[1]);
+    const on = (gist: string) => thread({ phase: "on", gist, calls: gist.length });
+    store.set({ erisThreads: [on("3 new")] });
+    clock.advance(16);
+    expect(canvas()?.dataset.intensity).toBe("rich");
+    // Calm: a new line stands where it stays at once, no riding back.
+    settings.set(THREADS_INTENSITY, "calm");
+    store.set({ erisThreads: [on("4 new messages")] });
+    clock.advance(16);
+    expect(canvas()?.dataset.intensity).toBe("calm");
+    expect(canvas()?.dataset.ways).toBe("1:app:endue.mail>908,300:on");
+    const stands = x();
+    clock.advance(RIDE_MS);
+    expect(x()).toBe(stands);
+    settings.set(THREADS_CHIPS, false);
+    clock.advance(16);
+    expect(chip(), "chips off").toBeNull();
+    settings.set(THREADS_CHIPS, true);
+    clock.advance(16);
+    expect(chip()?.textContent).toBe("4 new messages");
+    // Off: nothing at all round the windows.
+    settings.set(THREADS_INTENSITY, "off");
+    clock.advance(16);
+    expect(canvas()?.dataset.ways).toBe("");
+    expect(canvas()?.dataset.ticks).toBe("0");
+    expect(chip()).toBeNull();
+    end();
+  });
+
+  it("lights the threads of what the panel points at and dims the rest", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    windowAt("w2", { left: 100, top: 500, width: 300, height: 200 });
+    const end = mount();
+    const other = thread({ id: "2:app:endue.notes", task: 2, place: "app:endue.notes" });
+    store.set({ erisThreads: [thread(), { ...other, windows: ["w2"] }] });
+    clock.advance(16);
+    expect(canvas()?.dataset.lit).toBe("");
+    store.set({ erisThreadLit: { task: 2 } });
+    clock.advance(16);
+    expect(canvas()?.dataset.lit).toBe("2:app:endue.notes");
+    store.set({ erisThreadLit: { task: 1, place: "app:endue.mail" } });
+    clock.advance(16);
+    expect(canvas()?.dataset.lit).toBe("1:app:endue.mail");
+    // A task with no thread here dims nothing.
+    store.set({ erisThreadLit: { task: 7 } });
+    clock.advance(16);
+    expect(canvas()?.dataset.lit).toBe("");
+    end();
+  });
+
+  it("opens a thread's step in the panel on a press on it or its chip, not at the end of a drag", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(60);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(18);
+    const end = mount();
+    store.set({ erisThreads: [thread({ gist: "3 new" })] });
+    clock.advance(16);
+    const [way] = waysOf(shell, windowBoxes(shell, { store }), [thread()]);
+    const mid = bow(way?.from ?? { x: 0, y: 0 }, way?.to ?? { x: 0, y: 0 }, 0.5, way?.bend ?? 0);
+    const fire = (type: string, p: { x: number; y: number }, on: Element = shell) =>
+      on.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX: p.x, clientY: p.y }));
+    fire("pointermove", { x: mid.x, y: mid.y + 3 });
+    expect(shell.classList.contains("is-over-thread")).toBe(true);
+    fire("pointermove", { x: mid.x, y: mid.y + 40 });
+    expect(shell.classList.contains("is-over-thread")).toBe(false);
+    fire("pointerdown", mid);
+    fire("click", mid);
+    expect(store.get().taskPanel).toBe(true);
+    expect(store.get().erisThreadPicked).toEqual({ task: 1, place: "app:endue.mail", n: 1 });
+    // A marquee that ends on the thread opens nothing; nor does a press far from it.
+    fire("pointerdown", { x: mid.x - 60, y: mid.y - 60 });
+    fire("click", mid);
+    fire("pointerdown", { x: 20, y: 880 });
+    fire("click", { x: 20, y: 880 });
+    expect(store.get().erisThreadPicked?.n).toBe(1);
+    const c = chip();
+    if (!c) throw new Error("no chip");
+    fire("click", mid, c);
+    expect(store.get().erisThreadPicked).toEqual({ task: 1, place: "app:endue.mail", n: 2 });
+    end();
+    expect(shell.classList.contains("is-over-thread")).toBe(false);
   });
 });

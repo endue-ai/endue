@@ -13,6 +13,7 @@ import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
 import type { ErisState } from "../eris/states";
 import type { ErisTask } from "../eris/tasks";
+import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { PlacedThread } from "../eris/threads";
 import type { Session } from "../modes/model";
 import { baseMode } from "../modes/profiles";
@@ -155,6 +156,10 @@ export interface DeskState {
   erisWindows: { id: string; glow: number }[];
   /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
   erisThreads: PlacedThread[];
+  /** What the person points at in the task panel: its threads are lit, the rest dimmed (ADR 0767). */
+  erisThreadLit: ThreadPick | null;
+  /** A thread pressed on the desk: the task panel opens at its step (ADR 0767). */
+  erisThreadPicked: Picked | null;
   /**
    * Lines of the talk line on their way into her or that she is reading: new threads of her work
    * wait until she has read them, as her errands do (`eris/errand.ts`).
@@ -284,6 +289,8 @@ export function emptyState(lang: Lang): DeskState {
     taskPanel: false,
     erisWindows: [],
     erisThreads: [],
+    erisThreadLit: null,
+    erisThreadPicked: null,
     erisReading: 0,
     drawer: [],
     adopted: [],

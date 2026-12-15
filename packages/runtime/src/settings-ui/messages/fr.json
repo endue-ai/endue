@@ -503,5 +503,13 @@
   "settingsUi.erisWordsHint": "Projets, personnes, agents ou expressions qu'Eris doit entendre comme vous les dites, séparés par des virgules. Dire « je voulais dire X » juste après une phrase en ajoute un aussi. Ils restent sur cet ordinateur.",
   "settingsUi.erisWordsExample": "Kairos, Orbis, mode cinéma",
   "settingsUi.erisCheck": "Vérifier avant de dire que c’est fait",
-  "settingsUi.erisCheckHint": "Quand une tâche a changé quelque chose, elle vérifie chaque partie de la demande avant de dire que c’est fait, et dit clairement ce qui manque."
+  "settingsUi.erisCheckHint": "Quand une tâche a changé quelque chose, elle vérifie chaque partie de la demande avant de dire que c’est fait, et dit clairement ce qui manque.",
+  "settingsUi.erisThreads": "Affichage du travail",
+  "settingsUi.erisThreadsIntensity": "Intensité",
+  "settingsUi.erisThreadsIntensityHint": "L'intensité avec laquelle son travail s'affiche autour des fenêtres qu'elle utilise. Calme garde les fils immobiles et pâles ; désactivé ne dessine rien autour des fenêtres, seule l'étiquette de la barre de titre reste.",
+  "settingsUi.erisThreadsRich": "Riche",
+  "settingsUi.erisThreadsCalm": "Calme",
+  "settingsUi.erisThreadsOff": "Désactivé",
+  "settingsUi.erisThreadsChips": "Afficher les pastilles de valeur",
+  "settingsUi.erisThreadsChipsHint": "Un fil affiche sa dernière ligne, comme le nombre de messages trouvés, sur le bureau libre. Jamais pendant un partage d'écran."
 }
