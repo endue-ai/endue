@@ -303,5 +303,7 @@
   "shell.taskWhy": "Why this agent",
   "shell.taskBaton": "Baton it received",
   "shell.taskOpenSession": "Open session",
-  "shell.taskWhenYesterday": "yesterday {time}"
+  "shell.taskWhenYesterday": "yesterday {time}",
+  "shell.taskFollowUp": "Follow-up",
+  "shell.taskHandedFrom": "Baton from {name}"
 }

@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "a task that follows another in a way the contract does not name",
+  "instance": {
+    "id": 46,
+    "method": "brain.delegations.save",
+    "params": {
+      "tasks": [
+        {
+          "id": "batch-mj3k2b-1",
+          "batch": "batch-mj3k2b",
+          "source": "local",
+          "agent": "codex",
+          "name": "Codex",
+          "task": "Finish the export button",
+          "follows": { "task": "batch-mj3k2a-1", "how": "copy" },
+          "state": "queued",
+          "text": ""
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

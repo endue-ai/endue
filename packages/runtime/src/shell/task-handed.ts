@@ -3,6 +3,7 @@
  * its name, how it stands and what it asked, and the session it continues ("continues yesterday
  * 22:40's session", its title on hover). It unfolds to why she chose that agent, the session's
  * title, the baton it received (ADR 0762) and Open session, the agent's screen on that session.
+ * A follow-up or work handed over from another task sits under that task and says so (ADR 0764).
  * Its conversation and Stop stay beside it.
  */
 import { erisText } from "../eris/copy";
@@ -77,6 +78,13 @@ export function handedRow(p: RowParts, r: Helper): Child {
   const words = r.text.trim() || r.task;
   const line = sessionLine(p.lang, p.tr, r, p.wall);
   const unfolds = Boolean(r.why || r.baton || r.sessionTitle || sessionOf(r));
+  // What it follows (ADR 0764): one more piece for the same agent, or work handed over to it.
+  const before = r.follows && p.helpers.find((h) => h.id === r.follows?.task);
+  const link = r.follows
+    ? r.follows.how === "add"
+      ? p.tr("taskFollowUp")
+      : p.tr("taskHandedFrom", { name: before?.name ?? r.follows.task })
+    : undefined;
   const unfolded = unfolds && p.handedOpen(r.id);
   const text = [
     h(
@@ -85,6 +93,7 @@ export function handedRow(p: RowParts, r: Helper): Child {
       r.source === "local" && isLocalAgent(r.agent) ? localMark(r.agent, 12) : null,
       r.name,
     ),
+    link ? h("span", { class: "task-handed-link" }, link) : null,
     h("span", { class: "task-step-say" }, `${state} · ${words}`),
     line
       ? h(
@@ -103,6 +112,7 @@ export function handedRow(p: RowParts, r: Helper): Child {
       // The light threads find a handed task's row by it (W-07).
       "data-helper": r.id,
       "data-open": unfolds ? String(unfolded) : null,
+      "data-follows": r.follows?.how ?? null,
     },
     h("span", { class: "task-step-plain" }, mark(busy(r) ? "working" : r.state)),
     unfolds

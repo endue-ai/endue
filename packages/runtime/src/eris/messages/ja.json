@@ -319,5 +319,7 @@
   "eris.task.started": "タスク{n}は始めたところです: {line}",
   "eris.task.waiting": "タスク{n}はお返事を待っています: {line}",
   "eris.task.which": "どれですか? {list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "タスクに追加する",
+  "eris.helpers.handOver": "タスクを別のエージェントに渡す"
 }

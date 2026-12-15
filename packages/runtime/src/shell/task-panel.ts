@@ -15,7 +15,7 @@ import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
-import { type Group, groupOf } from "./task-detail";
+import { type Group, groupOf, handedOf } from "./task-detail";
 import { handedRow } from "./task-handed";
 import { type RowParts, taskRow } from "./task-row";
 
@@ -153,9 +153,10 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     if (panel.hidden) return render(panel, () => []);
     const p = parts(s);
     const by = (id: Group) => tasks.filter((t) => groupOf(t, s.helpers) === id);
-    // The handed work of a task listed here is under that task; the rest has rows of its own.
-    const listed = new Set(tasks.flatMap((t) => t.batches ?? []));
-    const loose = helpers.filter((r) => !listed.has(r.batch));
+    // The handed work of a task listed here is under that task, with what follows it; the rest
+    // has rows of its own.
+    const listed = new Set(tasks.flatMap((t) => handedOf(t, s.helpers)).map((r) => r.id));
+    const loose = helpers.filter((r) => !listed.has(r.id));
     const row = (t: ErisTask) => taskRow(p, t);
     const handed = by("handed").reverse().map(row);
     const rows = [

@@ -71,6 +71,22 @@
     "fr": ["ajouter au relais", "note de passation"],
     "de": ["zum Staffelstab hinzufügen", "Übergabenotiz"]
   },
+  "desk.eris.add-to-task": {
+    "en": ["also do", "add to the task", "follow-up"],
+    "ko": ["이것도 해", "작업에 추가", "이어서 시키기"],
+    "ja": ["これもやって", "タスクに追加", "追加の指示"],
+    "zh": ["这个也做", "追加到任务", "后续指示"],
+    "fr": ["fais aussi", "ajouter à la tâche", "suite"],
+    "de": ["mach auch", "zur Aufgabe hinzufügen", "Nachtrag"]
+  },
+  "desk.eris.hand-over": {
+    "en": ["hand over", "move to codex", "move to claude"],
+    "ko": ["넘겨", "코덱스로 넘겨", "클로드로 넘겨"],
+    "ja": ["引き渡す", "Codexに渡す", "Claudeに渡す"],
+    "zh": ["转交", "交给 Codex", "交给 Claude"],
+    "fr": ["passer la main", "donner à Codex", "donner à Claude"],
+    "de": ["übergeben", "an Codex geben", "an Claude geben"]
+  },
   "desk.routines.list": {
     "en": ["routines", "scheduled", "automations"],
     "ko": ["루틴", "루틴 목록", "예약된 일"],

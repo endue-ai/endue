@@ -1,0 +1,32 @@
+{
+  "target": "BrainDelegationsListResult",
+  "description": "work handed over from another task, and a follow-up of a task for the same agent",
+  "instance": {
+    "tasks": [
+      {
+        "id": "batch-mj3k2b-1",
+        "batch": "batch-mj3k2b",
+        "source": "local",
+        "agent": "codex",
+        "name": "Codex",
+        "task": "Finish the export button",
+        "follows": { "task": "batch-mj3k2a-1", "how": "hand" },
+        "state": "queued",
+        "text": "",
+        "updatedAt": "2026-12-15T09:30:00Z"
+      },
+      {
+        "id": "batch-mj3k2c-1",
+        "batch": "batch-mj3k2c",
+        "source": "local",
+        "agent": "claude",
+        "name": "Claude Code",
+        "task": "Fix the settings wording too",
+        "follows": { "task": "batch-mj3k2a-2", "how": "add" },
+        "state": "done",
+        "text": "Fixed.",
+        "updatedAt": "2026-12-15T09:31:00Z"
+      }
+    ]
+  }
+}

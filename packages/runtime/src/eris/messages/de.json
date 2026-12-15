@@ -331,5 +331,7 @@
   "eris.task.started": "Aufgabe {n} hat gerade begonnen: {line}",
   "eris.task.waiting": "Aufgabe {n} wartet auf deine Antwort: {line}",
   "eris.task.which": "Welche? {list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "Zu einer Aufgabe hinzufügen",
+  "eris.helpers.handOver": "Eine Aufgabe an einen anderen Agenten übergeben"
 }

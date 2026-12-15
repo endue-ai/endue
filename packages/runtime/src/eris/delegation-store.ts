@@ -44,6 +44,7 @@ const toKept = (row: Helper): KeptTask => {
     ...(row.why ? { why: row.why } : {}),
     ...(row.sessionTitle ? { sessionTitle: row.sessionTitle.slice(0, 200) } : {}),
     ...(row.sessionAt ? { sessionAt: row.sessionAt } : {}),
+    ...(row.follows ? { follows: row.follows } : {}),
   };
 };
 
@@ -68,6 +69,7 @@ const fromKept = (task: KeptTask): Helper => ({
   ...(task.why ? { why: task.why } : {}),
   ...(task.sessionTitle ? { sessionTitle: task.sessionTitle } : {}),
   ...(task.sessionAt ? { sessionAt: task.sessionAt } : {}),
+  ...(task.follows ? { follows: task.follows } : {}),
 });
 
 /** The highest batch number among `rows` (batch-7 → 7), so new batches never reuse an id. */

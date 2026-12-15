@@ -7667,6 +7667,23 @@ pub enum BrainDelegationSource {
     Endue,
 }
 
+/// add: one more piece of work for the same agent; hand: work handed over from it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainDelegationFollowsHow {
+    #[serde(rename = "add")]
+    Add,
+    #[serde(rename = "hand")]
+    Hand,
+}
+
+/// The task a delegated task follows (ADR 0764): add, one more piece of work for the same agent; hand, work handed over from it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationFollows {
+    pub task: String,
+    pub how: BrainDelegationFollowsHow,
+}
+
 /// One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7724,6 +7741,8 @@ pub struct BrainDelegationTask {
     /// RFC 3339: when the session it continues was last active before the task started.
     #[serde(rename = "sessionAt", default, skip_serializing_if = "Option::is_none")]
     pub session_at: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub follows: Option<BrainDelegationFollows>,
     /// RFC 3339, set by the core when it keeps the task.
     #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,

@@ -964,6 +964,21 @@
       "type": "string",
       "enum": ["local", "endue"]
     },
+    "BrainDelegationFollowsHow": {
+      "description": "add: one more piece of work for the same agent; hand: work handed over from it.",
+      "type": "string",
+      "enum": ["add", "hand"]
+    },
+    "BrainDelegationFollows": {
+      "description": "The task a delegated task follows (ADR 0764): add, one more piece of work for the same agent; hand, work handed over from it.",
+      "type": "object",
+      "properties": {
+        "task": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "how": { "$ref": "#/$defs/BrainDelegationFollowsHow" }
+      },
+      "required": ["task", "how"],
+      "additionalProperties": false
+    },
     "BrainDelegationTask": {
       "description": "One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.",
       "type": "object",
@@ -1028,6 +1043,7 @@
           "type": "string",
           "maxLength": 64
         },
+        "follows": { "$ref": "#/$defs/BrainDelegationFollows" },
         "updatedAt": {
           "description": "RFC 3339, set by the core when it keeps the task.",
           "type": "string"

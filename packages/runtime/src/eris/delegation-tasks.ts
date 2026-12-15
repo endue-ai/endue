@@ -33,6 +33,10 @@ export interface Assignment {
   fork?: boolean;
   /** Why Eris chose this agent (ADR 0763). */
   why?: string;
+  /** Lines the person added to its baton before it started. */
+  added?: string[];
+  /** The task it follows (ADR 0764): one more line for it, or work handed over from it. */
+  follows?: { task: string; how: "add" | "hand" };
 }
 
 export interface Helper extends Assignment {
@@ -46,8 +50,6 @@ export interface Helper extends Assignment {
   sessionId?: string;
   /** What the earlier tasks handed it, as its agent reads it (ADR 0762). */
   baton?: string;
-  /** Lines the person added to its baton before it started. */
-  added?: string[];
   /** The continued session's title and when it was last active, read as the task started. */
   sessionTitle?: string;
   sessionAt?: string;
@@ -55,6 +57,36 @@ export interface Helper extends Assignment {
 
 /** How a task ended. */
 export type End = Pick<Helper, "state" | "text" | "conversationUrl" | "sessionId">;
+
+/** A task in the scheduler (`delegation.ts`): its row, what it waits for, how it runs and ended. */
+export interface Job {
+  row: Helper;
+  needs: Job[];
+  end?: End;
+  /** The command invocation that runs a started local task, which stops it. */
+  invocation?: string;
+  /** The core's run of a started local task, which stops it. */
+  runId?: string;
+  /** Asked to stop before it started: it stops as soon as it starts. */
+  stopping?: boolean;
+  /** Another task continues from it: it is asked for a hand-off (ADR 0762). */
+  handsOn?: boolean;
+  /** Ends a baton that waits for the person's yes. */
+  release?: () => void;
+  /** How its prerequisites may end for it to run: done (the default), any way but stopped (a
+   * follow-up), or any way (work handed over, ADR 0764). */
+  takes?: "unstopped" | "any";
+  /** A follow-up: it continues the session this task worked in, once that task ends. */
+  continues?: Job;
+}
+
+/** Whether a prerequisite that ended `state` lets a task that `takes` run. */
+export const passes = (takes: Job["takes"], state: HelperState | undefined) =>
+  takes === "any"
+    ? state !== undefined
+    : takes === "unstopped"
+      ? !!state && state !== "stopped"
+      : state === "done";
 
 export const fields = (arg: unknown) => (arg ?? {}) as Record<string, unknown>;
 export const bad = (text: string) => new CommandError("failed", text);
