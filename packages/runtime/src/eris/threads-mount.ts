@@ -11,11 +11,13 @@
  * own frames, from `since`. A desk has one (`threadsOf`).
  */
 import { windowsOf } from "../shell/actions";
-import { windowShowing } from "../shell/agent-ref";
+import { agentOfView, windowShowing } from "../shell/agent-ref";
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
+import { runFolders, windowsOnFolder } from "../shell/window-folders";
 import { windowApps } from "../surface/placed";
 import { handedGist } from "./agent-steps";
+import { batonLabel } from "./thread-baton";
 import { mountThreadCanvas } from "./thread-canvas";
 import { Conductor, type ErisThread, type PlacedThread } from "./threads";
 
@@ -37,13 +39,34 @@ export function windowsFor(s: DeskState, t: ErisThread): string[] {
 }
 
 /**
+ * The Git and terminal windows on the folders `t`'s agent program works in (JN-06): its handed
+ * tasks' runs, or for an agent she asks, every run of it under way.
+ */
+export function looksOf(s: DeskState, t: ErisThread): string[] {
+  const ref = t.view ? agentOfView(t.view) : undefined;
+  if (ref?.kind !== "local") return [];
+  const runs = t.helpers
+    ? new Set(s.helpers.flatMap((h) => (h.runId && t.helpers?.includes(h.id) ? [h.runId] : [])))
+    : undefined;
+  return windowsOnFolder(s, runFolders(s, ref.id, runs));
+}
+
+/**
  * `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row; a
- * thread of handed work says what its agent does now or did (JN-02).
+ * thread of handed work says what its agent does now or did (JN-02), and what its baton says while
+ * it carries one (JN-03); an agent program's names the Git and terminal windows it works in (JN-06).
  */
 export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
   const windows = windowsFor(s, t);
   const gist = t.kind === "handed" && t.helpers ? handedGist(s, t.helpers) : undefined;
-  const said = gist ? { ...t, gist } : t;
+  const relay = batonLabel(s, t);
+  const looks = looksOf(s, t).filter((id) => !windows.includes(id));
+  const said = {
+    ...t,
+    ...(gist ? { gist } : {}),
+    ...(relay ? { relay } : {}),
+    ...(looks.length ? { looks } : {}),
+  };
   if (windows.length || !t.view) return { ...said, windows };
   return { ...said, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
 }
@@ -74,6 +97,7 @@ export function mountThreads(ctx: Ctx): () => void {
       s.wm.windows,
       s.floats,
       s.localSteps,
+      s.windowFolders,
       s.lang,
       s.erisReading > 0,
     ],

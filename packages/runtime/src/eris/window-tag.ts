@@ -2,10 +2,11 @@
  * What is being done in a window, told in its title bar (ADR 0760): a small tag in the bar's empty
  * part, between its heading and its tools, never over either, such as "Eris · reading 2/4". It
  * names who works there (Eris, or the agent her task handed the work to), what they do (reading or
- * writing where the place's latest answer said so, waiting for the person, failed) and, when her
- * plan says how many steps it has, which step she is at. On the window the person is using it says
- * she works quietly. It shows while a thread of her work is out to the window or on it, and goes
- * when the thread is done with, runs back or is pulled.
+ * writing where the place's latest answer said so, an agent's last step, JN-02, waiting for the
+ * person, failed) and, when her plan says how many steps it has, which step she is at. On the
+ * window the person is using it says she works quietly. It shows while a thread of her work is out
+ * to the window or on it, or an agent's thread looks at it (the Git and terminal windows on its
+ * folder, JN-06), and goes when the thread is done with, runs back or is pulled.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
@@ -29,7 +30,7 @@ const SHOWN: Record<string, number> = { waiting: 0, cut: 1, on: 2, out: 3 };
 function threadOn(threads: readonly PlacedThread[], id: string): PlacedThread | undefined {
   const rank = (t: PlacedThread) => (SHOWN[t.phase] ?? 9) * 2 + (t.lead ? 0 : 1);
   return threads
-    .filter((t) => t.windows.includes(id) && t.phase in SHOWN)
+    .filter((t) => (t.windows.includes(id) || !!t.looks?.includes(id)) && t.phase in SHOWN)
     .sort((a, b) => rank(a) - rank(b))[0];
 }
 
@@ -45,7 +46,8 @@ export function tagOf(s: DeskState, id: string): Tag | undefined {
   const thread = threadOn(s.erisThreads, id);
   if (!thread) return undefined;
   const lang = s.lang as Language;
-  const who = thread.kind === "handed" || thread.kind === "agent" ? thread.name : "Eris";
+  const agent = thread.kind === "handed" || thread.kind === "agent";
+  const who = agent ? thread.name : "Eris";
   const task = s.erisTasks.find((t) => t.key === thread.task);
   const quiet = windowInUse(s) === id;
   const kind = thread.focus?.regions.at(-1)?.kind;
@@ -56,7 +58,12 @@ export function tagOf(s: DeskState, id: string): Tag | undefined {
         ? erisText(lang, "tag.failed")
         : quiet
           ? erisText(lang, "tag.quiet")
-          : erisText(lang, kind === "write" ? "tag.writing" : kind ? "tag.reading" : "tag.working");
+          : agent && thread.gist && thread.phase === "on"
+            ? thread.gist
+            : erisText(
+                lang,
+                kind === "write" ? "tag.writing" : kind ? "tag.reading" : "tag.working",
+              );
   const step = thread.phase === "on" || thread.phase === "out" ? stepOf(task?.plan) : "";
   const tone =
     quiet && thread.phase !== "waiting" && thread.phase !== "cut" ? "quiet" : thread.colour;

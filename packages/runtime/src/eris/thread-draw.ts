@@ -36,6 +36,8 @@ export interface Way {
   bend: number;
 }
 
+/** Where a chip stands along its thread, of the way, short of what the thread ends on. */
+export const CHIP_AT = 0.8;
 /** How far apart her dots are along a thread, and how big. */
 export const SPACING = 7;
 const DOT = 1.3;

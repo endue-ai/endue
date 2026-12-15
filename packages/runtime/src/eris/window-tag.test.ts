@@ -64,6 +64,21 @@ describe("the tag in a window's title bar", () => {
       colour: "blue",
     });
     expect(at([agent])).toEqual({ text: "Claude Code · working 2/4", tone: "blue" });
+    // An agent says its last step (JN-02).
+    expect(at([{ ...agent, gist: "Editing a.ts" }])?.text).toBe("Claude Code · Editing a.ts 2/4");
+  });
+
+  it("an agent program's thread tags the Git and terminal windows on its folder too (JN-06)", () => {
+    const agent = thread({
+      id: "1:handed:b1",
+      kind: "handed",
+      name: "Codex",
+      colour: "blue",
+      windows: ["local:codex"],
+      looks: ["w1"],
+      gist: "Running pnpm test",
+    });
+    expect(at([agent])).toEqual({ text: "Codex · Running pnpm test 2/4", tone: "blue" });
   });
 
   it("says she waits for the person, or that it failed, before anything else at the window", () => {

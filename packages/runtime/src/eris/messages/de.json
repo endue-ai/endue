@@ -115,6 +115,15 @@
   "eris.step.read": "Liest {target}",
   "eris.step.run": "Führt {target} aus",
   "eris.step.plain": "Arbeitet",
+  "eris.baton.chip": "Staffelstab · {from}",
+  "eris.baton.files": {
+    "one": "{count} Datei",
+    "other": "{count} Dateien"
+  },
+  "eris.baton.added": {
+    "one": "+{count} Zeile",
+    "other": "+{count} Zeilen"
+  },
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.noSession": "Dieses Programm wurde auf diesem Computer nicht gefunden, daher konnte seine Sitzung nicht fortgesetzt werden.",
   "eris.helpers.baton": "Eine Zeile zum Staffelstab einer Aufgabe hinzufügen",

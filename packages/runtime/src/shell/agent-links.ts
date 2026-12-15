@@ -1,13 +1,14 @@
 /**
  * The links from an agent at work to the windows it looks at (ADR 0460, after ADR 0407's talk line
- * link): a dashed curve from a dot on the agent's face (Eris's orb, or a floating profile) to a ring
- * on the nearest point of each window's border, in the page over the windows, like an errand's
- * thread (`eris/errand-thread.ts`). Eris looks at the windows she uses (`erisWindows`, ADR 0271); an
- * agent at the window its work shows in (`agentLooksAt`). A link shows only while its agent works
- * and its window is on the desktop in front; its dashes stand still. It is laid again only after
- * something moved, and its tick never keeps the frame loop running (ADR 0164). In the app the
- * compositor draws the links (ADR 0205): each face only says which windows it looks at
- * (`data-link-windows`). `desk.shell.talk-link` `off` hides them all.
+ * link): a dashed curve from a dot on the agent's face (Eris's orb, or a floating profile) to a
+ * ring on the nearest point of each window's border, in the page over the windows, like an errand's
+ * thread (`eris/errand-thread.ts`). Eris looks at the windows she uses (`erisWindows`, ADR 0271);
+ * an agent at the window its work shows in and the Git and terminal windows on its folder
+ * (`agentLooksAt`). A link shows only while its agent works and its window is on the desktop in
+ * front; its dashes stand still. It is laid again only after something moved, and its tick never
+ * keeps the frame loop running (ADR 0164). In the app the compositor draws the links (ADR 0205):
+ * each face only says which windows it looks at (`data-link-windows`). `desk.shell.talk-link` `off`
+ * hides them all.
  */
 import { type Box, borderPoint, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
@@ -17,6 +18,7 @@ import type { ShellCtx } from "./context";
 import { attr, listen } from "./dom";
 import type { DeskState } from "./state";
 import { IDLE } from "./ticker";
+import { mountWindowFolders } from "./window-folders";
 
 export const LINK = "desk.shell.talk-link";
 export type LinkMode = "always" | "hover" | "off";
@@ -187,6 +189,8 @@ export function mountAgentLinks(host: HTMLElement, ctx: ShellCtx) {
     if (!native) ctx.ticker.wake();
   };
   const offs = [
+    // What the Git and terminal windows show, so an agent at work points at its own (JN-06).
+    mountWindowFolders(ctx),
     ctx.store.watch(
       (s) => [
         s.wm,
@@ -196,6 +200,7 @@ export function mountAgentLinks(host: HTMLElement, ctx: ShellCtx) {
         s.eris.state,
         s.floats,
         s.localRuns.map((r) => [r.agent, r.state]),
+        s.windowFolders,
         s.tasks.map((t) => [t.targetAgentId, t.status]),
         s.endue.conversations.map((c) => [c.agentId, c.activity]),
       ],

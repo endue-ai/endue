@@ -7,6 +7,7 @@ import { Attention } from "../attention/state";
 import { ManualClock } from "../clock";
 import { emptyState, Store } from "../shell/state";
 import { Ticker } from "../shell/ticker";
+import { RELAY_MS, STAY_MS } from "./thread-baton";
 import {
   agentEndIn,
   chipBox,
@@ -224,6 +225,8 @@ describe("the thread canvas", () => {
       { id: "local:codex", box: { x: 0, y: 300, w: 48, h: 40 } },
     ]);
     expect(endsOf({ ...bar, view: "local:qwen" }, boxes, agent)).toEqual([]);
+    // A profile that is not drawn yet leaves the thread on its bar row.
+    expect(endsOf({ ...bar, on: "float" }, boxes, agent).map((e) => e.id)).toEqual(["local:codex"]);
     // A place with no window on screen is left to her spark.
     expect(waysOf(shell, boxes, [thread({ id: "1:app:endue.files", windows: [] })], agent)).toEqual(
       [],
@@ -261,6 +264,29 @@ describe("the thread canvas", () => {
     attention.take({ ...attention.now(), hud: false });
     clock.advance(16);
     expect(chip()).toBeNull();
+    end();
+  });
+
+  it("passes a baton in its own chip, in her colour or amber while held, in place of the line", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(60);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(18);
+    const end = mount();
+    const carries = (baton: "held" | "out") =>
+      thread({ colour: "blue", phase: "on", gist: "Editing a.ts", baton, relay: "Baton · Codex" });
+    store.set({ erisThreads: [carries("held")] });
+    clock.advance(16);
+    const chips = () => [...shell.querySelectorAll<HTMLElement>(".eris-thread-chip")];
+    expect(chips().map((c) => [c.textContent, c.dataset.baton, c.dataset.colour])).toEqual([
+      ["Baton · Codex", "held", "amber"],
+    ]);
+    store.set({ erisThreads: [carries("out")] });
+    clock.advance(16);
+    expect(chips().map((c) => [c.dataset.baton, c.dataset.colour])).toEqual([["out", "gold"]]);
+    // Once it has stayed at the agent's end, the thread's line comes back.
+    clock.advance(RELAY_MS + STAY_MS);
+    clock.advance(16);
+    expect(chips().map((c) => c.textContent)).toEqual(["Editing a.ts"]);
     end();
   });
 });
