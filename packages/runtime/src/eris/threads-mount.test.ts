@@ -2,11 +2,14 @@
 // with the windows it ends on.
 import { beforeEach, describe, expect, it } from "vitest";
 import { ManualClock } from "../clock";
+import { Settings } from "../settings";
+import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { Ticker } from "../shell/ticker";
 import type { ErisTask } from "./tasks";
 import { BACK_MS, DONE_LEVEL, OUT_MS } from "./threads";
 import { mountThreads, placedOf, threadsOf, windowsFor } from "./threads-mount";
+import { THREADS_INTENSITY, THREADS_SETTINGS } from "./threads-settings";
 import type { Row } from "./turn-model";
 
 const mail = (state: Row["state"]): Row => ({
@@ -59,6 +62,22 @@ describe("the threads on the desk", () => {
     expect(threads()[0]?.phase).toBe("back");
     clock.advance(BACK_MS);
     expect(threads()).toEqual([]);
+    end();
+  });
+
+  it("shown calm or off, a thread is there at once and gone at once, and still worked out (ADR 0767)", () => {
+    const settings = new Settings();
+    settings.setDefaults(THREADS_SETTINGS);
+    settings.set(THREADS_INTENSITY, "calm");
+    const runtime = { settings } as unknown as ShellCtx["runtime"];
+    const end = mountThreads({ ...ctx(), runtime });
+    tasks([task([mail("working")])]);
+    expect(threads()[0]).toMatchObject({ phase: "on", since: 0 });
+    settings.set(THREADS_INTENSITY, "off");
+    tasks([task([mail("done")], { state: "done", endedAt: clock.now() })]);
+    expect(threads(), "no running back").toEqual([]);
+    tasks([task([mail("working")], { key: 2 })]);
+    expect(threads().map((t) => [t.id, t.phase])).toEqual([["2:app:endue.mail", "on"]]);
     end();
   });
 

@@ -499,5 +499,13 @@
   "settingsUi.erisWordsHint": "Eris に言ったとおりに聞き取ってほしいプロジェクト、人、エージェントの名前や言い回しをカンマ区切りで。話した直後に「それは X って言って」と言っても追加されます。このコンピュータの外には出ません。",
   "settingsUi.erisWordsExample": "Kairos, Orbis, 映画モード",
   "settingsUi.erisCheck": "終える前に確かめる",
-  "settingsUi.erisCheckHint": "何かを変えた作業は、終わったと言う前に頼まれた部分を一つずつ確かめ、足りないものはそのまま伝えます。"
+  "settingsUi.erisCheckHint": "何かを変えた作業は、終わったと言う前に頼まれた部分を一つずつ確かめ、足りないものはそのまま伝えます。",
+  "settingsUi.erisThreads": "作業の表示",
+  "settingsUi.erisThreadsIntensity": "強さ",
+  "settingsUi.erisThreadsIntensityHint": "Erisが使うウインドウのまわりに作業をどれだけ見せるかです。落ち着いては糸を止めて淡く描き、オフはウインドウのまわりに何も描かず、タイトルバーのタグだけが残ります。",
+  "settingsUi.erisThreadsRich": "豊かに",
+  "settingsUi.erisThreadsCalm": "落ち着いて",
+  "settingsUi.erisThreadsOff": "オフ",
+  "settingsUi.erisThreadsChips": "値のチップを表示",
+  "settingsUi.erisThreadsChipsHint": "空いたデスクの糸のそばに「メールを3件見つけました」のような最新の一行を出します。画面共有中は出しません。"
 }

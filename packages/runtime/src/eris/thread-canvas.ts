@@ -3,18 +3,20 @@
  * dots over the open desk, each from her to the frame of every window it ends on, bent round the
  * other windows (`thread-way.ts`), and never over a window: every window of the desktop in front is
  * cut out of what the canvas draws, as the compositor shows the page only where no window lies. A
- * place's latest line (`gist`) comes out of the window and rides back along its thread as a chip,
- * to stand near the window's end, shown only where it lies over open desk, and none while the
- * screen is shared (ADR 0632). A thread to an agent ends on its window, else on the ring of its
+ * place's latest line (`gist`) rides back along its thread as a chip (`thread-chips.ts`). How
+ * strongly it all shows is the person's (`threads-settings.ts`, ADR 0767): calm draws the threads
+ * still and faint, off draws nothing; and pointing at a task in the task panel lights its threads
+ * and dims the rest, as a press on a thread opens its step there (`thread-link.ts`). A thread to an
+ * agent ends on its window, else on the ring of its
  * floating profile, else on its row on the agent bar (ADR 0766), and her moons draw no thread of
  * their own to it; any other thread whose place has no window on screen is drawn by her errand's
  * spark beside her. A baton passing from one agent to the next rides its own chip through her
  * (`thread-baton.ts`). It draws on the ticker while a thread moves, once when one changes, and
- * nothing while there is none. The canvas says what it drew (`data-ways`).
+ * nothing while there is none. The canvas says what it drew (`data-ways`), how strongly
+ * (`data-intensity`) and which threads it lit (`data-lit`).
  */
 import { parseColor } from "@endue-ai/ui/theme";
 import { showsOverApps } from "../attention/state";
-import { cubicBezier } from "../ease";
 import { windowsOf } from "../shell/actions";
 import { roundPoint } from "../shell/agent-links";
 import type { ShellCtx } from "../shell/context";
@@ -24,28 +26,24 @@ import { IDLE } from "../shell/ticker";
 import { type Box, borderPoint, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
 import type { Point } from "./errand-thread";
 import type { Rgb } from "./palette";
-import { Relays, STAY_MS } from "./thread-baton";
-import { CHIP_AT, drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { mountChips } from "./thread-chips";
+import { drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { matches, mountThreadLink } from "./thread-link";
 import { drawTicks, type Region, ticksOf } from "./thread-ticks";
-import { bendOf, bow } from "./thread-way";
+import { bendOf } from "./thread-way";
 import type { PlacedThread, ThreadColour } from "./threads";
+import { chipsOn, FAINT, intensityOf, movesAt, touchesThreads } from "./threads-settings";
 
 type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced"> &
-  Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
-
-/**
- * How far above its thread a chip sits; it stands at `CHIP_AT` of the way. A new line comes out at
- * the window's end and rides back along the thread to there in `RIDE_MS`.
- */
-const CHIP_LIFT = 10;
-export const RIDE_MS = 720;
-const rideEase = cubicBezier(0.2, 0, 0.2, 1);
+  Partial<Pick<ShellCtx, "pages" | "held" | "attention" | "runtime">>;
 /** The phases a window's margin shows where her work lies in it: while her task runs there. */
 const TICKED = new Set<PlacedThread["phase"]>(["on", "waiting", "faded", "cut"]);
 /** A window's title bar, when the desk cannot find the box its app is drawn in. */
 const TITLE = 36;
 /** How often the colours are read again from the theme. */
 const INKS_MS = 1000;
+/** How faint the threads of other tasks are while one is pointed at in the task panel. */
+const DIMMED = 0.3;
 
 const TOKENS: Record<ThreadColour, string> = {
   gold: "eris",
@@ -193,37 +191,21 @@ export function waysOf(
   );
 }
 
-/**
- * Where a chip `width` by `height` sits on `way` at `t` of it (0 at her, 1 at its end): centred
- * above the thread's point there. A chip that rides along a thread moves `t`.
- */
-export function chipBox(way: Way, t: number, width: number, height: number): Box {
-  const at = bow(way.from, way.to, t, way.bend);
-  return { x: at.x - width / 2, y: at.y - CHIP_LIFT - height, w: width, h: height };
-}
-
-const overlaps = (a: Box, b: Box) =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-
 /** Mount the canvas and its chips on `host`; returns their end. */
 export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   const canvas = h("canvas", { class: "eris-threads", "aria-hidden": "true" }) as HTMLCanvasElement;
-  const chips = h("div", { class: "eris-thread-chips", "aria-hidden": "true" });
-  host.prepend(canvas, chips);
+  const layer = h("div", { class: "eris-thread-chips", "aria-hidden": "true" });
+  host.prepend(canvas, layer);
+  const chips = mountChips(layer, ctx);
   /** Asked for once there is a thread to draw. */
   let pen: CanvasRenderingContext2D | null | undefined;
-  const shown = new Map<string, HTMLElement>();
   let inks: Inks | undefined;
   let inked = Number.NEGATIVE_INFINITY;
   let drew = false;
+  /** The ways drawn last, which a press on the desk picks from. */
+  let drawnWays: Placed[] = [];
   const agentEnd = agentEndIn(host, ctx);
-  /** The batons passing between agents (JN-03), and each one's chip, by its thread. */
-  const relays = new Relays();
-  const batons = new Map<string, HTMLElement>();
-  let later: (() => void) | undefined;
-
-  /** When each chip's line came: it rides back along its thread from then. */
-  const came = new Map<string, number>();
+  const settings = ctx.runtime?.settings;
   /** Each thread's latest answer's regions, and the regions it read before them. */
   const read = new Map<string, { latest: string; before: Region[] }>();
   /** The regions `thread` read before its latest answer's, kept while it is drawn. */
@@ -245,33 +227,6 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     return kept.before;
   };
 
-  /** Put `chip` at `t` of `way`, hidden where it would lie over a window. */
-  const put = (chip: HTMLElement, way: Way, t: number, boxes: readonly Box[]) => {
-    const box = chipBox(way, t, chip.offsetWidth, chip.offsetHeight);
-    chip.hidden = boxes.some((b) => overlaps(box, b));
-    chip.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
-  };
-
-  /** Place `way`'s chip; whether it is still riding back. */
-  const chipFor = (way: Way & { thread: PlacedThread }, boxes: readonly Box[], now: number) => {
-    const { thread } = way;
-    let chip = shown.get(thread.id);
-    if (!chip) {
-      chip = h("span", { class: "eris-thread-chip" });
-      chips.append(chip);
-      shown.set(thread.id, chip);
-    }
-    chip.dataset.thread = thread.id;
-    chip.dataset.colour = thread.colour;
-    if (chip.textContent !== thread.gist) {
-      chip.textContent = thread.gist ?? "";
-      came.set(thread.id, now);
-    }
-    const rode = ctx.reduced() ? 1 : Math.min(1, (now - (came.get(thread.id) ?? now)) / RIDE_MS);
-    put(chip, way, 1 - (1 - CHIP_AT) * rideEase(rode), boxes);
-    return rode < 1;
-  };
-
   let ticked = 0;
   /** The marks in the margin of the window `way` ends on, while its thread is there. */
   const ticksFor = (way: Placed, boxes: Map<string, Box>) => {
@@ -287,16 +242,32 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   };
 
   const draw = (now: number): unknown => {
-    const threads = ctx.store.get().erisThreads;
-    if (!threads.length && !drew) return IDLE;
-    const reduced = ctx.reduced();
+    const s = ctx.store.get();
+    const threads = s.erisThreads;
+    const intensity = intensityOf(settings);
+    if (canvas.dataset.intensity !== intensity) canvas.dataset.intensity = intensity;
+    if ((!threads.length || intensity === "off") && !drew) return IDLE;
+    const reduced = !movesAt(intensity, ctx.reduced());
     const boxes = windowBoxes(host, ctx);
-    const ways = waysOf(host, boxes, threads, agentEnd);
+    // Off, nothing of her work is drawn round the windows.
+    const ways = intensity === "off" ? [] : waysOf(host, boxes, threads, agentEnd);
+    drawnWays = ways;
+    // A task pointed at in the panel: its threads lit, the others dimmed, if it has any here.
+    const lit = s.erisThreadLit;
+    const shining = new Set(
+      lit ? ways.filter((w) => matches(w.thread, lit)).map((w) => w.thread.id) : [],
+    );
+    const lookOf = (thread: PlacedThread) => {
+      const on = shining.has(thread.id);
+      return { lit: on, faint: FAINT[intensity] * (shining.size && !on ? DIMMED : 1) };
+    };
     const said = ways.map(
       (w) => `${w.thread.id}>${w.to.x.toFixed(0)},${w.to.y.toFixed(0)}:${w.thread.phase}`,
     );
     const list = said.join(" ");
     if (canvas.dataset.ways !== list) canvas.dataset.ways = list;
+    const lights = [...shining].join(" ");
+    if (canvas.dataset.lit !== lights) canvas.dataset.lit = lights;
     if (ways.length && pen === undefined) pen = canvas.getContext("2d");
     if (pen) {
       const scale = host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
@@ -313,7 +284,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
       pen.rect(0, 0, host.clientWidth, host.clientHeight);
       for (const b of boxes.values()) pen.rect(b.x, b.y, b.w, b.h);
       pen.clip("evenodd");
-      for (const way of ways) drawWay(pen, way, inks, now, reduced);
+      for (const way of ways) drawWay(pen, way, inks, now, reduced, lookOf(way.thread));
       ticked = 0;
       for (const way of ways) {
         const ticks = ticksFor(way, boxes);
@@ -323,50 +294,10 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
       pen.restore();
     }
     if (canvas.dataset.ticks !== String(ticked)) canvas.dataset.ticks = String(ticked);
-    // A chip for each thread with a line, at its first window, while the screen is not shared.
+    // A chip for each thread with a line, while the screen is not shared and chips are on.
     const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
-    const chipped = new Set<string>();
-    let riding = false;
-    // A baton passing between agents goes in its own chip, in her colour, in place of the line.
-    const passed = new Set<string>();
-    for (const { way, spot } of relays.spots(ways, now, reduced)) {
-      const { thread } = way;
-      if (sharing || !thread.relay) continue;
-      passed.add(thread.id);
-      const chip =
-        batons.get(thread.id) ?? chips.appendChild(h("span", { class: "eris-thread-chip" }));
-      batons.set(thread.id, chip);
-      Object.assign(chip.dataset, { thread: thread.id, baton: thread.baton });
-      chip.dataset.colour = thread.baton === "held" ? "amber" : "gold";
-      if (chip.textContent !== thread.relay) chip.textContent = thread.relay;
-      put(chip, way, spot.t, [...boxes.values()]);
-      if (spot.moves) riding = true;
-    }
-    for (const [id, chip] of batons) {
-      if (passed.has(id)) continue;
-      chip.remove();
-      batons.delete(id);
-    }
-    // With reduced motion nothing runs on frames: the frame after a baton's stay takes it away.
-    if (reduced && passed.size && !later) {
-      later = ctx.ticker.after(STAY_MS, () => {
-        later = undefined;
-        ctx.ticker.wake();
-      });
-    }
-    for (const way of ways) {
-      const { thread } = way;
-      if (sharing || !thread.gist || chipped.has(thread.id) || passed.has(thread.id)) continue;
-      if (thread.phase === "back" || thread.phase === "pulled" || thread.phase === "out") continue;
-      chipped.add(thread.id);
-      if (chipFor(way, [...boxes.values()], now)) riding = true;
-    }
-    for (const [id, chip] of shown) {
-      if (chipped.has(id)) continue;
-      chip.remove();
-      shown.delete(id);
-      came.delete(id);
-    }
+    const show = !sharing && chipsOn(settings);
+    const riding = chips.place(ways, [...boxes.values()], now, reduced, show);
     const drawn = new Set(threads.map((t) => t.id));
     for (const id of read.keys()) if (!drawn.has(id)) read.delete(id);
     drew = ways.length > 0;
@@ -376,16 +307,22 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
 
   const off = ctx.ticker.add(draw);
   const offStore = ctx.store.watch(
-    (s) => [s.erisThreads, s.wm.front, s.floats],
+    (s) => [s.erisThreads, s.wm.front, s.floats, s.erisThreadLit],
     () => ctx.ticker.wake(),
   );
   const offShare = ctx.attention?.watch(() => ctx.ticker.wake());
+  const offSettings = settings?.onChange?.((keys) => {
+    if (touchesThreads(keys)) ctx.ticker.wake();
+  });
+  const offLink = mountThreadLink(host, ctx, () => drawnWays);
   return () => {
     off();
     offStore();
     offShare?.();
-    later?.();
+    offSettings?.();
+    offLink();
+    chips.dispose();
     canvas.remove();
-    chips.remove();
+    layer.remove();
   };
 }

@@ -499,5 +499,13 @@
   "settingsUi.erisWordsHint": "Projects, people, agents or phrases Eris should hear as you say them, comma separated. Saying \"I meant X\" right after a line adds one too. They stay on this computer.",
   "settingsUi.erisWordsExample": "Kairos, Orbis, movie mode",
   "settingsUi.erisCheck": "Check before saying done",
-  "settingsUi.erisCheckHint": "When a task changed something, she checks each part you asked for before she says it is done, and says plainly what is missing."
+  "settingsUi.erisCheckHint": "When a task changed something, she checks each part you asked for before she says it is done, and says plainly what is missing.",
+  "settingsUi.erisThreads": "Work display",
+  "settingsUi.erisThreadsIntensity": "Strength",
+  "settingsUi.erisThreadsIntensityHint": "How strongly her work shows around the windows she uses. Calm keeps the threads still and faint; off draws nothing around the windows, and only the title bar tag says she is at work.",
+  "settingsUi.erisThreadsRich": "Rich",
+  "settingsUi.erisThreadsCalm": "Calm",
+  "settingsUi.erisThreadsOff": "Off",
+  "settingsUi.erisThreadsChips": "Show value chips",
+  "settingsUi.erisThreadsChipsHint": "A thread shows its latest line, such as how many messages she found, over the open desk. Never while the screen is shared."
 }

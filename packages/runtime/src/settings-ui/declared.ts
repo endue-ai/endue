@@ -11,6 +11,7 @@ import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults
 import type { Preferences } from "../core/preferences";
 import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
+import { THREADS_SETTINGS } from "../eris/threads-settings";
 import type { PolicyHub } from "../hub";
 import { LANGUAGE_SETTING } from "../policies/language";
 import { schemaFits } from "../settings";
@@ -74,6 +75,8 @@ const DRAWN = new Set([
   // Settings › Eris voice's Progress (eris-progress.ts, ADR 0670), with her check (ADR 0671).
   ...Object.keys(PROGRESS_SETTINGS),
   ...Object.keys(CHECK_SETTINGS),
+  // Settings › Eris voice's Work display (eris-threads.ts, ADR 0767).
+  ...Object.keys(THREADS_SETTINGS),
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

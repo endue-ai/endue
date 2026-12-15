@@ -8,9 +8,13 @@
  * words on the talk line (ADR 0725), so its button only puts the caret there. Both are overlays
  * (`.popover`), the parts the compositor draws above every window and lets hear the pointer.
  * Each group says how many it holds and folds; each task unfolds to how it goes (`task-row.ts`,
- * ADR 0758): open ones unfolded, ended ones folded, until the person turns one.
+ * ADR 0758): open ones unfolded, ended ones folded, until the person turns one. Pointing at a task
+ * or a step lights its threads on the desk, and a thread pressed there opens here at its step
+ * (`task-threads.ts`, ADR 0767).
  */
+
 import { type ErisTask, isOpen } from "../eris/tasks";
+import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
@@ -18,6 +22,7 @@ import type { DeskState } from "./state";
 import { type Group, groupOf, handedOf } from "./task-detail";
 import { handedRow } from "./task-handed";
 import { type RowParts, taskRow } from "./task-row";
+import { lightFrom, MARK_MS, rowFor } from "./task-threads";
 
 export { elapsed } from "./task-row";
 
@@ -73,6 +78,9 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   const folded = new Set<Group>();
   /** Handed tasks the person unfolded (ADR 0763): they start folded. */
   const handedShown = new Set<string>();
+  /** What a thread pressed on the desk opened, marked for a moment (ADR 0767). */
+  let marked: ThreadPick | undefined;
+  let unmark: (() => void) | undefined;
   const parts = (s: DeskState): RowParts => ({
     ctx,
     lang: s.lang,
@@ -206,6 +214,28 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     ]);
     const body = panel.querySelector(".task-panel-body");
     if (body && scrolled) body.scrollTop = scrolled;
+    if (marked) rowFor(panel, marked)?.setAttribute("data-picked", "true");
+  };
+  /** Open the panel at what a thread pressed on the desk names: its task, group and row unfold. */
+  const open = (pick: Picked) => {
+    const s = ctx.store.get();
+    const t = s.erisTasks.find((x) => x.key === pick.task);
+    // Folded, it turns: an open task leaves the ones turned, an ended one joins them.
+    if (t && isOpen(t) === turned.has(t.key)) {
+      if (isOpen(t)) turned.delete(t.key);
+      else turned.add(t.key);
+    }
+    folded.delete(t ? groupOf(t, s.helpers) : "handed");
+    if (pick.helper) handedShown.add(pick.helper);
+    marked = pick;
+    unmark?.();
+    unmark = ctx.ticker.after(MARK_MS, () => {
+      marked = undefined;
+      unmark = undefined;
+      draw();
+    });
+    draw();
+    rowFor(panel, pick)?.scrollIntoView?.({ block: "nearest" });
   };
 
   draw();
@@ -238,6 +268,13 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
       (s) => [s.erisTasks, s.helpers, s.taskPanel, s.lang, s.popover, s.localSteps],
       draw,
     ),
+    ctx.store.watch(
+      (s) => s.erisThreadPicked,
+      (pick) => {
+        if (pick) open(pick);
+      },
+    ),
+    lightFrom(panel, ctx),
     listen(root.ownerDocument.defaultView ?? window, "resize", draw),
     listen(panel, "keydown", (e) => {
       if ((e as KeyboardEvent).key !== "Escape") return;
@@ -249,6 +286,7 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   return () => {
     clearInterval(tick);
     clearTimeout(hiding);
+    unmark?.();
     for (const watcher of watchers) watcher.disconnect();
     offCommand();
     for (const off of offs) off();
