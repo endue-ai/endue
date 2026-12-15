@@ -6,8 +6,9 @@
  * ADR gives it: gold for her own work, blue for handed work and the agents she asks, grey for a
  * task she is not speaking for now, amber while it waits for the person, red when it failed. A
  * thread grows out to its place, stays while she is at it, fades to `DONE_LEVEL` once that place is
- * done with, and runs back into her when its task ends; a stopped task's threads go at once and a
- * failed one is cut, red, for `CUT_MS`. At most `MAX_THREADS` show: what waits for the person and
+ * done with, and runs back into her when its task ends; handed work that waits its turn is faint
+ * and grey, with no light, and handed work that waits for the person's yes is amber (JN-04); a
+ * stopped task's threads go at once and a failed one is cut, red, for `CUT_MS`. At most `MAX_THREADS` show: what waits for the person and
  * what failed first, then the task she speaks for. Pure but for what it remembers between updates:
  * when each thread began its phase and when each went. `threads-mount.ts` keeps the store's
  * `erisThreads` from it.
@@ -23,7 +24,7 @@ export type ThreadColour = "gold" | "blue" | "grey" | "amber" | "red";
 
 /**
  * `out`: it grows from her to its place; `on`: she or the agent is at it; `waiting`: it waits for
- * the person; `faded`: done with while its task goes on; `cut`: it failed; `back`: its task ended
+ * the person; `faded`: done with while its task goes on, or handed work waiting its turn; `cut`: it failed; `back`: its task ended
  * and it runs back into her; `pulled`: its task was stopped and it goes at once.
  */
 export type ThreadPhase = "out" | "on" | "waiting" | "faded" | "cut" | "back" | "pulled";
@@ -126,11 +127,19 @@ function rowThread(t: ErisTask, row: Row, lead: boolean): Live | undefined {
   };
 }
 
-/** The thread of work `h` that task `t` handed on, while it runs or waits for the person. */
+/** How handed work `h` stands as a thread: under way, waiting its turn, or for the person. */
+function handedPhase(h: Helper): Live["phase"] | undefined {
+  if (h.state === "needs_input") return "waiting";
+  if (!HANDED_BUSY.has(h.state)) return undefined;
+  if (h.waiting === "baton" || h.waiting === "approval") return "waiting";
+  return h.waiting === "turn" ? "faded" : "on";
+}
+
+/** The thread of work `h` that task `t` handed on, while it runs or waits. */
 function handedThread(t: ErisTask, h: Helper, lead: boolean): Live | undefined {
-  const phase = HANDED_BUSY.has(h.state) ? "on" : h.state === "needs_input" ? "waiting" : null;
+  const phase = handedPhase(h);
   if (!phase) return undefined;
-  const colour = colourOf(phase, true, isOpen(t) && !lead);
+  const colour = colourOf(phase, true, (isOpen(t) && !lead) || phase === "faded");
   return {
     id: `${t.key}:handed:${h.id}`,
     task: t.key,

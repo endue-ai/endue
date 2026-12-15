@@ -27,11 +27,13 @@ import {
   MAX_BATCH,
   outcome,
   passes,
+  patched,
   sessionInUse,
   taskSpec,
+  type Waiting,
 } from "./delegation-tasks";
 
-export type { Helper, HelperState } from "./delegation-tasks";
+export type { Helper, HelperState, Waiting } from "./delegation-tasks";
 
 export const HELPERS = "desk.eris.helpers";
 export { STOP_TASK };
@@ -42,6 +44,14 @@ const PARALLEL = 4;
 const KEPT = 40;
 export const helperStateLabel = (state: HelperState) =>
   state === "needs_input" ? "helpers.needsInput" : (`helpers.${state}` as const);
+const WAIT_LABEL = {
+  turn: "helpers.waitTurn",
+  baton: "helpers.waitBaton",
+  approval: "helpers.waitApproval",
+} as const;
+/** How a task's row stands in words: which wait, while it waits to start (JN-04). */
+export const helperLabel = (row: Pick<Helper, "state" | "waiting">) =>
+  row.waiting && row.state === "queued" ? WAIT_LABEL[row.waiting] : helperStateLabel(row.state);
 
 const busy = (row: Helper) => row.state === "queued" || row.state === "running";
 const updaters = new WeakMap<Store, (id: string, patch: Partial<Helper>) => void>();
@@ -49,8 +59,7 @@ const updaters = new WeakMap<Store, (id: string, patch: Partial<Helper>) => void
 export function updateHelper(store: Store, id: string, patch: Partial<Helper>): void {
   const update = updaters.get(store);
   if (update) update(id, patch);
-  else
-    store.set((s) => ({ helpers: s.helpers.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+  else store.set((s) => ({ helpers: s.helpers.map((r) => (r.id === id ? patched(r, patch) : r)) }));
 }
 
 const admitters = new WeakMap<Store, (tasks: Assignment[]) => unknown>();
@@ -86,16 +95,23 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   let open = true;
   let inFlight = 0;
   const core = coreRuns(ctx);
-  const batons = defineBatons(ctx, (id, patch) => update(id, patch));
   const queue: Job[] = [];
   /** Every task not yet ended, by its id. */
   const live = new Map<string, Job>();
-  const update = (id: string, patch: Partial<Helper>) => {
+  const set = (id: string, patch: Partial<Helper>) =>
     store.set((s) => ({
-      helpers: s.helpers.map((row) => (row.id === id ? { ...row, ...patch } : row)),
+      helpers: s.helpers.map((row) => (row.id === id ? patched(row, patch) : row)),
     }));
+  const update = (id: string, patch: Partial<Helper>) => {
+    set(id, patch);
     keeper.save(store.get().helpers.filter((row) => row.id === id));
   };
+  /** Say what a task that has not started waits for (JN-04): in the store only, never kept. */
+  const wait = (id: string, waiting?: Waiting) => {
+    if (open && store.get().helpers.find((row) => row.id === id)?.waiting !== waiting)
+      set(id, { waiting });
+  };
+  const batons = defineBatons(ctx, update, wait);
   updaters.set(store, update);
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
@@ -129,6 +145,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       else if (open) update(row.id, { state: "running" });
     };
     let end: End;
+    wait(row.id);
     try {
       if (needs.some((dep) => !passes(job.takes, dep.end?.state)))
         return finish(
@@ -160,6 +177,8 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       if (row.session && !row.sessionAt)
         update(row.id, await sessionSeen(row, ctx.bridge?.localAgents));
       const said = (sessionId: string) => open && update(row.id, { sessionId });
+      // Work that changes files starts once the person approves it (ADR 0621).
+      if (row.changeFiles && row.source === "local") wait(row.id, "approval");
       if (core?.takes(row)) end = await core.ask(row, task, startedRun, said);
       // Only the core continues a session (CX-02).
       else if (row.session) throw bad(tr("helpers.noSession"));
@@ -192,6 +211,8 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         pump();
       });
     }
+    // What is left waits for an earlier task or a free place: its turn.
+    for (const job of queue) wait(job.row.id, "turn");
   };
   // Run again (ADR 0507): its prerequisites are already ended; the row takes its place in the list.
   const again = (row: Helper, given: Given[]) => {

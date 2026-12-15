@@ -5,7 +5,7 @@ import type { ShellCtx } from "../shell/context";
 import { asksFor } from "./asks";
 import { ADDED_MAX, addedLine, BATON_HOLD, batonOf, batonText } from "./baton";
 import { erisText } from "./copy";
-import { bad, fields, type Helper } from "./delegation-tasks";
+import { bad, fields, type Helper, type Waiting } from "./delegation-tasks";
 
 export const BATON_TOOL = "desk.eris.baton";
 const ERIS = "agent:eris";
@@ -26,6 +26,7 @@ export interface Batons {
 export function defineBatons(
   ctx: ShellCtx,
   update: (id: string, patch: Partial<Helper>) => void,
+  wait: (id: string, waiting?: Waiting) => void,
 ): Batons {
   const { store } = ctx;
   const tr = (key: Parameters<typeof erisText>[1], params?: Record<string, string>) =>
@@ -70,9 +71,12 @@ export function defineBatons(
       const end = (pass: boolean) => {
         held.release = undefined;
         asks.drop(id);
+        wait(row.id);
         done(pass);
       };
       held.release = () => end(false);
+      // Its row says it waits for the person's yes (JN-04).
+      wait(row.id, "baton");
       asks.add({
         id,
         kind: "held",

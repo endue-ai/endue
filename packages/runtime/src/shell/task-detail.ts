@@ -6,7 +6,7 @@
  */
 import type { Language } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
-import type { Helper } from "../eris/delegation";
+import { type Helper, helperLabel } from "../eris/delegation";
 import { type Standing, shownOf, standing } from "../eris/progress";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
@@ -141,6 +141,9 @@ export function summaryOf(
     return { text: row ? stepSentence(lang, row) : tr("taskFailed"), tone: "danger" };
   }
   const running = handed.filter(busy);
+  // Handed work that waits for the person's yes says so, before how far along it is (JN-04).
+  const asks = running.find((h) => h.waiting === "baton" || h.waiting === "approval");
+  if (asks) return { text: `${asks.name} · ${erisText(lang, helperLabel(asks))}`, tone: "warning" };
   if (t.state !== "running" && running.length === 0)
     return { text: t.state === "done" ? (t.answer ?? tr("taskDone")) : tr("taskStopped") };
   const at = t.steps?.findLast((r) => r.state === "working");

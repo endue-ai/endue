@@ -33,7 +33,12 @@ const task = (key: number, steps: Row[], more: Partial<ErisTask> = {}): ErisTask
   ...more,
 });
 
-const helper = (id: string, batch: string, state: Helper["state"]): Helper => ({
+const helper = (
+  id: string,
+  batch: string,
+  state: Helper["state"],
+  more: Partial<Helper> = {},
+): Helper => ({
   id,
   batch,
   source: "local",
@@ -42,6 +47,7 @@ const helper = (id: string, batch: string, state: Helper["state"]): Helper => ({
   task: "Run the tests",
   state,
   text: "",
+  ...more,
 });
 
 const look = (threads: { id: string; colour: string; phase: string; level: number }[]) =>
@@ -99,6 +105,22 @@ describe("which threads a task has", () => {
       ["1:handed:b1-2", "amber", "waiting", 1],
     ]);
     expect(threads[0]).toMatchObject({ kind: "handed", name: "Codex", view: "local:codex" });
+  });
+
+  it("handed work waiting its turn is faint grey; waiting for a baton's yes or an approval, amber", () => {
+    const t = task(1, [], { batches: ["b1"] });
+    const helpers = [
+      helper("b1-1", "b1", "queued", { waiting: "turn" }),
+      helper("b1-2", "b1", "queued", { waiting: "baton" }),
+      helper("b1-3", "b1", "queued", { waiting: "approval" }),
+      helper("b1-4", "b1", "queued"),
+    ];
+    expect(look(liveThreads([t], helpers))).toEqual([
+      ["1:handed:b1-1", "grey", "faded", DONE_LEVEL],
+      ["1:handed:b1-2", "amber", "waiting", 1],
+      ["1:handed:b1-3", "amber", "waiting", 1],
+      ["1:handed:b1-4", "blue", "on", 1],
+    ]);
   });
 
   it("a thread carries where its place's latest answer lies and its line", () => {
@@ -200,5 +222,28 @@ describe("at most six", () => {
       "2:app:app3-1",
       "2:app:app3-2",
     ]);
+  });
+
+  it("handed work waiting for the person's yes shows before work under way; its turn, last", () => {
+    const conductor = new Conductor();
+    const busy = task(1, [], { batches: ["b1"] });
+    const helpers = [
+      ...Array.from({ length: MAX_THREADS }, (_, i) => helper(`b1-${i}`, "b1", "running")),
+      helper("b1-turn", "b1", "queued", { waiting: "turn" }),
+      helper("b1-yes", "b1", "queued", { waiting: "approval" }),
+    ];
+    const shown = conductor.update([busy], helpers, 0).map((t) => t.id);
+    expect(shown).toHaveLength(MAX_THREADS);
+    expect(shown).toContain("1:handed:b1-yes");
+    expect(shown).not.toContain("1:handed:b1-turn");
+  });
+
+  it("a turn that comes lights its thread where it lies, with no growing out again", () => {
+    const conductor = new Conductor();
+    const t = task(1, [], { batches: ["b1"] });
+    const waits = helper("b1-1", "b1", "queued", { waiting: "turn" });
+    expect(conductor.update([t], [waits], 0)[0]).toMatchObject({ phase: "faded", colour: "grey" });
+    const runs = helper("b1-1", "b1", "running");
+    expect(conductor.update([t], [runs], 50)[0]).toMatchObject({ phase: "on", colour: "blue" });
   });
 });
