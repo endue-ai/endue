@@ -288,5 +288,13 @@
   "shell.taskStopped": "Arrêtée",
   "shell.taskEmpty": "Rien n'est en cours. Dites ou écrivez une demande à Eris et elle s'affichera ici.",
   "shell.taskVoiceHint": "Dites « stop task 2 » en anglais ou en coréen pour l'arrêter",
-  "shell.taskCount": "{n} en cours"
+  "shell.taskCount": "{n} en cours",
+  "shell.taskNeeds": "Attend votre accord : {what}",
+  "shell.taskAnswering": "Rédige la réponse",
+  "shell.taskThinking": "Réfléchit",
+  "shell.taskSteps": "Ce qu'elle a fait",
+  "shell.taskDetails": "Détails de la tâche {line}",
+  "shell.taskSpoken": "Demandé à voix haute",
+  "shell.taskTyped": "Demandé par écrit",
+  "shell.taskCalls": "{n} appels"
 }

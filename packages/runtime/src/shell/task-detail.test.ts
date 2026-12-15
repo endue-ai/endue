@@ -1,0 +1,94 @@
+import { describe, expect, it } from "vitest";
+import type { Helper } from "../eris/delegation";
+import type { ErisTask } from "../eris/tasks";
+import type { Row } from "../eris/turn-model";
+import {
+  groupOf,
+  handedOf,
+  metaOf,
+  STARTING_MS,
+  standingOf,
+  stepSentence,
+  summaryOf,
+  type Tr,
+} from "./task-detail";
+
+const tr: Tr = (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
+
+const task = (more: Partial<ErisTask> = {}): ErisTask => ({
+  key: 1,
+  n: 1,
+  line: "Plan tomorrow",
+  spoken: true,
+  state: "running",
+  startedAt: 0,
+  calls: 0,
+  ...more,
+});
+const row = (more: Partial<Row>): Row => ({
+  key: "app:example.calendar",
+  kind: "app",
+  name: "Calendar",
+  state: "done",
+  calls: 1,
+  ...more,
+});
+const helper = (id: string, state: Helper["state"], batch = "b1"): Helper =>
+  ({ id, batch, name: id, task: "Run the tests", state, text: "", source: "local" }) as Helper;
+
+describe("what the task panel says of a task (ADR 0758)", () => {
+  it("says what a running task does now, from her plan first", () => {
+    const at = row({ name: "Reminders", title: "List reminders", state: "working" });
+    expect(summaryOf("en", tr, task(), [], 1000)).toEqual({ text: "taskStarting", working: true });
+    expect(summaryOf("en", tr, task(), [], STARTING_MS).text).toBe("taskThinking");
+    expect(summaryOf("en", tr, task({ steps: [at], calls: 1 }), [], 0).text).toBe(
+      "Reminders · List reminders",
+    );
+    const planned = task({ steps: [at], plan: { total: 4, done: 1, step: "checking reminders" } });
+    expect(summaryOf("en", tr, planned, [], 0)).toEqual({
+      text: "1 of 4 · 25% · checking reminders",
+      working: true,
+    });
+    expect(summaryOf("en", tr, task({ answering: true, calls: 2 }), [], 0).text).toBe(
+      "taskAnswering",
+    );
+  });
+
+  it("says what a waiting task waits for, and why a failed one failed", () => {
+    const needs = row({ name: "Mail", title: "Send mail", state: "needs" });
+    expect(summaryOf("en", tr, task({ state: "waiting", steps: [needs] }), [], 0)).toEqual({
+      text: 'taskNeeds {"what":"Mail · Send mail"}',
+      tone: "warning",
+    });
+    const failed = row({ state: "failed", title: "Move mail", message: "Not signed in" });
+    const said = summaryOf("en", tr, task({ state: "failed", steps: [failed] }), [], 0);
+    expect(said.tone).toBe("danger");
+    expect(said.text).toContain("Not signed in");
+    expect(summaryOf("en", tr, task({ state: "done", answer: "All set." }), [], 0).text).toBe(
+      "All set.",
+    );
+  });
+
+  it("follows the work a task handed off, after its turn ended too", () => {
+    const helpers = [
+      helper("Codex", "running"),
+      helper("Claude", "done"),
+      helper("x", "running", "b2"),
+    ];
+    const t = task({ state: "done", batches: ["b1"], answer: "Handed it off." });
+    expect(handedOf(t, helpers).map((h) => h.id)).toEqual(["Codex", "Claude"]);
+    expect(standingOf(t, handedOf(t, helpers))).toMatchObject({ done: 1, total: 2, percent: 50 });
+    expect(summaryOf("en", tr, t, handedOf(t, helpers), 0).working).toBe(true);
+    expect(groupOf(t, helpers)).toBe("handed");
+    expect(groupOf(t, [helper("Codex", "done")])).toBe("ended");
+    expect(groupOf(task({ state: "waiting" }), [])).toBe("waiting");
+  });
+
+  it("words each place it went as her card does, and how it was asked", () => {
+    expect(stepSentence("en", row({ title: "List events", calls: 2, took: 1250 }))).toBe(
+      "List events · 2 times · 1.3 s",
+    );
+    expect(metaOf(tr, task({ calls: 3 }))).toBe('taskSpoken · taskCalls {"n":3}');
+    expect(metaOf(tr, task({ spoken: false }))).toBe("taskTyped");
+  });
+});

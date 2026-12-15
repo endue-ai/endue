@@ -291,3 +291,31 @@ describe("her turn and its progress", () => {
     expect(heard).toEqual(["begin:true", "answering", "end"]);
   });
 });
+
+describe("each task keeps its own runs (ADR 0758)", () => {
+  it("gives her plan and handed work to the turn whose call it was, not to the newest", () => {
+    const { t, store, start } = turns();
+    const older = t.begin("plan my week");
+    const newer = t.begin("hand the tests to Codex");
+    const progress = (callId: string): BrainStep => ({
+      kind: "tool",
+      callId,
+      command: "desk.eris.progress",
+      provider: "desk",
+    });
+    // The older turn tells its plan while the newer one is on her card.
+    older.step(progress("p1"));
+    start("desk.eris.progress", { total: 3, done: 1, step: "reading the calendar" })({});
+    older.step({ ...progress("p1"), kind: "tool-result", ok: true });
+    // The newer turn hands work off; the run is heard before its step this time.
+    const answer = start("desk.eris.delegate", { tasks: [] });
+    newer.step({ kind: "tool", callId: "d1", command: "desk.eris.delegate", provider: "desk" });
+    answer({ batch: "batch-9" });
+    const [a, b] = store.get().erisTasks;
+    expect(a?.plan).toEqual({ total: 3, done: 1, step: "reading the calendar" });
+    expect(a?.steps).toEqual([]);
+    expect(a?.batches).toBeUndefined();
+    expect(b?.plan).toBeUndefined();
+    expect(b?.batches).toEqual(["batch-9"]);
+  });
+});

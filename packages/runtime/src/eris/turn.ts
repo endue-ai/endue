@@ -9,23 +9,25 @@
  * keeps clear of the field the person types in and of the talk line. Whoever follows how far along
  * she is (`progress-board.ts`, ADR 0670) hears each turn begin, her answer start, the turn end and
  * the work it handed off. What she checked before saying it is done (`desk.eris.check`, ADR 0671)
- * shows on the card, and each turn's check is counted.
+ * shows on the card, and each turn's check is counted. Every turn is a task of hers (ADR 0728), and
+ * what a run of hers names, her plan, her check and the work she hands off go to the task whose call
+ * it is, whichever turn the card follows (`task-runs.ts`, ADR 0758).
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { countMetric } from "../metrics/count";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
-import { focusTab, showApp } from "../shell/windows";
 import { ASK_ENDUE } from "../system/endue-commands";
-import { agentHome } from "../system/endue-ids";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
 import { helperFace } from "./faces";
-import { PROGRESS_COMMAND } from "./progress";
+import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
+import { conversationOf, pressRow } from "./row-press";
 import type { Avoid, Box } from "./said";
-import { trackTask } from "./tasks";
+import { RunMatcher } from "./task-runs";
+import { type TaskHandle, trackTask } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
 
@@ -33,6 +35,14 @@ import type { Component, Hint, Row } from "./turn-model";
 const ERIS = "agent:eris";
 /** Her hand-off of work to other agents; its receipt names the batch (`delegation.ts`). */
 const DELEGATE = "desk.eris.delegate";
+
+/** What a run's answer tells the turn and its task. */
+interface Said {
+  batch?: string;
+  url?: string;
+  failed: string | undefined;
+  more: Hint;
+}
 
 /** One turn, as the code that sends the line feeds it. */
 export interface TurnHandle {
@@ -86,18 +96,9 @@ export function mountTurns(
     s.helpers.filter((row) => batches.has(row.batch));
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
 
-  const press = (row: Row) => {
-    if (row.window) return void focusTab(ctx, row.window);
-    if (row.kind === "app") return void showApp(ctx, row.key.slice("app:".length));
-    if (row.kind === "agent")
-      return void ctx.runtime?.commands.run(
-        "desk.agents.open",
-        row.agent ? { agent: row.agent } : {},
-      );
-    if (row.kind === "endue") conversation(row);
-  };
+  const press = (row: Row) => pressRow(ctx, row, urls.get(row.key));
   const conversation = (row: Row) => {
-    const url = urls.get(row.key) ?? (row.agent ? agentHome(row.agent) : undefined);
+    const url = conversationOf(row, urls.get(row.key));
     if (url) void ctx.bridge.studio?.open(url);
   };
   const stop = (): boolean => {
@@ -161,27 +162,53 @@ export function mountTurns(
     if (said.state !== "failed") return undefined;
     return typeof said.message === "string" ? said.message.trim() : "";
   };
+  /** What a run's answer tells: its batch of handed work, its conversation, its failure, more names. */
+  const answered = (id: string, hint: Hint, result: unknown): Said => {
+    const { batch, conversationUrl } = (result ?? {}) as Record<string, unknown>;
+    return {
+      ...(id === DELEGATE && typeof batch === "string" ? { batch } : {}),
+      ...(typeof conversationUrl === "string" && hint.agent ? { url: conversationUrl } : {}),
+      failed: id === ASK_ENDUE && hint.agent ? refusal(result) : undefined,
+      more: hintOf(result),
+    };
+  };
+  /** Which task a run of hers belongs to: her turns run side by side (ADR 0758). */
+  const runs = new RunMatcher<TaskHandle>();
+  /** The task's side of a run: what it names, her plan and check, what its answer tells. */
+  const toTask = (id: string, args: unknown, hint: Hint) => {
+    const mine = runs.run(id);
+    if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
+    if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
+    if (hint.window || hint.agent) mine.do((t) => t.hint(id, hint));
+    return ({ batch, url, failed, more }: Said) =>
+      mine.do((t) => {
+        if (batch) t.handed(batch);
+        if (url && hint.agent) t.url(`endue:${hint.agent.id}`, url);
+        if (failed !== undefined) t.hint(id, { ...hint, failed });
+        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window });
+      });
+  };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
-    if (caller !== ERIS || !card.running()) return undefined;
-    if (id === CHECK_COMMAND) {
+    if (caller !== ERIS) return undefined;
+    const hint = hintOf(args);
+    const task = toTask(id, args, hint);
+    const live = card.running();
+    if (live && id === CHECK_COMMAND) {
       checked = mergeParts(checked, partsOf(args));
       card.checked(checked);
-      return undefined;
     }
-    const hint = hintOf(args);
-    if (hint.window || hint.agent) card.hint(id, hint);
+    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint);
     return (result) => {
-      const batch = (result as { batch?: unknown } | null)?.batch;
-      if (id === DELEGATE && typeof batch === "string") {
-        batches.add(batch);
+      const said = answered(id, hint, result);
+      task(said);
+      if (!live || id === CHECK_COMMAND) return;
+      if (said.batch) {
+        batches.add(said.batch);
         work(handed(ctx.store.get()));
       }
-      const url = (result as { conversationUrl?: unknown } | null)?.conversationUrl;
-      if (typeof url === "string" && hint.agent) urls.set(`endue:${hint.agent.id}`, url);
-      const failed = id === ASK_ENDUE && hint.agent ? refusal(result) : undefined;
-      if (failed !== undefined) card.hint(id, { ...hint, failed });
-      const more = hintOf(result);
-      if (more.window && !hint.window) card.hint(id, { ...hint, window: more.window });
+      if (said.url && hint.agent) urls.set(`endue:${hint.agent.id}`, said.url);
+      if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed });
+      if (said.more.window && !hint.window) card.hint(id, { ...hint, window: said.more.window });
     };
   });
 
@@ -211,6 +238,8 @@ export function mountTurns(
       return {
         step: (step) => {
           task.step(step);
+          if (step.kind === "tool") runs.call(task, step.command, step.callId);
+          else runs.ended(step.callId);
           // Her word on how far along she is shows as the card's progress, and her check as the
           // parts she checked, not as rows.
           const own = step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND;
@@ -224,17 +253,19 @@ export function mountTurns(
             if (stopAsked) void ctx.bridge.brain.stop?.(id);
           },
           answer: (soFar) => {
+            if (soFar.trim()) task.answering();
             if (!live()) return;
             card.answer(soFar);
             if (soFar.trim()) watch?.()?.answering();
           },
           needs: (approvalId, waiting) => {
-            task.waiting(waiting);
+            task.needs(approvalId, waiting);
             if (live()) card.needs(approvalId, waiting);
           },
         },
         end: (reply) => {
           task.end(reply);
+          runs.drop(task);
           // Each request's end is counted, done, stopped or failed (ADR 0666).
           const reason = reply.reason;
           countMetric(
