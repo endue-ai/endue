@@ -336,5 +336,11 @@
   "eris.task.which": "Welche? {list}",
   "eris.task.item": "{n}. {line}",
   "eris.helpers.addTo": "Zu einer Aufgabe hinzufügen",
-  "eris.helpers.handOver": "Eine Aufgabe an einen anderen Agenten übergeben"
+  "eris.helpers.handOver": "Eine Aufgabe an einen anderen Agenten übergeben",
+  "eris.tag.reading": "liest",
+  "eris.tag.writing": "schreibt",
+  "eris.tag.working": "arbeitet",
+  "eris.tag.waiting": "wartet auf dich",
+  "eris.tag.failed": "fehlgeschlagen",
+  "eris.tag.quiet": "arbeitet leise"
 }

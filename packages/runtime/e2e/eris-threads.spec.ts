@@ -109,6 +109,11 @@ test("one gold thread to the app's window grows out, fades once done with, and r
   expect(await threads(page)).toEqual([{ ...mine, phase: "out", level: 1, calls: 1 }]);
   await step(page, OUT + 32);
   expect(await threads(page)).toEqual([{ ...mine, phase: "on", level: 1, calls: 1 }]);
+  // Its title bar says what is being done there, in the desk's language: quietly, as it is the
+  // window in use.
+  const tag = page.locator('.surface[data-surface="calendar"] .eris-window-tag');
+  await expect(tag).toBeVisible();
+  await expect(tag).toHaveText("Eris · 조용히 작업 중");
 
   // The app answered: done with for now, faint, with where the answer lies and its line.
   await go(page);
@@ -116,6 +121,10 @@ test("one gold thread to the app's window grows out, fades once done with, and r
   expect(await threads(page)).toEqual([
     { ...mine, phase: "faded", level: 0.4, calls: 1, gist: "3 events", focus: FOCUS },
   ]);
+  // Done with for now: the tag goes, and a tick in the window's margin marks where she read.
+  await expect(tag).toHaveCount(0);
+  await step(page, 16);
+  await expect(page.locator("canvas.eris-threads")).toHaveAttribute("data-ticks", "1");
 
   // Another call to the same app: the same thread, on again.
   await go(page);

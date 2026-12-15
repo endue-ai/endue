@@ -124,6 +124,37 @@ describe("the thread canvas", () => {
     expect(canvas()).toBeNull();
   });
 
+  it("marks where her work lies in the window's margin, and keeps what she read before as dots", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    const section = shell.querySelector<HTMLElement>('[data-surface="w1"]');
+    const pane = at(document.createElement("div"), {
+      left: 901,
+      top: 336,
+      width: 398,
+      height: 263,
+    });
+    pane.className = "pane-body";
+    section?.append(pane);
+    const end = mount();
+    const read = (y: number) => ({ x: 0, y, width: 100, height: 20, kind: "read" as const });
+    store.set({ erisThreads: [thread({ phase: "on", focus: { regions: [read(10)] } })] });
+    clock.advance(16);
+    expect(canvas()?.dataset.ticks).toBe("1");
+    expect(calls).toContain("moveTo(2)");
+    // Her next answer reads further down: the first region stays as a dot.
+    store.set({ erisThreads: [thread({ phase: "on", calls: 2, focus: { regions: [read(80)] } })] });
+    clock.advance(16);
+    expect(canvas()?.dataset.ticks).toBe("2");
+    // While the thread grows out there is nothing to mark yet; once it goes, nothing is kept.
+    store.set({ erisThreads: [] });
+    clock.advance(16);
+    expect(canvas()?.dataset.ticks).toBe("0");
+    store.set({ erisThreads: [thread({ phase: "on", calls: 3, focus: { regions: [read(80)] } })] });
+    clock.advance(16);
+    expect(canvas()?.dataset.ticks, "what she read before went with the thread").toBe("1");
+    end();
+  });
+
   it("goes round a window that lies across the way", () => {
     windowAt("w1", { left: 1100, top: 80, width: 300, height: 200 });
     windowAt("w2", { left: 820, top: 20, width: 160, height: 70 });

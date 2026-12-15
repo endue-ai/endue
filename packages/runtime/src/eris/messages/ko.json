@@ -324,5 +324,11 @@
   "eris.task.which": "어느 작업이요? {list}",
   "eris.task.item": "{n}번 {line}",
   "eris.helpers.addTo": "작업에 더하기",
-  "eris.helpers.handOver": "작업을 다른 에이전트에게 넘기기"
+  "eris.helpers.handOver": "작업을 다른 에이전트에게 넘기기",
+  "eris.tag.reading": "읽는 중",
+  "eris.tag.writing": "쓰는 중",
+  "eris.tag.working": "작업 중",
+  "eris.tag.waiting": "기다리는 중",
+  "eris.tag.failed": "실패",
+  "eris.tag.quiet": "조용히 작업 중"
 }

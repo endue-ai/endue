@@ -340,5 +340,11 @@
   "eris.task.which": "Laquelle ? {list}",
   "eris.task.item": "{n}. {line}",
   "eris.helpers.addTo": "Ajouter à une tâche",
-  "eris.helpers.handOver": "Passer une tâche à un autre agent"
+  "eris.helpers.handOver": "Passer une tâche à un autre agent",
+  "eris.tag.reading": "lit",
+  "eris.tag.writing": "écrit",
+  "eris.tag.working": "travaille",
+  "eris.tag.waiting": "vous attend",
+  "eris.tag.failed": "échec",
+  "eris.tag.quiet": "travaille en silence"
 }
