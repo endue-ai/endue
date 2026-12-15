@@ -140,6 +140,25 @@ impl CalendarSource for EventKit {
         Ok(calendars)
     }
 
+    /// The calendars of the reminder entity type.
+    fn lists(&self) -> Result<Vec<Calendar>, Error> {
+        let authorization = status(EKEntityType::Reminder);
+        if !authorization.can_read() {
+            return Err(denied("reminder lists", authorization));
+        }
+        let store = self.store();
+        let mut lists = autoreleasepool(|_| {
+            // SAFETY: lists the calendars of an entity type the OS lets Desk read.
+            let found = unsafe { store.0.calendarsForEntityType(EKEntityType::Reminder) };
+            found
+                .iter()
+                .map(|calendar| convert::calendar(&calendar))
+                .collect::<Vec<_>>()
+        });
+        sort_calendars(&mut lists);
+        Ok(lists)
+    }
+
     /// EventKit answers at most four years from `from`.
     fn events(&self, from: &str, to: &str) -> Result<Vec<Event>, Error> {
         let range = Range::parse(from, to)?;

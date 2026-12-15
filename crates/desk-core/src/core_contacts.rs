@@ -123,6 +123,7 @@ impl Core {
     /// Register a built-in's commands once it has an instance.
     pub(crate) fn register_builtin_commands(&self, id: &str) {
         self.register_calendar_commands(id);
+        self.register_reminder_commands(id);
         if id != CONTACTS || self.contacts.is_none() {
             return;
         }
@@ -162,6 +163,7 @@ impl Core {
     /// A built-in's commands go with its instance.
     pub(crate) fn unregister_builtin_commands(&self, id: &str) {
         self.unregister_calendar_commands(id);
+        self.unregister_reminder_commands(id);
         if id == CONTACTS {
             let _ = self.cmd_unregister(
                 CONTACTS,

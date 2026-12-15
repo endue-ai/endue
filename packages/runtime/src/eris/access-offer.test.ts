@@ -89,6 +89,7 @@ describe("an offer when a line needed a permission that is off", () => {
     expect(needsOf("endue.computer.look")?.needs).toEqual(["screenRecording"]);
     expect(needsOf("endue.system.screenshot")?.needs).toEqual(["screenRecording"]);
     expect(needsOf("desk.contacts.find")?.needs).toEqual(["contacts"]);
+    expect(needsOf("desk.reminders.find")?.needs).toEqual(["reminders"]);
     expect(needsOf("endue.notes.new")).toBeUndefined();
   });
 

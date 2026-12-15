@@ -234,6 +234,34 @@ fn reminders_filter_by_status() {
 }
 
 #[test]
+fn the_reminder_lists_are_told_apart_from_event_calendars() {
+    let calendars = vec![
+        calendar("work", "Work", None),
+        calendar("inbox", "Inbox", None),
+        calendar("errands", "Errands", None),
+        calendar("someday", "Someday", None),
+    ];
+    // Told apart, as EventKit does: an empty list is a list too.
+    let told = FakeCalendar::new()
+        .with_calendars(calendars.clone())
+        .with_lists(&["inbox", "errands", "someday"])
+        .with_reminders(three_reminders());
+    let lists = told.lists().unwrap();
+    assert_eq!(ids(&lists, |l| &l.id), ["errands", "inbox", "someday"]);
+    // Not told: the calendars its reminders are in.
+    let guessed = FakeCalendar::new()
+        .with_calendars(calendars)
+        .with_reminders(three_reminders());
+    let lists = guessed.lists().unwrap();
+    assert_eq!(ids(&lists, |l| &l.id), ["errands", "inbox"]);
+    // Nothing before access.
+    let refused = FakeCalendar::new().with_authorization(Authorization::Denied);
+    let error = refused.lists().unwrap_err();
+    assert_eq!(error.code, ErrorCode::PermissionDenied);
+    assert_eq!(refused.calls(), 0);
+}
+
+#[test]
 fn a_source_without_authorization_answers_permission_denied_and_never_reaches_the_backend() {
     for status in [
         Authorization::Denied,

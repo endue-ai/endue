@@ -129,6 +129,7 @@ mod core_protocol_lines;
 mod core_quick;
 mod core_quick_run;
 mod core_recent;
+mod core_reminders;
 mod core_routines;
 mod core_routines_events;
 mod core_routines_gate;

@@ -24,6 +24,8 @@ pub struct FakeCalendar {
     authorization: Mutex<Authorization>,
     answer: Authorization,
     calendars: Vec<Calendar>,
+    /// The calendars that are reminder lists, when set; else the ones its reminders are in.
+    lists: Option<BTreeSet<String>>,
     data: Mutex<Data>,
     accounts: BTreeMap<String, String>,
     read_only: BTreeSet<String>,
@@ -46,6 +48,7 @@ impl FakeCalendar {
             authorization: Mutex::new(Authorization::FullAccess),
             answer: Authorization::FullAccess,
             calendars: Vec::new(),
+            lists: None,
             data: Mutex::default(),
             accounts: BTreeMap::new(),
             read_only: BTreeSet::new(),
@@ -56,8 +59,13 @@ impl FakeCalendar {
     }
 
     pub fn with_authorization(self, authorization: Authorization) -> Self {
-        *self.authorization.lock().unwrap_or_else(|e| e.into_inner()) = authorization;
+        self.set_authorization(authorization);
         self
+    }
+
+    /// Change the authorization later, as the person does in System Settings.
+    pub fn set_authorization(&self, authorization: Authorization) {
+        *self.authorization.lock().unwrap_or_else(|e| e.into_inner()) = authorization;
     }
 
     /// What `request_access` answers when the person was never asked.
@@ -68,6 +76,13 @@ impl FakeCalendar {
 
     pub fn with_calendars(mut self, calendars: Vec<Calendar>) -> Self {
         self.calendars = calendars;
+        self
+    }
+
+    /// Mark `ids` among its calendars as the reminder lists, an empty list too, as EventKit tells
+    /// them apart.
+    pub fn with_lists(mut self, ids: &[&str]) -> Self {
+        self.lists = Some(ids.iter().map(|id| (*id).to_owned()).collect());
         self
     }
 
@@ -184,6 +199,23 @@ impl CalendarSource for FakeCalendar {
             .collect();
         sort_reminders(&mut reminders);
         Ok(reminders)
+    }
+
+    fn lists(&self) -> Result<Vec<Calendar>, Error> {
+        self.reach("reminder lists")?;
+        let held: BTreeSet<String> = match &self.lists {
+            Some(lists) => lists.clone(),
+            None => self
+                .data()
+                .reminders
+                .iter()
+                .map(|r| r.list.clone())
+                .collect(),
+        };
+        let mut lists = self.calendars.clone();
+        lists.retain(|list| held.contains(&list.id));
+        sort_calendars(&mut lists);
+        Ok(lists)
     }
 
     fn writable(&self, calendar: &str) -> Result<Writable, Error> {
