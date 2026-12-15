@@ -16,6 +16,7 @@
   "eris.turn.label": "Eris 的工作",
   "eris.turn.heard": "听到的内容",
   "eris.turn.wrote": "你输入的内容",
+  "eris.turn.before": "上一个回答",
   "eris.turn.rows": "Eris 访问的内容",
   "eris.turn.waiting": "等待中",
   "eris.turn.needs": "需要你回答",

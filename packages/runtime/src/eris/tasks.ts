@@ -4,11 +4,16 @@
  * newest, no longer shows them all: this list does, in the store, for the task panel
  * (`shell/task-panel.ts`) and for the person's words that name one ("2번 멈춰", `task-intent.ts`).
  * Each running task keeps a number from 1, the smallest free when it began, so a number said aloud
- * names the same task until it ends. Pure but for `trackTask`, which writes the store.
+ * names the same task until it ends. Each task also keeps how it goes (ADR 0758): a row per app,
+ * window or agent it went to, as her card's (`turn-model.ts`), the plan she gave
+ * (`desk.eris.progress`), what she checked (`desk.eris.check`), the work she handed to other agents,
+ * and her reply. Pure but for `trackTask`, which writes the store.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
 import type { Store } from "../shell/state";
-import { componentOf } from "./turn-model";
+import { CHECK_COMMAND, mergeParts, type Part } from "./check";
+import { mergePlan, type Plan, PROGRESS_COMMAND } from "./progress";
+import { componentOf, type Hint, type Row, TurnModel } from "./turn-model";
 
 export type TaskState = "running" | "waiting" | "done" | "failed" | "stopped";
 
@@ -31,10 +36,26 @@ export interface ErisTask {
   calls: number;
   /** Its answer, the first line, once it ended in words. */
   answer?: string;
+  /** Its answer, cut to `REPLY_MAX`, for the panel to unfold. */
+  reply?: string;
+  /** Where it went: a row per app, window or agent, in the order it first went there. */
+  steps?: Row[];
+  /** Her plan: how many steps, how many done, the step now (`desk.eris.progress`). */
+  plan?: Plan;
+  /** What she checked before saying it is done (`desk.eris.check`). */
+  checked?: Part[];
+  /** The batches of work it handed to other agents (`desk.eris.delegate`). */
+  batches?: string[];
+  /** Where an endue agent's row goes on: the conversation its answer named, by row key. */
+  urls?: Record<string, string>;
+  /** Her answer has begun. */
+  answering?: boolean;
 }
 
 /** Ended tasks kept in the list. */
 export const KEPT_ENDED = 5;
+/** The most of an answer a task keeps. */
+export const REPLY_MAX = 600;
 
 export const isOpen = (t: ErisTask) => t.state === "running" || t.state === "waiting";
 
@@ -66,11 +87,24 @@ export function endedAs(reply: Pick<BrainReply, "text" | "reason">): TaskState {
   return reply.reason === "stopped" ? "stopped" : "failed";
 }
 
+/** Her word on her plan and her check are what she tells, not places she goes to. */
+const own = (command: string) => command === PROGRESS_COMMAND || command === CHECK_COMMAND;
+
 export interface TaskHandle {
   readonly key: number;
   named(turnId: string): void;
   step(step: BrainStep): void;
-  waiting(on: boolean): void;
+  /** An approval of one of its calls waits for the person, or no longer does. */
+  needs(approvalId: string, waiting: boolean): void;
+  /** What a call of `command` names, or that its answer says it failed (`TurnModel.hint`). */
+  hint(command: string, hint: Hint): void;
+  plan(plan: Plan): void;
+  checked(parts: readonly Part[]): void;
+  handed(batch: string): void;
+  /** The conversation the row `row` goes on in. */
+  url(row: string, url: string): void;
+  /** Her answer began. */
+  answering(): void;
   end(reply: Pick<BrainReply, "text" | "reason">): void;
 }
 
@@ -83,6 +117,8 @@ export function trackTask(
 ): TaskHandle {
   const tasks = store.get().erisTasks;
   const key = Math.max(0, ...tasks.map((t) => t.key)) + 1;
+  const model = new TurnModel(line.trim(), now());
+  const waits = new Set<string>();
   const task: ErisTask = {
     key,
     n: freeNumber(tasks),
@@ -97,19 +133,51 @@ export function trackTask(
     store.set((s) => ({
       erisTasks: s.erisTasks.map((t) => (t.key === key ? { ...t, ...f(t) } : t)),
     }));
+  /** A change while it is open; its rows as the model has them now. */
+  const open = (f: (t: ErisTask) => Partial<ErisTask> = () => ({})) =>
+    change((t) => (isOpen(t) ? { ...f(t), steps: model.rows() } : {}));
   return {
     key,
     named: (turnId) => change(() => ({ turnId })),
     step: (step) => {
-      if (step.kind !== "tool") return;
-      change((t) => (isOpen(t) ? { now: nowOf(step), calls: t.calls + 1 } : {}));
+      if (own(step.command)) return;
+      model.step(step, now());
+      if (step.kind !== "tool") return open();
+      open((t) => ({ now: nowOf(step), calls: t.calls + 1 }));
     },
-    waiting: (on) => change((t) => (isOpen(t) ? { state: on ? "waiting" : "running" } : {})),
-    end: (reply) =>
+    needs: (approvalId, waiting) => {
+      if (waiting) waits.add(approvalId);
+      else waits.delete(approvalId);
+      model.needs(approvalId, waiting);
+      open(() => ({ state: waits.size ? "waiting" : "running" }));
+    },
+    hint: (command, hint) => {
+      model.hint(command, hint);
+      // A failure told after the turn ended still marks its row.
+      change(() => ({ steps: model.rows() }));
+    },
+    plan: (plan) => open((t) => ({ plan: mergePlan(t.plan, plan) })),
+    checked: (parts) => change((t) => ({ checked: mergeParts(t.checked ?? [], parts) })),
+    handed: (batch) =>
+      change((t) => (t.batches?.includes(batch) ? {} : { batches: [...(t.batches ?? []), batch] })),
+    url: (row, url) => change((t) => ({ urls: { ...t.urls, [row]: url } })),
+    answering: () => change((t) => (isOpen(t) && !t.answering ? { answering: true } : {})),
+    end: (reply) => {
+      waits.clear();
+      model.end(reply, now());
       change((t) => {
         if (!isOpen(t)) return {};
-        const answer = reply.text.trim().split("\n")[0]?.slice(0, 160);
-        return { state: endedAs(reply), endedAt: now(), ...(answer ? { answer } : {}) };
-      }),
+        const text = reply.text.trim();
+        const answer = text.split("\n")[0]?.slice(0, 160);
+        const chars = [...text];
+        const kept = chars.length > REPLY_MAX ? `${chars.slice(0, REPLY_MAX).join("")}…` : text;
+        return {
+          state: endedAs(reply),
+          endedAt: now(),
+          steps: model.rows(),
+          ...(answer ? { answer, reply: kept } : {}),
+        };
+      });
+    },
   };
 }

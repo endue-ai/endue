@@ -387,3 +387,103 @@ describe("the turn card's progress", () => {
     expect(q(".turn-working")?.hidden).toBe(true);
   });
 });
+
+describe("the turn card's previous answer (#1479)", () => {
+  const flip = "The word “flip” means to turn over.\n\nA Galaxy Z Flip folds top to bottom.";
+
+  /** A turn that ran a step and answered `text`, so its card shows. */
+  function answered(c: ReturnType<typeof card>["c"], line: string, text: string) {
+    c.begin(line, [], true);
+    const look = tool("c1", "endue.search.web", "endue.search", "Search");
+    c.step(look);
+    c.step(result(look));
+    c.answer(text);
+    c.end({ text });
+  }
+
+  it("a_new_turn_never_shows_the_last_answer_as_its_own", () => {
+    const { c, q } = card();
+    answered(c, "What does flip mean?", flip);
+    expect(q(".turn-answer")?.hidden).toBe(false);
+    c.begin("Hi, what's the weather today?", [], true);
+    // The new line's answer is still to come: its place is empty, beside "Eris is thinking".
+    expect(q(".turn-answer")?.hidden).toBe(true);
+    expect(q(".turn-answer")?.textContent).toBe("");
+    expect(q(".turn-line")?.textContent).toBe("Heard “Hi, what's the weather today?”");
+    expect(c.showing()).toBe(true);
+    expect(shown(q(".turn-working") as HTMLElement)).toContain("Eris is thinking");
+    c.answer("It is sunny");
+    expect(q(".turn-answer")?.textContent).toBe("It is sunny");
+    expect(q(".turn-answer")?.hidden).toBe(false);
+  });
+
+  it("the_last_answer_stays_apart_under_previous_answer", () => {
+    const { c, q } = card();
+    answered(c, "What does flip mean?", flip);
+    c.begin("Hi, what's the weather today?", [], true);
+    const before = q(".turn-before");
+    expect(before?.hidden).toBe(false);
+    expect(before?.getAttribute("aria-label")).toBe("Previous answer");
+    expect(q(".turn-before-head")?.textContent).toBe("Previous answer “What does flip mean?”");
+    // Her answer in one run of words, two lines of it on screen; the whole is its title.
+    expect(q(".turn-before-answer")?.textContent).toBe(
+      "The word “flip” means to turn over. A Galaxy Z Flip folds top to bottom.",
+    );
+    expect(before?.title).toBe(flip);
+    // First the previous answer, then the new line, then the working line.
+    const parts = [...c.el.children]
+      .filter((el) => !(el as HTMLElement).hidden && !el.classList.contains("sr-only"))
+      .map((el) => el.className);
+    expect(parts).toEqual(["turn-before", "turn-line", "turn-working"]);
+    // The old answer is said once, apart; it is never the new turn's.
+    expect(shown(c.el).split("A Galaxy Z Flip").length - 1).toBe(1);
+
+    // The new answer comes in under the new line; the previous one stays above it, and the card
+    // keeps the new answer even with no step of its own.
+    c.answer("It is sunny.");
+    expect(c.end({ text: "It is sunny." })).toBe(true);
+    expect(c.showing()).toBe(true);
+    expect(q(".turn-before")?.hidden).toBe(false);
+    expect(q(".turn-answer")?.textContent).toBe("It is sunny.");
+  });
+
+  it("a_new_turn_that_fails_under_the_previous_answer_leaves_the_card", () => {
+    const { c } = card();
+    answered(c, "What does flip mean?", flip);
+    c.begin("Hi, what's the weather today?", [], true);
+    // Her failure is her card's own sentence, with its fix: the turn's card has nothing to hold.
+    expect(c.end({ text: "", reason: "failed" })).toBe(false);
+    expect(c.showing()).toBe(false);
+  });
+
+  it("nothing_on_screen_before_shows_no_previous_answer", () => {
+    const { c, q } = card();
+    // The person closed the card: the next turn starts without the old answer.
+    answered(c, "What does flip mean?", flip);
+    c.close();
+    c.begin("What's the weather?", [], true);
+    expect(q(".turn-before")?.hidden).toBe(true);
+    expect(q(".turn-answer")?.hidden).toBe(true);
+
+    // A short answer with no step was soul text, not the card's: nothing to keep apart.
+    const fresh = card();
+    fresh.c.begin("Thanks", [], true);
+    fresh.c.answer("Any time.");
+    fresh.c.end({ text: "Any time." });
+    expect(fresh.c.showing()).toBe(false);
+    fresh.c.begin("What's the weather?", [], true);
+    expect(fresh.q(".turn-before")?.hidden).toBe(true);
+    expect(fresh.c.showing()).toBe(false);
+    clock = THINKING_MS;
+    fresh.c.tick();
+    expect(fresh.c.showing()).toBe(true);
+    expect(fresh.q(".turn-answer")?.hidden).toBe(true);
+
+    // Closing the card takes the previous answer with it.
+    answered(c, "What does flip mean?", flip);
+    c.begin("And tomorrow?", [], true);
+    expect(q(".turn-before")?.hidden).toBe(false);
+    c.close();
+    expect(q(".turn-before")?.hidden).toBe(true);
+  });
+});

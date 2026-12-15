@@ -65,5 +65,6 @@ tests over recorded rooms.
 
 ## More Information
 
-Issue #1270. Amends ADR 0601 (her ear while she speaks) and ADR 0515 (where her endue AI voice
+Issue #1270. Amended by ADR 0757: two words of the person's own cut her too, not only a cut-in.
+Amends ADR 0601 (her ear while she speaks) and ADR 0515 (where her endue AI voice
 plays). Builds on ADR 0245 (audio.capture) and ADR 0406 (words on the device).

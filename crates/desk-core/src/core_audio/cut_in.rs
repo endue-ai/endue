@@ -1,9 +1,12 @@
-//! Cutting in over her (ADR 0610). An echo capture has her voice taken out of its frames (`Echo`),
-//! and a near-voice gate follows the cleaned frames. While one of her lines plays, a capture of the
-//! runtime that transcribes is a cut-in ear (`Cutter`): words whose first three since her line began
-//! hold a cut-in of the language ("잠깐", "wait", "stop" …), with the gate open within the last
-//! second, end her line at once, as `audio.played` `cut`. A cut-in her own line says does not count:
-//! what is left of her voice in the microphone is not the person's.
+//! Cutting in over her (ADR 0610, ADR 0757). An echo capture has her voice taken out of its frames
+//! (`Echo`), and a near-voice gate follows the cleaned frames. While one of her lines plays, a
+//! capture of the runtime that transcribes is a cut-in ear (`Cutter`): with the gate open within the
+//! last second, words whose first three since her line began hold a cut-in of the language ("잠깐",
+//! "wait", "stop" …) end her line at once, and so do two words of the person's own since the near
+//! voice began (four characters in Japanese and Chinese): words that only say they listen ("응",
+//! "yeah") and words her own line says do not count. Either ends as `audio.played` `cut`, with the
+//! words to leave out of the person's next line: up to and with the cut-in, or those before the near
+//! voice began. What is left of her voice in the microphone is not the person's.
 
 use std::sync::{Arc, Mutex, Weak};
 
@@ -55,8 +58,61 @@ const CUT_INS: &[(&str, &[&str])] = &[
     ),
     ("de", &["warte", "warten", "nein", "stopp", "stop", "halt"]),
 ];
+/// Words that only say the person is listening: they never cut her by themselves. Matched whole.
+const FILLERS: &[(&str, &[&str])] = &[
+    (
+        "ko",
+        &[
+            "응",
+            "어",
+            "음",
+            "네",
+            "예",
+            "아",
+            "오",
+            "와",
+            "흠",
+            "그래",
+            "맞아",
+            "그렇지",
+        ],
+    ),
+    (
+        "en",
+        &[
+            "yeah", "yes", "yep", "uh", "um", "hmm", "mhm", "ok", "okay", "right", "oh", "ah",
+            "wow", "huh", "sure",
+        ],
+    ),
+    (
+        "ja",
+        &[
+            "うん",
+            "はい",
+            "ええ",
+            "そう",
+            "へえ",
+            "あ",
+            "えっと",
+            "なるほど",
+        ],
+    ),
+    ("zh", &["嗯", "嗯嗯", "对", "是", "好", "哦", "啊"]),
+    (
+        "fr",
+        &["oui", "ouais", "euh", "hum", "ah", "oh", "daccord", "ok"],
+    ),
+    (
+        "de",
+        &["ja", "äh", "ähm", "hm", "ach", "oh", "genau", "okay", "ok"],
+    ),
+];
 /// A cut-in counts among this many first words heard since her line began.
 const FIRST_WORDS: usize = 3;
+/// The person's own words that cut her without a cut-in.
+const OWN_WORDS: usize = 2;
+/// The same in Japanese and Chinese, which do not space their words: characters.
+const OWN_CHARS: usize = 4;
 /// The gate must have been open within this many frames (one second) of the words.
 const NEAR_WITHIN: u64 = 50;
 
@@ -69,6 +125,8 @@ pub(super) struct Seen {
     line: Option<String>,
     before: usize,
     words: usize,
+    /// How many words came before the near voice began, while it goes on.
+    near_from: Option<usize>,
 }
 
 /// An echo capture's frames: her voice out, then the gate.
@@ -136,18 +194,29 @@ impl Cutter {
             seen.line = playing.clone();
             seen.before = seen.words;
         }
+        let earlier = seen.words;
         seen.words = words.len();
-        let Some(line) = playing else { return };
         let near = seen
             .near_at
             .is_some_and(|at| seen.frames - at <= NEAR_WITHIN);
+        // The words that came with the near voice are the person's; those before it are not.
+        seen.near_from = if near {
+            Some(seen.near_from.unwrap_or(earlier))
+        } else {
+            None
+        };
         let from = seen.before.min(words.len());
+        let own_from = seen.near_from.unwrap_or(from).min(words.len());
         drop(seen);
+        let Some(line) = playing else { return };
         if !near {
             return;
         }
         let says = normal(&self.voice.says(&line));
-        let Some(end) = cut_in(self.lang, &words[from..], &says) else {
+        let cut = cut_in(self.lang, &words[from..], &says)
+            .map(|end| from + end)
+            .or_else(|| own_words(self.lang, &words[own_from..], &says).then_some(own_from));
+        let Some(end) = cut else {
             return;
         };
         // Only the line that was heard over: a newer one stays.
@@ -155,7 +224,7 @@ impl Cutter {
             return;
         }
         self.voice.speaker.stop(false);
-        let heard = words[..from + end].join(" ");
+        let heard = words[..end].join(" ");
         played_event(
             &self.events,
             &line,
@@ -205,6 +274,35 @@ pub(crate) fn cut_in(lang: &str, words: &[String], says: &str) -> Option<usize> 
     None
 }
 
+/// Whether `words`, the person's since the near voice began, cut her by themselves: two of them
+/// (four characters in Japanese and Chinese) past the words that only say they listen, at least
+/// half of them not words her own line `says` (what is left of her voice in the microphone).
+pub(crate) fn own_words(lang: &str, words: &[String], says: &str) -> bool {
+    let fillers = FILLERS
+        .iter()
+        .find(|(l, _)| *l == lang)
+        .map_or(&[][..], |f| f.1);
+    let unspaced = matches!(lang, "ja" | "zh");
+    let prefix = unspaced || lang == "ko";
+    let her: Vec<&str> = says.split_whitespace().collect();
+    let size = |word: &str| if unspaced { word.chars().count() } else { 1 };
+    let (mut own, mut hers) = (0, 0);
+    for word in words.iter().filter(|w| !fillers.contains(&w.as_str())) {
+        let said = if prefix {
+            says.contains(word.as_str())
+        } else {
+            her.contains(&word.as_str())
+        };
+        if said {
+            hers += size(word);
+        } else {
+            own += size(word);
+        }
+    }
+    let enough = if unspaced { OWN_CHARS } else { OWN_WORDS };
+    own > 0 && own >= hers && own + hers >= enough
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -234,5 +332,33 @@ mod tests {
         );
         assert_eq!(cut_in("zh", &words("等一下我想问"), ""), Some(1));
         assert_eq!(cut_in("de", &words("Nein, morgen"), ""), Some(1));
+    }
+
+    #[test]
+    fn two_words_of_the_persons_own_cut_her_past_fillers_and_her_words() {
+        assert!(own_words("ko", &words("오늘 날씨 알려줘"), ""));
+        assert!(own_words("ko", &words("응 내일 일정"), ""));
+        assert!(!own_words("ko", &words("응 그래"), ""), "only listening");
+        assert!(!own_words("ko", &words("고마워"), ""), "one word");
+        assert!(
+            !own_words("ko", &words("오늘 날씨는"), "오늘 날씨는 맑아요."),
+            "her own line"
+        );
+        assert!(
+            own_words("ko", &words("날씨 알려줘"), "날씨 이야기를 해 볼게요."),
+            "one word of hers among the person's"
+        );
+        assert!(own_words("en", &words("What time is it"), ""));
+        assert!(!own_words("en", &words("yeah okay"), ""));
+        assert!(!own_words(
+            "en",
+            &words("the meeting"),
+            "the meeting is at noon"
+        ));
+        assert!(own_words("ja", &words("今日の天気"), ""), "characters");
+        assert!(!own_words("ja", &words("うん 天気"), ""), "two characters");
+        assert!(own_words("zh", &words("明天的天气"), ""));
+        assert!(own_words("de", &words("Wie spät ist es"), ""));
+        assert!(!own_words("fr", &words("oui daccord"), ""));
     }
 }
