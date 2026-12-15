@@ -36,6 +36,11 @@ const toKept = (row: Helper): KeptTask => {
     ...(row.folder ? { folder: row.folder } : {}),
     ...(row.after?.length ? { after: row.after } : {}),
     ...(row.conversationUrl ? { conversationUrl: row.conversationUrl } : {}),
+    ...(row.session ? { session: row.session } : {}),
+    ...(row.fork ? { fork: true } : {}),
+    ...(row.sessionId ? { sessionId: row.sessionId } : {}),
+    ...(row.baton ? { baton: row.baton.slice(0, 8000) } : {}),
+    ...(row.added?.length ? { added: row.added } : {}),
   };
 };
 
@@ -52,6 +57,11 @@ const fromKept = (task: KeptTask): Helper => ({
   ...(task.folder ? { folder: task.folder } : {}),
   ...(task.after?.length ? { after: task.after } : {}),
   ...(task.conversationUrl ? { conversationUrl: task.conversationUrl } : {}),
+  ...(task.session ? { session: task.session } : {}),
+  ...(task.fork ? { fork: true } : {}),
+  ...(task.sessionId ? { sessionId: task.sessionId } : {}),
+  ...(task.baton ? { baton: task.baton } : {}),
+  ...(task.added?.length ? { added: task.added } : {}),
 });
 
 /** The highest batch number among `rows` (batch-7 → 7), so new batches never reuse an id. */
@@ -142,7 +152,9 @@ export function keepHelpers(
         const dep = rows.find((r) => r.id === `${row.batch}-${n}`);
         return dep ? [{ row: dep, end: { state: dep.state, text: dep.text } }] : [];
       });
-      const queued: Helper = { ...row, state: "queued", text: "" };
+      // Its run's session and its baton come again from the new run and its prerequisites.
+      const { sessionId: _ran, baton: _given, ...same } = row;
+      const queued: Helper = { ...same, state: "queued", text: "" };
       store.set((s) => ({ helpers: [queued, ...s.helpers.filter((r) => r.id !== row.id)] }));
       save([queued]);
       again(queued, given);

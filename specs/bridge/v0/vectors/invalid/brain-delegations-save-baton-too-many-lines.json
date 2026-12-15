@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "a baton with more than five lines the person added",
+  "instance": {
+    "id": 44,
+    "method": "brain.delegations.save",
+    "params": {
+      "tasks": [
+        {
+          "id": "batch-mj3k2a-2",
+          "batch": "batch-mj3k2a",
+          "source": "local",
+          "agent": "claude",
+          "name": "Claude Code",
+          "task": "Build the export button",
+          "added": ["one", "two", "three", "four", "five", "six"],
+          "state": "queued",
+          "text": ""
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

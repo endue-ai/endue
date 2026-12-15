@@ -40,6 +40,10 @@ export interface Helper extends Assignment {
   conversationUrl?: string;
   /** The session its run works in, once the run says it: a later task can continue it. */
   sessionId?: string;
+  /** What the earlier tasks handed it, as its agent reads it (ADR 0762). */
+  baton?: string;
+  /** Lines the person added to its baton before it started. */
+  added?: string[];
 }
 
 /** How a task ended. */

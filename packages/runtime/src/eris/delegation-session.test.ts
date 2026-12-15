@@ -1,139 +1,11 @@
 // A delegated task that continues a Claude Code or Codex session (CX-02, #1487): read-only through
 // desk.agents.ask, changing files through desk.agents.work, one writer per session, and the row
 // keeps the session its run works in.
-import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LocalAgentEvent, LocalAsk } from "../bridge/local-agent-types";
-import type { KeptTask, KeptWork } from "../bridge/types";
-import type { CommandSpec } from "../commands";
-import type { ShellCtx } from "../shell/context";
-import { emptyState, Store } from "../shell/state";
-import { defineDelegation } from "./delegation";
+import { desk, found } from "./delegation-desk-test";
 
 const SESSION = "5b1c2d3e-0000-4000-8000-000000000001";
 const CODEX = "019a7f00-0000-4000-8000-000000000001";
-
-/** The core's runs: `ask` starts one in the session it names (a fork gets a new one later). */
-function core() {
-  const listeners = new Set<(event: LocalAgentEvent) => void>();
-  let runs: LocalAgentRun[] = [];
-  let next = 0;
-  const tell = (runId: string, data: Partial<{ sessionId: string }> = {}) => {
-    const run = runs.find((r) => r.runId === runId) as LocalAgentRun;
-    const kind = run.state === "running" ? (data.sessionId ? "text" : "started") : run.state;
-    const step = data.sessionId
-      ? { runId, agent: run.agent, kind, ...data }
-      : { runId, agent: run.agent, kind, run };
-    for (const hear of listeners) hear({ kind: "run", data: step } as LocalAgentEvent);
-  };
-  const bridge = {
-    list: vi.fn(async () => []),
-    ask: vi.fn(async (ask: LocalAsk) => {
-      const run: LocalAgentRun = {
-        runId: `run-${++next}`,
-        agent: ask.agent,
-        caller: "agent:eris",
-        prompt: ask.prompt,
-        cwd: "~",
-        access: ask.access ?? "read-only",
-        state: "running",
-        startedAt: "2026-12-15T09:00:00Z",
-        text: "",
-        tools: 0,
-        ...(ask.sessionId && !ask.fork ? { sessionId: ask.sessionId } : {}),
-      };
-      runs = [run, ...runs];
-      tell(run.runId);
-      return run;
-    }),
-    runs: vi.fn(async () => runs),
-    stop: vi.fn(),
-    onEvent: (hear: (event: LocalAgentEvent) => void) => {
-      listeners.add(hear);
-      return () => listeners.delete(hear);
-    },
-  };
-  const end = (runId: string, patch: Partial<LocalAgentRun>) => {
-    runs = runs.map((r) => (r.runId === runId ? { ...r, ...patch } : r));
-    tell(runId);
-  };
-  return { bridge, end, say: (runId: string, sessionId: string) => tell(runId, { sessionId }) };
-}
-
-const found = (id: "claude" | "codex", program = true): LocalAgent => ({
-  id,
-  name: id === "claude" ? "Claude Code" : "Codex",
-  vendor: "",
-  ...(program ? { program: `/usr/local/bin/${id}` } : {}),
-  sessions: 0,
-  archived: 0,
-  imported: 0,
-  running: 0,
-});
-
-function desk(agents = [found("claude"), found("codex")]) {
-  const local = core();
-  const commands = new Map<string, CommandSpec>();
-  // desk.agents.ask and desk.agents.work as the runtime defines them, answered later than these
-  // tests look: the core's agents.ask, read-only or with agent access.
-  const run = vi.fn((id: string, args?: unknown) => {
-    const { agent, prompt, sessionId, fork, folder } = args as LocalAsk & { folder?: string };
-    if (id === "desk.agents.ask" || id === "desk.agents.work")
-      void local.bridge.ask({
-        agent,
-        prompt,
-        ...(sessionId ? { sessionId } : {}),
-        ...(fork ? { fork } : {}),
-        ...(folder ? { cwd: folder } : {}),
-        access: id === "desk.agents.work" ? "agent" : "read-only",
-      });
-    return new Promise(() => undefined);
-  });
-  let tasks: KeptTask[] = [];
-  const kept = {
-    save: vi.fn(async (saved: readonly KeptTask[]) => {
-      tasks = [...saved, ...tasks.filter((t) => !saved.some((s) => s.id === t.id))];
-    }),
-    list: vi.fn(async () => ({ tasks })),
-    clear: vi.fn(async () => 0),
-    cutTurn: vi.fn(async () => null),
-  } as KeptWork;
-  const store = new Store({ ...emptyState("en"), localAgents: agents });
-  const values: Record<string, unknown> = {};
-  const ctx = {
-    store,
-    bridge: {
-      brain: { kept },
-      localAgents: local.bridge,
-      storage: {
-        get: async (key: string) => values[key],
-        set: async (key: string, value: unknown) => {
-          values[key] = value;
-        },
-      },
-    },
-    runtime: {
-      commands: {
-        run,
-        define: (id: string, spec: CommandSpec) => {
-          commands.set(id, spec);
-          return () => commands.delete(id);
-        },
-      },
-      notify: vi.fn(),
-      settings: { get: (_key: string, fallback?: unknown) => fallback },
-    },
-  } as unknown as ShellCtx;
-  defineDelegation(ctx, vi.fn());
-  const delegate = (...list: Record<string, unknown>[]) =>
-    Promise.resolve().then(() =>
-      commands
-        .get("desk.eris.delegate")
-        ?.run({ tasks: list.map((t) => ({ source: "local", ...t })) }, { caller: "agent:eris" }),
-    );
-  const row = (id: string) => store.get().helpers.find((h) => h.id === id);
-  return { local, run, store, delegate, row };
-}
 
 const flush = () => vi.advanceTimersByTimeAsync(0);
 
@@ -231,7 +103,7 @@ describe("a delegated task that continues a session", () => {
   });
 
   it("fails a session task when the program is not found, without starting anything", async () => {
-    const d = desk([found("claude", false)]);
+    const d = desk({ agents: [found("claude", false)] });
     await flush();
     await d.delegate({ agent: "claude", task: "Go on", session: SESSION });
     await flush();

@@ -274,10 +274,11 @@ describe("Settings, General", () => {
     const own = shown(coreSettings({ hub, preferences, language: "en" }));
     if (!own) throw new Error("no generated rows");
     // Listening, the follow-up window and earcons are Settings › Eris voice's rows; the answer
-    // window (ADR 0623) is a plain number here.
+    // window (ADR 0623) is a plain number here, and holding the baton (ADR 0762) a plain switch.
     expect(rows(own)).toEqual([
       "desk.agents.watch",
       "desk.eris.answer-window",
+      "desk.eris.baton-hold",
       "desk.surfaces.live",
     ]);
     own.remove();
@@ -292,6 +293,7 @@ describe("Settings, General", () => {
     expect(rows(el)).toEqual([
       "desk.agents.watch",
       "desk.eris.answer-window",
+      "desk.eris.baton-hold",
       "desk.surfaces.live",
       "desk.start-at-login",
     ]);

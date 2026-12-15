@@ -4745,6 +4745,16 @@ export interface BrainDelegationTask {
   state: BrainDelegationState;
   text: string;
   conversationUrl?: string;
+  /** The program's session it continues (ADR 0761): a local claude or codex task only. */
+  session?: string;
+  /** With session, codex only: it continues a copy of the session. */
+  fork?: boolean;
+  /** The session its run works in, once the run said it. */
+  sessionId?: string;
+  /** What the earlier tasks handed it, as its agent reads it (ADR 0762). */
+  baton?: string;
+  /** Lines the person added to its baton before it started. */
+  added?: string[];
   /** RFC 3339, set by the core when it keeps the task. */
   updatedAt?: string;
 }

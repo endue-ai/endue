@@ -110,6 +110,8 @@
   "eris.helpers.interrupted": "Interrompu",
   "eris.helpers.blocked": "Une tâche préalable n’a pas abouti. Celle-ci n’a pas pu démarrer.",
   "eris.helpers.noSession": "Ce programme est introuvable sur cet ordinateur : sa session n'a pas pu être reprise.",
+  "eris.helpers.baton": "Ajouter une ligne au relais d'une tâche",
+  "eris.helpers.batonReady": "Le relais pour {name} est prêt, de la part de {from}. Je le passe ?",
   "eris.helpers.tooLong": "Les réponses préalables sont trop longues. Sélectionnez les passages utiles et confiez de nouveau la tâche.",
   "eris.helpers.noReason": "endue AI n’a pas donné de raison. Ouvrez la conversation pour voir ce qui s’est passé.",
   "eris.helpers.needsReply": "L’agent attend votre réponse dans sa conversation.",

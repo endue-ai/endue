@@ -110,6 +110,8 @@
   "eris.helpers.interrupted": "已中断",
   "eris.helpers.blocked": "前置任务未完成，因此无法开始此任务。",
   "eris.helpers.noSession": "在这台电脑上找不到该程序，无法继续其会话。",
+  "eris.helpers.baton": "给任务的接力棒加一行",
+  "eris.helpers.batonReady": "交给{name}的接力棒准备好了（来自{from}的工作）。要交过去吗？",
   "eris.helpers.tooLong": "前置任务的回复过长。请选取相关部分后重新委派。",
   "eris.helpers.noReason": "endue AI 没有说明原因。请打开对话查看发生了什么。",
   "eris.helpers.needsReply": "智能体正在对话中等待你的回复。",

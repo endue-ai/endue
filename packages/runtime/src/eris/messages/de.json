@@ -110,6 +110,8 @@
   "eris.helpers.interrupted": "Unterbrochen",
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.noSession": "Dieses Programm wurde auf diesem Computer nicht gefunden, daher konnte seine Sitzung nicht fortgesetzt werden.",
+  "eris.helpers.baton": "Eine Zeile zum Staffelstab einer Aufgabe hinzufügen",
+  "eris.helpers.batonReady": "Der Staffelstab für {name} ist bereit, von {from}. Soll ich ihn weitergeben?",
   "eris.helpers.tooLong": "Die Antworten der Vorarbeit sind zu lang. Wählen Sie die wichtigen Teile aus und übergeben Sie die Aufgabe erneut.",
   "eris.helpers.noReason": "endue AI hat keinen Grund genannt. Öffnen Sie die Unterhaltung, um zu sehen, was passiert ist.",
   "eris.helpers.needsReply": "Der Agent wartet in seiner Unterhaltung auf Ihre Antwort.",

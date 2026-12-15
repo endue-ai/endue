@@ -7696,6 +7696,21 @@ pub struct BrainDelegationTask {
         skip_serializing_if = "Option::is_none"
     )]
     pub conversation_url: Option<String>,
+    /// The program's session it continues (ADR 0761): a local claude or codex task only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+    /// With session, codex only: it continues a copy of the session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fork: Option<bool>,
+    /// The session its run works in, once the run said it.
+    #[serde(rename = "sessionId", default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    /// What the earlier tasks handed it, as its agent reads it (ADR 0762).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub baton: Option<String>,
+    /// Lines the person added to its baton before it started.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub added: Option<Vec<String>>,
     /// RFC 3339, set by the core when it keeps the task.
     #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,

@@ -110,6 +110,8 @@
   "eris.helpers.interrupted": "Interrupted",
   "eris.helpers.blocked": "A prerequisite did not complete. This task could not start.",
   "eris.helpers.noSession": "This program was not found on this computer, so its session could not be continued.",
+  "eris.helpers.baton": "Add a line to a task's baton",
+  "eris.helpers.batonReady": "The baton for {name} is ready, from {from}. Shall I pass it on?",
   "eris.helpers.tooLong": "The prerequisite replies are too long. Select the relevant parts and delegate again.",
   "eris.helpers.noReason": "endue AI did not say why. Open the conversation to see what happened.",
   "eris.helpers.needsReply": "The agent is waiting for you in its conversation.",

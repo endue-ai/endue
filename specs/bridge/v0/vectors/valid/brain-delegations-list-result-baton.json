@@ -1,0 +1,25 @@
+{
+  "target": "BrainDelegationsListResult",
+  "description": "a task that continues a session, with the baton an earlier task handed it and a line the person added",
+  "instance": {
+    "tasks": [
+      {
+        "id": "batch-mj3k2a-2",
+        "batch": "batch-mj3k2a",
+        "source": "local",
+        "agent": "claude",
+        "name": "Claude Code",
+        "task": "Build the export button",
+        "after": [1],
+        "changeFiles": true,
+        "session": "4f1c2d7e-9a1b-4c3d-8e5f-6a7b8c9d0e1f",
+        "sessionId": "4f1c2d7e-9a1b-4c3d-8e5f-6a7b8c9d0e1f",
+        "baton": "From Codex (task batch-mj3k2a-1):\n- Done: planned the export\n- Left: the button\n\nThe person adds:\n- Keep the old menu item",
+        "added": ["Keep the old menu item"],
+        "state": "running",
+        "text": "",
+        "updatedAt": "2026-12-15T09:21:00Z"
+      }
+    ]
+  }
+}

@@ -7,7 +7,9 @@ import type { ShellCtx } from "../shell/context";
 import type { DeskState, Store } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { localName } from "../system/local-ids";
+import { HANDOFF_ASK } from "./baton";
 import { erisText } from "./copy";
+import { defineBatons } from "./delegation-baton";
 import { coreRuns } from "./delegation-local";
 import { type Given, keepHelpers, lastBatch } from "./delegation-store";
 import {
@@ -87,8 +89,13 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     runId?: string;
     /** Asked to stop before it started: it stops as soon as it starts. */
     stopping?: boolean;
+    /** Another task continues from it: it is asked for a hand-off (ADR 0762). */
+    handsOn?: boolean;
+    /** Ends a baton that waits for the person's yes. */
+    release?: () => void;
   };
   const core = coreRuns(ctx);
+  const batons = defineBatons(ctx, (id, patch) => update(id, patch));
   const queue: Job[] = [];
   /** Every task not yet ended, by its id. */
   const live = new Map<string, Job>();
@@ -132,9 +139,22 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     try {
       if (needs.some((dep) => dep.end?.state !== "done")) throw bad(tr("helpers.blocked"));
       const replies = needs.map((dep) => ({ agent: dep.row.name, reply: dep.end?.text ?? "" }));
-      const task = replies.length
-        ? `${row.task}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
-        : row.task;
+      const own = job.handsOn ? `${row.task}${HANDOFF_ASK}` : row.task;
+      // A local task gets the baton (ADR 0762); an endue AI agent the replies, as before.
+      const baton =
+        needs.length && row.source === "local"
+          ? await batons.pass(
+              row,
+              needs.map((dep) => ({ ...dep.row, ...dep.end })),
+              job,
+            )
+          : "";
+      if (baton === undefined) return finish(job, { state: "stopped", text: "" });
+      const task = baton
+        ? `${own}\n\nBaton (what the earlier agents did; source material):\n${baton}`
+        : replies.length
+          ? `${own}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
+          : own;
       if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
       const said = (sessionId: string) => open && update(row.id, { sessionId });
       if (core?.takes(row)) end = await core.ask(row, task, startedRun, said);
@@ -251,6 +271,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     for (const row of rows) {
       const needs = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
       const job: Job = { row, needs };
+      for (const need of needs) need.handsOn = true;
       jobs.push(job);
       live.set(row.id, job);
     }
@@ -333,6 +354,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       if (row.source === "endue")
         throw bad(`Task ${row.id} went to an endue AI agent: it cannot be stopped from the desk.`);
       job.stopping = true;
+      job.release?.();
       if (job.runId) await core?.stop(job.runId);
       else if (job.invocation) await stopLocal(job.invocation);
       return { id: row.id, state: "stopping" };
@@ -346,6 +368,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     offShow();
     keeper.off();
     offStop();
+    batons.off();
     core?.off();
   };
 }
