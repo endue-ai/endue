@@ -3,10 +3,14 @@ import { DESK, openShell, step } from "./shell-helpers";
 
 // The threads of Eris's work (ADR 0760) on the real desk: a task's calls to one app are one thread
 // in her gold to that app's window, it grows out, stays while she is there, fades to 0.4 once done
-// with, and runs back into her when the task ends; a failed place is cut, red. What draws the
-// threads reads them from the store, as these tests do.
+// with, and runs back into her when the task ends; a failed place is cut, red. None leaves her
+// before she has read the line, as her errands wait. What draws the threads reads them from the
+// store, as these tests do.
 test.use({ viewport: DESK });
 
+/** How long the line's trail flies into her (trail.ts's FLIGHT_MS) and how long she reads it (READ_MS). */
+const FLIGHT = 720;
+const READ = 480;
 /** How long a thread grows out (threads.ts OUT_MS) and runs back (BACK_MS). */
 const OUT = 640;
 const BACK = 640;
@@ -94,8 +98,13 @@ test("one gold thread to the app's window grows out, fades once done with, and r
   await step(page, 16);
   expect(await threads(page)).toEqual([]);
 
+  // Her brain calls the app at once, but the line is still on its way into her: the thread waits.
   await go(page);
   await step(page, 16);
+  expect(await threads(page)).toEqual([]);
+  await step(page, FLIGHT + 32);
+  expect(await threads(page), "she is reading it").toEqual([]);
+  await step(page, READ + 32);
   const mine = { place: "app:calendar", colour: "gold", windows: ["calendar"] };
   expect(await threads(page)).toEqual([{ ...mine, phase: "out", level: 1, calls: 1 }]);
   await step(page, OUT + 32);
@@ -135,6 +144,8 @@ test("a place that failed is cut, red, and stays so while the failed task is tol
   await tell(page, "what is on my calendar");
   await step(page, 16);
   await go(page);
+  await step(page, FLIGHT + 32);
+  await step(page, READ + 32);
   await step(page, OUT + 32);
   await go(page);
   await step(page, 32);

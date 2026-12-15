@@ -1,20 +1,24 @@
 /**
  * The store's account of Eris's threads (ADR 0760, `threads.ts`), kept as her tasks, the work they
  * handed on and the desktop's windows change, and again whenever one has grown out, run back or
- * been cut long enough; nothing runs on the frame loop meanwhile. Each thread names the windows of
+ * been cut long enough; nothing runs on the frame loop meanwhile. While a line of the talk line is
+ * on its way into her or she reads it (`erisReading`), it holds still: a thread leaves her with her
+ * errand's spark, once she has read the line. Each thread names the windows of
  * the desktop in front it ends on: its place's window, else each window that shows its app, else
- * the agent's window; none, and it ends beside her. What draws the threads, the frames they end on
- * and the tags on them reads `erisThreads`; each draws as it moves on its own frames, from `since`.
- * A desk has one (`threadsOf`).
+ * the agent's window; none, and it ends beside her. What draws the threads (`thread-canvas.ts`),
+ * the frames they end on and the tags on them reads `erisThreads`; each draws as it moves on its
+ * own frames, from `since`. A desk has one (`threadsOf`).
  */
 import { windowsOf } from "../shell/actions";
 import { windowShowing } from "../shell/agent-ref";
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
 import { windowApps } from "../surface/placed";
+import { mountThreadCanvas } from "./thread-canvas";
 import { Conductor, type ErisThread, type PlacedThread } from "./threads";
 
 type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced">;
+type CanvasCtx = Ctx & Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
 
 /**
  * The windows of the desktop in front that `t` ends on: for an app, each that is the app's own
@@ -38,6 +42,8 @@ export function mountThreads(ctx: Ctx): () => void {
     timer?.();
     timer = undefined;
     const s = ctx.store.get();
+    // A line is on its way into her or she is reading it: what she does for it waits till she has.
+    if (s.erisReading > 0) return;
     const now = ctx.ticker.now();
     const threads: PlacedThread[] = conductor
       .update(s.erisTasks, s.helpers, now, ctx.reduced())
@@ -47,7 +53,10 @@ export function mountThreads(ctx: Ctx): () => void {
     const next = conductor.next();
     if (next !== undefined) timer = ctx.ticker.after(Math.max(0, next - now), update);
   };
-  const off = ctx.store.watch((s) => [s.erisTasks, s.helpers, s.wm.windows], update);
+  const off = ctx.store.watch(
+    (s) => [s.erisTasks, s.helpers, s.wm.windows, s.erisReading > 0],
+    update,
+  );
   update();
   return () => {
     off();
@@ -58,15 +67,18 @@ export function mountThreads(ctx: Ctx): () => void {
 
 const desks = new WeakMap<object, () => void>();
 
-/** Mount the one account of them on `ctx`'s desk, if it has none yet; returns its end. */
-export function threadsOf(ctx: Ctx): () => void {
+/**
+ * Mount the one account of them on `ctx`'s desk, if it has none yet, and the canvas that draws
+ * them on `host` (`thread-canvas.ts`); returns their end.
+ */
+export function threadsOf(ctx: CanvasCtx, host?: HTMLElement): () => void {
   const had = desks.get(ctx.store);
   if (had) return had;
-  const end = mountThreads(ctx);
+  const ends = [mountThreads(ctx), ...(host ? [mountThreadCanvas(host, ctx)] : [])];
   const once = () => {
     if (desks.get(ctx.store) !== once) return;
     desks.delete(ctx.store);
-    end();
+    for (const end of ends) end();
   };
   desks.set(ctx.store, once);
   return once;

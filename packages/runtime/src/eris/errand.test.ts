@@ -249,7 +249,7 @@ describe("Eris's errands", () => {
     return section;
   }
 
-  it("goes to every window that shows the app along a thread, and lights each window's frame", async () => {
+  it("goes to every window that shows the app, and lights each window's frame", async () => {
     const inbox = windowAt("w1", "endue.mail", { left: 100, top: 300, width: 400, height: 300 });
     const draft = windowAt("w2", "endue.mail/draft", {
       left: 800,
@@ -276,12 +276,9 @@ describe("Eris's errands", () => {
     );
     expect(inbox.classList.contains("is-eris-visiting")).toBe(true);
     expect(draft.style.getPropertyValue("--eris-glow")).toBe("1");
-    // Each spark runs along a thread from her (664, 109) that lies under it.
-    const threads = [...shell.querySelectorAll<SVGSVGElement>(".errand-thread")];
-    expect(threads).toHaveLength(2);
-    expect(threads[0]?.nextElementSibling).toBe(sparks[0]);
-    expect(threads[0]?.querySelector("path")?.getAttribute("d")).toMatch(/^M211\.9 /);
-    await vi.waitFor(() => expect(threads.map((t) => t.dataset.leg)).toEqual(["there", "there"]));
+    // Each spark runs along the thread the thread canvas draws (ADR 0760): none of its own.
+    expect(shell.querySelector(".errand-thread")).toBeNull();
+    await vi.waitFor(() => expect(sparks.map((el) => el.dataset.leg)).toEqual(["there", "there"]));
 
     errands.step(BACK);
     await errands.finish();
@@ -338,59 +335,62 @@ describe("Eris's errands", () => {
     await vi.waitFor(() => expect(store.get().erisWindows).toEqual([{ id: "w5", glow: USE }]));
   });
 
-  it("with reduced motion the windows light up, the label waits beside her and no thread is laid", async () => {
+  it("with reduced motion the windows light up and the label waits beside her", async () => {
     ctx.reduced = () => true;
     windowAt("w1", "endue.mail", { left: 100, top: 300, width: 400, height: 300 });
     const errands = mountErrands(() => shell, ctx);
     errands.ask(Promise.resolve());
     errands.step(TOOL);
     expect((await drawn())?.style.transform).toContain("translate(814.0px, 73.0px)");
-    expect(shell.querySelector(".errand-thread")).toBeNull();
     expect(store.get().erisWindows).toEqual([{ id: "w1", glow: USE }]);
     errands.step(BACK);
     await errands.finish();
     expect(store.get().erisWindows).toEqual([]);
   });
 
-  it("keeps the spark and its thread on the window's border as the window moves and the desk pans", async () => {
+  it("holds her threads while a line comes in and she reads it, and lets go of it when she goes", async () => {
+    const errands = mountErrands(() => shell, ctx);
+    let arrive = () => {};
+    errands.ask(new Promise<void>((resolve) => (arrive = resolve)));
+    expect(store.get().erisReading).toBe(1);
+    arrive();
+    await vi.waitFor(() => expect(store.get().erisReading).toBe(0));
+    errands.ask(new Promise<void>(() => {}));
+    expect(store.get().erisReading).toBe(1);
+    errands.dispose();
+    expect(store.get().erisReading).toBe(0);
+  });
+
+  it("keeps the spark on the window's border as the window moves and the desk pans", async () => {
     const mail = windowAt("w1", "endue.mail", { left: 100, top: 300, width: 400, height: 300 });
     const errands = mountErrands(() => shell, ctx);
     errands.step(TOOL);
     const spark = await drawn();
-    const thread = shell.querySelector<SVGSVGElement>(".errand-thread");
-    const end = () => thread?.querySelector("path")?.getAttribute("d")?.split("L").pop();
     await vi.waitFor(() => expect(spark?.dataset.leg).toBe("there"));
     expect(spark?.style.transform).toContain("translate(460.1px, 300.0px)");
-    const before = [thread?.style.left, end()];
     // The person drags the window down and to the right: its top edge is where she meets it now.
     at(mail, { left: 700, top: 400, width: 400, height: 300 });
     frame();
     expect(spark?.style.transform).toContain("translate(819.7px, 400.0px)");
-    expect([thread?.style.left, end()]).not.toEqual(before);
-    // The desk pans and so does she: the thread still runs from her to the window's border.
+    // The desk pans and so does she: the spark is still on the window's border.
     at(mail, { left: 200, top: 500, width: 400, height: 300 });
     const body = shell.querySelector<HTMLElement>(".eris-body");
     if (body) at(body, { left: 100, top: 40, width: 128, height: 138 });
     frame();
     // Her middle (164, 109): she meets the window on its top edge, to the left of its middle.
     expect(spark?.style.transform).toContain("translate(334.6px, 500.0px)");
-    // Its box from (156, 101): from her middle to that point of the border.
-    expect([thread?.style.left, thread?.style.top]).toEqual(["156px", "101px"]);
-    expect(thread?.querySelector("path")?.getAttribute("d")).toMatch(
-      /^M8\.0 8\.0L.*L178\.6 399\.0$/,
-    );
     errands.step(BACK);
     await errands.finish();
-    expect(shell.querySelector(".errand, .errand-thread")).toBeNull();
+    expect(shell.querySelector(".errand")).toBeNull();
   });
 
-  it("a desk that goes takes its sparks, threads and lights with it", async () => {
+  it("a desk that goes takes its sparks and lights with it", async () => {
     windowAt("w1", "endue.mail", { left: 100, top: 300, width: 400, height: 300 });
     const errands = mountErrands(() => shell, ctx);
     errands.step(TOOL);
     await drawn();
     errands.dispose();
-    expect(shell.querySelector(".errand, .errand-thread")).toBeNull();
+    expect(shell.querySelector(".errand")).toBeNull();
     await vi.waitFor(() => expect(store.get().erisWindows).toEqual([]));
   });
 });

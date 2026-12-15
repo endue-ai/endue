@@ -97,10 +97,8 @@ describe("the window a desk command of Eris's names", () => {
     expect(lit()).toEqual([{ id: "w1", glow: USE }]);
     expect(spark()?.style.transform).toContain("translate(460.1px, 300.0px)");
     expect(spark()?.dataset.leg).toBe("there");
-    // Its thread leads from her to the border of the window it went on to.
-    const thread = shell.querySelector<SVGSVGElement>(".errand-thread");
-    expect(thread?.querySelector("path")?.getAttribute("d")).toMatch(/L8\.0 [\d.]+$/);
-    expect(thread?.dataset.leg).toBe("there");
+    // It draws no thread of its own: the thread canvas draws her work's (ADR 0760).
+    expect(shell.querySelector(".errand-thread")).toBeNull();
 
     // The answer is in: the spark stays a moment, flies home on the clock, and the window goes
     // dark after it.

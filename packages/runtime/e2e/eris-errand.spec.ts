@@ -3,9 +3,10 @@ import { DESK, openShell, step } from "./shell-helpers";
 
 // How Eris works a line, end to end (ADR 0089, ADR 0271, ADR 0275, ADR 0408): a trail carries the
 // line from the talk line into her, she takes it in and reads it, her ring turning, and only then does an errand
-// leave: a labelled spark in her gold along a thread to the app's window, which glows in the
-// star's colour from the moment the spark lands until the app answers, and the answer flies back
-// to her in the star's colour. A line that runs nothing lights no window.
+// leave: a labelled spark in her gold, heading the thread of her work to the app's window (drawn on
+// the desk's thread canvas, never over a window: ADR 0760), which glows in the star's colour from
+// the moment the spark lands until the app answers, and the answer flies back to her in the star's
+// colour. A line that runs nothing lights no window.
 test.use({ viewport: DESK });
 
 /** How long the line's trail flies into her (trail.ts's FLIGHT_MS) and how long she reads it (READ_MS). */
@@ -49,6 +50,40 @@ const rgb = (colour: string) => {
 /** Every window lit at this moment, by the store the compositor reads. */
 const lit = (page: Page) =>
   page.evaluate(() => window.__shell.desk.store.get().erisWindows.map((w) => w.id));
+/** The phase of each thread the desk's canvas draws (`data-ways`: `id>x,y:phase`). */
+const phases = async (page: Page) =>
+  ((await page.locator("canvas.eris-threads").getAttribute("data-ways")) ?? "")
+    .split(" ")
+    .filter(Boolean)
+    .map((way) => way.slice(way.lastIndexOf(":") + 1));
+/**
+ * Where the canvas's one thread ends, in the page, and how many of its dots lie inside window
+ * `id` and outside it.
+ */
+const drawn = (page: Page, id: string) =>
+  page.evaluate((window) => {
+    const canvas = document.querySelector<HTMLCanvasElement>("canvas.eris-threads");
+    const section = document.querySelector(`.surface[data-surface="${window}"]`);
+    if (!canvas || !section) return undefined;
+    const c = canvas.getBoundingClientRect();
+    const w = section.getBoundingClientRect();
+    const [x = 0, y = 0] =
+      (canvas.dataset.ways ?? "").split(">")[1]?.split(":")[0]?.split(",") ?? [];
+    const scale = canvas.width / c.width;
+    const pixels = canvas.getContext("2d")?.getImageData(0, 0, canvas.width, canvas.height).data;
+    let inside = 0;
+    let outside = 0;
+    for (let i = 3; pixels && i < pixels.length; i += 4) {
+      if (!pixels[i]) continue;
+      const px = ((i - 3) / 4) % canvas.width;
+      const py = Math.floor((i - 3) / 4 / canvas.width);
+      const at = { x: c.left + px / scale, y: c.top + py / scale };
+      const inWindow = at.x > w.left && at.x < w.right && at.y > w.top && at.y < w.bottom;
+      if (inWindow) inside += 1;
+      else outside += 1;
+    }
+    return { end: { x: c.left + Number(x), y: c.top + Number(y) }, inside, outside };
+  }, id);
 /** What Eris is at with a line (`data-mind`): reading, waiting, or nothing. */
 const mind = (page: Page) =>
   page.evaluate(() => document.querySelector<HTMLElement>(".eris")?.dataset.mind ?? null);
@@ -87,7 +122,8 @@ test("a line that runs nothing flies into her, she reads it and answers, and no 
   const seen = new Set<string>();
   const look = async () => {
     for (const w of await lit(page)) seen.add(w);
-    expect(await page.locator(".errand, .errand-thread, .is-eris-visiting").count()).toBe(0);
+    expect(await page.locator(".errand, .is-eris-visiting").count()).toBe(0);
+    expect(await phases(page)).toEqual([]);
   };
 
   await tell(page, "what is this");
@@ -150,9 +186,10 @@ test("an errand leaves once the line is read, its window glows while the app wor
 
   await tell(page, "tidy this window");
   await step(page, FLIGHT + 32);
-  // The line is in her and she reads it: nothing has left her yet.
+  // The line is in her and she reads it: nothing has left her yet, not even a thread.
   expect(await mind(page)).toBe("reading");
   await expect(page.locator(".errand")).toHaveCount(0);
+  expect(await phases(page)).toEqual([]);
   expect(await lit(page)).toEqual([]);
 
   await step(page, READ + 32);
@@ -162,8 +199,9 @@ test("an errand leaves once the line is read, its window glows while the app wor
   await expect(errand).toHaveAttribute("role", "status");
   await expect(errand).toHaveAttribute("data-leg", "out");
   await expect(errand.locator(".errand-label small")).toHaveText("Read");
-  const thread = page.locator(".errand-thread");
-  await expect(thread).toHaveAttribute("data-leg", "out");
+  // The canvas draws on its next frame: the thread leaves her with the spark, not before.
+  await step(page, 16);
+  expect(await phases(page), "her thread grows out with the spark").toEqual(["out"]);
   expect(await mind(page)).toBe("waiting");
   // Not lit before the spark lands.
   expect(await lit(page)).toEqual([]);
@@ -180,7 +218,7 @@ test("an errand leaves once the line is read, its window glows while the app wor
   await step(page, GLOW_IN + 32);
   // There: the window glows fully while the app works, and the marks stand still.
   await expect(errand).toHaveAttribute("data-leg", "there");
-  await expect(thread).toHaveAttribute("data-leg", "there");
+  expect(await phases(page)).toEqual(["on"]);
   expect(await lit(page)).toEqual([id]);
   await expect(section).toHaveClass(/is-eris-visiting/);
   expect(await section.evaluate((el) => el.style.getPropertyValue("--eris-glow"))).toBe("1");
@@ -202,6 +240,15 @@ test("an errand leaves once the line is read, its window glows while the app wor
       return inX && inY && edge < 1.5 ? "on its border" : `${x.toFixed(1)},${y.toFixed(1)}`;
     }, id);
   expect(await onBorder()).toBe("on its border");
+  // Her thread ends where the spark is, and not one of its dots is drawn over the window.
+  const thread = await drawn(page, id);
+  const at = await page.locator(".errand").evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  });
+  expect(Math.hypot((thread?.end.x ?? 0) - at.x, (thread?.end.y ?? 0) - at.y)).toBeLessThan(1.5);
+  expect(thread?.outside, "the thread is drawn over the open desk").toBeGreaterThan(0);
+  expect(thread?.inside, "and nothing of it over the window").toBe(0);
   await section.evaluate((el) => {
     el.style.translate = "-120px 90px";
   });
@@ -219,7 +266,6 @@ test("an errand leaves once the line is read, its window glows while the app wor
   await expect(errand).toHaveAttribute("data-leg", "there");
   await step(page, DWELL);
   await expect(errand).toHaveAttribute("data-leg", "back");
-  await expect(thread).toHaveAttribute("data-leg", "back");
   const spark = await errand
     .locator(".errand-spark")
     .evaluate((el) => getComputedStyle(el).backgroundImage);
@@ -229,9 +275,10 @@ test("an errand leaves once the line is read, its window glows while the app wor
 
   // Home: she takes it in, the window goes dark, and she says her answer.
   await step(page, LEG / 2 + 32);
-  await expect(page.locator(".errand, .errand-thread")).toHaveCount(0);
+  await expect(page.locator(".errand")).toHaveCount(0);
   await step(page, 600);
   expect(await lit(page)).toEqual([]);
+  expect(await phases(page), "her thread has run back to her").toEqual([]);
   await expect(section).not.toHaveClass(/is-eris-visiting/);
   expect(await mind(page)).toBeNull();
   await expect(page.locator(".soul-live")).toHaveText("It is tidy now.");
@@ -243,19 +290,17 @@ test("an app without a window: the spark waits beside her and no window lights",
   await tell(page, "check my mail");
   await step(page, FLIGHT + 32);
   await step(page, READ + 32);
-  // Mail has no window here: its spark waits beside her, on a thread in the star's colour.
+  // Mail has no window here: its spark waits beside her, and no thread crosses the desk.
   const errand = page.locator('.errand[data-provider="endue.mail"]');
   await expect(errand.locator(".errand-label")).toHaveText("MailLatest mail");
-  const flow = page.locator(".errand-thread .errand-thread-flow");
-  const stroke = await flow.evaluate((el) => getComputedStyle(el).stroke);
-  expect(rgb(stroke)).toEqual(rgb(await star(page)));
+  expect(await phases(page)).toEqual([]);
   expect(await lit(page)).toEqual([]);
   // Out, a stay, then home: each leg waits for the one before it, so the clock runs in steps.
   await step(page, LEG + 32);
   await step(page, DWELL + 32);
   await expect(errand).toHaveAttribute("data-leg", "back");
   await step(page, LEG + 64);
-  await expect(page.locator(".errand, .errand-thread")).toHaveCount(0);
+  await expect(page.locator(".errand")).toHaveCount(0);
   await step(page, 100);
   // She answered once the spark was home.
   const said = await page.evaluate(() => window.__shell.desk.store.get().eris.saying);
@@ -273,7 +318,7 @@ test("with reduced motion she reads the line at once, nothing flies and no ring 
   // The line fades where it was; then the errand is beside her and home at once.
   await step(page, 240);
   await step(page, 16);
-  await expect(page.locator(".errand, .errand-thread")).toHaveCount(0);
+  await expect(page.locator(".errand")).toHaveCount(0);
   await expect(page.locator(".is-eris-visiting")).toHaveCount(0);
   expect(
     await page.locator(".eris .eris-intake").evaluate((el) => (el as SVGElement).style.transform),
