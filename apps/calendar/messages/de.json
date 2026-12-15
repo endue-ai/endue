@@ -142,5 +142,18 @@
   "done.stale": "Der Kalender hat sich inzwischen geändert; es wurde nichts wiederhergestellt.",
   "goto.title": "Zu einem Datum gehen",
   "goto.today": "Heute",
-  "goto.tomorrow": "Morgen"
+  "goto.tomorrow": "Morgen",
+  "gist.events": {
+    "one": "{count} Termin",
+    "other": "{count} Termine"
+  },
+  "gist.noEvents": "Keine Termine",
+  "gist.conflicts": {
+    "one": "{count} Überschneidung",
+    "other": "{count} Überschneidungen"
+  },
+  "gist.noConflicts": "Keine Überschneidungen",
+  "gist.added": "Hinzugefügt: {title}",
+  "gist.changed": "Geändert: {title}",
+  "gist.deleted": "Termin gelöscht"
 }

@@ -133,5 +133,12 @@
   "done.stale": "그 사이 캘린더가 바뀌어 복원하지 않았습니다.",
   "goto.title": "날짜로 이동",
   "goto.today": "오늘",
-  "goto.tomorrow": "내일"
+  "goto.tomorrow": "내일",
+  "gist.events": "일정 {count}개",
+  "gist.noEvents": "일정 없음",
+  "gist.conflicts": "겹치는 일정 {count}건",
+  "gist.noConflicts": "겹치는 일정 없음",
+  "gist.added": "추가함: {title}",
+  "gist.changed": "바꿈: {title}",
+  "gist.deleted": "일정 지움"
 }

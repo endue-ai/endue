@@ -49,5 +49,11 @@
   "perm.trash": "{path} 파일을 휴지통으로 옮기려고 합니다",
   "dialog.open": "메모 열기",
   "dialog.save": "메모를 다른 이름으로 저장",
-  "dialog.text": "텍스트"
+  "dialog.text": "텍스트",
+  "gist.listed": "메모 {count}개",
+  "gist.noNotes": "메모 없음",
+  "gist.read": "{name} 읽음",
+  "gist.created": "{name} 만듦",
+  "gist.appended": "{name}에 덧붙임",
+  "gist.replaced": "{name} 새로 씀"
 }

@@ -314,6 +314,7 @@ export function createSheets({ bridge, commands, settings, surface, messages }, 
     open: () => [...files.values()].map(model).filter(Boolean),
     shown: () => shown,
     view,
+    t,
     edit(span, values) {
       const file = current();
       const doc = file?.doc;

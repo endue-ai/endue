@@ -183,5 +183,11 @@
   "error.notRequest": "{method} 메시지는 응답할 수 있는 초대가 아닙니다.",
   "error.cancelled": "회의가 취소되었습니다.",
   "error.noOrganizer": "초대에 주최자가 적혀 있지 않습니다.",
-  "error.sayAddress": "어느 주소로 받은 초대인지 알려 주세요."
+  "error.sayAddress": "어느 주소로 받은 초대인지 알려 주세요.",
+  "gist.found": "메일 {count}통 찾음",
+  "gist.none": "찾은 메일 없음",
+  "gist.latest": "최근 {count}통 · 읽지 않음 {unread}",
+  "gist.read": "{from}: {subject}",
+  "gist.draft": "초안: {subject}",
+  "gist.edited": "초안 고침"
 }

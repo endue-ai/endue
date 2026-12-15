@@ -149,5 +149,10 @@
   "a.binary": "바이너리 데이터",
   "detected.quattro": "Quattro Pro 노트북",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "{range} 읽음",
+  "gist.selected": "{range} 선택함",
+  "gist.found": "{range}에서 찾음",
+  "gist.changed": "{range} 고침",
+  "gist.notFound": "찾지 못함"
 }

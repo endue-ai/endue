@@ -5,6 +5,7 @@
 // first. Every write is one fs.write, which keeps the text it replaced as a version (fs.history).
 import { createNoteActions } from "./file-actions.js";
 import { dateOf, ROOT } from "./library.js";
+import { shownBy } from "./shown.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -16,6 +17,10 @@ const WRITE = /** @type {const} */ ({ permission: "fs:write", paths: [`${ROOT}/*
 /** The longest text a read answers by default and at most, in characters. */
 export const TEXT = { usual: 20000, most: 200000 };
 const NOTE = /\.(md|txt)$/i;
+
+/** A command's arguments as an object. */
+export const asArgs = (/** @type {unknown} */ value) =>
+  /** @type {Record<string, unknown>} */ (value && typeof value === "object" ? value : {});
 
 /** A path under ~/Notes as the agent named it: a bare name or a relative path lands in ~/Notes. */
 export function notePath(/** @type {unknown} */ value) {
@@ -40,11 +45,28 @@ const nameFor = (/** @type {unknown} */ name, /** @type {Date} */ now) => {
 /**
  * @param {{ bridge: AppContext["bridge"], commands: AppContext["commands"], grants: ReturnType<typeof import("./grants.js").createGrants>,
  *   open(): Open[], all(): Promise<Array<{ path: string, name: string, size?: number,
- *   modifiedAt?: string, text: string }>>, now(): Date, t: import("@endue-ai/app-sdk").AppMessages["t"] }} deps
- *   t: the words of a permission's reason, which the person reads; an agent's answers stay English
+ *   modifiedAt?: string, text: string }>>, now(): Date, t: import("@endue-ai/app-sdk").AppMessages["t"],
+ *   marks?: import("./shown.js").Marks }} deps
+ *   t: the words of a permission's reason and of an answer's one line (ADR 0760), which the person
+ *   reads; an agent's answers stay English. marks: where notes lie on the page.
  * @returns {Record<string, (args: Record<string, unknown>) => Promise<unknown>>}
  */
 export function agentCommands(deps) {
+  const commands = answers(deps);
+  const shown = shownBy(deps);
+  return Object.fromEntries(
+    Object.entries(commands).map(([id, run]) => [
+      id,
+      async (/** @type {Record<string, unknown>} */ a) => {
+        const answer = await run(a);
+        return shown[id] && answer && typeof answer === "object" ? shown[id](answer) : answer;
+      },
+    ]),
+  );
+}
+
+/** The commands' plain answers. @param {Parameters<typeof agentCommands>[0]} deps */
+function answers(deps) {
   const { bridge } = deps;
   const english = (
     /** @type {string} */ id,

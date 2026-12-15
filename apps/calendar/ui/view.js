@@ -3,6 +3,8 @@
 // week or a day of time columns or the agenda (timeline.js). With no file open, the layer is drawn.
 // Plain keys work when no field has the focus (t today, j/k or n/p next and previous, m w d a views,
 // c new, g go to a date); chords are never prevented, so Mod+S and Mod+W reach the desk.
+// `where` says where events an answer names lie on screen (ADR 0760).
+import { focusOn, joinFocus } from "@endue-ai/app-sdk";
 import { h, sourceStyle } from "./dom.js";
 import { createMonth } from "./month.js";
 import { createTimeline } from "./timeline.js";
@@ -198,6 +200,28 @@ export function createView(doc, actions, t) {
       const target =
         /** @type {HTMLElement | null} */ (grid.querySelector('[tabindex="0"]')) ?? byId("today");
       target.focus();
+    },
+
+    /**
+     * Where the events `ids` lie on screen, as an answer's focus: each of their boxes that shows,
+     * cut where the hours scroll them away.
+     * @param {"read" | "write"} kind @param {string[]} ids
+     */
+    where(kind, ids) {
+      const wanted = new Set(ids);
+      const shown = [...grid.querySelectorAll("button.event")].filter((event) =>
+        wanted.has(event.getAttribute("data-id") ?? ""),
+      );
+      const scroll = grid.querySelector(".scroll");
+      const inHours = shown.filter((event) => scroll?.contains(event));
+      return joinFocus(
+        focusOn(inHours, kind, { within: scroll }),
+        focusOn(
+          shown.filter((event) => !inHours.includes(event)),
+          kind,
+          { within: grid },
+        ),
+      );
     },
   };
 }

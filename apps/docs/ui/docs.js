@@ -11,6 +11,7 @@ import { placeOf, readPlace } from "./keep.js";
 import { DAMAGED } from "./model.js";
 import { codeOf, nameOf, openInWorker, readWhole, requested, scopeOf } from "./reading.js";
 import { errorText, saidError } from "./said.js";
+import { shownBy } from "./shown.js";
 import { createLinks } from "./view/links.js";
 
 /**
@@ -24,7 +25,8 @@ import { createLinks } from "./view/links.js";
  *   zoom the person chose (null: fitted)
  * @typedef {{ label: string, value: number | null, max: number, detail: string, cancel(): void }} Progress
  * @typedef {{ show(shown: Shown | null, where?: Where): unknown, status(text: string): void,
- *   focus(): void, where?(): Where, progress?(value: Progress | null): void }
+ *   focus(): void, where?(): Where, progress?(value: Progress | null): void,
+ *   pages?(): import("@endue-ai/bridge").CmdFocus | undefined }
  *   & Partial<import("./view/view.js").DocControls>} View
  * @typedef {Shown & { watchId?: string, at?: At }} Open
  * @typedef {typeof import("./open.js").openDocument} OpenDocument
@@ -353,6 +355,7 @@ export function createDocs({ bridge, commands, surface, messages }, view, option
     },
     navigate: view.navigate,
     zoom: view.zoom,
+    marks: shownBy({ pages: view.pages, t }),
   });
 
   bridge.onEvent((/** @type {BridgeEvent} */ event) => {

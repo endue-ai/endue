@@ -7,6 +7,7 @@ import {
   type BridgeRequest,
   browserStub,
   type CmdAnsweredData,
+  type CmdAnswerParams,
   type CommandContribution,
   type ErrorCode,
   type Grant,
@@ -130,6 +131,8 @@ export interface TestHost {
   surfaceState(surface?: string): Promise<UiSurfaceStateResult>;
   /** Invoke a command the app registered, as the desk would, and resolve with its answer. */
   invoke(id: string, args?: Record<string, unknown>): Promise<unknown>;
+  /** `invoke`, resolving with the whole answer the app sent: its result, focus and gist (ADR 0760). */
+  answered(id: string, args?: Record<string, unknown>): Promise<CmdAnswerParams>;
   /** Hand the app a theme, as the runtime does at start and on every change. */
   theme(theme: ThemeState): void;
   /** Change the desk's language, as desk.language does: the app hears desk:language. */
@@ -303,6 +306,20 @@ export function createTestHost(options: TestHostOptions): TestHost {
       toApp({ type: "desk:command", name, args, call });
     });
 
+  const invoked: TestHost["invoke"] = async (id, args) => {
+    const { invocationId } = await bridge.call("cmd.invoke", {
+      id,
+      ...(args ? { args } : {}),
+      scope: { permission: "cmd:invoke", ids: [id] },
+    });
+    const data = await new Promise<CmdAnsweredData>((resolve) =>
+      answers.set(invocationId, resolve),
+    );
+    answers.delete(invocationId);
+    if (data.ok) return data.result;
+    throw new Error(`${data.error?.code}: ${data.error?.message}`);
+  };
+
   return {
     transport,
     calls,
@@ -329,18 +346,18 @@ export function createTestHost(options: TestHostOptions): TestHost {
     command,
     surfaceState: (surface = "main") =>
       command("ui.surface.state", { surface }) as Promise<UiSurfaceStateResult>,
-    invoke: async (id, args) => {
-      const { invocationId } = await bridge.call("cmd.invoke", {
-        id,
-        ...(args ? { args } : {}),
-        scope: { permission: "cmd:invoke", ids: [id] },
-      });
-      const data = await new Promise<CmdAnsweredData>((resolve) =>
-        answers.set(invocationId, resolve),
-      );
-      answers.delete(invocationId);
-      if (data.ok) return data.result;
-      throw new Error(`${data.error?.code}: ${data.error?.message}`);
+    invoke: (id, args) => invoked(id, args),
+    answered: async (id, args) => {
+      const before = calls.length;
+      await invoked(id, args);
+      const answer = calls
+        .slice(before)
+        .find(
+          (request): request is Extract<BridgeRequest, { method: "cmd.answer" }> =>
+            request.method === "cmd.answer",
+        );
+      if (!answer) throw new Error(`${id} was answered by nothing`);
+      return answer.params;
     },
     theme: (theme) => toApp({ type: "desk:theme", theme }),
     language: (language) => toApp({ type: "desk:language", language }),

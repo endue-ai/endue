@@ -219,6 +219,39 @@ describe("the view", () => {
     expect(grid.querySelector(".scroll")?.scrollTop).toBe(320);
   });
 
+  it("says where events lie, cut where the hours scroll them away (ADR 0760)", () => {
+    const { view, grid } = setup();
+    view.render(state("week"));
+    const boxes: Record<string, { x: number; y: number; width: number; height: number }> = {
+      grid: { x: 0, y: 40, width: 700, height: 560 },
+      scroll: { x: 0, y: 100, width: 700, height: 400 },
+      a: { x: 100, y: 150, width: 50, height: 40 },
+      b: { x: 150, y: 80, width: 50, height: 40 },
+      c: { x: 100, y: 60, width: 90, height: 20 },
+    };
+    const place = vi
+      .spyOn(Object.getPrototypeOf(grid) as El, "getBoundingClientRect")
+      .mockImplementation(function (this: El) {
+        const name =
+          this.id || (this.className === "scroll" ? "scroll" : this.getAttribute("data-id"));
+        return (boxes[name ?? ""] ?? { x: 0, y: 900, width: 1, height: 1 }) as never;
+      });
+    vi.stubGlobal("window", { innerWidth: 800, innerHeight: 600 });
+    try {
+      expect(view.where("read", ["a", "b", "c", "gone"])).toEqual({
+        regions: [
+          { x: 100, y: 150, width: 50, height: 40, kind: "read" },
+          { x: 150, y: 100, width: 50, height: 20, kind: "read" },
+          { x: 100, y: 60, width: 90, height: 20, kind: "read" },
+          { x: 100, y: 60, width: 90, height: 20, kind: "read" },
+        ],
+      });
+    } finally {
+      place.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("plain keys move and switch views; not in a field, and never chords", () => {
     const { doc, view, actions } = setup();
     view.render(state("month"));

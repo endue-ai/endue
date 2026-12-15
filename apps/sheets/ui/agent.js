@@ -1,8 +1,10 @@
 // What an agent reads through Sheets (ADR 0088): a range of a sheet of the workbook on screen, or of
 // another one Sheets has open, as the text each cell shows (and its formula, when asked), with the
 // sheets and how far each is filled. It leaves the screen as it is. Sheets opens a file only through
-// the desk (desk.files.open), so an agent opens one there first.
+// the desk (desk.files.open), so an agent opens one there first. Each answer says which cells it
+// read or wrote, where they show, and one line of it (shown.js, ADR 0760).
 import { addressOf, columnName } from "./model.js";
+import { shownBy } from "./shown.js";
 
 /**
  * @typedef {{ buffer: string, path: string, name: string, book: import("./book.js").Book,
@@ -45,10 +47,12 @@ function selected(place) {
 
 /**
  * @param {{ on(name: string, handler: (args: unknown) => unknown): unknown }} commands
- * @param {{ open(): Open[], shown(): string | null, view: import("./sheets.js").View,
- *   edit(span: Range, values: string[][]): boolean }} deps
+ * @param {{ open(): Open[], shown(): string | null,
+ *   view: import("./sheets.js").View & { cells?: import("./shown.js").Cells },
+ *   edit(span: Range, values: string[][]): boolean, t: import("./say.js").T }} deps
  */
 export function answerAgents(commands, deps) {
+  const shown = shownBy({ cells: deps.view.cells, t: deps.t });
   commands.on("endue.sheets.read", (raw) => {
     const a = /** @type {Record<string, unknown>} */ (raw && typeof raw === "object" ? raw : {});
     const open = deps.open();
@@ -117,22 +121,29 @@ export function answerAgents(commands, deps) {
       values.length && c1 >= span.c0
         ? `${columnName(span.c0)}${span.r0 + 1}:${columnName(c1)}${r1 + 1}`
         : null;
-    return {
-      path: file.path,
-      files,
-      sheets,
-      sheet: named.name,
-      ...selected(where?.places.find(([sheet]) => sheet === index)?.[1]),
-      range: shownRange,
-      values,
-      ...(a.formulas === true ? { formulas } : {}),
-      // Cut by the most one read answers, or past the default range while the sheet goes on.
-      more:
-        r1 < Math.min(span.r1, last.r) ||
-        c1 < Math.min(span.c1, last.c) ||
-        (typeof a.range !== "string" && (last.r > r1 || last.c > c1)),
-      unsaved: file.modified === true,
-    };
+    const onScreen = file.buffer === deps.shown() ? index : undefined;
+    const read = { r0: span.r0, c0: span.c0, r1, c1 };
+    return shown.read(
+      {
+        path: file.path,
+        files,
+        sheets,
+        sheet: named.name,
+        ...selected(where?.places.find(([sheet]) => sheet === index)?.[1]),
+        range: shownRange,
+        values,
+        ...(a.formulas === true ? { formulas } : {}),
+        // Cut by the most one read answers, or past the default range while the sheet goes on.
+        more:
+          r1 < Math.min(span.r1, last.r) ||
+          c1 < Math.min(span.c1, last.c) ||
+          (typeof a.range !== "string" && (last.r > r1 || last.c > c1)),
+        unsaved: file.modified === true,
+      },
+      onScreen,
+      shownRange && read,
+      shownRange,
+    );
   });
 
   const current = () => {
@@ -159,17 +170,22 @@ export function answerAgents(commands, deps) {
       throw new Error("The range is outside the visible worksheet.");
     if (!deps.view.select) throw new Error("The worksheet grid is not visible.");
     deps.view.select(index, span);
-    return {
+    const answer = {
       sheet: listed.name,
       ...selected(deps.view.where?.(file.buffer)?.places.find(([sheet]) => sheet === index)?.[1]),
     };
+    return shown.went(answer, "selected", index, span, range.trim().toUpperCase());
   });
   commands.on("endue.sheets.find", (raw) => {
     const { book, where } = current();
     const text = /** @type {{ text: string }} */ (raw).text.trim();
     if (!text) throw new Error("Give the worksheet text to find.");
     if (!deps.view.find) throw new Error("The worksheet grid is not visible.");
-    return { sheet: book.sheets[where?.sheet ?? 0]?.name, cell: deps.view.find(text) ?? null };
+    const cell = deps.view.find(text);
+    const answer = { sheet: book.sheets[where?.sheet ?? 0]?.name, cell: cell ?? null };
+    return cell
+      ? shown.went(answer, "found", where?.sheet ?? 0, rangeOf(cell), cell)
+      : shown.none(answer);
   });
   commands.on("endue.sheets.edit", (raw) => {
     const { file, book, where } = current();
@@ -190,11 +206,12 @@ export function answerAgents(commands, deps) {
       )
     )
       throw new Error("Values must fill the exact rectangular range.");
-    return {
+    const answer = {
       path: file.path,
       sheet: book.sheets[where?.sheet ?? 0]?.name,
       range,
       unsaved: deps.edit(span, values),
     };
+    return shown.went(answer, "changed", where?.sheet ?? 0, span, range.trim().toUpperCase());
   });
 }

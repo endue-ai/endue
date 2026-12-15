@@ -2,7 +2,8 @@
 // threads (roving tabindex), the reader and the composer in the third column (reader.js,
 // composer.js), and a status live region. Single letters inside the list and the reader are the
 // app's own keys (j k, Enter, r a f, e #, s u, c /, Escape); chords are never prevented, so
-// they reach the desk's keymap.
+// they reach the desk's keymap. `where` says where an answer lies on the page (ADR 0760).
+import { focusOn, joinFocus } from "@endue-ai/app-sdk";
 import { createComposer } from "./composer.js";
 import { listTime } from "./format.js";
 import { createReader } from "./reader.js";
@@ -64,6 +65,8 @@ export function createView(doc, actions, { t, language }) {
   /** @type {string | null} */
   let selected = null;
   let composing = false;
+  /** The message the reader shows, by id. @type {string | null} */
+  let reading = null;
 
   const reader = createReader(
     doc,
@@ -303,6 +306,7 @@ export function createView(doc, actions, { t, language }) {
 
     /** @param {ReaderModel | null} model */
     reader(model) {
+      reading = model?.message.id ?? null;
       reader.show(model);
       pane.dataset.showing = composing ? "composer" : model ? "reader" : "none";
     },
@@ -343,5 +347,22 @@ export function createView(doc, actions, { t, language }) {
     },
 
     focus,
+
+    /**
+     * Where an answer lies on the page, as its focus (ADR 0760): the rows of `threads` that show
+     * in the list, the reader while it shows `message`, the composer while it is open.
+     * @param {"read" | "write"} kind
+     * @param {{ threads?: string[], message?: string, composer?: boolean }} what
+     */
+    where(kind, { threads = [], message, composer: draft = false }) {
+      const rows = focusOn(
+        threads.map((id) => items.get(id)),
+        kind,
+        { within: list },
+      );
+      const opened = !composing && message !== undefined && message === reading;
+      const side = [opened ? byId("reader") : null, draft && composing ? byId("composer") : null];
+      return joinFocus(rows, focusOn(side, kind));
+    },
   };
 }

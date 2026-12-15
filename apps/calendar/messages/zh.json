@@ -133,5 +133,12 @@
   "done.stale": "此后日历已更改，未恢复任何内容。",
   "goto.title": "转到日期",
   "goto.today": "今天",
-  "goto.tomorrow": "明天"
+  "goto.tomorrow": "明天",
+  "gist.events": "{count} 个日程",
+  "gist.noEvents": "没有日程",
+  "gist.conflicts": "{count} 处冲突",
+  "gist.noConflicts": "没有冲突",
+  "gist.added": "已添加：{title}",
+  "gist.changed": "已更改：{title}",
+  "gist.deleted": "已删除日程"
 }

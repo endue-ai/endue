@@ -158,5 +158,10 @@
   "a.binary": "Binärdaten",
   "detected.quattro": "Quattro-Pro-Notizbuch",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "{range} gelesen",
+  "gist.selected": "{range} ausgewählt",
+  "gist.found": "Gefunden in {range}",
+  "gist.changed": "{range} geändert",
+  "gist.notFound": "Nicht gefunden"
 }

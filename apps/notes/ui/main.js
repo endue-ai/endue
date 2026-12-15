@@ -13,6 +13,7 @@ import { createCounter } from "./counter.js";
 import { createNotes } from "./notes.js";
 import { createShelf } from "./shelf.js";
 import { createShelfView } from "./shelf-view.js";
+import { pageMarks } from "./shown.js";
 import { createView } from "./view.js";
 
 defineElements();
@@ -49,14 +50,18 @@ defineUiApp({
       ctx.messages,
     );
     // The note on screen also shows its tools and its place on the shelf.
+    /** @type {string | null} */
+    let onScreen = null;
     const view = {
       ...base,
       /** @param {Parameters<typeof base.note>[0]} model */
       note(model) {
+        onScreen = model?.path ?? null;
         base.note(model);
         tools.note(model !== null);
         shelf?.shown();
       },
+      marks: pageMarks(document, () => onScreen),
     };
     app = createNotes(ctx, view, { keepFiles, textChange, applyTextChange, isTextChange });
     shelf = createShelf(ctx, app, app.library, tools);

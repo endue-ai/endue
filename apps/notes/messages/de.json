@@ -49,5 +49,14 @@
   "perm.trash": "Um {path} in den Papierkorb zu legen",
   "dialog.open": "Notiz öffnen",
   "dialog.save": "Notiz sichern unter",
-  "dialog.text": "Text"
+  "dialog.text": "Text",
+  "gist.listed": {
+    "one": "{count} Notiz",
+    "other": "{count} Notizen"
+  },
+  "gist.noNotes": "Keine Notizen",
+  "gist.read": "{name} gelesen",
+  "gist.created": "{name} angelegt",
+  "gist.appended": "An {name} angefügt",
+  "gist.replaced": "{name} neu geschrieben"
 }

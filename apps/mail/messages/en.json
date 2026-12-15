@@ -195,5 +195,14 @@
   "error.notRequest": "A {method} is not an invitation to answer.",
   "error.cancelled": "The meeting was cancelled.",
   "error.noOrganizer": "The invitation names no organizer.",
-  "error.sayAddress": "Say which of your addresses the invitation came to."
+  "error.sayAddress": "Say which of your addresses the invitation came to.",
+  "gist.found": {
+    "one": "{count} message found",
+    "other": "{count} messages found"
+  },
+  "gist.none": "Nothing found",
+  "gist.latest": "{count} newest · {unread} unread",
+  "gist.read": "{from}: {subject}",
+  "gist.draft": "Draft: {subject}",
+  "gist.edited": "Draft updated"
 }

@@ -12,6 +12,11 @@ export default defineConfig({
           new URL("./packages/app-sdk/src/testing/theme.ts", import.meta.url),
         ),
       },
+      // App pages import the SDK by its bare name (`/_desk/app-sdk.js`); their modules do in tests too.
+      {
+        find: /^@endue-ai\/app-sdk$/,
+        replacement: fileURLToPath(new URL("./packages/app-sdk/src/index.ts", import.meta.url)),
+      },
       {
         find: "@endue-ai/ui/elements",
         replacement: fileURLToPath(new URL("./packages/ui/src/elements/index.ts", import.meta.url)),
