@@ -497,6 +497,10 @@ required-features = ["shortcuts"]
 name = "scripting"
 required-features = ["scripting"]
 
+[[test]]
+name = "scripting_apps"
+required-features = ["scripting"]
+
 [lints]
 workspace = true
 

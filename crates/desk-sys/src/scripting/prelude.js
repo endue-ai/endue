@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noUnusedVariables: the desk joins the prelude, the app's helpers and the script into one source, and osascript calls run.
 // The start of every one of the desk's app scripts (ADR 0765), run by osascript as JavaScript for
 // Automation. `run` takes the params as one JSON argument, calls the script's own `main` and
 // answers one line of JSON: `{"ok": answer}`, or `{"error": {"code", "message"}}` with the reason in
@@ -29,9 +30,9 @@ function run(argv) {
 
 /** The failure a thrown error reports. */
 function failure(e) {
-  const number = e && typeof e.errorNumber === "number" ? e.errorNumber : undefined;
-  const code = (e && e.code) || (number !== undefined && CODES[String(number)]) || "failed";
-  const message = String((e && e.message) || e);
+  const number = typeof e?.errorNumber === "number" ? e.errorNumber : undefined;
+  const code = e?.code || (number !== undefined && CODES[String(number)]) || "failed";
+  const message = String(e?.message || e);
   return number === undefined ? { code, message } : { code, number, message };
 }
 
@@ -73,4 +74,23 @@ function maybe(read, fallback) {
   } catch (e) {
     return fallback;
   }
+}
+
+/** A date as RFC 3339 text, null when it is none. */
+function iso(value) {
+  const date = value instanceof Date ? value : value ? new Date(value) : null;
+  return date && !Number.isNaN(date.getTime()) ? date.toISOString() : null;
+}
+
+/** The date `text` names, for the param `name`. */
+function when(text, name) {
+  const date = new Date(String(text));
+  if (Number.isNaN(date.getTime())) throw coded("invalid", `${name} is not a date: ${text}`);
+  return date;
+}
+
+/** The indexes of `dates`, the newest first. */
+function newestFirst(dates) {
+  const time = (d) => (d instanceof Date ? d.getTime() : Date.parse(d) || 0);
+  return dates.map((_, i) => i).sort((a, b) => time(dates[b]) - time(dates[a]));
 }

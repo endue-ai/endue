@@ -115,8 +115,9 @@ impl Core {
     /// Keep the turn Eris answered in words as an episode, with the commands her errands ran.
     pub(crate) fn keep_turn(&self, asked: &str, answered: &str, steps: Vec<MemoryStep>) {
         let caller = agent_caller(ERIS).unwrap_or_default();
-        // What the contacts answered stays out of memory (ADR 0482).
+        // What the contacts, Mail, Notes or a page answered stays out of memory (ADR 0482, 0765).
         let answered = crate::core_contacts::kept_answer(answered, &steps);
+        let answered = crate::core_scripting::kept_answer(answered, &steps);
         self.record_episode(asked, answered, steps, &caller);
     }
 }

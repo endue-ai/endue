@@ -1,3 +1,4 @@
+// biome-ignore-all lint/correctness/noUnusedVariables: the desk joins the prelude, the app's helpers and the script into one source, and osascript calls run.
 // Safari's open tabs (desk.safari.tabs): each window's tabs, the front window first, with title,
 // URL and which tab is in front. Reads only; Safari stays as it is.
 
