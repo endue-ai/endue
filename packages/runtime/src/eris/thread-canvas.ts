@@ -1,0 +1,239 @@
+/**
+ * The desk's thread canvas (ADR 0760): the threads of Eris's work (`erisThreads`) drawn in her
+ * dots over the open desk, each from her to the frame of every window it ends on, bent round the
+ * other windows (`thread-way.ts`), and never over a window: every window of the desktop in front is
+ * cut out of what the canvas draws, as the compositor shows the page only where no window lies. A
+ * place's latest line (`gist`) comes out of the window and rides back along its thread as a chip,
+ * to stand near the window's end, shown only where it lies over open desk, and none while the
+ * screen is shared (ADR 0632). The threads to agents stay her moons' (`moon-flow.ts`) for now, and
+ * a thread whose place has no window on screen is drawn by her errand's spark beside her. It draws on the ticker while a thread moves, once when one
+ * changes, and nothing while there is none. The canvas says what it drew (`data-ways`).
+ */
+import { parseColor } from "@endue-ai/ui/theme";
+import { showsOverApps } from "../attention/state";
+import { cubicBezier } from "../ease";
+import { windowsOf } from "../shell/actions";
+import type { ShellCtx } from "../shell/context";
+import { h } from "../shell/dom";
+import { IDLE } from "../shell/ticker";
+import { type Box, borderPoint, erisAt, type Seen, windowBox } from "./errand-targets";
+import type { Point } from "./errand-thread";
+import type { Rgb } from "./palette";
+import { drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { bendOf, bow } from "./thread-way";
+import type { PlacedThread, ThreadColour } from "./threads";
+
+type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced"> &
+  Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
+
+/** The kinds of place a thread on the canvas goes to: agents' threads are her moons' still. */
+const DRAWN = new Set<PlacedThread["kind"]>(["app", "window"]);
+/**
+ * Where a chip sits along its thread, of the way, and how far above it. A new line comes out at
+ * the window's end and rides back along the thread to there in `RIDE_MS`.
+ */
+const CHIP_AT = 0.8;
+const CHIP_LIFT = 10;
+export const RIDE_MS = 720;
+const rideEase = cubicBezier(0.2, 0, 0.2, 1);
+/** How often the colours are read again from the theme. */
+const INKS_MS = 1000;
+
+const TOKENS: Record<ThreadColour, string> = {
+  gold: "eris",
+  blue: "info",
+  grey: "text-muted",
+  amber: "warning",
+  red: "danger",
+};
+
+function readInks(el: Element): Inks {
+  const css = getComputedStyle(el);
+  const tone = (token: string): Rgb => {
+    const c = parseColor(css.getPropertyValue(`--desk-${token}`).trim());
+    return c ? [c[0], c[1], c[2]] : [0, 0, 0];
+  };
+  const entries = Object.entries(TOKENS).map(([k, token]) => [k, tone(token)]);
+  return Object.fromEntries(entries) as Inks;
+}
+
+/** The boxes of the windows of the desktop in front, in `host`'s coordinates, by id. */
+export function windowBoxes(
+  host: HTMLElement,
+  ctx: Seen & Partial<Pick<ShellCtx, "held">>,
+): Map<string, Box> {
+  const boxes = new Map<string, Box>();
+  for (const w of windowsOf(ctx.store.get())) {
+    const box = windowBox(host, w.id, ctx);
+    if (box && box.w > 0 && box.h > 0) boxes.set(w.id, box);
+  }
+  return boxes;
+}
+
+/** Something on screen a thread ends on, by id, and its box in the host's coordinates. */
+export interface End {
+  id: string;
+  box: Box;
+}
+
+/**
+ * What `thread` ends on, on screen: the frame of each window it names. The one place that says
+ * so; a thread with no end on screen is drawn by her errand's spark beside her.
+ */
+export function endsOf(thread: PlacedThread, boxes: ReadonlyMap<string, Box>): End[] {
+  if (!DRAWN.has(thread.kind)) return [];
+  return thread.windows.flatMap((id) => {
+    const box = boxes.get(id);
+    return box ? [{ id, box }] : [];
+  });
+}
+
+/** The way from her to `end`'s border, bent round the windows other than it. */
+export function wayToEnd(
+  host: HTMLElement,
+  boxes: ReadonlyMap<string, Box>,
+  end: End,
+): { from: Point; to: Point; bend: number } {
+  const from = erisAt(host);
+  const to = borderPoint(end.box, from);
+  const others = [...boxes].filter(([other]) => other !== end.id).map(([, b]) => b);
+  return { from, to, bend: bendOf(from, to, others) };
+}
+
+/** The way from her to window `id`'s frame, bent round the other windows; none if it is not on screen. */
+export function wayTo(
+  host: HTMLElement,
+  boxes: ReadonlyMap<string, Box>,
+  id: string,
+): { from: Point; to: Point; bend: number } | undefined {
+  const box = boxes.get(id);
+  return box ? wayToEnd(host, boxes, { id, box }) : undefined;
+}
+
+/** The ways of `threads`, one per end each has on screen. */
+export function waysOf(
+  host: HTMLElement,
+  boxes: ReadonlyMap<string, Box>,
+  threads: readonly PlacedThread[],
+): Way[] {
+  return threads.flatMap((thread) =>
+    endsOf(thread, boxes).map((end) => ({ thread, ...wayToEnd(host, boxes, end) })),
+  );
+}
+
+/**
+ * Where a chip `width` by `height` sits on `way` at `t` of it (0 at her, 1 at its end): centred
+ * above the thread's point there. A chip that rides along a thread moves `t`.
+ */
+export function chipBox(way: Way, t: number, width: number, height: number): Box {
+  const at = bow(way.from, way.to, t, way.bend);
+  return { x: at.x - width / 2, y: at.y - CHIP_LIFT - height, w: width, h: height };
+}
+
+const overlaps = (a: Box, b: Box) =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** Mount the canvas and its chips on `host`; returns their end. */
+export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
+  const canvas = h("canvas", { class: "eris-threads", "aria-hidden": "true" }) as HTMLCanvasElement;
+  const chips = h("div", { class: "eris-thread-chips", "aria-hidden": "true" });
+  host.prepend(canvas, chips);
+  /** Asked for once there is a thread to draw. */
+  let pen: CanvasRenderingContext2D | null | undefined;
+  const shown = new Map<string, HTMLElement>();
+  let inks: Inks | undefined;
+  let inked = Number.NEGATIVE_INFINITY;
+  let drew = false;
+
+  /** When each chip's line came: it rides back along its thread from then. */
+  const came = new Map<string, number>();
+
+  /** Place `way`'s chip; whether it is still riding back. */
+  const chipFor = (way: Way & { thread: PlacedThread }, boxes: readonly Box[], now: number) => {
+    const { thread } = way;
+    let chip = shown.get(thread.id);
+    if (!chip) {
+      chip = h("span", { class: "eris-thread-chip" });
+      chips.append(chip);
+      shown.set(thread.id, chip);
+    }
+    chip.dataset.thread = thread.id;
+    chip.dataset.colour = thread.colour;
+    if (chip.textContent !== thread.gist) {
+      chip.textContent = thread.gist ?? "";
+      came.set(thread.id, now);
+    }
+    const rode = ctx.reduced() ? 1 : Math.min(1, (now - (came.get(thread.id) ?? now)) / RIDE_MS);
+    const t = 1 - (1 - CHIP_AT) * rideEase(rode);
+    const box = chipBox(way, t, chip.offsetWidth, chip.offsetHeight);
+    chip.hidden = boxes.some((b) => overlaps(box, b));
+    chip.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
+    return rode < 1;
+  };
+
+  const draw = (now: number): unknown => {
+    const threads = ctx.store.get().erisThreads;
+    if (!threads.length && !drew) return IDLE;
+    const reduced = ctx.reduced();
+    const boxes = windowBoxes(host, ctx);
+    const ways = waysOf(host, boxes, threads) as Array<Way & { thread: PlacedThread }>;
+    const said = ways.map(
+      (w) => `${w.thread.id}>${w.to.x.toFixed(0)},${w.to.y.toFixed(0)}:${w.thread.phase}`,
+    );
+    const list = said.join(" ");
+    if (canvas.dataset.ways !== list) canvas.dataset.ways = list;
+    if (ways.length && pen === undefined) pen = canvas.getContext("2d");
+    if (pen) {
+      const scale = host.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+      const width = Math.round(host.clientWidth * scale);
+      const height = Math.round(host.clientHeight * scale);
+      if (canvas.width !== width || canvas.height !== height)
+        [canvas.width, canvas.height] = [width, height];
+      pen.setTransform(scale, 0, 0, scale, 0, 0);
+      pen.clearRect(0, 0, host.clientWidth, host.clientHeight);
+      if (now - inked >= INKS_MS || !inks) [inks, inked] = [readInks(host), now];
+      pen.save();
+      // Every window is cut out: nothing of a thread is drawn over one.
+      pen.beginPath();
+      pen.rect(0, 0, host.clientWidth, host.clientHeight);
+      for (const b of boxes.values()) pen.rect(b.x, b.y, b.w, b.h);
+      pen.clip("evenodd");
+      for (const way of ways) drawWay(pen, way, inks, now, reduced);
+      pen.restore();
+    }
+    // A chip for each thread with a line, at its first window, while the screen is not shared.
+    const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
+    const chipped = new Set<string>();
+    let riding = false;
+    for (const way of ways) {
+      const { thread } = way;
+      if (sharing || !thread.gist || chipped.has(thread.id)) continue;
+      if (thread.phase === "back" || thread.phase === "pulled" || thread.phase === "out") continue;
+      chipped.add(thread.id);
+      if (chipFor(way, [...boxes.values()], now)) riding = true;
+    }
+    for (const [id, chip] of shown) {
+      if (chipped.has(id)) continue;
+      chip.remove();
+      shown.delete(id);
+      came.delete(id);
+    }
+    drew = ways.length > 0;
+    const moves = riding || ways.some((w) => moving(w.thread.phase));
+    return moves && !reduced ? undefined : IDLE;
+  };
+
+  const off = ctx.ticker.add(draw);
+  const offStore = ctx.store.watch(
+    (s) => [s.erisThreads, s.wm.front],
+    () => ctx.ticker.wake(),
+  );
+  const offShare = ctx.attention?.watch(() => ctx.ticker.wake());
+  return () => {
+    off();
+    offStore();
+    offShare?.();
+    canvas.remove();
+    chips.remove();
+  };
+}

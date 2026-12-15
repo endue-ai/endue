@@ -144,6 +144,11 @@ export interface DeskState {
   erisWindows: { id: string; glow: number }[];
   /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
   erisThreads: PlacedThread[];
+  /**
+   * Lines of the talk line on their way into her or that she is reading: new threads of her work
+   * wait until she has read them, as her errands do (`eris/errand.ts`).
+   */
+  erisReading: number;
   /** What is put away: never a surface that a desktop places (#4). */
   drawer: DrawerItem[];
   /**
@@ -266,6 +271,7 @@ export function emptyState(lang: Lang): DeskState {
     taskPanel: false,
     erisWindows: [],
     erisThreads: [],
+    erisReading: 0,
     drawer: [],
     adopted: [],
     attention: [],
