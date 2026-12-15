@@ -109,6 +109,19 @@ pub trait CalendarSource: Send + Sync {
     fn events(&self, from: &str, to: &str) -> Result<Vec<Event>, Error>;
     /// The reminders with `status`, ordered by due date (undated last), then title.
     fn reminders(&self, status: Status) -> Result<Vec<Reminder>, Error>;
+    /// The reminder lists alone, ordered by title, an empty one too. A source that cannot tell
+    /// them from event calendars answers the calendars its reminders are in.
+    fn lists(&self) -> Result<Vec<Calendar>, Error> {
+        let held: std::collections::BTreeSet<String> = self
+            .reminders(Status::All)?
+            .into_iter()
+            .map(|reminder| reminder.list)
+            .collect();
+        let mut lists = self.calendars()?;
+        lists.retain(|list| held.contains(&list.id));
+        sort_calendars(&mut lists);
+        Ok(lists)
+    }
     /// The account a calendar or list belongs to and whether it takes changes; `not_found` for an
     /// unknown id.
     fn writable(&self, _calendar: &str) -> Result<Writable, Error> {
