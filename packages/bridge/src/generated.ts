@@ -4755,6 +4755,12 @@ export interface BrainDelegationTask {
   baton?: string;
   /** Lines the person added to its baton before it started. */
   added?: string[];
+  /** Why Eris chose this agent for it, in her words (ADR 0763). */
+  why?: string;
+  /** The title of the session it continues, as the program's files said it when the task started. */
+  sessionTitle?: string;
+  /** RFC 3339: when the session it continues was last active before the task started. */
+  sessionAt?: string;
   /** RFC 3339, set by the core when it keeps the task. */
   updatedAt?: string;
 }

@@ -7711,6 +7711,19 @@ pub struct BrainDelegationTask {
     /// Lines the person added to its baton before it started.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added: Option<Vec<String>>,
+    /// Why Eris chose this agent for it, in her words (ADR 0763).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub why: Option<String>,
+    /// The title of the session it continues, as the program's files said it when the task started.
+    #[serde(
+        rename = "sessionTitle",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub session_title: Option<String>,
+    /// RFC 3339: when the session it continues was last active before the task started.
+    #[serde(rename = "sessionAt", default, skip_serializing_if = "Option::is_none")]
+    pub session_at: Option<String>,
     /// RFC 3339, set by the core when it keeps the task.
     #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,

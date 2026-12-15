@@ -7,6 +7,8 @@ import {
   handedOf,
   metaOf,
   STARTING_MS,
+  sessionLine,
+  sessionWhen,
   standingOf,
   stepSentence,
   summaryOf,
@@ -90,5 +92,29 @@ describe("what the task panel says of a task (ADR 0758)", () => {
     );
     expect(metaOf(tr, task({ calls: 3 }))).toBe('taskSpoken · taskCalls {"n":3}');
     expect(metaOf(tr, task({ spoken: false }))).toBe("taskTyped");
+  });
+});
+
+describe("the session a handed task continues (ADR 0763)", () => {
+  const now = new Date(2026, 11, 15, 10, 0).getTime();
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour, 40).getTime();
+
+  it("says when it was last active: a time today, yesterday, else a date", () => {
+    expect(sessionWhen("en", tr, at(15, 8), now)).toBe("8:40 AM");
+    expect(sessionWhen("en", tr, at(14, 22), now)).toBe('taskWhenYesterday {"time":"10:40 PM"}');
+    expect(sessionWhen("en", tr, at(12, 22), now)).toBe("Dec 12 10:40 PM");
+  });
+
+  it("is said only for a task given a session, plainly when its time is unknown", () => {
+    expect(sessionLine("en", tr, {}, now)).toBeUndefined();
+    expect(sessionLine("en", tr, { session: "s" }, now)).toEqual({ text: "taskSessionPlain" });
+    expect(
+      sessionLine(
+        "en",
+        tr,
+        { session: "s", sessionAt: new Date(at(15, 8)).toISOString(), sessionTitle: "Export" },
+        now,
+      ),
+    ).toEqual({ text: 'taskSession {"when":"8:40 AM"}', title: "Export" });
   });
 });

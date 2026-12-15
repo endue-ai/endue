@@ -296,5 +296,12 @@
   "shell.taskDetails": "{line} 작업 자세히",
   "shell.taskSpoken": "말로 시킴",
   "shell.taskTyped": "입력해서 시킴",
-  "shell.taskCalls": "도구 {n}번"
+  "shell.taskCalls": "도구 {n}번",
+  "shell.taskSession": "{when} 세션 이어서",
+  "shell.taskSessionPlain": "세션 이어서",
+  "shell.taskSessionNamed": "세션: {title}",
+  "shell.taskWhy": "이 에이전트에게 맡긴 이유",
+  "shell.taskBaton": "받은 바통",
+  "shell.taskOpenSession": "세션 열기",
+  "shell.taskWhenYesterday": "어제 {time}"
 }

@@ -41,6 +41,9 @@ const toKept = (row: Helper): KeptTask => {
     ...(row.sessionId ? { sessionId: row.sessionId } : {}),
     ...(row.baton ? { baton: row.baton.slice(0, 8000) } : {}),
     ...(row.added?.length ? { added: row.added } : {}),
+    ...(row.why ? { why: row.why } : {}),
+    ...(row.sessionTitle ? { sessionTitle: row.sessionTitle.slice(0, 200) } : {}),
+    ...(row.sessionAt ? { sessionAt: row.sessionAt } : {}),
   };
 };
 
@@ -62,6 +65,9 @@ const fromKept = (task: KeptTask): Helper => ({
   ...(task.sessionId ? { sessionId: task.sessionId } : {}),
   ...(task.baton ? { baton: task.baton } : {}),
   ...(task.added?.length ? { added: task.added } : {}),
+  ...(task.why ? { why: task.why } : {}),
+  ...(task.sessionTitle ? { sessionTitle: task.sessionTitle } : {}),
+  ...(task.sessionAt ? { sessionAt: task.sessionAt } : {}),
 });
 
 /** The highest batch number among `rows` (batch-7 → 7), so new batches never reuse an id. */
@@ -152,8 +158,8 @@ export function keepHelpers(
         const dep = rows.find((r) => r.id === `${row.batch}-${n}`);
         return dep ? [{ row: dep, end: { state: dep.state, text: dep.text } }] : [];
       });
-      // Its run's session and its baton come again from the new run and its prerequisites.
-      const { sessionId: _ran, baton: _given, ...same } = row;
+      // Its run's session, its baton and how the session it continues was seen come again.
+      const { sessionId: _ran, baton: _given, sessionTitle: _title, sessionAt: _at, ...same } = row;
       const queued: Helper = { ...same, state: "queued", text: "" };
       store.set((s) => ({ helpers: [queued, ...s.helpers.filter((r) => r.id !== row.id)] }));
       save([queued]);

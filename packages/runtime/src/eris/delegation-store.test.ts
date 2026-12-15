@@ -106,6 +106,25 @@ describe("Eris's delegated tasks survive a restart", () => {
     expect(d.run).not.toHaveBeenCalled();
   });
 
+  it("keeps why an agent was chosen and how its session looked (ADR 0763)", async () => {
+    const seen = {
+      session: "s-1",
+      sessionId: "s-1",
+      why: "Its session holds the work.",
+      sessionTitle: "Export button",
+      sessionAt: "2026-12-14T13:40:00Z",
+    };
+    const c = core([row("batch-1", 1, "done", { agent: "claude", name: "Claude Code", ...seen })]);
+    const d = desk(c.kept);
+    await flush();
+    expect(d.store.get().helpers[0]).toMatchObject(seen);
+    await d.invoke("desk.eris.delegate", {
+      tasks: [{ source: "local", agent: "codex", task: "Plan it", why: "Codex has more left." }],
+    });
+    await flush();
+    expect(c.all()[0]).toMatchObject({ id: "batch-2-1", why: "Codex has more left." });
+  });
+
   it("runs an interrupted task again with its prerequisite's reply", async () => {
     const c = core([
       row("batch-1", 2, "interrupted", { after: [1] }),

@@ -11,6 +11,7 @@ import { HANDOFF_ASK } from "./baton";
 import { erisText } from "./copy";
 import { defineBatons } from "./delegation-baton";
 import { coreRuns } from "./delegation-local";
+import { sessionSeen } from "./delegation-seen";
 import { type Given, keepHelpers, lastBatch } from "./delegation-store";
 import {
   type Assignment,
@@ -156,6 +157,9 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
           ? `${own}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
           : own;
       if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
+      // The panel says which session it continues, as it was before this run (ADR 0763).
+      if (row.session && !row.sessionAt)
+        update(row.id, await sessionSeen(row, ctx.bridge?.localAgents));
       const said = (sessionId: string) => open && update(row.id, { sessionId });
       if (core?.takes(row)) end = await core.ask(row, task, startedRun, said);
       // Only the core continues a session (CX-02).
@@ -214,7 +218,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     owner: "desk",
     agent: {
       description:
-        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave. When the work continues earlier Claude Code or Codex work, find its session with desk.agents.find-session and give it as session, so the program goes on with what it knows; a finished task's sessionId can be continued the same way.",
+        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave. When the work continues earlier Claude Code or Codex work, find its session with desk.agents.find-session and give it as session, so the program goes on with what it knows; a finished task's sessionId can be continued the same way. Choose each agent in this order: the one whose session holds the work, else the one better suited to it, else the one with more of its limit left (desk.agents.limits); say which reason in why.",
       args: {
         type: "object",
         properties: { tasks: { type: "array", minItems: 1, maxItems: MAX_BATCH, items: taskSpec } },

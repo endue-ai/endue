@@ -29,6 +29,8 @@ function mount() {
   root.append(rail);
   document.body.append(root);
   let now = 65_000;
+  // 2026-12-15 10:00 on this computer's clock.
+  const wall = new Date(2026, 11, 15, 10, 0).getTime();
   const stop = vi.fn(async () => true);
   const run = vi.fn(async () => undefined);
   const defined = new Map<string, { run: () => unknown }>();
@@ -36,6 +38,7 @@ function mount() {
     store,
     tr,
     ticker: { now: () => now },
+    wall: () => wall,
     bridge: { brain: { stop } },
     runtime: {
       commands: {
@@ -243,6 +246,65 @@ describe("Eris's task panel (ADR 0729)", () => {
     expect(rig.stop).toHaveBeenCalledTimes(1);
     rig.q<HTMLButtonElement>('[data-key="helper-stop-batch-1-1"]')?.click();
     expect(rig.run).toHaveBeenCalledWith("desk.eris.stop-task", { id: "batch-1-1" });
+  });
+
+  it("shows which program took handed work and the session it continues, and unfolds to why and its baton (ADR 0763)", () => {
+    rig = mount();
+    const helper: Helper = {
+      id: "b1-2",
+      batch: "b1",
+      source: "local",
+      agent: "claude",
+      name: "Claude Code",
+      task: "Build the export button",
+      state: "running",
+      text: "",
+      session: "s-old",
+      sessionId: "s-old",
+      sessionTitle: "Export button",
+      sessionAt: new Date(2026, 11, 14, 22, 40).toISOString(),
+      why: "Its session holds the export work.",
+      baton: "From Codex (task b1-1):\n- Done: planned it",
+    };
+    const plain: Helper = {
+      id: "b1-1",
+      batch: "b1",
+      source: "endue",
+      agent: "agent-1",
+      name: "Reviewer",
+      task: "Review",
+      state: "done",
+      text: "Fine.",
+    };
+    rig.store.set({
+      taskPanel: true,
+      erisTasks: [task(1, 1, { batches: ["b1"] })],
+      helpers: [helper, plain],
+    });
+    const row = () => rig.q<HTMLElement>('[data-handed="b1-2"]') as HTMLElement;
+    expect(row().dataset.helper).toBe("b1-2");
+    expect(row().querySelector(".task-step-name svg")).not.toBeNull();
+    expect(row().querySelector(".task-step-name")?.textContent).toBe("Claude Code");
+    const session = row().querySelector<HTMLElement>(".task-handed-session");
+    expect(session?.textContent).toContain("taskSession");
+    expect(session?.textContent).toContain("taskWhenYesterday");
+    expect(session?.title).toBe("Export button");
+    // Folded at first; a task with nothing more to say does not unfold.
+    expect(row().dataset.open).toBe("false");
+    expect(row().querySelector(".task-handed-more")).toBeNull();
+    expect(rig.q('[data-handed="b1-1"] .task-handed-head')).toBeNull();
+    rig.q<HTMLButtonElement>('[data-key="handed-more-b1-2"]')?.click();
+    expect(row().dataset.open).toBe("true");
+    const more = row().querySelector(".task-handed-more");
+    expect(more?.textContent).toContain("Its session holds the export work.");
+    expect(more?.textContent).toContain('taskSessionNamed {"title":"Export button"}');
+    expect(more?.querySelector(".task-baton")?.textContent).toBe(
+      "From Codex (task b1-1):\n- Done: planned it",
+    );
+    rig.q<HTMLButtonElement>('[data-key="handed-session-b1-2"]')?.click();
+    expect(rig.run).toHaveBeenCalledWith("desk.agents.open", { agent: "claude", session: "s-old" });
+    rig.q<HTMLButtonElement>('[data-key="handed-more-b1-2"]')?.click();
+    expect(row().querySelector(".task-handed-more")).toBeNull();
   });
 
   it("says what belongs there when nothing is at work", () => {
