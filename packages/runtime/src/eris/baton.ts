@@ -8,6 +8,7 @@
  */
 import type { LocalAgentMessage, SettingContribution } from "@endue-ai/bridge";
 import type { LocalAgentsBridge } from "../bridge/types";
+import { WRITES, writtenFiles } from "./agent-steps";
 import type { Helper } from "./delegation-tasks";
 
 export const BATON_HOLD = "desk.eris.baton-hold";
@@ -33,12 +34,8 @@ const NOTES_MAX = 10;
 const TURNS = 200;
 /** A transcript holds the sessions of these programs. */
 const READ = new Set(["claude", "codex"]);
-/** Claude Code's tools that write a file; the turn's text is its path. */
-const WRITES = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
-/** Claude Code's tools that name a file read or written. */
+/** Claude Code's tools that name a file read or written (`agent-steps.ts` reads what each does). */
 const FILE_TOOLS = new Set([...WRITES, "Read"]);
-/** A file a Codex patch adds, changes or deletes. */
-const PATCH = /\*\*\* (?:Add|Update|Delete) File: ([^\n"\\]+)/g;
 /** A Claude Code memory note: `~/.claude/projects/<project>/memory/<note>.md`. */
 const NOTE = /[\\/]\.claude[\\/].*[\\/]memory[\\/][^\\/]+\.md$/;
 const LABEL = /^\s*(?:[-*]\s*)?\**\s*(done|decided|left)\s*\**\s*[:：]\s*\**\s*(.+?)\s*$/i;
@@ -83,11 +80,9 @@ const once = (paths: string[], max: number) =>
 
 /** The files the turns' tools changed: Claude Code's Edit and Write, Codex's apply_patch. */
 export function changedFiles(turns: readonly LocalAgentMessage[]): string[] {
-  const paths = turns.flatMap((turn) => {
-    if (turn.role !== "tool") return [];
-    if (turn.name && WRITES.has(turn.name)) return [turn.text];
-    return [...turn.text.matchAll(PATCH)].flatMap((m) => (m[1] ? [m[1]] : []));
-  });
+  const paths = turns.flatMap((turn) =>
+    turn.role === "tool" ? writtenFiles(turn.name, turn.text) : [],
+  );
   return once(paths, FILES_MAX);
 }
 

@@ -2,9 +2,11 @@
  * The agent programs on this computer in the shell (ADR 0110): the core finds Claude Code and Codex
  * by their own files (agents.list), the agent bar lists each one it found, and its screen opens as
  * the view `local:<id>`. Runs, the person's and Eris's, are kept from agents.runs and every
- * agents.run step, so a run started anywhere lights the agent's dot and shows on its screen.
+ * agents.run step, so a run started anywhere lights the agent's dot and shows on its screen; each
+ * running run's last tool step is kept beside them, for what its agent does now (JN-02).
  */
 import type { LocalAgentId, LocalAgentRun, LocalAgentRunData } from "@endue-ai/bridge";
+import type { RunStep } from "../eris/agent-steps";
 import type { Ctx } from "../shell/actions";
 import { openView } from "../shell/windows";
 import { codexActivity } from "./codex-activity";
@@ -52,6 +54,21 @@ export function applyRunStep(
   return runs.map((r, i) => (i === at ? next : r));
 }
 
+/** The runs' last tool steps after one step, or undefined when it changes none: a run's end drops its own. */
+export function applyToolStep(
+  steps: Readonly<Record<string, RunStep>>,
+  data: LocalAgentRunData,
+): Record<string, RunStep> | undefined {
+  if (data.kind === "tool" && data.tool)
+    return {
+      ...steps,
+      [data.runId]: { tool: data.tool, ...(data.detail ? { detail: data.detail } : {}) },
+    };
+  if (data.kind === "text" || data.kind === "started" || !(data.runId in steps)) return undefined;
+  const { [data.runId]: _ended, ...rest } = steps;
+  return rest;
+}
+
 /** Read the agents found and their runs; a host without local agents leaves both empty. */
 export async function loadLocalAgents(ctx: Ctx): Promise<void> {
   const local = ctx.bridge.localAgents;
@@ -80,7 +97,13 @@ export function watchLocalAgents(ctx: Ctx): () => void {
       return;
     }
     const data = event.data;
-    ctx.store.set((s) => ({ localRuns: applyRunStep(s.localRuns, data) }));
+    ctx.store.set((s) => {
+      const steps = applyToolStep(s.localSteps, data);
+      return {
+        localRuns: applyRunStep(s.localRuns, data),
+        ...(steps ? { localSteps: steps } : {}),
+      };
+    });
     if (data.kind === "done" || data.kind === "failed" || data.kind === "stopped") {
       if (data.run?.agent === "codex") codexActivity(ctx).record(data.run);
       void local.list().then(

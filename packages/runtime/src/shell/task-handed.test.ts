@@ -4,11 +4,16 @@
 import { describe, expect, it } from "vitest";
 import type { Helper } from "../eris/delegation";
 import type { ShellCtx } from "./context";
+import { emptyState, Store } from "./state";
 import { handedRow } from "./task-handed";
 import type { RowParts } from "./task-row";
 
+const store = new Store({
+  ...emptyState("en"),
+  localSteps: { "run-1": { tool: "Edit", detail: "src/notify-group.ts" } },
+});
 const parts = {
-  ctx: {} as ShellCtx,
+  ctx: { store } as unknown as ShellCtx,
   lang: "en",
   tr: (key: string) => key,
   now: 0,
@@ -56,5 +61,11 @@ describe("a handed task that waits to start", () => {
     expect(said(runs)).toBe("Working · Review the grouping");
     expect(runs.dataset.waiting).toBeUndefined();
     expect(markOf(row({}))).toBe("working");
+  });
+
+  it("says what its agent does now, from its run's last step (JN-02)", () => {
+    const now = row({ state: "running", runId: "run-1" });
+    expect(now.querySelector(".task-handed-now")?.textContent).toBe("Editing notify-group.ts");
+    expect(row({ state: "running" }).querySelector(".task-handed-now")).toBeNull();
   });
 });
