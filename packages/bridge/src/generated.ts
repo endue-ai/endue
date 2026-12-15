@@ -4730,6 +4730,15 @@ export type BrainDelegationState =
 /** Who works on a delegated task: a local agent program or an endue AI agent. */
 export type BrainDelegationSource = "local" | "endue";
 
+/** add: one more piece of work for the same agent; hand: work handed over from it. */
+export type BrainDelegationFollowsHow = "add" | "hand";
+
+/** The task a delegated task follows (ADR 0764): add, one more piece of work for the same agent; hand, work handed over from it. */
+export interface BrainDelegationFollows {
+  task: string;
+  how: BrainDelegationFollowsHow;
+}
+
 /** One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far. */
 export interface BrainDelegationTask {
   id: BrainDelegationTaskId;
@@ -4761,6 +4770,7 @@ export interface BrainDelegationTask {
   sessionTitle?: string;
   /** RFC 3339: when the session it continues was last active before the task started. */
   sessionAt?: string;
+  follows?: BrainDelegationFollows;
   /** RFC 3339, set by the core when it keeps the task. */
   updatedAt?: string;
 }

@@ -303,5 +303,7 @@
   "shell.taskWhy": "Warum dieser Agent",
   "shell.taskBaton": "Erhaltener Staffelstab",
   "shell.taskOpenSession": "Sitzung öffnen",
-  "shell.taskWhenYesterday": "gestern {time}"
+  "shell.taskWhenYesterday": "gestern {time}",
+  "shell.taskFollowUp": "Nachtrag",
+  "shell.taskHandedFrom": "Staffelstab von {name}"
 }

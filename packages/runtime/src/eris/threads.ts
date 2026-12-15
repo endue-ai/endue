@@ -2,15 +2,17 @@
  * The threads of Eris's work (ADR 0760), worked out once for everything that draws them: one per
  * place each of her tasks goes to (an app, a window the desk's own command names, an agent she
  * asks; a task's row, `turn-model.ts`, so calls to one place share a thread and a light runs along
- * it each time) and one per piece of work a task handed to another agent. Each has the colour the
- * ADR gives it: gold for her own work, blue for handed work and the agents she asks, grey for a
- * task she is not speaking for now, amber while it waits for the person, red when it failed. A
- * thread grows out to its place, stays while she is at it, fades to `DONE_LEVEL` once that place is
- * done with, and runs back into her when its task ends; a stopped task's threads go at once and a
- * failed one is cut, red, for `CUT_MS`. At most `MAX_THREADS` show: what waits for the person and
- * what failed first, then the task she speaks for. Pure but for what it remembers between updates:
- * when each thread began its phase and when each went. `threads-mount.ts` keeps the store's
- * `erisThreads` from it.
+ * it each time) and one per agent session a task handed work to, so a follow-up or a run again in
+ * the same session lights the same thread again (JN-05). Each has the colour the ADR gives it: gold
+ * for her own work, blue for handed work and the agents she asks, grey for a task she is not
+ * speaking for now, amber while it waits for the person, red when it failed. A thread grows out to
+ * its place, stays while she is at it, fades to `DONE_LEVEL` once that place is done with, and runs
+ * back into her when its task ends; handed work that waits its turn is faint and grey, with no
+ * light, and handed work that waits for the person's yes is amber (JN-04); a stopped task's threads
+ * go at once and a failed one is cut, red, for `CUT_MS`. At most `MAX_THREADS` show: what waits for
+ * the person and what failed first, then the task she speaks for. Pure but for what it remembers
+ * between updates: when each thread began its phase and when each went. `threads-mount.ts` keeps
+ * the store's `erisThreads` from it.
  */
 import type { CmdFocus } from "@endue-ai/bridge";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
@@ -23,7 +25,7 @@ export type ThreadColour = "gold" | "blue" | "grey" | "amber" | "red";
 
 /**
  * `out`: it grows from her to its place; `on`: she or the agent is at it; `waiting`: it waits for
- * the person; `faded`: done with while its task goes on; `cut`: it failed; `back`: its task ended
+ * the person; `faded`: done with while its task goes on, or handed work waiting its turn; `cut`: it failed; `back`: its task ended
  * and it runs back into her; `pulled`: its task was stopped and it goes at once.
  */
 export type ThreadPhase = "out" | "on" | "waiting" | "faded" | "cut" | "back" | "pulled";
@@ -31,13 +33,20 @@ export type ThreadPhase = "out" | "on" | "waiting" | "faded" | "cut" | "back" | 
 /** A thread with the windows of the desktop in front it ends on (`threads-mount.ts`). */
 export interface PlacedThread extends ErisThread {
   windows: string[];
+  /**
+   * Where a thread to an agent ends while no window of it is on the desktop in front: its
+   * floating profile, else its row on the agent bar (ADR 0766).
+   */
+  on?: "float" | "bar";
 }
 
 export interface ErisThread {
-  /** Its task's key and its place: `3:app:endue.mail`, `3:handed:batch-3-1`. */
+  /** Its task's key and its place: `3:app:endue.mail`, `3:handed:claude:<session>`,
+   * `3:handed:batch-3-1`. */
   id: string;
   task: number;
-  /** A row's key (`turn-model.ts`), or `handed:<id>` for work the task handed on. */
+  /** A row's key (`turn-model.ts`), or `handed:<agent>:<session>` for work the task handed on in
+   * the session it was given, else `handed:<id>` by its first task's id. */
   place: string;
   kind: RowKind | "handed";
   name: string;
@@ -57,6 +66,8 @@ export interface ErisThread {
   calls: number;
   focus?: CmdFocus;
   gist?: string;
+  /** The handed tasks on it, oldest first, as the task panel's rows name them (`data-helper`). */
+  helpers?: string[];
   /** Its task is the one she speaks for now: the newest that runs. */
   lead: boolean;
 }
@@ -126,22 +137,81 @@ function rowThread(t: ErisTask, row: Row, lead: boolean): Live | undefined {
   };
 }
 
-/** The thread of work `h` that task `t` handed on, while it runs or waits for the person. */
-function handedThread(t: ErisTask, h: Helper, lead: boolean): Live | undefined {
-  const phase = HANDED_BUSY.has(h.state) ? "on" : h.state === "needs_input" ? "waiting" : null;
-  if (!phase) return undefined;
-  const colour = colourOf(phase, true, isOpen(t) && !lead);
+/** How handed work `h` stands as a thread: under way, waiting its turn, or for the person. */
+function handedPhase(h: Helper): Live["phase"] | undefined {
+  if (h.state === "needs_input") return "waiting";
+  if (!HANDED_BUSY.has(h.state)) return undefined;
+  if (h.waiting === "baton" || h.waiting === "approval") return "waiting";
+  return h.waiting === "turn" ? "faded" : "on";
+}
+
+/** The work a task handed to one agent session (JN-05), its tasks oldest first. */
+interface Handed {
+  task: ErisTask;
+  rows: Helper[];
+  /** The sessions its tasks name: the one each was given and the one each run told. */
+  sessions: Set<string>;
+}
+
+const sessionsOf = (h: Helper) => [h.session, h.sessionId].filter((s): s is string => !!s);
+
+/**
+ * The work `tasks` handed on, by the task and agent session it goes on in, the newest first. A
+ * task joins the work of the same agent, for the same task, that names a session it names, or that
+ * it follows as one more line (ADR 0764). A follow-up or work handed over belongs to the task the
+ * work it follows was handed by, as the task panel lists it.
+ */
+function handedWork(tasks: readonly ErisTask[], helpers: readonly Helper[]): Handed[] {
+  const work: Handed[] = [];
+  const of = new Map<string, Handed>();
+  for (const h of [...helpers].reverse()) {
+    const before = h.follows ? of.get(h.follows.task) : undefined;
+    const task = before?.task ?? tasks.find((t) => t.batches?.includes(h.batch));
+    if (!task) continue;
+    const same = work.find(
+      (w) =>
+        w.task === task &&
+        w.rows[0]?.source === h.source &&
+        w.rows[0]?.agent === h.agent &&
+        ((h.follows?.how === "add" && w === before) ||
+          sessionsOf(h).some((s) => w.sessions.has(s))),
+    );
+    const into = same ?? { task, rows: [], sessions: new Set<string>() };
+    if (!same) work.push(into);
+    into.rows.push(h);
+    for (const s of sessionsOf(h)) into.sessions.add(s);
+    of.set(h.id, into);
+  }
+  return work.reverse();
+}
+
+/**
+ * The thread of work `w` while any of its tasks runs or waits: what waits for the person first,
+ * then what runs, then what waits its turn. It is named by the session its first task was given,
+ * else by that task's id, so a session a run tells later never renames it; each run started on it
+ * counts as a call.
+ */
+function handedThread(w: Handed, lead: boolean): Live | undefined {
+  const phases = w.rows.map(handedPhase);
+  const phase = (["waiting", "on", "faded"] as const).find((p) => phases.includes(p));
+  const [first] = w.rows;
+  const last = w.rows.at(-1);
+  if (!phase || !first || !last) return undefined;
+  const t = w.task;
+  const colour = colourOf(phase, true, (isOpen(t) && !lead) || phase === "faded");
+  const place = `handed:${first.session ? `${first.agent}:${first.session}` : first.id}`;
   return {
-    id: `${t.key}:handed:${h.id}`,
+    id: `${t.key}:${place}`,
     task: t.key,
-    place: `handed:${h.id}`,
+    place,
     kind: "handed",
-    name: h.name,
-    view: viewOf(h.source, h.agent),
+    name: last.name,
+    view: viewOf(last.source, last.agent),
     colour,
     phase,
     level: levelOf(phase, colour),
-    calls: 1,
+    calls: Math.max(1, w.rows.filter((r) => r.state !== "queued").length),
+    helpers: w.rows.map((r) => r.id),
     lead,
   };
 }
@@ -150,16 +220,16 @@ function handedThread(t: ErisTask, h: Helper, lead: boolean): Live | undefined {
 export function liveThreads(tasks: readonly ErisTask[], helpers: readonly Helper[]): Live[] {
   const open = tasks.filter(isOpen);
   const leadKey = open.length ? Math.max(...open.map((t) => t.key)) : undefined;
+  const work = handedWork(tasks, helpers);
   return tasks.flatMap((t) => {
     const lead = t.key === leadKey;
     // An ended task keeps only what failed in it, cut; the rest runs back into her.
     const rows = (t.steps ?? []).filter(
       (r) => isOpen(t) || (t.state === "failed" && r.state === "failed"),
     );
-    const handed = t.batches?.length ? helpers.filter((h) => t.batches?.includes(h.batch)) : [];
     return [
       ...rows.map((r) => rowThread(t, r, lead)),
-      ...handed.map((h) => handedThread(t, h, lead)),
+      ...work.filter((w) => w.task === t).map((w) => handedThread(w, lead)),
     ].filter((x): x is Live => x !== undefined);
   });
 }

@@ -3,7 +3,12 @@
  * desk.agents.ask and desk.agents.work as the runtime defines them, the kept tasks, and
  * desk.eris.delegate defined on it.
  */
-import type { LocalAgent, LocalAgentMessage, LocalAgentRun } from "@endue-ai/bridge";
+import type {
+  LocalAgent,
+  LocalAgentMessage,
+  LocalAgentRun,
+  LocalAgentSession,
+} from "@endue-ai/bridge";
 import { vi } from "vitest";
 import type { LocalAgentEvent, LocalAsk } from "../bridge/local-agent-types";
 import type { KeptTask, KeptWork } from "../bridge/types";
@@ -13,7 +18,11 @@ import { emptyState, Store } from "../shell/state";
 import { defineDelegation } from "./delegation";
 
 /** The core's runs: `ask` starts one in the session it names (a fork gets a new one later). */
-function core(transcripts: Record<string, unknown>) {
+function core(
+  transcripts: Record<string, unknown>,
+  agents: LocalAgent[],
+  sessions: Partial<Record<string, LocalAgentSession[]>>,
+) {
   const listeners = new Set<(event: LocalAgentEvent) => void>();
   let runs: LocalAgentRun[] = [];
   let next = 0;
@@ -26,7 +35,11 @@ function core(transcripts: Record<string, unknown>) {
     for (const hear of listeners) hear({ kind: "run", data: step } as LocalAgentEvent);
   };
   const bridge = {
-    list: vi.fn(async () => []),
+    list: vi.fn(async () => agents),
+    sessions: vi.fn(async (agent: string) => {
+      const all = sessions[agent] ?? [];
+      return { sessions: all, total: all.length };
+    }),
     ask: vi.fn(async (ask: LocalAsk) => {
       const run: LocalAgentRun = {
         runId: `run-${++next}`,
@@ -46,7 +59,7 @@ function core(transcripts: Record<string, unknown>) {
       return run;
     }),
     runs: vi.fn(async () => runs),
-    stop: vi.fn(),
+    stop: vi.fn(async (runId: string) => runs.find((r) => r.runId === runId)),
     transcript: vi.fn(async (_agent: string, sessionId: string) => {
       const read = transcripts[sessionId];
       if (!read) throw new Error(`no session ${sessionId}`);
@@ -78,11 +91,19 @@ export const found = (id: "claude" | "codex", program = true): LocalAgent => ({
 export interface DeskOptions {
   agents?: LocalAgent[];
   settings?: Record<string, unknown>;
+  /** What agents.sessions lists, by program. */
+  sessions?: Partial<Record<string, LocalAgentSession[]>>;
   /** What agents.transcript answers, by session id. */
   transcripts?: Record<
     string,
     {
-      session: { title: string; cwd?: string; branch?: string; updatedAt?: string };
+      session: {
+        title: string;
+        cwd?: string;
+        projectRoot?: string;
+        branch?: string;
+        updatedAt?: string;
+      };
       messages: LocalAgentMessage[];
     }
   >;
@@ -90,7 +111,7 @@ export interface DeskOptions {
 
 export function desk(options: DeskOptions = {}) {
   const agents = options.agents ?? [found("claude"), found("codex")];
-  const local = core(options.transcripts ?? {});
+  const local = core(options.transcripts ?? {}, agents, options.sessions ?? {});
   const commands = new Map<string, CommandSpec>();
   // desk.agents.ask and desk.agents.work as the runtime defines them, answered later than these
   // tests look: the core's agents.ask, read-only or with agent access.
@@ -154,5 +175,5 @@ export function desk(options: DeskOptions = {}) {
   const row = (id: string) => store.get().helpers.find((h) => h.id === id);
   const invoke = (id: string, args: unknown) =>
     Promise.resolve().then(() => commands.get(id)?.run(args, { caller: "agent:eris" }));
-  return { local, run, store, delegate, row, invoke };
+  return { local, run, store, delegate, row, invoke, kept };
 }

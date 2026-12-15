@@ -3,10 +3,14 @@
  * its name, how it stands and what it asked, and the session it continues ("continues yesterday
  * 22:40's session", its title on hover). It unfolds to why she chose that agent, the session's
  * title, the baton it received (ADR 0762) and Open session, the agent's screen on that session.
- * Its conversation and Stop stay beside it.
+ * A follow-up or work handed over from another task sits under that task and says so (ADR 0764).
+ * One that has not started says what it waits for: its turn, or the person's yes on its baton or
+ * to change files, with the warning dot (JN-04); one at work says what its agent does now, from its
+ * run's last step (JN-02). Its conversation and Stop stay beside it.
  */
+import { rowGist } from "../eris/agent-steps";
 import { erisText } from "../eris/copy";
-import { type Helper, helperStateLabel, STOP_TASK } from "../eris/delegation";
+import { type Helper, helperLabel, STOP_TASK } from "../eris/delegation";
 import { runGesture } from "../gesture";
 import { isLocalAgent } from "../system/local-ids";
 import { type Child, h } from "./dom";
@@ -30,6 +34,16 @@ export const button = (key: string, words: string, press: () => void) =>
 /** The session a press opens: the one its run works in, else the one it was given. */
 const sessionOf = (r: Helper) =>
   r.source === "local" && isLocalAgent(r.agent) ? (r.sessionId ?? r.session) : undefined;
+
+/** Its mark: the warning dot while it waits for the person, none while it waits its turn. */
+const markOf = (r: Helper) =>
+  r.state === "queued" && r.waiting
+    ? r.waiting === "turn"
+      ? "queued"
+      : "needs"
+    : busy(r)
+      ? "working"
+      : r.state;
 
 /** What it unfolds to: why, the session's title, the baton, Open session. */
 function more(p: RowParts, r: Helper): Child {
@@ -72,11 +86,19 @@ function more(p: RowParts, r: Helper): Child {
 
 /** A task it handed to another agent: who, how it stands, what it asked; its conversation, Stop. */
 export function handedRow(p: RowParts, r: Helper): Child {
-  const state = erisText(p.lang, helperStateLabel(r.state));
+  const state = erisText(p.lang, helperLabel(r));
   const url = r.conversationUrl;
   const words = r.text.trim() || r.task;
   const line = sessionLine(p.lang, p.tr, r, p.wall);
+  const doing = r.state === "running" ? rowGist(p.ctx.store.get(), r) : undefined;
   const unfolds = Boolean(r.why || r.baton || r.sessionTitle || sessionOf(r));
+  // What it follows (ADR 0764): one more piece for the same agent, or work handed over to it.
+  const before = r.follows && p.helpers.find((h) => h.id === r.follows?.task);
+  const link = r.follows
+    ? r.follows.how === "add"
+      ? p.tr("taskFollowUp")
+      : p.tr("taskHandedFrom", { name: before?.name ?? r.follows.task })
+    : undefined;
   const unfolded = unfolds && p.handedOpen(r.id);
   const text = [
     h(
@@ -85,7 +107,9 @@ export function handedRow(p: RowParts, r: Helper): Child {
       r.source === "local" && isLocalAgent(r.agent) ? localMark(r.agent, 12) : null,
       r.name,
     ),
+    link ? h("span", { class: "task-handed-link" }, link) : null,
     h("span", { class: "task-step-say" }, `${state} · ${words}`),
+    doing ? h("span", { class: "task-handed-now" }, doing) : null,
     line
       ? h(
           "span",
@@ -103,8 +127,10 @@ export function handedRow(p: RowParts, r: Helper): Child {
       // The light threads find a handed task's row by it (W-07).
       "data-helper": r.id,
       "data-open": unfolds ? String(unfolded) : null,
+      "data-follows": r.follows?.how ?? null,
+      "data-waiting": r.state === "queued" ? (r.waiting ?? null) : null,
     },
-    h("span", { class: "task-step-plain" }, mark(busy(r) ? "working" : r.state)),
+    h("span", { class: "task-step-plain" }, mark(markOf(r))),
     unfolds
       ? h(
           "button",

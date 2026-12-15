@@ -303,5 +303,7 @@
   "shell.taskWhy": "이 에이전트에게 맡긴 이유",
   "shell.taskBaton": "받은 바통",
   "shell.taskOpenSession": "세션 열기",
-  "shell.taskWhenYesterday": "어제 {time}"
+  "shell.taskWhenYesterday": "어제 {time}",
+  "shell.taskFollowUp": "이어서 시킨 일",
+  "shell.taskHandedFrom": "{name}에게서 받은 바통"
 }

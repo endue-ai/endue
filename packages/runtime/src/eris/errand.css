@@ -78,9 +78,9 @@
 }
 .errand[data-leg="back"][data-ok="false"] .errand-label { opacity: 0.7; }
 
-/* The thread a spark runs along (eris/errand-thread.ts): a faint line between Eris and the window
-   and marks that run the way the data goes, out from her and back to her. It ends on the window's
-   border and follows her and the window as they move. */
+/* The thread between Eris and an agent she works with (eris/errand-thread.ts, scene.ts): a faint
+   line and marks that run the way the data goes, out from her and back to her. The threads to
+   windows are her dots on the thread canvas (eris/thread-canvas.ts, threads.css). */
 .errand-thread {
   position: absolute;
   z-index: var(--z-float-top);

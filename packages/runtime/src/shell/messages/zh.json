@@ -303,5 +303,7 @@
   "shell.taskWhy": "为什么交给这个代理",
   "shell.taskBaton": "收到的交接棒",
   "shell.taskOpenSession": "打开会话",
-  "shell.taskWhenYesterday": "昨天 {time}"
+  "shell.taskWhenYesterday": "昨天 {time}",
+  "shell.taskFollowUp": "后续任务",
+  "shell.taskHandedFrom": "来自 {name} 的交接棒"
 }

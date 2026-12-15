@@ -108,6 +108,13 @@
   "eris.helpers.stopped": "Arrêté",
   "eris.helpers.needsInput": "Attend votre réponse",
   "eris.helpers.interrupted": "Interrompu",
+  "eris.helpers.waitTurn": "Attend son tour",
+  "eris.helpers.waitBaton": "Attend votre accord pour passer le relais",
+  "eris.helpers.waitApproval": "Attend votre accord pour modifier des fichiers",
+  "eris.step.write": "Modifie {target}",
+  "eris.step.read": "Lit {target}",
+  "eris.step.run": "Exécute {target}",
+  "eris.step.plain": "Au travail",
   "eris.helpers.blocked": "Une tâche préalable n’a pas abouti. Celle-ci n’a pas pu démarrer.",
   "eris.helpers.noSession": "Ce programme est introuvable sur cet ordinateur : sa session n'a pas pu être reprise.",
   "eris.helpers.baton": "Ajouter une ligne au relais d'une tâche",
@@ -335,5 +342,13 @@
   "eris.task.started": "La tâche {n} vient de commencer : {line}",
   "eris.task.waiting": "La tâche {n} attend votre réponse : {line}",
   "eris.task.which": "Laquelle ? {list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "Ajouter à une tâche",
+  "eris.helpers.handOver": "Passer une tâche à un autre agent",
+  "eris.tag.reading": "lit",
+  "eris.tag.writing": "écrit",
+  "eris.tag.working": "travaille",
+  "eris.tag.waiting": "vous attend",
+  "eris.tag.failed": "échec",
+  "eris.tag.quiet": "travaille en silence"
 }

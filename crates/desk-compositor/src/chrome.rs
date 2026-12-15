@@ -18,6 +18,11 @@ pub enum Role {
     },
     /// Around a window Eris is at, so many hundredths bright (`chrome/glow.rs`).
     WindowGlow(u8),
+    /// The light running round that glow's rim, `at` thousandths of the way round.
+    WindowLight {
+        level: u8,
+        at: u16,
+    },
     TitleDivider,
     /// A window's title: muted while the window is not in use (#1015).
     Title {
@@ -51,6 +56,7 @@ mod map;
 mod spread;
 mod window;
 
+pub use glow::{LAP_MS, LIGHT_FROM, light_at, rim_point};
 pub use map::{MapChrome, MapPart};
 pub use spread::{SpreadChrome, SpreadPart, SpreadText};
 
@@ -216,6 +222,7 @@ impl Chrome {
         match role {
             Role::WindowFrame { focused } => self.frame_node(base, focused),
             Role::WindowGlow(level) => self.glow_node(base, level),
+            Role::WindowLight { level, at } => self.light_node(base, level, at),
             Role::TitleDivider => self.divider_node(base),
             Role::Title { subtitled, focused } => self.title_node(base, text, subtitled, focused),
             Role::Subtitle => self.subtitle_node(base, text),

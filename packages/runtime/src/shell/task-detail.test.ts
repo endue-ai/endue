@@ -86,6 +86,15 @@ describe("what the task panel says of a task (ADR 0758)", () => {
     expect(groupOf(task({ state: "waiting" }), [])).toBe("waiting");
   });
 
+  it("says first which handed work waits for the person's yes (JN-04)", () => {
+    const waits = { ...helper("Codex", "queued"), waiting: "approval" } as Helper;
+    const t = task({ state: "done", batches: ["b1"] });
+    expect(summaryOf("en", tr, t, [helper("Claude", "running"), waits], 0)).toEqual({
+      text: "Codex · Waiting for your approval to change files",
+      tone: "warning",
+    });
+  });
+
   it("words each place it went as her card does, and how it was asked", () => {
     expect(stepSentence("en", row({ title: "List events", calls: 2, took: 1250 }))).toBe(
       "List events · 2 times · 1.3 s",

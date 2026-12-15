@@ -7,6 +7,7 @@
  */
 import type { A2ATask, Agent, AgentCard, LocalAgent, LocalAgentRun, Space } from "@endue-ai/bridge";
 import type { BrainStatus } from "../bridge/types";
+import type { RunStep } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
 import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
@@ -30,6 +31,8 @@ export interface AgentFloat {
   view: string;
   /** Its top left in the shell, once dragged; else it takes its place in the row. */
   at?: { x: number; y: number };
+  /** Floated for work Eris handed it, not by the person: it goes when that work ends (JN-01). */
+  raised?: true;
 }
 
 /**
@@ -125,6 +128,8 @@ export interface DeskState {
   localAgents: LocalAgent[];
   /** Their runs, newest first, as agents.runs and agents.run events tell them. */
   localRuns: LocalAgentRun[];
+  /** Each running run's last tool step, by its id (JN-02, `system/local-agents.ts`). */
+  localSteps: Record<string, RunStep>;
   /**
    * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
    * many runs need the person (desk.fleet.attention's total).
@@ -144,6 +149,11 @@ export interface DeskState {
   erisWindows: { id: string; glow: number }[];
   /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
   erisThreads: PlacedThread[];
+  /**
+   * Lines of the talk line on their way into her or that she is reading: new threads of her work
+   * wait until she has read them, as her errands do (`eris/errand.ts`).
+   */
+  erisReading: number;
   /** What is put away: never a surface that a desktop places (#4). */
   drawer: DrawerItem[];
   /**
@@ -259,6 +269,7 @@ export function emptyState(lang: Lang): DeskState {
     endue: emptyEndue(),
     localAgents: [],
     localRuns: [],
+    localSteps: {},
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],
@@ -266,6 +277,7 @@ export function emptyState(lang: Lang): DeskState {
     taskPanel: false,
     erisWindows: [],
     erisThreads: [],
+    erisReading: 0,
     drawer: [],
     adopted: [],
     attention: [],

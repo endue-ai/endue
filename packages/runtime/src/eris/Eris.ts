@@ -10,7 +10,6 @@ import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { EARCONS_SETTING, earconContext, earconOf, earcons } from "./earcons";
 import { mountErrands } from "./errand";
-import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
 import { FOLLOW_UP_SETTING, followUpOf, showFollow } from "./follow";
 import { askHearing } from "./hearing-model";
@@ -23,7 +22,7 @@ import { warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { Flows } from "./moon-flow";
-import { toWindows } from "./moon-windows";
+import { moonsAtWork, toWindows } from "./moon-windows";
 import { mountProgress } from "./progress-mount";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
@@ -276,7 +275,7 @@ export function mountEris(
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
-    const helpers = toWindows(ctx, root, position(), flows.update(moonsOf(s), now));
+    const helpers = toWindows(ctx, root, position(), flows.update(moonsAtWork(ctx, root), now));
     const resting = rest.resting(
       layout() !== null,
       pill() !== null,

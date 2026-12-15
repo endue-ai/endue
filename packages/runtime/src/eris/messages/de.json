@@ -108,6 +108,13 @@
   "eris.helpers.stopped": "Gestoppt",
   "eris.helpers.needsInput": "Braucht Ihre Antwort",
   "eris.helpers.interrupted": "Unterbrochen",
+  "eris.helpers.waitTurn": "Wartet, bis es dran ist",
+  "eris.helpers.waitBaton": "Wartet auf Ihr Ja zum Staffelstab",
+  "eris.helpers.waitApproval": "Wartet auf Ihre Freigabe für Dateiänderungen",
+  "eris.step.write": "Bearbeitet {target}",
+  "eris.step.read": "Liest {target}",
+  "eris.step.run": "Führt {target} aus",
+  "eris.step.plain": "Arbeitet",
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.noSession": "Dieses Programm wurde auf diesem Computer nicht gefunden, daher konnte seine Sitzung nicht fortgesetzt werden.",
   "eris.helpers.baton": "Eine Zeile zum Staffelstab einer Aufgabe hinzufügen",
@@ -331,5 +338,13 @@
   "eris.task.started": "Aufgabe {n} hat gerade begonnen: {line}",
   "eris.task.waiting": "Aufgabe {n} wartet auf deine Antwort: {line}",
   "eris.task.which": "Welche? {list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "Zu einer Aufgabe hinzufügen",
+  "eris.helpers.handOver": "Eine Aufgabe an einen anderen Agenten übergeben",
+  "eris.tag.reading": "liest",
+  "eris.tag.writing": "schreibt",
+  "eris.tag.working": "arbeitet",
+  "eris.tag.waiting": "wartet auf dich",
+  "eris.tag.failed": "fehlgeschlagen",
+  "eris.tag.quiet": "arbeitet leise"
 }

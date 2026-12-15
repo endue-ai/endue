@@ -1,0 +1,81 @@
+/* The threads of Eris's work (eris/thread-canvas.ts, ADR 0760): her dots drawn over the open desk,
+   under her sparks, and never over a window; and the one-line value a thread carries, as a chip
+   beside its window end, over open desk only. */
+.eris-threads {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: var(--z-float);
+  pointer-events: none;
+}
+
+.eris-thread-chips {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-float);
+  pointer-events: none;
+}
+
+.eris-thread-chip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 240px;
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--desk-eris) 45%, var(--desk-border));
+  border-radius: var(--radius-full);
+  background: var(--desk-popover);
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  will-change: transform;
+}
+.eris-thread-chip[hidden] { display: none; }
+.eris-thread-chip[data-colour="blue"] {
+  border-color: color-mix(in srgb, var(--desk-info) 45%, var(--desk-border));
+}
+.eris-thread-chip[data-colour="grey"] { color: var(--desk-text-muted); }
+.eris-thread-chip[data-colour="amber"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
+}
+
+/* What is being done in a window, in its title bar's empty part between its heading and its tools
+   (eris/window-tag.ts): it shrinks before either does, and never lies over them. */
+.eris-window-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--desk-eris) 14%, transparent);
+  color: var(--desk-eris);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.eris-window-tag + .surface-tools { margin-left: 0; }
+.eris-window-tag[data-tone="blue"] {
+  background: color-mix(in srgb, var(--desk-info) 14%, transparent);
+  color: var(--desk-info);
+}
+.eris-window-tag[data-tone="amber"] {
+  background: color-mix(in srgb, var(--desk-warning) 16%, transparent);
+  color: var(--desk-warning);
+}
+.eris-window-tag[data-tone="red"] {
+  background: color-mix(in srgb, var(--desk-danger) 14%, transparent);
+  color: var(--desk-danger);
+}
+.eris-window-tag:is([data-tone="grey"], [data-tone="quiet"]) {
+  background: color-mix(in srgb, var(--desk-text-muted) 12%, transparent);
+  color: var(--desk-text-muted);
+}

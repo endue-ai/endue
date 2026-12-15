@@ -106,13 +106,14 @@ describe("Eris's delegated tasks survive a restart", () => {
     expect(d.run).not.toHaveBeenCalled();
   });
 
-  it("keeps why an agent was chosen and how its session looked (ADR 0763)", async () => {
+  it("keeps why an agent was chosen, how its session looked and what it follows (ADR 0763, 0764)", async () => {
     const seen = {
       session: "s-1",
       sessionId: "s-1",
       why: "Its session holds the work.",
       sessionTitle: "Export button",
       sessionAt: "2026-12-14T13:40:00Z",
+      follows: { task: "batch-0-1", how: "hand" as const },
     };
     const c = core([row("batch-1", 1, "done", { agent: "claude", name: "Claude Code", ...seen })]);
     const d = desk(c.kept);

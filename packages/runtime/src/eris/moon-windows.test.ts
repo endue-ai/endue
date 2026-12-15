@@ -4,8 +4,9 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { SurfacePlacement } from "../modes/types";
 import type { ShellCtx } from "../shell/context";
 import { type DeskState, emptyState, Store } from "../shell/state";
-import { toWindows } from "./moon-windows";
+import { offCanvas, toWindows } from "./moon-windows";
 import type { MoonFace } from "./scene";
+import type { PlacedThread } from "./threads";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -55,5 +56,28 @@ describe("the threads to Eris's agents", () => {
     // Codex's screen is on another desktop, and Ann is nowhere: their faces stay beside her.
     expect(codex?.window).toBeUndefined();
     expect(ann?.window).toBeUndefined();
+  });
+});
+
+describe("an agent the thread canvas goes to (ADR 0766)", () => {
+  it("has_no_moon_while_her_work_thread_reaches_it_on_the_desk", () => {
+    const to = (view: string, more: Partial<PlacedThread>) =>
+      ({ id: `1:handed:${view}`, view, windows: [], ...more }) as PlacedThread;
+    const erisThreads = [
+      to("local:claude", { on: "float" }),
+      to("local:codex", { windows: ["local:codex"] }),
+      to("endue-agent:mina", {}),
+    ];
+    const moons = [
+      moon("a", "local:claude"),
+      moon("b", "local:codex"),
+      moon("c", "endue-agent:mina"),
+      moon("d", "local:gemini"),
+    ];
+    // A profile or bar row counts only where it is on screen.
+    const seen = (view: string) =>
+      view === "local:claude" ? { id: view, box: { x: 0, y: 0, w: 44, h: 44 } } : undefined;
+    expect(offCanvas({ erisThreads }, moons, seen).map((m) => m.id)).toEqual(["c", "d"]);
+    expect(offCanvas({ erisThreads }, moons).map((m) => m.id)).toEqual(["a", "c", "d"]);
   });
 });

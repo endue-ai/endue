@@ -6,6 +6,20 @@
  },
  "children": [
   {
+   "tag": "canvas",
+   "class": "eris-threads",
+   "style": {
+    "color": "rgb(24, 23, 26)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "eris-thread-chips",
+   "style": {
+    "color": "rgb(24, 23, 26)"
+   }
+  },
+  {
    "tag": "div",
    "class": "wallpaper",
    "children": [

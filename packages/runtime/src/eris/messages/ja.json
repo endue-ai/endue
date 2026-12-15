@@ -108,6 +108,13 @@
   "eris.helpers.stopped": "停止",
   "eris.helpers.needsInput": "返答待ち",
   "eris.helpers.interrupted": "中断",
+  "eris.helpers.waitTurn": "順番待ち",
+  "eris.helpers.waitBaton": "バトンを渡すかの返事待ち",
+  "eris.helpers.waitApproval": "ファイル変更の承認待ち",
+  "eris.step.write": "{target} を編集中",
+  "eris.step.read": "{target} を読み込み中",
+  "eris.step.run": "{target} を実行中",
+  "eris.step.plain": "作業中",
   "eris.helpers.blocked": "先行するタスクが完了しなかったため、このタスクを開始できませんでした。",
   "eris.helpers.noSession": "このコンピューターでそのプログラムが見つからないため、セッションを続けられません。",
   "eris.helpers.baton": "タスクのバトンに一行足す",
@@ -319,5 +326,13 @@
   "eris.task.started": "タスク{n}は始めたところです: {line}",
   "eris.task.waiting": "タスク{n}はお返事を待っています: {line}",
   "eris.task.which": "どれですか? {list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "タスクに追加する",
+  "eris.helpers.handOver": "タスクを別のエージェントに渡す",
+  "eris.tag.reading": "読み取り中",
+  "eris.tag.writing": "書き込み中",
+  "eris.tag.working": "作業中",
+  "eris.tag.waiting": "待機中",
+  "eris.tag.failed": "失敗",
+  "eris.tag.quiet": "静かに作業中"
 }

@@ -108,6 +108,13 @@
   "eris.helpers.stopped": "已停止",
   "eris.helpers.needsInput": "需要你回答",
   "eris.helpers.interrupted": "已中断",
+  "eris.helpers.waitTurn": "等待轮到它",
+  "eris.helpers.waitBaton": "等你确认是否交出接力棒",
+  "eris.helpers.waitApproval": "等你批准修改文件",
+  "eris.step.write": "正在编辑 {target}",
+  "eris.step.read": "正在读取 {target}",
+  "eris.step.run": "正在运行 {target}",
+  "eris.step.plain": "正在工作",
   "eris.helpers.blocked": "前置任务未完成，因此无法开始此任务。",
   "eris.helpers.noSession": "在这台电脑上找不到该程序，无法继续其会话。",
   "eris.helpers.baton": "给任务的接力棒加一行",
@@ -319,5 +326,13 @@
   "eris.task.started": "任务{n}刚刚开始：{line}",
   "eris.task.waiting": "任务{n}在等你的回答：{line}",
   "eris.task.which": "哪一个？{list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "追加到任务",
+  "eris.helpers.handOver": "把任务交给另一个代理",
+  "eris.tag.reading": "读取中",
+  "eris.tag.writing": "写入中",
+  "eris.tag.working": "处理中",
+  "eris.tag.waiting": "等待中",
+  "eris.tag.failed": "失败",
+  "eris.tag.quiet": "安静处理中"
 }

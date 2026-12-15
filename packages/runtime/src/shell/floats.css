@@ -97,6 +97,23 @@
 }
 .agent-float[data-chosen] .agent-float-name { color: var(--desk-text); font-weight: 600; }
 
+/* What its handed work does now (JN-02): one line under the name, wider than the profile, centred. */
+.agent-float-gist {
+  justify-self: center;
+  width: max-content;
+  max-width: 180px;
+  overflow: hidden;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--desk-card);
+  color: var(--desk-info-text);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-float-gist[hidden] { display: none; }
+
 /* Open and close: small, at the face's top corners, under the pointer or keyboard focus only. */
 .agent-float-open,
 .agent-float-close {

@@ -6,7 +6,7 @@
  */
 import type { Language } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
-import type { Helper } from "../eris/delegation";
+import { type Helper, helperLabel } from "../eris/delegation";
 import { type Standing, shownOf, standing } from "../eris/progress";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
@@ -28,10 +28,20 @@ export interface Summary {
 export const busy = (h: Pick<Helper, "state">) => h.state === "queued" || h.state === "running";
 const over = (h: Pick<Helper, "state">) => !busy(h) && h.state !== "needs_input";
 
-/** The work `t` handed to other agents, as the store has it now. */
+/** The work `t` handed to other agents, as the store has it now: each task with what follows it
+ * right after it, a follow-up or work handed over from it (ADR 0764). */
 export function handedOf(t: ErisTask, helpers: readonly Helper[]): Helper[] {
   const batches = t.batches;
-  return batches?.length ? helpers.filter((h) => batches.includes(h.batch)) : [];
+  if (!batches?.length) return [];
+  const out: Helper[] = [];
+  const add = (row: Helper) => {
+    if (out.includes(row)) return;
+    out.push(row);
+    // The store lists newest first; what follows a task comes in the order it was given.
+    for (const next of helpers.filter((h) => h.follows?.task === row.id).reverse()) add(next);
+  };
+  for (const row of helpers.filter((h) => batches.includes(h.batch))) add(row);
+  return out;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -131,6 +141,9 @@ export function summaryOf(
     return { text: row ? stepSentence(lang, row) : tr("taskFailed"), tone: "danger" };
   }
   const running = handed.filter(busy);
+  // Handed work that waits for the person's yes says so, before how far along it is (JN-04).
+  const asks = running.find((h) => h.waiting === "baton" || h.waiting === "approval");
+  if (asks) return { text: `${asks.name} · ${erisText(lang, helperLabel(asks))}`, tone: "warning" };
   if (t.state !== "running" && running.length === 0)
     return { text: t.state === "done" ? (t.answer ?? tr("taskDone")) : tr("taskStopped") };
   const at = t.steps?.findLast((r) => r.state === "working");

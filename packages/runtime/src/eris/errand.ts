@@ -3,13 +3,14 @@
  * desk, so the person sees how she works a line. The talk line's line flies into her (`ask`): she
  * takes it in and reads it, her ring turning (`mind.ts`), and only then do her errands leave. On
  * `tool` a spark in her gold leaves her body, labelled with the app it goes to, and flies along
- * a thread to every window that shows that app (or, with no window on screen, to a place beside
- * her); each window glows in the star's colour from the moment its spark lands until the app
- * has answered (`visiting.ts`), her ring dim meanwhile. On `tool-result` the answer flies back
- * along the thread in the star's colour and she takes it in and reads it. A command of the desk's
- * own that names a window (its `window`, or the one its answer names) uses that window: the spark
- * flies on to it and it glows. Each spark and its thread end on the window's border, at the point
- * that faces her, and keep to it as she, the window or the desk's pan moves (`errand-spark.ts`).
+ * the thread of her work to every window that shows that app (`thread-canvas.ts`, ADR 0760), or,
+ * with no window on screen, to a place beside her; each window glows in the star's colour from the
+ * moment its spark lands until the app has answered (`visiting.ts`), her ring dim meanwhile. On
+ * `tool-result` the answer flies back along the thread in the star's colour and she takes it in
+ * and reads it. A command of the desk's own that names a window (its `window`, or the one its
+ * answer names) uses that window: the spark flies on to it and it glows. Each spark ends on the
+ * window's border, at the point that faces her, and keeps to it as she, the window or the desk's
+ * pan moves (`errand-spark.ts`).
  * A line that runs nothing lights no window. With reduced motion the
  * label shows beside her, the windows light up at once and nothing moves. All on the ticker.
  */
@@ -19,11 +20,12 @@ import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
 import { CHECK_COMMAND } from "./check";
-import { followersOf, lay, place, render, type Spark } from "./errand-spark";
+import { followersOf, place, render, type Spark } from "./errand-spark";
 import { edgeOf, erisAt, labelOf, type Target, targetsOf } from "./errand-targets";
 import type { Point } from "./errand-thread";
 import { setMind, takeIn } from "./mind";
 import { PROGRESS_COMMAND } from "./progress";
+import { wayTo, windowBoxes } from "./thread-canvas";
 import { USE, VISITING, visitingOf } from "./visiting";
 
 export { centre, labelOf, nameOf, targetOf, windowOf } from "./errand-targets";
@@ -83,6 +85,12 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   let reading = false;
   let away = 0;
   let gone = false;
+  /** This talk line's lines not read yet, counted in the store's `erisReading`. */
+  let hearing = 0;
+  const hear = (by: number) => {
+    hearing += by;
+    ctx.store.set({ erisReading: Math.max(0, ctx.store.get().erisReading + by) });
+  };
   const mind = () => setMind(shell(), away > 0 ? "waiting" : reading ? "reading" : null);
   const wait = (ms: number) =>
     ctx.ticker.animate(
@@ -90,11 +98,13 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
       (t) => t,
       () => {},
     );
-  /** The leg a spark is on, which its thread shows too. */
+  /** The leg a spark is on. */
   const leg = (spark: Spark, name: "out" | "there" | "back") => {
     spark.el.dataset.leg = name;
-    if (spark.thread) spark.thread.dataset.leg = name;
   };
+  /** The bend of the thread from her to window `id`, which a spark to it flies. */
+  const bendTo = (host: HTMLElement, id: string | undefined) =>
+    (id ? wayTo(host, windowBoxes(host, ctx), id)?.bend : undefined) ?? 1;
   /** Fly the spark from where it is to `to`, a place that may move as it goes. */
   const fly = (spark: Spark, to: () => Point, end: (t: number) => [number, number]) => {
     const flight = ++spark.flight;
@@ -105,7 +115,6 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     spark.from = spark.t >= 1 ? from : () => at;
     spark.aim = to;
     spark.t = 0;
-    lay(spark, ctx.reduced());
     return ctx.ticker.animate(ctx.reduced() ? 0 : LEG_MS, legEase, (t) => {
       if (spark.flight !== flight) return;
       spark.t = t;
@@ -138,6 +147,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     to: () => Point,
     label: HTMLElement,
     data: Record<string, string>,
+    window: string | undefined,
     landed?: () => void,
   ): Spark => {
     const el = h(
@@ -151,7 +161,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     const spark: Spark = {
       el,
       host,
-      thread: null,
+      bend: bendTo(host, window),
       followers: followersOf(host),
       at: her(),
       aim: her,
@@ -166,7 +176,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     away += 1;
     sparks.add(spark);
     place(spark, spark.at, ...spark.look);
-    // Until it is home, it and its thread keep to where she and the window are, frame by frame.
+    // Until it is home, it keeps to where she and the window are, frame by frame.
     spark.unfollow = ctx.ticker.add(() => render(spark, ctx.reduced()));
     out(spark, to, (t) => [0.4 + 0.6 * t, Math.min(1, t * 3)], landed);
     void takeIn(host, ctx, "out");
@@ -187,7 +197,6 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   };
   const drop = (spark: Spark) => {
     spark.unfollow();
-    spark.thread?.remove();
     spark.el.remove();
     for (const dot of spark.followers) dot.remove();
     sparks.delete(spark);
@@ -224,14 +233,15 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     const [spark] = errand.sparks;
     const to =
       first && spark && !ctx.reduced() ? edgeOf(spark.host, { window: id }, ctx) : undefined;
-    if (spark && to)
+    if (spark && to) {
+      spark.bend = bendTo(spark.host, id);
       out(
         spark,
         to,
         () => [1, 1],
         () => glow(errand, id),
       );
-    else glow(errand, id);
+    } else glow(errand, id);
   };
   // What the core asks the desk to run for her: the window it names is the one she uses.
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
@@ -276,7 +286,8 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
         step.title ? h("small", {}, step.title) : null,
       );
       const data = { "data-provider": step.provider, "data-command": step.command };
-      return send(host, to, label, data, target && (() => light(errand, target)));
+      const lit = target && (() => light(errand, target));
+      return send(host, to, label, data, target?.window, lit);
     });
     mind();
   };
@@ -322,13 +333,21 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   return {
     ask(arrived) {
       reading = false;
-      ready = arrived.then(async () => {
-        if (gone) return;
-        reading = true;
-        mind();
-        void takeIn(shell(), ctx);
-        await wait(READ_MS);
-      });
+      hear(1);
+      let heard = false;
+      ready = arrived
+        .then(async () => {
+          if (gone) return;
+          reading = true;
+          mind();
+          void takeIn(shell(), ctx);
+          await wait(READ_MS);
+        })
+        .finally(() => {
+          if (heard || gone) return;
+          heard = true;
+          hear(-1);
+        });
     },
     step(step) {
       if (step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND) return;
@@ -346,6 +365,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     },
     dispose() {
       gone = true;
+      if (hearing) hear(-hearing);
       offRuns?.();
       for (const errand of live) leave(errand);
       live.clear();

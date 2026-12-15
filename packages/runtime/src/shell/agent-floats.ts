@@ -9,11 +9,15 @@
  * put. While the agent works a star twinkles at its face's corner; with reduced motion it stands
  * still. Profiles a sweep or a plain drag on the desk picked (ADR 0565) are marked and move as one:
  * a drag on one takes the others, and the selected windows too, through the window manager's
- * group, whose held window the profiles follow (`sweep/group.ts`).
+ * group, whose held window the profiles follow (`sweep/group.ts`). While Eris has handed an agent
+ * work, its profile floats too, and goes when that work ends, unless the person took it up
+ * (`agent-raised.ts`, ADR 0766).
  */
 
+import { showsOverApps } from "../attention/state";
 import { away, type Distance, floatGrab, watchGroupMove } from "../sweep/group";
 import type { Ctx } from "./actions";
+import { floatGist, owned, raisedFloats } from "./agent-raised";
 import {
   type AgentRef,
   agentFace,
@@ -57,7 +61,10 @@ export function callAgent(ctx: Ctx, view: string, how: Call = {}): void {
   if (!ref) return;
   ctx.store.set((s) => ({
     talkTo: view,
-    floats: s.floats.some((f) => f.view === view) ? s.floats : [...s.floats, { view }],
+    // Called up, a profile raised for handed work is the person's: it stays.
+    floats: s.floats.some((f) => f.view === view)
+      ? s.floats.map((f) => (f.view === view ? owned(f) : f))
+      : [...s.floats, { view }],
   }));
   readAgent(ctx, ref);
   if (how.open) openAgent(ctx, ref);
@@ -116,6 +123,8 @@ interface Shown {
   el: HTMLElement;
   face: HTMLButtonElement;
   name: HTMLElement;
+  /** What its handed work does now (JN-02). */
+  gist: HTMLElement;
   open: HTMLButtonElement;
   close: HTMLButtonElement;
   /** Its place while no drag put it anywhere; where a drag is under way, that place. */
@@ -141,7 +150,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     ctx.store.set((s) => ({
       floats: s.floats.map((f) => {
         const p = places.get(f.view);
-        return p ? { ...f, at: inside({ x: p.x + dx, y: p.y + dy }, b.width, b.height) } : f;
+        return p ? { ...owned(f), at: inside({ x: p.x + dx, y: p.y + dy }, b.width, b.height) } : f;
       }),
     }));
   };
@@ -153,6 +162,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     }) as HTMLButtonElement;
     const anchor = h("span", { class: "agent-float-anchor", "data-link-round": "" }, face);
     const name = h("span", { class: "agent-float-name", "aria-hidden": "true" });
+    const gist = h("span", { class: "agent-float-gist", "aria-hidden": "true", hidden: true });
     const open = h(
       "button",
       { class: "icon-button agent-float-open", type: "button" },
@@ -163,7 +173,15 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       { class: "icon-button agent-float-close", type: "button" },
       icon("close", 12),
     ) as HTMLButtonElement;
-    const el = h("div", { class: "agent-float", "data-view": view }, anchor, name, open, close);
+    const el = h(
+      "div",
+      { class: "agent-float", "data-view": view },
+      anchor,
+      name,
+      gist,
+      open,
+      close,
+    );
     const ref = () => agentOfView(view);
     /** Where each profile the drag takes started; none while the window manager moves them. */
     let starts = new Map<string, Point>();
@@ -172,6 +190,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       el,
       face,
       name,
+      gist,
       open,
       close,
       off: () => undefined,
@@ -266,7 +285,12 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       one.face.replaceChildren(agentFace(s, ref, 22));
     }
     const press = ctx.tr(takes ? "talkToLaunch" : "floatOpen", { x: label });
-    attr(one.face, "aria-label", `${press} · ${word}`);
+    // What its handed work does now, but not while the screen is shared (ADR 0632).
+    const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
+    const doing = sharing ? undefined : floatGist(s, f.view);
+    if (one.gist.textContent !== (doing ?? "")) one.gist.textContent = doing ?? "";
+    one.gist.hidden = !doing;
+    attr(one.face, "aria-label", `${press} · ${doing ?? word}`);
     attr(one.face, "aria-pressed", takes ? String(chosen) : null);
     one.name.textContent = label;
     attr(one.open, "aria-label", ctx.tr("floatOpen", { x: label }));
@@ -315,7 +339,13 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
   };
 
   draw();
+  const raise = () => {
+    const floats = raisedFloats(ctx.store.get());
+    if (floats) ctx.store.set({ floats });
+  };
+  raise();
   const offs = [
+    ctx.store.watch((s) => [s.helpers.map((r) => [r.source, r.agent, r.state])], raise),
     ctx.store.watch(
       (s) => [
         s.floats,
@@ -327,12 +357,15 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
         s.endue.pictures,
         s.endue.conversations.map((c) => [c.agentId, c.activity]),
         s.localRuns.map((r) => [r.agent, r.state]),
+        s.localSteps,
+        s.helpers.map((r) => [r.agent, r.state, r.runId]),
         s.tasks.map((t) => [t.targetAgentId, t.status]),
         s.sweep.floats,
       ],
       draw,
     ),
     listen(window, "resize", draw),
+    ...(ctx.attention ? [ctx.attention.watch(draw)] : []),
   ];
   // The picked profiles go with the selected windows the window manager moves as one, and stay
   // where the drop leaves them.
