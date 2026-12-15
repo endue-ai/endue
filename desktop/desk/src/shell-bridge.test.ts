@@ -255,16 +255,20 @@ describe("the shell bridge over the core", () => {
       data: { turnId: "t7", kind: "tool", tool: { ...tool, title: "Latest mail" } },
     });
     stub.emit({ event: "brain.turn", data: { turnId: "t8", kind: "tool", tool } });
+    // Where the answer lies in its window and one line of it ride the result (ADR 0760).
+    const region = { x: 12.5, y: 146.5, width: 324.5, height: 27.5, kind: "read" as const };
+    const focus = { regions: [region] };
+    const shown = { ok: true, focus, gist: "2 new messages" };
     stub.emit({
       event: "brain.turn",
-      data: { turnId: "t7", kind: "tool-result", tool: { ...tool, ok: true } },
+      data: { turnId: "t7", kind: "tool-result", tool: { ...tool, ...shown } },
     });
     stub.emit(turn("t7", "delta", "Two new messages."));
     stub.emit(turn("t7", "completed"));
     await expect(reply).resolves.toEqual({ text: "Two new messages." });
     expect(steps).toEqual([
       { kind: "tool", ...tool, title: "Latest mail" },
-      { kind: "tool-result", ...tool, ok: true },
+      { kind: "tool-result", ...tool, ...shown },
     ]);
   });
 
