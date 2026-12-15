@@ -23,6 +23,14 @@
     "fr": ["sessions des agents", "sessions passées"],
     "de": ["Agentensitzungen", "frühere Sitzungen"]
   },
+  "desk.agents.find-session": {
+    "en": ["find session", "continue session", "pick up where it left off"],
+    "ko": ["세션 찾기", "이어서 하기", "하던 작업 이어서"],
+    "ja": ["セッションを探す", "続きから", "途中の作業を続ける"],
+    "zh": ["查找会话", "继续会话", "接着做"],
+    "fr": ["trouver la session", "reprendre la session", "reprendre là où il s'est arrêté"],
+    "de": ["Sitzung finden", "Sitzung fortsetzen", "dort weitermachen"]
+  },
   "desk.agents.transcript": {
     "en": ["read session", "conversation"],
     "ko": ["세션 읽기", "대화 내용"],

@@ -21,6 +21,7 @@ function setup(local: LocalStub = localAgentsStub({ epoch: 0, stepMs: 0 }), wait
     store,
     bridge: { localAgents: local },
     runtime: { commands },
+    wall: () => 0,
   } as unknown as ShellCtx;
   const off = defineLocalAgentCommands(ctx, { waitMs });
   const run = (id: string, args: unknown, from: CommandCaller = ERIS) => {
@@ -38,6 +39,7 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(tools.map(([id]) => id)).toEqual([
       "desk.agents.list",
       "desk.agents.sessions",
+      "desk.agents.find-session",
       "desk.agents.transcript",
       "desk.agents.import",
       "desk.agents.ask",
@@ -58,6 +60,29 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(schemas.dispatch.args.properties).toMatchObject({ tasks: { maxItems: 4 } });
     off();
     expect(defined.size).toBe(0);
+  });
+
+  it("finds the sessions that hold a piece of work, read-only, and marks one a run holds", async () => {
+    const { defined, run, store, local } = setup();
+    expect(defined.get("desk.agents.find-session")?.agent?.readOnly).toBe(true);
+    const upload = local.fixture.sessions.find((s) => s.title === "Fix the flaky upload test");
+    // Only a running run's session counts as busy.
+    const runs = [{ runId: "r1", agent: "claude", state: "running", sessionId: upload?.id }];
+    store.set({ localRuns: runs as never });
+    const found = (await run("desk.agents.find-session", {
+      words: "the flaky upload test",
+      folder: "~/work/atlas",
+    })) as {
+      claude: { sessionId: string; running?: boolean; why: string[] }[];
+      codex: unknown[];
+    };
+    expect(found.claude[0]).toMatchObject({ sessionId: upload?.id, running: true });
+    expect(found.claude[0]?.why).toContain("same project");
+    expect(found.codex).toEqual([]);
+    await expect(run("desk.agents.find-session", { words: " " })).rejects.toThrow(/words/);
+    await expect(run("desk.agents.find-session", { words: "x", folder: "work" })).rejects.toThrow(
+      /folder/,
+    );
   });
 
   it("offers nothing on a desk without local agents", () => {
