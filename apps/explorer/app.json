@@ -23,7 +23,8 @@
         "desk.palette.pick",
         "endue.terminal.new",
         "endue.git.status",
-        "endue.docker.copy-out"
+        "endue.docker.copy-out",
+        "desk.documents.text"
       ]
     },
     {
@@ -537,7 +538,7 @@
         "title": "Explorer: a file's text as data",
         "titleMessage": "command.read",
         "keywords": ["explorer", "read", "file", "text", "contents", "cat"],
-        "description": "The text of the file at path (an absolute path or one under ~), from its start, up to maxBytes bytes (16384, at most 262144): size in bytes, text (null for a binary file) and truncated when the file is longer. A file outside the home folder asks the person first.",
+        "description": "The text of the file at path (an absolute path or one under ~), from its start, up to maxBytes bytes (16384, at most 262144): size in bytes, text (null for a binary file) and truncated when the file is longer. A PDF, Word (docx) or Excel (xlsx) file answers its text instead, chars characters (20000, at most 100000) from character from: a PDF's pages under \"--- page N ---\", each sheet's rows by number under its column letters, headings, lists and tables; with document (its kind), from, total characters and truncated when more follows. A file outside the home folder asks the person first.",
         "args": {
           "type": "object",
           "properties": {
@@ -551,6 +552,17 @@
               "type": "integer",
               "minimum": 1,
               "maximum": 262144
+            },
+            "from": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "For a PDF, Word or Excel file: the character its text starts at."
+            },
+            "chars": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100000,
+              "description": "For a PDF, Word or Excel file: how many characters of its text."
             }
           },
           "required": ["path"],
@@ -573,6 +585,15 @@
             },
             "truncated": {
               "type": "boolean"
+            },
+            "document": {
+              "type": "string"
+            },
+            "from": {
+              "type": "integer"
+            },
+            "total": {
+              "type": "integer"
             }
           }
         },

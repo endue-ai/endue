@@ -127,6 +127,10 @@ shortcuts = []
 ## /usr/bin/osascript, params and answer as JSON, a time limit and a stop each, and macOS's answer
 ## per app (Apple Events) read without asking or asked on purpose; none elsewhere, and a fake.
 scripting = ["dep:serde_json"]
+## The text of PDF, Word (docx) and Excel (xlsx) files with the places a reader cites: pages, sheets
+## and rows, headings, lists and tables. docx and xlsx read here (zip, roxmltree); PDF through PDFKit
+## on macOS and poppler's pdftotext where it is installed elsewhere.
+documents = ["dep:zip", "dep:flate2", "dep:roxmltree", "dep:objc2", "dep:objc2-foundation"]
 # stdout and stderr that never make the process wait (ADR 0731).
 stdio = ["dep:libc"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
@@ -167,6 +171,11 @@ sonora-aec3 = { version = "0.3", optional = true }
 keyring-core = { version = "1", optional = true }
 # The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
 serde_json = { workspace = true, optional = true }
+# docx and xlsx are zip archives of XML, for `documents`; no DTDs are read.
+zip = { version = "9.2.1", optional = true, default-features = false, features = ["deflate-flate2"] }
+# zip's deflate needs a flate2 backend: the default one, miniz_oxide, already in the tree.
+flate2 = { version = "1.1.10", optional = true }
+roxmltree = { version = "0.20", optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
@@ -500,6 +509,10 @@ required-features = ["scripting"]
 [[test]]
 name = "scripting_apps"
 required-features = ["scripting"]
+
+[[test]]
+name = "documents"
+required-features = ["documents"]
 
 [lints]
 workspace = true

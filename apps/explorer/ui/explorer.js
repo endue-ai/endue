@@ -309,7 +309,15 @@ export function createExplorer(
     folders,
   });
   const agents = { roots: () => roots, showHidden: () => showHidden, selected: () => selected };
-  answerAgents(answer, { ...agents, disk, place: drops.place, picked: picking.picked });
+  const documentText = (/** @type {Record<string, unknown>} */ args) =>
+    commands.run("desk.documents.text", args);
+  answerAgents(answer, {
+    ...agents,
+    disk,
+    place: drops.place,
+    picked: picking.picked,
+    documentText,
+  });
   const context = contextActions(bridge, commands, {
     selected: () => rowOf(selected),
     reach: async (path) => ((await reveal(path)) ? rowOf(path) : undefined),

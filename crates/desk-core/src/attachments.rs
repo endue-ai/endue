@@ -1,13 +1,15 @@
 //! What the person hands Eris with a line (ED-12, ADR 0485): files dropped on her or picked with
 //! Attach, by path, and bytes pasted or dropped without one. The core reads each one once, for
 //! that turn: a text file goes as an excerpt with its path, cut on a line within its share of the
-//! budget and saying how to read the rest; a PNG, JPEG or WebP picture as an image part; anything
-//! else as its name, type and size with the command that opens it. Only the person's own surfaces
+//! budget and saying how to read the rest, and so does a PDF, Word or Excel file's text (#1499);
+//! a PNG, JPEG or WebP picture as an image part; anything else as its name, type and size with
+//! the command that opens it. Only the person's own surfaces
 //! attach paths, and each path grants the app that answers Eris's file commands a read of exactly
 //! that file until the turn ends. Memory keeps the names only.
 
 use std::fs::File;
 use std::io::Read;
+use std::path::Path;
 
 use base64::Engine;
 use desk_brain::{ImageMediaType, ImagePart, MAX_IMAGE_BYTES};
@@ -138,6 +140,12 @@ impl Core {
                 part: ImagePart::new(media, data),
             };
         }
+        // A PDF, Word or Excel file goes as an excerpt of its text (#1499).
+        if desk_sys::documents::Kind::of(&real).is_some()
+            && let Some(text) = document_excerpt(path, &real, size, left)
+        {
+            return words(text);
+        }
         let mut head = Vec::with_capacity(READ_BYTES);
         let opened = File::open(&real).and_then(|f| {
             f.take(u64::try_from(READ_BYTES).unwrap_or(u64::MAX))
@@ -164,6 +172,33 @@ impl Core {
              desk.files.open with {{\"path\": \"{path}\"}} opens it in the app that reads it.]"
         ))
     }
+}
+
+/// A document's text from its start within its share of the budget, cut on a line, saying how
+/// to read on; None when its text cannot be read.
+fn document_excerpt(path: &str, real: &Path, size: usize, left: &mut usize) -> Option<String> {
+    let budget = TEXT_CHARS.min(*left);
+    let part = desk_sys::documents::text(real, 0, budget.max(1)).ok()?;
+    let mut shown = if budget == 0 { "" } else { part.text.as_str() };
+    if part.more
+        && let Some(line) = shown.rfind('\n').filter(|&at| at >= shown.len() / 2)
+    {
+        shown = &shown[..=line];
+    }
+    let count = shown.chars().count();
+    *left -= count.min(*left);
+    let (kind, total) = (part.kind.name(), part.total);
+    let mut text = format!(
+        "[Attached {kind} file {path} ({size} bytes, {total} characters of text):]\n{shown}"
+    );
+    if count < total {
+        text.push_str(&format!(
+            "\n[{} more characters not shown. {READ_COMMAND} with {{\"path\": \"{path}\", \
+             \"from\": {count}}} reads more.]",
+            total - count
+        ));
+    }
+    Some(text)
 }
 
 /// Bytes the person pasted or dropped without a path.

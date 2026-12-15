@@ -88,6 +88,8 @@ impl Core {
         self.start_shortcuts();
         // The desk's own scripts for macOS apps (ADR 0765).
         self.start_scripting();
+        // The text of PDF, Word and Excel files (#1499).
+        self.start_documents();
         self.start_protocol_lines();
         for info in self.apps() {
             self.install_connector(&info);

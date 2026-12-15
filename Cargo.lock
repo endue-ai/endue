@@ -2186,6 +2186,7 @@ dependencies = [
  "wat",
  "windows-sys 0.61.2",
  "yaml_serde",
+ "zip",
 ]
 
 [[package]]
@@ -2482,6 +2483,7 @@ dependencies = [
  "desk-confine",
  "desk-env",
  "dispatch2",
+ "flate2",
  "futures-core",
  "keyring-core",
  "libc",
@@ -2499,6 +2501,7 @@ dependencies = [
  "objc2-vision",
  "portable-pty",
  "proptest",
+ "roxmltree",
  "rustls",
  "rustls-platform-verifier",
  "serde_json",
@@ -2519,6 +2522,7 @@ dependencies = [
  "x11rb",
  "zbus 6.2.0",
  "zbus-secret-service-keyring-store",
+ "zip",
 ]
 
 [[package]]
