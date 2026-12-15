@@ -24,13 +24,19 @@ enum Action {
     /// "Not now": the question comes back in the next run.
     Later,
     Retry,
-    Warm,
+    Warm {
+        /// For lines asked for piped (ADR 0759).
+        pipe: Option<bool>,
+    },
     Speak {
         id: String,
         text: String,
         lang: String,
         /// A voice to say it with instead of hers: Settings' sample of another (ADR 0618).
         voice: Option<String>,
+        /// Its samples go to the page as `eris://voice-pcm`, which plays them through the
+        /// desk's speaker, where the person can cut in over her (ADR 0759).
+        pipe: Option<bool>,
     },
     /// The person picks her voice (ADR 0618).
     Pick {
@@ -52,8 +58,13 @@ impl ErisVoice {
         let model = Voice::open(crate::paths::data_dir().join("eris-voice"), Hardware::mac());
         let exe = std::env::current_exe().unwrap_or_default();
         let helper = crate::paths::resource(&exe, "eris-voice").unwrap_or_default();
+        let ended = pages.clone();
         let player = Player::new(helper, move |id, ok| {
-            pages.emit(Role::Main, "eris://voice-ended", json!({"id":id,"ok":ok}))
+            ended.emit(Role::Main, "eris://voice-ended", json!({"id":id,"ok":ok}))
+        })
+        .with_pcm(move |id, pcm, rate| {
+            let piece = json!({"id":id,"pcm":pcm,"rate":rate});
+            pages.emit(Role::Main, "eris://voice-pcm", piece)
         });
         let offline = desk_env::HF_HUB_OFFLINE.get().is_some_and(|value| {
             matches!(
@@ -80,9 +91,13 @@ impl ErisVoice {
         match action {
             Action::Status => {}
             Action::Later => self.model.later(),
-            Action::Warm => {
+            Action::Warm { pipe } => {
                 if let Some(dir) = self.model.approved_model() {
-                    self.player.warm(&dir);
+                    if pipe == Some(true) {
+                        self.player.warm_piped(&dir);
+                    } else {
+                        self.player.warm(&dir);
+                    }
                 }
                 return Ok(Value::Null);
             }
@@ -107,14 +122,19 @@ impl ErisVoice {
                 text,
                 lang,
                 voice,
+                pipe,
             } => {
                 self.prepare(false);
                 let voice = voice.as_deref().filter(|v| desk_voice::voices::offered(v));
                 let voice = voice.unwrap_or(self.model.voice());
                 let model = self.model.approved_model();
-                self.player
-                    .start(model.as_deref(), &id, &text, &lang, voice)
-                    .map_err(|e| e.to_string())?;
+                let said = if pipe == Some(true) {
+                    self.player
+                        .start_piped(model.as_deref(), &id, &text, &lang, voice)
+                } else {
+                    self.player.start(model.as_deref(), &id, &text, &lang, voice)
+                };
+                said.map_err(|e| e.to_string())?;
                 return Ok(Value::Null);
             }
             Action::Pick { voice } => self.model.pick(&voice).map_err(|e| e.to_string())?,

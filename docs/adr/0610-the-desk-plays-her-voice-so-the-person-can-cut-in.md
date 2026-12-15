@@ -57,7 +57,8 @@ tests over recorded rooms.
 * Good, because "잠깐, 그거 말고 내일 일정" over a long reply stops her and is answered.
 * Good, because the recorded-room tests hold the canceller to 25 dB and the gate to 300 ms.
 * Bad, because the desk's own voices still play outside the core, so her ear stays closed while
-  they speak (ADR 0601 stands there) until they are routed through `audio.play` too.
+  they speak (ADR 0601 stands there) until they are routed through `audio.play` too. Amended by
+  ADR 0759: the local voice and the Mac's system voice play through the desk.
 * Bad, because the thresholds come from synthesized rooms; real speakers, rooms and Bluetooth
   delays must be checked on a Mac, and a delay past about 500 ms defeats the canceller.
 * Bad, because the microphone stays open while she speaks through the desk (on-device only).

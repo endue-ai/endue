@@ -6,7 +6,8 @@
  * will not play) hands the rest of the reply to the desk's own voice: she never goes quiet waiting.
  * Where the desk has its own output, the clips play there (ADR 0610), so the person can cut in over
  * her: a cut ends the reply, and whoever listens for it hears the words that cut her. A reply that
- * streams in is said the same way, each sentence asked for as it comes (ADR 0611).
+ * streams in is said the same way, each sentence asked for as it comes (ADR 0611). The desk's own
+ * voice, where it plays through the desk too (ADR 0759), can be cut in on the same way.
  */
 import { queueOf } from "./speech-queue";
 import type { Speech, TalkLang } from "./talk";
@@ -110,6 +111,8 @@ export interface CloudReplyDeps {
   on: () => boolean;
   /** The desk's own voice. */
   local: (text: string, lang: TalkLang) => Speech | null;
+  /** Whether the desk's own voice can be cut in on too (ADR 0759). */
+  localCuts?: boolean;
   play?: (format: string, data: string) => Speech | null;
   /** The desk's own output, where her clips play when it has one (ADR 0610). */
   out?: VoiceOutHost;
@@ -138,7 +141,7 @@ export function cloudVoices(deps: CloudReplyDeps): {
   const now = deps.now ?? Date.now;
   const play = player(deps);
   let restingUntil = 0;
-  const local = (lang: TalkLang) => queueOf((text) => deps.local(text, lang));
+  const local = (lang: TalkLang) => queueOf((text) => deps.local(text, lang), deps.localCuts);
   /** endue AI, when it is on and can speak `lang` now. */
   const open = (lang: TalkLang) =>
     deps.host && deps.on() && CLOUD_LANGS.includes(lang) && now() >= restingUntil
@@ -178,6 +181,12 @@ export function cloudVoices(deps: CloudReplyDeps): {
       const desk = local(lang);
       desk.onBegin?.((j, text, exact) => {
         for (const begin of begins) begin(i + j, text, exact);
+      });
+      desk.onCut?.((heard) => {
+        for (const cut of cuts) cut(heard);
+        stopped = true;
+        current = null;
+        halt();
       });
       for (const part of parts.slice(i)) desk.push(part);
       if (ended) desk.end();
@@ -247,7 +256,7 @@ export function cloudVoices(deps: CloudReplyDeps): {
       onBegin(listener) {
         begins.push(listener);
       },
-      ...(deps.out && !deps.play
+      ...((deps.out && !deps.play) || deps.localCuts
         ? { onCut: (cut: (heard: string) => void) => cuts.push(cut) }
         : {}),
     };
