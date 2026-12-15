@@ -4,10 +4,11 @@
  * 22:40's session", its title on hover). It unfolds to why she chose that agent, the session's
  * title, the baton it received (ADR 0762) and Open session, the agent's screen on that session.
  * A follow-up or work handed over from another task sits under that task and says so (ADR 0764).
- * Its conversation and Stop stay beside it.
+ * One that has not started says what it waits for: its turn, or the person's yes on its baton or
+ * to change files, with the warning dot (JN-04). Its conversation and Stop stay beside it.
  */
 import { erisText } from "../eris/copy";
-import { type Helper, helperStateLabel, STOP_TASK } from "../eris/delegation";
+import { type Helper, helperLabel, STOP_TASK } from "../eris/delegation";
 import { runGesture } from "../gesture";
 import { isLocalAgent } from "../system/local-ids";
 import { type Child, h } from "./dom";
@@ -31,6 +32,16 @@ export const button = (key: string, words: string, press: () => void) =>
 /** The session a press opens: the one its run works in, else the one it was given. */
 const sessionOf = (r: Helper) =>
   r.source === "local" && isLocalAgent(r.agent) ? (r.sessionId ?? r.session) : undefined;
+
+/** Its mark: the warning dot while it waits for the person, none while it waits its turn. */
+const markOf = (r: Helper) =>
+  r.state === "queued" && r.waiting
+    ? r.waiting === "turn"
+      ? "queued"
+      : "needs"
+    : busy(r)
+      ? "working"
+      : r.state;
 
 /** What it unfolds to: why, the session's title, the baton, Open session. */
 function more(p: RowParts, r: Helper): Child {
@@ -73,7 +84,7 @@ function more(p: RowParts, r: Helper): Child {
 
 /** A task it handed to another agent: who, how it stands, what it asked; its conversation, Stop. */
 export function handedRow(p: RowParts, r: Helper): Child {
-  const state = erisText(p.lang, helperStateLabel(r.state));
+  const state = erisText(p.lang, helperLabel(r));
   const url = r.conversationUrl;
   const words = r.text.trim() || r.task;
   const line = sessionLine(p.lang, p.tr, r, p.wall);
@@ -113,8 +124,9 @@ export function handedRow(p: RowParts, r: Helper): Child {
       "data-helper": r.id,
       "data-open": unfolds ? String(unfolded) : null,
       "data-follows": r.follows?.how ?? null,
+      "data-waiting": r.state === "queued" ? (r.waiting ?? null) : null,
     },
-    h("span", { class: "task-step-plain" }, mark(busy(r) ? "working" : r.state)),
+    h("span", { class: "task-step-plain" }, mark(markOf(r))),
     unfolds
       ? h(
           "button",

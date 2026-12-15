@@ -20,6 +20,10 @@ export type HelperState =
   | "needs_input"
   | "interrupted";
 
+/** What a task that has not started waits for: an earlier task or a free place (its turn), the
+ * person's yes on its baton, or their approval to change files. Never kept. */
+export type Waiting = "turn" | "baton" | "approval";
+
 export interface Assignment {
   source: "local" | "endue";
   agent: string;
@@ -53,6 +57,14 @@ export interface Helper extends Assignment {
   /** The continued session's title and when it was last active, read as the task started. */
   sessionTitle?: string;
   sessionAt?: string;
+  /** What it waits for while it is queued (JN-04); the store holds it, the keeper never does. */
+  waiting?: Waiting;
+}
+
+/** `row` with `patch`: a wait goes once the row no longer waits to start. */
+export function patched(row: Helper, patch: Partial<Helper>): Helper {
+  const { waiting, ...next } = { ...row, ...patch };
+  return waiting && next.state === "queued" ? { ...next, waiting } : next;
 }
 
 /** How a task ended. */
