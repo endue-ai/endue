@@ -62,6 +62,20 @@ describe("the threads on the desk", () => {
     end();
   });
 
+  it("waits while a line is on its way into her or she reads it, then leaves her from then", () => {
+    const end = mountThreads(ctx());
+    store.set({ erisReading: 1 });
+    tasks([task([mail("working")])]);
+    expect(threads(), "nothing leaves her before she has read the line").toEqual([]);
+    clock.advance(1200);
+    expect(threads()).toEqual([]);
+    store.set({ erisReading: 0 });
+    expect(threads()[0]).toMatchObject({ phase: "out", since: 1200 });
+    clock.advance(OUT_MS);
+    expect(threads()[0]?.phase).toBe("on");
+    end();
+  });
+
   it("ends beside her when no window shows its place, and on a window opened later", () => {
     const end = mountThreads(ctx());
     const files = { ...mail("working"), key: "app:endue.files", name: "Files" };

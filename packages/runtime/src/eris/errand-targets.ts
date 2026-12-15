@@ -21,7 +21,7 @@ import type { Point } from "./errand-thread";
 export type Target = { el: HTMLElement; window?: string } | { el?: undefined; window: string };
 
 /** What finding a window reads: the store and where each window's DOM lies. */
-type Seen = Pick<ShellCtx, "store" | "pages">;
+export type Seen = Pick<ShellCtx, "store" | "pages">;
 
 /**
  * The centre of `el` in `host`'s coordinates; an element in a window's own page (ADR 0201) is

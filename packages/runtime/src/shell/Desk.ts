@@ -339,7 +339,7 @@ export function mountDesk(options: DeskOptions): Desk {
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
     // The threads of her work: one per place each of her tasks goes to (ADR 0760).
-    threadsOf(ctx),
+    threadsOf(ctx, root),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

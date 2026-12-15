@@ -15,6 +15,7 @@ import "../system/system.css";
 import "../system/shortcuts.css";
 import "../eris/eris.css";
 import "../eris/errand.css";
+import "../eris/threads.css";
 import "../eris/trail.css";
 import "../surface/surface.css";
 import "../surface/tabs.css";
