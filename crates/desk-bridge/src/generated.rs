@@ -8007,6 +8007,12 @@ pub struct BrainTurnTool {
     /// tool-result with ok false only: the first line of the command's error, for people (FT-06). Never its arguments or its result.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub message: Option<String>,
+    /// tool-result only: where in its provider's window the call read or wrote, as the provider answered it (cmd.answer's focus, ADR 0760).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<CmdFocus>,
+    /// tool-result with ok true only: the provider's one line of what the call found or did (cmd.answer's gist, ADR 0760).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gist: Option<CmdGist>,
 }
 
 /// Chosen by the caller, unique among its requests in flight. The response repeats it.
@@ -8889,12 +8895,51 @@ pub struct CmdAnswerParams {
     pub result: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<CommandFailure>,
+    /// Where in the provider's own window the invocation read or wrote, for the desk to show Eris at work there without drawing over it (ADR 0760).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<CmdFocus>,
+    /// With a result only: one line of what the invocation found or did (ADR 0760).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gist: Option<CmdGist>,
 }
 
 /// Result of cmd.answer.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdAnswerResult {}
+
+/// Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CmdFocus {
+    /// A surface id from the provider's manifest; main when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surface: Option<String>,
+    pub regions: Vec<CmdFocusRegion>,
+}
+
+/// One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CmdFocusRegion {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub kind: CmdFocusKind,
+}
+
+/// read: the answer came from the region; write: the invocation changed it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CmdFocusKind {
+    #[serde(rename = "read")]
+    Read,
+    #[serde(rename = "write")]
+    Write,
+}
+
+/// One line of what an answer found or did, chosen by its provider for the person to see beside Eris's work (ADR 0760): a number, a name, a time. Never a secret or a whole result: the desk shows it on screen, keeps it with the step, and hides it while the screen is shared.
+pub type CmdGist = String;
 
 /// List the commands offered to agents as tools (ADR 0088): what the desk's brain turns offer, and what the desk-tools tool answers.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

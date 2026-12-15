@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a focus region was read or written, nothing else",
+  "instance": {
+    "id": 16,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-9",
+      "result": {},
+      "focus": {
+        "regions": [{ "x": 0.5, "y": 0.5, "width": 10.5, "height": 10.5, "kind": "looked" }]
+      }
+    }
+  }
+}

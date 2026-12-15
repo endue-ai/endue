@@ -9,6 +9,25 @@ use serde_json::Value;
 use crate::conversation::BrainMode;
 use crate::desk_context;
 
+/// A command call's step before it has run: no answer, no place and no gist yet (ADR 0089, ADR 0760).
+pub(crate) fn call_step(
+    call_id: String,
+    command: String,
+    provider: String,
+    title: Option<String>,
+) -> BrainTurnTool {
+    BrainTurnTool {
+        call_id,
+        command,
+        provider,
+        title,
+        ok: None,
+        message: None,
+        focus: None,
+        gist: None,
+    }
+}
+
 /// What runs the tools the brain asks for: the core, once it routes them (CORE-14, ADR 0088), and
 /// the step the desk shows for each command call of Eris's loop (ADR 0089).
 pub(crate) trait Tools: Send + Sync {

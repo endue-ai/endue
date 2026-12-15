@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a gist is one line of at most 40 characters, never a whole result",
+  "instance": {
+    "id": 15,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-8",
+      "result": { "rows": 4 },
+      "gist": "four mails about tomorrow's investor meeting and the deck"
+    }
+  }
+}

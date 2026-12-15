@@ -387,6 +387,8 @@ fn answer(core: &Arc<Core>, provider: &str, data: &CmdInvokedData) {
         invocation_id: data.invocation_id.clone(),
         result,
         error,
+        focus: None,
+        gist: None,
     };
     // Cancelled meanwhile: nobody waits for the answer.
     let _ = core.cmd_answer(provider, params);

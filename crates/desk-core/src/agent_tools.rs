@@ -23,6 +23,7 @@ use serde_json::{Map, Value, json};
 use crate::agents::agent_caller;
 use crate::approvals::in_task;
 use crate::conversation::{BrainMode, Tools};
+use crate::conversation_tools::call_step;
 use crate::core_tools::{DESK_RUN, DESK_TOOLS};
 use crate::eris_context::{DESK_REMEMBER, remember_request};
 use crate::handler::{Core, error};
@@ -178,14 +179,12 @@ impl Tools for Core {
             return None;
         }
         let info = self.command(&self.command_named(named)?)?;
-        Some(BrainTurnTool {
-            call_id: call.call_id.clone(),
-            command: info.id,
-            provider: info.provider,
-            title: Some(info.title),
-            ok: None,
-            message: None,
-        })
+        Some(call_step(
+            call.call_id.clone(),
+            info.id,
+            info.provider,
+            Some(info.title),
+        ))
     }
 
     fn acted(&self, call: &ToolCall) -> bool {

@@ -496,7 +496,8 @@ turn that failed, for example on a desk that became read-only because another de
 session's lease. It needs `brain:converse`; each turn's events go only to the caller that said it.
 Eris's loop (ADR 0089): a call of one of the desk's tools that names no agent runs as `agent:eris`,
 up to 12 calls a turn, and `tool` and `tool-result` (with `tool: { callId, command, provider, title,
-ok }`) mark each hand-off to a command and its return.
+ok }`) mark each hand-off to a command and its return. A `tool-result` also carries the `focus` and
+`gist` its provider answered with (ADR 0760).
 
 `desk` (`BrainDesk`, ADR 0109 and ADR 0124) is what the person sees as they say the line: the screen
 and up to 64 windows, those of the desktop in front first (front to back), then those popped out of
@@ -663,7 +664,11 @@ checks it too, holds an agent's irreversible call for the person, and tells the 
 **cmd.answer** answers one invocation of a command the caller provides: a `result` (any JSON value) or an
 `error` (`failed`, or `cancelled` when the person or the provider gave up), not both. An invocation is
 answered once; another caller's is `not_found`. A provider that stops leaves its waiting invocations
-answered `cancelled`. It needs no scope.
+answered `cancelled`. It needs no scope. With it the provider may say where the answer lies in its
+own window, `focus` (a surface of its manifest and up to eight regions of it, each read or written,
+in the surface's CSS pixels), and one line of what it found or did, `gist` (at most 40 characters,
+never a secret: the desk shows it beside Eris's work and hides it while the screen is shared). The
+desk marks a focus from outside the window and never draws over it (ADR 0760).
 
 **cmd.recent** returns the last 200 invocations the core saw, whoever invoked them, oldest first: the
 command, the caller, the provider, when it was invoked on the core's clock and, once answered, how long it

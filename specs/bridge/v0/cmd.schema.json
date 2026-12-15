@@ -312,6 +312,14 @@
         },
         "error": {
           "$ref": "#/$defs/CommandFailure"
+        },
+        "focus": {
+          "description": "Where in the provider's own window the invocation read or wrote, for the desk to show Eris at work there without drawing over it (ADR 0760).",
+          "$ref": "#/$defs/CmdFocus"
+        },
+        "gist": {
+          "description": "With a result only: one line of what the invocation found or did (ADR 0760).",
+          "$ref": "#/$defs/CmdGist"
         }
       },
       "required": ["invocationId"],
@@ -329,6 +337,49 @@
       "type": "object",
       "properties": {},
       "additionalProperties": false
+    },
+    "CmdFocus": {
+      "description": "Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them.",
+      "type": "object",
+      "properties": {
+        "surface": {
+          "description": "A surface id from the provider's manifest; main when absent.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/CmdFocusRegion" }
+        }
+      },
+      "required": ["regions"],
+      "additionalProperties": false
+    },
+    "CmdFocusRegion": {
+      "description": "One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number", "minimum": 0 },
+        "y": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "kind": { "$ref": "#/$defs/CmdFocusKind" }
+      },
+      "required": ["x", "y", "width", "height", "kind"],
+      "additionalProperties": false
+    },
+    "CmdFocusKind": {
+      "description": "read: the answer came from the region; write: the invocation changed it.",
+      "type": "string",
+      "enum": ["read", "write"]
+    },
+    "CmdGist": {
+      "description": "One line of what an answer found or did, chosen by its provider for the person to see beside Eris's work (ADR 0760): a number, a name, a time. Never a secret or a whole result: the desk shows it on screen, keeps it with the step, and hides it while the screen is shared.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
     },
     "CmdToolsRequest": {
       "description": "List the commands offered to agents as tools (ADR 0088): what the desk's brain turns offer, and what the desk-tools tool answers.",
