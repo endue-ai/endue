@@ -149,5 +149,10 @@
   "a.binary": "二进制数据",
   "detected.quattro": "Quattro Pro 笔记本",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "已读取 {range}",
+  "gist.selected": "已选择 {range}",
+  "gist.found": "在 {range} 找到",
+  "gist.changed": "已更改 {range}",
+  "gist.notFound": "未找到"
 }

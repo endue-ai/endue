@@ -28,6 +28,35 @@ async function notes(files: Record<string, string>) {
   return m;
 }
 
+describe("what the notes answers show (ADR 0760)", () => {
+  it("marks the notes listed, read or written, and says one line of it", async () => {
+    const m = await notes({
+      "~/Notes/groceries.md": "# Groceries\nmilk, eggs",
+      "~/Notes/work/plan.md": "Ship the agent commands",
+    });
+    const listed = await m.host.answered("endue.notes.list");
+    expect(listed.gist).toBe("2 notes");
+    expect(listed.focus?.regions).toHaveLength(2);
+    const read = await m.host.answered("endue.notes.read", { path: "groceries.md" });
+    expect(read).toMatchObject({
+      gist: "Read groceries.md",
+      focus: { regions: [{ x: 0, y: 40, width: 240, height: 48, kind: "read" }] },
+    });
+    const added = await m.host.answered("endue.notes.append", {
+      path: "work/plan.md",
+      text: "Then the tests",
+    });
+    expect(added.gist).toBe("Added to plan.md");
+    expect(m.view.marked.slice(1)).toEqual([
+      { kind: "read", paths: ["~/Notes/groceries.md"] },
+      { kind: "write", paths: ["~/Notes/work/plan.md"] },
+    ]);
+    const none = await m.host.answered("endue.notes.list", { query: "nowhere" });
+    expect(none.gist).toBe("No notes");
+    expect(none.focus).toBeUndefined();
+  });
+});
+
 describe("an agent's notes commands", () => {
   it("lists the notes in ~/Notes, narrowed by words in the name or the text", async () => {
     const m = await notes({

@@ -61,8 +61,8 @@ import { Failure, wording } from "./words.js";
  * @typedef {object} View
  * @property {(state: CalendarState) => void} render
  * @property {(state: EditorState | null) => void} editor
- * @property {(text: string) => void} status
- * @property {() => void} focus
+ * @property {(text: string) => void} status @property {() => void} focus
+ * @property {import("./shown.js").Where} [where] where events lie on screen (ADR 0760)
  *
  * @typedef {object} Options
  * @property {() => number} [now]
@@ -338,6 +338,7 @@ export function createCalendar(ctx, view, options = {}) {
   answer("endue.calendar.layer", (args) => layer.command(args));
 
   createAgentCommands(ctx, {
+    where: (kind, ids) => view.where?.(kind, ids),
     calendars: () => [...calendars.values()],
     shown: current,
     display: () => display,

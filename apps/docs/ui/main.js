@@ -4,6 +4,7 @@ import { defineUiApp, keepFiles, readBytes, startWorker } from "@endue-ai/app-sd
 import { defineElements } from "@endue-ai/ui";
 import { createDocs } from "./docs.js";
 import { offerFile } from "./view/empty.js";
+import { pagesShown } from "./view/shown.js";
 import { createView } from "./view/view.js";
 
 defineElements();
@@ -15,6 +16,7 @@ defineUiApp({
     let app;
     const view = createView(document, ctx.messages, { external: (url) => app?.external(url) });
     offerFile(document, ctx, view.status, ctx.messages.t);
-    app = createDocs(ctx, view, { read: readBytes, startWorker, keepFiles });
+    const pages = pagesShown(document);
+    app = createDocs(ctx, { ...view, pages }, { read: readBytes, startWorker, keepFiles });
   },
 });

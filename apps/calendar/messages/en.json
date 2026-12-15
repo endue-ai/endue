@@ -142,5 +142,18 @@
   "done.stale": "The calendar changed since; nothing was restored.",
   "goto.title": "Go to a date",
   "goto.today": "Today",
-  "goto.tomorrow": "Tomorrow"
+  "goto.tomorrow": "Tomorrow",
+  "gist.events": {
+    "one": "{count} event",
+    "other": "{count} events"
+  },
+  "gist.noEvents": "No events",
+  "gist.conflicts": {
+    "one": "{count} conflict",
+    "other": "{count} conflicts"
+  },
+  "gist.noConflicts": "No conflicts",
+  "gist.added": "Added: {title}",
+  "gist.changed": "Changed: {title}",
+  "gist.deleted": "Event deleted"
 }

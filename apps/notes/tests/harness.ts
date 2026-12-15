@@ -7,13 +7,16 @@ import {
   type AppContext,
   applyTextChange,
   defineUiApp,
+  focusOfBoxes,
   isTextChange,
   keepFiles,
   textChange,
 } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import {
+  type AppManifest,
   type Catalogs,
+  type CmdFocus,
   type DirEntry,
   LANGUAGES,
   type Language,
@@ -22,6 +25,10 @@ import {
   StubError,
 } from "../../../packages/bridge/src/index";
 import { createNotes, type NoteModel } from "../ui/notes.js";
+
+const manifest: AppManifest = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../app.json"), "utf8"),
+);
 
 /** The app's six catalogs, as its manifest's `messages` folder holds them. */
 export const catalogs: Catalogs = Object.fromEntries(
@@ -86,6 +93,9 @@ export interface RecordingView {
   focus(): void;
   where(): Place;
   place(at: Place): void;
+  /** Every place an answer asked for (ADR 0760): a row 48 high per note, from y 40. */
+  marked: Array<{ kind: "read" | "write"; paths: string[] }>;
+  marks(kind: "read" | "write", paths: string[]): CmdFocus | undefined;
 }
 
 export function recordingView(): RecordingView {
@@ -111,6 +121,12 @@ export function recordingView(): RecordingView {
     },
     where: () => ({ ...view.at }),
     place: (at) => view.places.push(at),
+    marked: [],
+    marks: (kind, paths) => {
+      view.marked.push({ kind, paths });
+      const rows = paths.map((_, at) => ({ x: 0, y: 40 + at * 48, width: 240, height: 48 }));
+      return focusOfBoxes(rows, kind);
+    },
   };
   view.spot = { parentNode: view.dropTarget };
   return view;
@@ -141,6 +157,7 @@ export async function mount(
 ): Promise<Mounted> {
   const host = createTestHost({
     appId: "endue.notes",
+    manifestCommands: manifest.contributes?.commands ?? [],
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     messages: hostMessages,

@@ -23,6 +23,7 @@ import { wording } from "./words.js";
  *     latest(args: Record<string, unknown>): Promise<unknown>,
  *   },
  *   writing: ReturnType<typeof import("./writing.js").createWriting>,
+ *   shown: ReturnType<typeof import("./shown.js").shownBy>,
  * }} Deps
  */
 
@@ -30,7 +31,7 @@ const NAME = "the mail app";
 const MOVE_ROLES = new Set(["inbox", "archive", "trash", "junk"]);
 
 /** @param {Deps} deps */
-export function registerCommands({ commands, surface, view, say, t, app, writing }) {
+export function registerCommands({ commands, surface, view, say, t, app, writing, shown }) {
   /** @type {Map<string, (args: Record<string, unknown>) => unknown>} */
   const own = new Map();
 
@@ -79,12 +80,14 @@ export function registerCommands({ commands, surface, view, say, t, app, writing
   });
   answer("endue.mail.refresh", () => app.refresh());
   // Eris's tool (ADR 0089): data for the brain, and the screen left as it is.
-  answer("endue.mail.latest", (a) => app.latest(a));
+  answer("endue.mail.latest", async (a) =>
+    shown.latest(/** @type {{ messages: never[] }} */ (await app.latest(a))),
+  );
   answer("endue.mail.compose", async (a) =>
     composing(writing.compose(a, await originalFor(a, app.named))),
   );
   answer("endue.mail.edit-draft", ({ to, cc, subject, body }) =>
-    writing.editDraft(draftFields({ to, cc, subject, body })),
+    shown.edited(writing.editDraft(draftFields({ to, cc, subject, body }))),
   );
   answer("endue.mail.reply", (a) => composing(writing.reply(a.all === true)));
   answer("endue.mail.forward", () => composing(writing.forward()));

@@ -195,5 +195,14 @@
   "error.notRequest": "Ein {method} ist keine Einladung, die man beantworten kann.",
   "error.cancelled": "Die Besprechung wurde abgesagt.",
   "error.noOrganizer": "Die Einladung nennt keinen Organisator.",
-  "error.sayAddress": "Geben Sie an, an welche Ihrer Adressen die Einladung ging."
+  "error.sayAddress": "Geben Sie an, an welche Ihrer Adressen die Einladung ging.",
+  "gist.found": {
+    "one": "{count} Nachricht gefunden",
+    "other": "{count} Nachrichten gefunden"
+  },
+  "gist.none": "Nichts gefunden",
+  "gist.latest": "{count} neueste · {unread} ungelesen",
+  "gist.read": "{from}: {subject}",
+  "gist.draft": "Entwurf: {subject}",
+  "gist.edited": "Entwurf geändert"
 }

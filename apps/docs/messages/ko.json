@@ -148,5 +148,7 @@
   "reason.looksImage": "이 파일은 {noun} 형식이 아니라 {type} 이미지인 것 같습니다.",
   "reason.looksPdf": "이 파일은 {noun} 형식이 아니라 PDF 문서인 것 같습니다.",
   "reason.looksText": "이 파일은 {noun} 형식이 아니라 일반 텍스트인 것 같습니다.",
-  "reason.notThis": "이 파일은 {noun} 형식이 아닙니다."
+  "reason.notThis": "이 파일은 {noun} 형식이 아닙니다.",
+  "gist.read": "{title} 읽음",
+  "gist.readPart": "{title} 일부 읽음"
 }

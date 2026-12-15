@@ -310,6 +310,27 @@ export function createGrid(doc, { root, scroller, sizer, layer }, { changed }) {
       selection?.select({ r: r0, c: c0 }, { r: r1, c: c1 });
       moved(true);
     },
+    /**
+     * Where the cells of `range` lie on the page, cut to the cells in view (not the headers),
+     * or undefined when none of them shows: where an answer read or wrote (ADR 0760).
+     * @param {import("./agent.js").Range} range
+     */
+    boxOf({ r0, c0, r1, c1 }) {
+      if (!sheet) return undefined;
+      const [p0, p1, q0, q1] = [rows.from(r0), rows.until(r1), cols.from(c0), cols.until(c1)];
+      if (p1 < p0 || q1 < q0) return undefined;
+      const fixed = frozen();
+      const x = (/** @type {number} */ q) =>
+        headW + (cols.offset[q] ?? 0) - (q < fixed.cols ? 0 : scroller.scrollLeft);
+      const y = (/** @type {number} */ p) =>
+        head + (rows.offset[p] ?? 0) - (p < fixed.rows ? 0 : scroller.scrollTop);
+      const [left, top] = [Math.max(headW, x(q0)), Math.max(head, y(p0))];
+      const right = Math.min(scroller.clientWidth, x(q1) + span(cols, q1, q1));
+      const bottom = Math.min(scroller.clientHeight, y(p1) + span(rows, p1, p1));
+      if (right <= left || bottom <= top) return undefined;
+      const page = scroller.getBoundingClientRect();
+      return { x: page.x + left, y: page.y + top, width: right - left, height: bottom - top };
+    },
     /** Mod+= and Mod+- step through ZOOMS, Mod+0 goes back to 100 %; returns the zoom. */
     zoom(/** @type {number} */ by) {
       const at = ZOOMS.indexOf(zoom);

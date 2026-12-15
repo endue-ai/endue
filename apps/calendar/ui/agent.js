@@ -14,6 +14,7 @@ import { DAY, MINUTE, rfc3339 } from "./ical/values.js";
 import { ianaZone } from "./ical/zones.js";
 import { isLayerId } from "./layer.js";
 import { createLayerEdits } from "./layer-edits.js";
+import { shownBy } from "./shown.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -109,7 +110,7 @@ function prepare(/** @type {Record<string, unknown>} */ args, /** @type {Zone} *
 }
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "messages">} ctx
  * @param {object} host
  * @param {() => Cal[]} host.calendars
  * @param {() => Cal | undefined} host.shown
@@ -126,16 +127,18 @@ function prepare(/** @type {Record<string, unknown>} */ args, /** @type {Zone} *
  * @param {(cal: Cal, doc: Document, message: string) => void} host.change
  * @param {(cal: Cal) => Cal} host.writable
  * @param {(cal: Cal, byAgent: boolean) => Promise<unknown>} host.save
+ * @param {import("./shown.js").Where} [host.where] where events lie on screen (ADR 0760)
  */
 export function createAgentCommands(ctx, host) {
   const system = createLayerEdits(ctx, { layer: host.layer, display: host.display, timeArg });
+  const shown = shownBy({ where: (kind, ids) => host.where?.(kind, ids), t: ctx.messages.t });
   const provide = (
     /** @type {string} */ id,
     /** @type {(args: Record<string, unknown>, invocation?: Invocation) => unknown} */ run,
   ) => {
     if (!(id in SPECS)) throw new Error(`${id} has no spec`);
-    ctx.commands.on(id, (args, invocation) =>
-      run(/** @type {Record<string, unknown>} */ (args ?? {}), invocation),
+    ctx.commands.on(id, async (args, invocation) =>
+      shown(id, await run(/** @type {Record<string, unknown>} */ (args ?? {}), invocation)),
     );
   };
 

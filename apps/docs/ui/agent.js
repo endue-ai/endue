@@ -2,7 +2,8 @@
 // as plain text an agent can read: headings marked with #, list items with their marker, a table's
 // rows with | between cells, then the footnotes, endnotes and comments. A range of it (from, chars)
 // for a long one. It leaves the screen as it is. Docs opens a file only through the desk
-// (desk.files.open), so an agent opens one there first.
+// (desk.files.open), so an agent opens one there first. Its answer says where on screen it read
+// and one line of it (shown.js, ADR 0760).
 
 /**
  * @typedef {import("./model.js").Block} Block
@@ -71,7 +72,8 @@ export function documentText(/** @type {DocModel} */ doc) {
  * @param {{ on(name: string, handler: (args: unknown) => unknown): unknown }} commands
  * @param {{ open(): Shown[], shown(): string | null,
  *   position(): object, navigate?: import("./view/view.js").DocControls["navigate"],
- *   zoom?: import("./view/view.js").DocControls["zoom"] }} deps
+ *   zoom?: import("./view/view.js").DocControls["zoom"],
+ *   marks?: ReturnType<typeof import("./shown.js").shownBy> }} deps
  */
 export function answerAgents(commands, deps) {
   commands.on("endue.docs.read", (raw) => {
@@ -103,7 +105,7 @@ export function answerAgents(commands, deps) {
     const asked_ = Number(a.chars);
     const chars =
       Number.isInteger(asked_) && asked_ > 0 ? Math.min(asked_, CHARS.most) : CHARS.usual;
-    return {
+    const answer = {
       path: doc.path,
       title: doc.doc.title || doc.name,
       format: doc.doc.formatName,
@@ -115,6 +117,7 @@ export function answerAgents(commands, deps) {
       more: from + chars < text.length,
       comments: doc.doc.comments.length,
     };
+    return deps.marks ? deps.marks(answer, doc.buffer === deps.shown()) : answer;
   });
   commands.on("endue.docs.show", (args) => {
     if (!deps.navigate) throw new Error("Docs has no document to move in.");

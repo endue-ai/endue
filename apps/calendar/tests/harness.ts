@@ -2,11 +2,22 @@
 // a fixed clock, and a timer the test fires by hand. The SDK is imported by its workspace path: app
 // folders are not workspace packages yet.
 
-import { type AppMessages, defineUiApp } from "../../../packages/app-sdk/src/index";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { type AppMessages, defineUiApp, focusOfBoxes } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { type Item, type Permission, StubError } from "../../../packages/bridge/src/index";
-import { type CalendarState, createCalendar, type EditorState } from "../ui/calendar.js";
+import {
+  type AppManifest,
+  type Item,
+  type Permission,
+  StubError,
+} from "../../../packages/bridge/src/index";
+import { type CalendarState, createCalendar, type EditorState, type View } from "../ui/calendar.js";
 import { catalogs } from "./say";
+
+const manifest: AppManifest = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../app.json"), "utf8"),
+);
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -23,6 +34,8 @@ export interface RecordingView {
   editor(state: EditorState | null): void;
   status(text: string, act?: { label: string; run(): void }): void;
   focus(): void;
+  /** Where events lie (ADR 0760): the last state's occurrences in rows 30 high from y 100. */
+  where: NonNullable<View["where"]>;
   /** The last state drawn. */
   readonly last: CalendarState;
 }
@@ -42,6 +55,13 @@ export function recordingView(): RecordingView {
     },
     focus: () => {
       view.focused++;
+    },
+    where: (kind, ids) => {
+      const shown = view.states.at(-1)?.occurrences ?? [];
+      const boxes = shown.map((occ, at) =>
+        ids.includes(occ.id) ? { x: 60, y: 100 + at * 30, width: 200, height: 30 } : null,
+      );
+      return focusOfBoxes(boxes, kind, { width: 800, height: 600 });
     },
     get last() {
       const state = view.states.at(-1);
@@ -95,6 +115,7 @@ export async function mount(
   const settings = options.settings ?? { "endue.calendar.time-zone": "Asia/Seoul" };
   const host = createTestHost({
     appId: "endue.calendar",
+    manifestCommands: manifest.contributes?.commands ?? [],
     ...(options.language ? { language: options.language } : {}),
     messages: { folder: "messages", catalogs },
     ...(options.state ? { state: options.state } : {}),

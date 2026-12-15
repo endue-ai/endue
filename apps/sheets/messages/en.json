@@ -158,5 +158,10 @@
   "a.binary": "binary data",
   "detected.quattro": "Quattro Pro notebook",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "Read {range}",
+  "gist.selected": "Selected {range}",
+  "gist.found": "Found at {range}",
+  "gist.changed": "Changed {range}",
+  "gist.notFound": "Not found"
 }

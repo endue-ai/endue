@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { defineUiApp, keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
+import type { AppManifest } from "../../../packages/bridge/src/index";
 import { defineElements } from "../../../packages/ui/src/elements/index";
 import { openBook } from "../ui/book.js";
 import { createSheets, type Sheets } from "../ui/sheets.js";
@@ -15,6 +16,9 @@ import { disk, file, fixture, hostMessages, words } from "./harness";
 defineElements();
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
+const manifest: AppManifest = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../app.json"), "utf8"),
+);
 const A = file("~/Documents/cities.csv");
 const X = file("~/Documents/budget.xlsx");
 
@@ -33,6 +37,7 @@ async function page(files: Record<string, Uint8Array>, restored?: unknown) {
   Object.defineProperty(scroller, "clientHeight", { value: 600, configurable: true });
   const host = createTestHost({
     appId: "endue.sheets",
+    manifestCommands: manifest.contributes?.commands ?? [],
     handlers: { "init.get": () => ({ profile: "default", settings: {} }), ...disk(files) },
     commands: { "desk.files.changed": () => "", "desk.buffers.update": () => ({}) },
     messages: hostMessages,
@@ -91,6 +96,30 @@ describe("editing a CSV on its page", () => {
       cell: "A3",
     });
     expect(byId("cell-address").textContent).toBe("A3");
+  });
+
+  it("says which cells an answer read, went to or wrote, and where they show (ADR 0760)", async () => {
+    const { host } = await page({ [A.path]: fixture("crlf-bom-quotes.csv") });
+    await host.command("desk.files.visit", A);
+    // The grid's headers are 40 wide and 22 high; column A is 75 wide, B 64, rows 20 high.
+    const read = await host.answered("endue.sheets.read", { range: "A2:B3" });
+    expect(read).toMatchObject({
+      focus: { regions: [{ x: 40, y: 42, width: 139, height: 40, kind: "read" }] },
+      gist: "Read A2:B3",
+    });
+    const found = await host.answered("endue.sheets.find", { text: "Busan" });
+    expect(found).toMatchObject({
+      focus: { regions: [{ x: 40, y: 62, width: 75, height: 20, kind: "read" }] },
+      gist: "Found at A3",
+    });
+    const edited = await host.answered("endue.sheets.edit", { range: "B2", values: [["10"]] });
+    expect(edited).toMatchObject({
+      focus: { regions: [{ x: 115, y: 42, width: 64, height: 20, kind: "write" }] },
+      gist: "Changed B2",
+    });
+    const missing = await host.answered("endue.sheets.find", { text: "Atlantis" });
+    expect(missing.focus).toBeUndefined();
+    expect(missing.gist).toBe("Not found");
   });
 
   it("reads the open worksheet tab by default", async () => {
