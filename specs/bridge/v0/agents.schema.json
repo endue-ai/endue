@@ -488,6 +488,11 @@
         "access": { "$ref": "#/$defs/LocalAgentAccess" },
         "model": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$" },
         "effort": { "$ref": "#/$defs/CodexEffort" },
+        "invocationId": {
+          "description": "The pending invocation of the asker's own command this ask answers, when an agent, MCP server or routine invoked it (the desk's desk.agents.ask, desk.agents.dispatch or desk.agents.work): the run is the invoker's, confined to its grants and the program's (ADR 0665). Access agent is taken only when the invocation is desk.agents.work. Naming one only ever narrows what runs; one not pending, or another provider's, is invalid_params.",
+          "type": "string",
+          "minLength": 1
+        },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
       },
       "required": ["agent", "prompt", "scope"],

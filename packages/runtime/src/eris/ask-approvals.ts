@@ -10,12 +10,15 @@
 import type { BridgeClient, PermApprovalData } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
 import { approvalLine, approvalTier } from "./ask-words";
+import { workAsked, workSaid } from "./ask-work";
 import type { Asks } from "./asks";
 
 const MANAGE = { permission: "perm:manage" } as const;
 const ERIS = "agent:eris";
 
-type Ctx = Pick<ShellCtx, "store" | "runtime">;
+type Ctx = Pick<ShellCtx, "store" | "runtime"> & {
+  bridge?: Pick<ShellCtx["bridge"], "localAgents">;
+};
 
 /** An agent by its caller id: a local agent's or a directory agent's name, else its id. */
 function nameOf(ctx: Ctx, caller: string): string {
@@ -34,8 +37,19 @@ export function watchApprovals(
   core: Pick<BridgeClient, "onEvent" | "call">,
   asks: Asks,
 ): () => void {
+  /** Held calls whose question waits for the session it names to be read (ask-work.ts). */
+  const reading = new Set<string>();
   const add = (data: PermApprovalData) => {
     if (!data.caller.startsWith("agent:")) return;
+    if (!workAsked(data)) return put(data);
+    reading.add(data.approvalId);
+    const lang = ctx.store.get().lang;
+    void workSaid(ctx.bridge?.localAgents, lang, data).then((said) => {
+      // Answered elsewhere while the session was read: nothing to ask.
+      if (reading.delete(data.approvalId)) put(data, said);
+    });
+  };
+  const put = (data: PermApprovalData, said?: { what: string; target: string }) => {
     const mine = data.caller === ERIS;
     const title =
       data.action === "cmd.invoke"
@@ -47,7 +61,7 @@ export function watchApprovals(
     asks.add({
       id: `approval:${data.approvalId}`,
       kind: "approval",
-      line: approvalLine(lang, data, mine ? null : nameOf(ctx, data.caller), title),
+      line: approvalLine(lang, data, mine ? null : nameOf(ctx, data.caller), title, said),
       tier: approvalTier(data, title),
       // Her call in a turn the person started: they wait on it now.
       ...(mine && data.task ? { urgent: true } : {}),
@@ -59,8 +73,10 @@ export function watchApprovals(
   };
   const off = core.onEvent((event) => {
     if (event.event === "perm.approval") add(event.data);
-    else if (event.event === "perm.settled" && event.data.kind === "approval")
+    else if (event.event === "perm.settled" && event.data.kind === "approval") {
+      reading.delete(event.data.id);
       asks.drop(`approval:${event.data.id}`);
+    }
   });
   void core.call("perm.pending", { scope: MANAGE }).then(
     ({ approvals }) => {

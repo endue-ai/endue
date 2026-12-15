@@ -121,22 +121,27 @@ const NO_UNDO = new Set<PermApprovalData["action"]>([
 
 /**
  * The question for a held call: who (none for Eris's own), what, and on what. A command is named
- * by its title; an act on the computer by its preview, which says it in words. A call the desk
- * cannot undo says so; a tier 3 one already does when it asks for the number.
+ * by its title, or by what the caller says it does (`said`, ask-work.ts); an act on the computer
+ * by its preview, which says it in words. A call the desk cannot undo says so; a tier 3 one
+ * already does when it asks for the number.
  */
 export function approvalLine(
   lang: Language,
   data: PermApprovalData,
   who: string | null,
   title?: string,
+  said?: { what: string; target: string },
 ): string {
   const kind = whatOf(data.action);
   const what =
-    kind === "command"
+    said?.what ??
+    (kind === "command"
       ? erisText(lang, "ask.what.command", { title: title ?? data.target })
-      : erisText(lang, `ask.what.${kind}`);
+      : erisText(lang, `ask.what.${kind}`));
   const preview = data.preview && data.preview.kind !== "args" && data.preview.kind !== "diff";
-  const target = short(preview ? (data.preview?.text ?? data.target) : data.target);
+  const target = short(
+    said?.target ?? (preview ? (data.preview?.text ?? data.target) : data.target),
+  );
   const line =
     who === null
       ? erisText(lang, "ask.mine", { what, target })

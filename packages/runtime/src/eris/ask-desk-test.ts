@@ -25,6 +25,8 @@ export interface AskDeskOptions {
   routines?: { id: string; name: string }[];
   /** A shell storage, so the desk counts how Eris does (ADR 0666). */
   storage?: boolean;
+  /** The local agents bridge, for the sessions a held desk.agents.work names (ask-work.ts). */
+  localAgents?: unknown;
 }
 
 export function askDesk(options: AskDeskOptions = {}) {
@@ -56,9 +58,12 @@ export function askDesk(options: AskDeskOptions = {}) {
     ticker,
     wall: () => now,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
-    bridge: options.storage
-      ? { storage: { get: async () => undefined, set: async () => undefined } }
-      : {},
+    bridge: {
+      ...(options.storage
+        ? { storage: { get: async () => undefined, set: async () => undefined } }
+        : {}),
+      ...(options.localAgents ? { localAgents: options.localAgents } : {}),
+    },
     runtime: {
       settings: {
         get: (key: string, fallback?: unknown) => (values.has(key) ? values.get(key) : fallback),

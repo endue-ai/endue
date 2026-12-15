@@ -5488,6 +5488,13 @@ pub struct AgentsAskParams {
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub effort: Option<CodexEffort>,
+    /// The pending invocation of the asker's own command this ask answers, when an agent, MCP server or routine invoked it (the desk's desk.agents.ask, desk.agents.dispatch or desk.agents.work): the run is the invoker's, confined to its grants and the program's (ADR 0665). Access agent is taken only when the invocation is desk.agents.work. Naming one only ever narrows what runs; one not pending, or another provider's, is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
     pub scope: AgentsManagePermission,
 }
 
