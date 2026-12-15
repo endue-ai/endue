@@ -1,4 +1,4 @@
-//! Acceptance tests of #1497 (ADR 0761): the desk's own scripts for macOS apps as commands, on
+//! Acceptance tests of #1497 (ADR 0765): the desk's own scripts for macOS apps as commands, on
 //! desk-sys's `FakeScripting`, never this computer's apps. Safari's tabs is the first: registered
 //! only where apps can be scripted, read only, run by Eris with no scope prompt. macOS's answer is
 //! read before a run: never asked, she is told to say why and call again with `allow: true`, which

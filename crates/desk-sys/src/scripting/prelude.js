@@ -1,4 +1,4 @@
-// The start of every one of the desk's app scripts (ADR 0761), run by osascript as JavaScript for
+// The start of every one of the desk's app scripts (ADR 0765), run by osascript as JavaScript for
 // Automation. `run` takes the params as one JSON argument, calls the script's own `main` and
 // answers one line of JSON: `{"ok": answer}`, or `{"error": {"code", "message"}}` with the reason in
 // words. An Apple Event error keeps its number's meaning: -1743 denied, -1744 not asked, -600 and

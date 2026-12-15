@@ -1,4 +1,4 @@
-//! Acceptance tests of #1497 (ADR 0761): the desk's own scripts for macOS apps, run by osascript
+//! Acceptance tests of #1497 (ADR 0765): the desk's own scripts for macOS apps, run by osascript
 //! with the script and its params as arguments, answering JSON, within a time limit, stopped at
 //! once; osascript's own failures read by their Apple Event number. A stand-in program takes
 //! osascript's place, so the runs are checked on every Unix; the scripts themselves run in Node

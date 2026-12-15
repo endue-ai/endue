@@ -5,7 +5,7 @@
 //! reading never asks the system: the feature's own first use does. A need without its source is
 //! `unsupported`. Opening a need the system never asked about asks for it instead, with the
 //! system's own prompt (ADR 0644). Automation (Apple Events to Mail, Notes, Safari and other apps)
-//! is read from the desk's app scripts (ADR 0761), `unknown` while those apps are closed; the shell
+//! is read from the desk's app scripts (ADR 0765), `unknown` while those apps are closed; the shell
 //! owns notifications, so they answer `unknown`, with their page. Reminders follows
 //! Calendar's access, which desk-sys asks for both. Only the desk (its runtime) calls either.
 

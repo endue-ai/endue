@@ -1,5 +1,5 @@
 //! A flag that ends a run of an outside program: shared by whoever runs it and whoever may stop it
-//! ("stop everything", ADR 0642). Shortcuts (ADR 0640) and the desk's app scripts (ADR 0761) end a
+//! ("stop everything", ADR 0642). Shortcuts (ADR 0640) and the desk's app scripts (ADR 0765) end a
 //! run at once, `cancelled`, when its stop is raised.
 
 use std::sync::Arc;

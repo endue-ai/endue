@@ -1,7 +1,7 @@
 //! One run of a fixed outside program, by its full path and with no shell, that may take only so
 //! long and ends at once when its [`Stop`] is raised. What it prints is read to a limit and the rest
 //! drained unread, so a program that prints much never blocks on its pipe. Shortcuts (ADR 0640)
-//! and the desk's app scripts (ADR 0761) both run this way; each reads the result its own way.
+//! and the desk's app scripts (ADR 0765) both run this way; each reads the result its own way.
 
 use std::io::{Read, Write};
 use std::path::Path;

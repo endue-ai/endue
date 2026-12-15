@@ -123,7 +123,7 @@ attention = ["dep:libc", "dep:windows", "dep:windows-registry", "dep:x11rb"]
 ## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
 ## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
 shortcuts = []
-## The desk's own scripts for macOS apps (ADR 0761): JavaScript for Automation run by macOS's own
+## The desk's own scripts for macOS apps (ADR 0765): JavaScript for Automation run by macOS's own
 ## /usr/bin/osascript, params and answer as JSON, a time limit and a stop each, and macOS's answer
 ## per app (Apple Events) read without asking or asked on purpose; none elsewhere, and a fake.
 scripting = ["dep:serde_json"]

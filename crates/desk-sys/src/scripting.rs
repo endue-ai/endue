@@ -1,4 +1,4 @@
-//! The desk's own scripts for macOS apps (#1497, ADR 0761): Mail, Notes, Safari and others reached
+//! The desk's own scripts for macOS apps (#1497, ADR 0765): Mail, Notes, Safari and others reached
 //! through their scripting interface, JavaScript for Automation (JXA), run by macOS's own
 //! `/usr/bin/osascript`, one fixed program and no shell. A [`Script`] is compiled into the desk; no
 //! caller sends script text. Its params go as one JSON argument and its answer comes back as one
