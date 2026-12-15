@@ -149,6 +149,7 @@ pub struct Core {
     pub(crate) clipboard: crate::core_clipboard::Seat,
     /// The person's macOS Shortcuts as commands (ADR 0640): none until given.
     pub(crate) shortcuts: crate::core_shortcuts::Seat,
+    pub(crate) scripting: crate::core_scripting::Seat,
     /// The local MCP servers (ADR 0560): the device file and what the supervisor reports.
     pub(crate) mcp: crate::core_mcp::McpSeat,
     /// What serves the phone page (ADR 0645), once the boot attaches it.
@@ -244,6 +245,7 @@ impl Core {
             routines: Default::default(),
             clipboard: Default::default(),
             shortcuts: Default::default(),
+            scripting: Default::default(),
             mcp: Default::default(),
             phone: Default::default(),
             hands: Default::default(),

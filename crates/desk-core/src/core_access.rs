@@ -4,8 +4,9 @@
 //! camera tracker, calendar and contacts; desk-computer's Accessibility and Screen Recording), and
 //! reading never asks the system: the feature's own first use does. A need without its source is
 //! `unsupported`. Opening a need the system never asked about asks for it instead, with the
-//! system's own prompt (ADR 0644). Automation (Apple Events to Mail, Shortcuts and other apps) has no reader here,
-//! and the shell owns notifications, so both answer `unknown`, with their page. Reminders follows
+//! system's own prompt (ADR 0644). Automation (Apple Events to Mail, Notes, Safari and other apps)
+//! is read from the desk's app scripts (ADR 0761), `unknown` while those apps are closed; the shell
+//! owns notifications, so they answer `unknown`, with their page. Reminders follows
 //! Calendar's access, which desk-sys asks for both. Only the desk (its runtime) calls either.
 
 use desk_bridge::{
@@ -138,7 +139,7 @@ impl Core {
                 .contacts
                 .as_ref()
                 .map_or(S::Unsupported, |source| of_contacts(source.authorization())),
-            SystemNeed::Automation if cfg!(target_os = "macos") => S::Unknown,
+            SystemNeed::Automation if cfg!(target_os = "macos") => self.automation_access(),
             SystemNeed::Automation => S::Unsupported,
             SystemNeed::Notifications => S::Unknown,
         }

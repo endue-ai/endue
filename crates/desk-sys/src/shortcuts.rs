@@ -13,9 +13,7 @@
 pub mod fake;
 pub mod mac;
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-
+pub use crate::stop::Stop;
 use crate::{Error, ErrorCode};
 
 /// The program that lists and runs shortcuts on macOS.
@@ -39,28 +37,6 @@ pub struct Ran {
     /// The text it printed, trimmed and at most [`MAX_OUTPUT`] bytes; none when it printed nothing
     /// or something that is not text.
     pub output: Option<String>,
-}
-
-/// Raised to end a run: shared by whoever runs it and whoever may stop it. A run whose stop is
-/// raised, before or while it runs, ends `cancelled`.
-#[derive(Debug, Clone, Default)]
-pub struct Stop(Arc<AtomicBool>);
-
-impl Stop {
-    /// A stop not raised yet.
-    pub fn new() -> Self {
-        Self::default()
-    }
-
-    /// End the run this stop belongs to.
-    pub fn raise(&self) {
-        self.0.store(true, Ordering::SeqCst);
-    }
-
-    /// Whether it was raised.
-    pub fn raised(&self) -> bool {
-        self.0.load(Ordering::SeqCst)
-    }
 }
 
 /// The answer of a run its [`Stop`] ended.

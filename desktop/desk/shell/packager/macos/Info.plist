@@ -20,6 +20,8 @@
 	<string>endue shows your reminders in the views you open, and Eris reads them and adds the ones you agree to when you ask her. They stay on this Mac.</string>
 	<key>NSRemindersUsageDescription</key>
 	<string>endue shows your reminders in the views you open, and Eris reads them and adds the ones you agree to when you ask her. They stay on this Mac.</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>When you ask her, Eris reads your open Safari tabs, your mail and your notes in their own apps, and writes there only what you agree to. Nothing leaves this Mac unless you send it.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>endue follows your hand gestures when you turn them on, and an app you opened may ask for the camera. The picture stays on this Mac.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>

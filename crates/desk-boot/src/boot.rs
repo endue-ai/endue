@@ -161,6 +161,11 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(tracker) = desk_sys::hands::os() {
         core = core.with_hands(Arc::from(tracker));
     }
+    // The desk's own scripts for macOS apps (ADR 0761): none elsewhere. Nothing runs, and macOS
+    // is not asked, until a call.
+    if let Some(scripting) = desk_sys::scripting::os() {
+        core = core.with_scripting(Arc::from(scripting));
+    }
     // The person's macOS Shortcuts as commands (ADR 0640): none elsewhere, where the list says
     // so. Nothing runs until a call.
     if let Some(shortcuts) = desk_sys::shortcuts::os() {
