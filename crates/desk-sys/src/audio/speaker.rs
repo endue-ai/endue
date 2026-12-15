@@ -1,10 +1,11 @@
 //! Her voice through the desk's own output (ADR 0610), so the echo canceller knows what she says.
 //!
 //! A line is played as pieces in order. A piece of another line ends the one playing (`Hushed`);
-//! the line ends `Done` once its last piece has left the device. The device side (`OutputDevice`:
-//! cpal in the app, `fake_out` in tests) pulls mono samples at its own rate on its own thread; what it
-//! pulls goes to the shared `Reference` at 16 kHz, silence included, so a canceller's far end keeps
-//! pace with the speaker. The output opens with the first piece and closes after three quiet seconds.
+//! the line ends `Done` once its last piece has left the device. A piece of a line that ended is let
+//! go: a voice that streams its pieces (ADR 0759) can still send one after a hush or a cut. The
+//! device side (`OutputDevice`: cpal in the app, `fake_out` in tests) pulls mono samples at its own
+//! rate on its own thread; what it pulls goes to the shared `Reference` at 16 kHz, silence included,
+//! so a canceller's far end keeps pace with the speaker. The output opens with the first piece and closes after three quiet seconds.
 //! Ends are reported on the speaker's own thread (`desk-voice-out`), never on the device's.
 
 use std::any::Any;
@@ -42,6 +43,8 @@ pub trait OutputDevice: Send + Sync {
 
 /// A quiet output closes after this long.
 const IDLE: Duration = Duration::from_secs(3);
+/// How many of the lines that ended are kept, so that their late pieces are let go.
+const ENDED: usize = 16;
 
 /// Plays her lines and keeps what it played for the cancellers.
 pub struct Speaker {
@@ -60,6 +63,8 @@ struct State {
     /// The output while open: its handle, its rate and the thread that reports and closes it.
     open: Option<Open>,
     line: Option<String>,
+    /// The latest lines that ended, newest last.
+    ended: VecDeque<String>,
     queue: VecDeque<f32>,
     last: bool,
     /// The pieces of the line playing, converted to the device's rate across piece boundaries.
@@ -113,12 +118,18 @@ impl Speaker {
                 "a piece of her voice names its line and is 8000 to 48000 Hz",
             ));
         }
+        if self.shared.lock().ended.iter().any(|ended| ended == line) {
+            return Ok(());
+        }
         let rate = self.open()?;
         let mut state = self.shared.lock();
         let replaced = match state.line.as_deref() {
             Some(playing) if playing != line => state.line.take(),
             _ => None,
         };
+        if let Some(old) = &replaced {
+            state.end(old.clone());
+        }
         if state.line.is_none() {
             state.line = Some(line.to_owned());
             state.queue.clear();
@@ -153,6 +164,9 @@ impl Speaker {
     pub fn stop(&self, report: bool) -> Option<String> {
         let mut state = self.shared.lock();
         let line = state.line.take();
+        if let Some(line) = &line {
+            state.end(line.clone());
+        }
         state.queue.clear();
         state.last = false;
         state.into_device = None;
@@ -215,6 +229,16 @@ impl Drop for Speaker {
     }
 }
 
+impl State {
+    /// `line` ended: a piece of it that comes later is let go.
+    fn end(&mut self, line: String) {
+        if self.ended.len() == ENDED {
+            self.ended.pop_front();
+        }
+        self.ended.push_back(line);
+    }
+}
+
 impl Shared {
     /// The device's pull: the line's next samples, silence after, all of it to the reference.
     fn pull(&self, out: &mut [f32], ends: &Sender<String>) {
@@ -226,6 +250,7 @@ impl Shared {
             state.last = false;
             state.into_device = None;
             if let Some(line) = state.line.take() {
+                state.end(line.clone());
                 let _ = ends.send(line);
             }
         }

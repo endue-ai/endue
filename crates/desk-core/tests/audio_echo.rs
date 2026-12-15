@@ -113,6 +113,28 @@ fn a_new_line_or_a_hush_ends_the_one_playing() {
     );
 }
 
+/// A voice that streams its pieces (ADR 0759) can send one after her line was hushed or cut.
+#[test]
+fn a_late_piece_of_a_line_that_ended_does_not_start_it_again() {
+    let mut scene = scene("echo-late", true);
+    play(&scene.core, piece("r1", 1.0, false)).unwrap();
+    scene.output.advance(FRAME);
+    play(&scene.core, piece("r2", 1.0, false)).unwrap();
+    scene.output.advance(FRAME);
+    call(&scene.core, "desk", "audio.hush", json!({})).unwrap();
+    assert_eq!(scene.played(2).len(), 2);
+    for late in ["r1", "r2"] {
+        play(&scene.core, piece(late, 0.5, false)).unwrap();
+        assert_eq!(rms(&scene.output.advance(FRAME)), 0.0, "{late} came back");
+    }
+    play(&scene.core, piece("r3", 0.5, true)).unwrap();
+    assert!(rms(&scene.output.advance(FRAME)) > 0.1, "a new line plays");
+    scene.output.advance(RATE);
+    let ended = scene.played(3);
+    assert_eq!(ended[2]["data"], json!({ "line": "r3", "reason": "done" }));
+    assert_eq!(scene.played_now().len(), 3, "a late piece ended nothing");
+}
+
 #[test]
 fn an_echo_capture_hears_the_person_and_not_her() {
     let quiet = scene("echo-none", false);

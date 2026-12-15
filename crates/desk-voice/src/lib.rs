@@ -4,6 +4,7 @@
 mod kind;
 mod model;
 mod os_voice;
+mod piped;
 mod player;
 mod system_voice;
 mod transfer;

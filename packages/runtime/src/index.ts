@@ -30,6 +30,8 @@ export { type Clock, ManualClock, realClock, type Tween, tween } from "./clock";
 export type { CloudHeard, CloudSpoken, CloudVoiceHost } from "./eris/cloud-voice";
 export type { HudAct, HudHost, HudView } from "./eris/hud";
 export type { ErisVoiceHost, VoiceStatus } from "./eris/local-voice";
+export type { VoiceOutHost, VoicePlayed } from "./eris/voice-out";
+export { type Piece, pipedLine } from "./eris/voice-piped";
 export type { HandsHost } from "./hands/types";
 export { comboOf, type KeyLike, type Platform, ShortcutRouter } from "./input";
 export type { Mode } from "./modes/types";
