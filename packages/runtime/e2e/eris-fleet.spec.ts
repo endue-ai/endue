@@ -1,5 +1,5 @@
-// Eris's sub-agents (ADR 0460): each one at work rides a moon round her as its own face, and the
-// pointer on her shows who they are and what each was asked. FLEET_SHOTS=<dir> keeps a picture of
+// Eris's sub-agents (ADR 0460, ADR 0766): an agent she handed work to floats on the desk as its own
+// face while the work runs, and the pointer on her shows who they are and what each was asked. FLEET_SHOTS=<dir> keeps a picture of
 // the card in each scheme.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -30,19 +30,20 @@ async function delegate(page: Page) {
   await expect
     .poll(async () => {
       await step(page, 100);
-      return page.locator(".eris [data-helper]").count();
+      return page.locator(".agent-float[data-kind='endue']").count();
     })
-    .toBe(2);
+    .toBe(1);
 }
 
-test("her moons are her sub-agents' faces, and the pointer on her says who they are and on what", async ({
+test("her agents at work float as their faces, and the pointer on her says who they are and on what", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openShell(page, "?lang=en&reduced=1&endue=signed-in&holdHelpers=1");
   await delegate(page);
-  // Each moon is a face, upright, not a plain star.
-  await expect(page.locator(".eris [data-helper] .eris-face")).toHaveCount(2);
+  // The agent floats as its face; her threads go to it, so no moon face stays beside her.
+  await expect(page.locator(".agent-float[data-kind='endue'] .agent-float-face")).toHaveCount(1);
+  await expect(page.locator(".eris [data-helper]")).toHaveCount(0);
   const card = page.locator("#eris-fleet");
   await expect(card).toBeHidden();
   await page.locator(".eris").hover();
@@ -73,8 +74,10 @@ test("her moons are her sub-agents' faces, and the pointer on her says who they 
   await expect(page.locator(".eris")).not.toHaveAttribute("aria-describedby", "eris-fleet");
   // With the work done there is nothing to show, even under the pointer.
   await page.evaluate(() => window.dispatchEvent(new Event("finish-helper")));
-  await step(page, 320);
+  // What it answered runs back into her (moon-flow.ts BACK_MS), and its profile goes.
+  await step(page, 1500);
   await expect(page.locator(".eris [data-helper]")).toHaveCount(0);
+  await expect(page.locator(".agent-float")).toHaveCount(0);
   await page.locator(".eris").hover();
   await expect(card).toBeHidden();
 });

@@ -30,6 +30,8 @@ export interface AgentFloat {
   view: string;
   /** Its top left in the shell, once dragged; else it takes its place in the row. */
   at?: { x: number; y: number };
+  /** Floated for work Eris handed it, not by the person: it goes when that work ends (JN-01). */
+  raised?: true;
 }
 
 /**

@@ -33,6 +33,11 @@ export type ThreadPhase = "out" | "on" | "waiting" | "faded" | "cut" | "back" | 
 /** A thread with the windows of the desktop in front it ends on (`threads-mount.ts`). */
 export interface PlacedThread extends ErisThread {
   windows: string[];
+  /**
+   * Where a thread to an agent ends while no window of it is on the desktop in front: its
+   * floating profile, else its row on the agent bar (ADR 0766).
+   */
+  on?: "float" | "bar";
 }
 
 export interface ErisThread {

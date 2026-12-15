@@ -3,9 +3,10 @@
  * handed on and the desktop's windows change, and again whenever one has grown out, run back or
  * been cut long enough; nothing runs on the frame loop meanwhile. While a line of the talk line is
  * on its way into her or she reads it (`erisReading`), it holds still: a thread leaves her with her
- * errand's spark, once she has read the line. Each thread names the windows of
- * the desktop in front it ends on: its place's window, else each window that shows its app, else
- * the agent's window; none, and it ends beside her. What draws the threads (`thread-canvas.ts`),
+ * errand's spark, once she has read the line. Each thread names the windows of the desktop in
+ * front it ends on: its place's window, else each window that shows its app, else the agent's
+ * window; a thread to an agent with no window there ends on its floating profile, else on its row
+ * on the agent bar (ADR 0766); any other with none ends beside her. What draws the threads (`thread-canvas.ts`),
  * the frames they end on and the tags on them reads `erisThreads`; each draws as it moves on its
  * own frames, from `since`. A desk has one (`threadsOf`).
  */
@@ -34,6 +35,13 @@ export function windowsFor(s: DeskState, t: ErisThread): string[] {
   return front.filter((w) => own(w.id) || windowApps(s, w.id).some(own)).map((w) => w.id);
 }
 
+/** `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row. */
+export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
+  const windows = windowsFor(s, t);
+  if (windows.length || !t.view) return { ...t, windows };
+  return { ...t, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
+}
+
 /** Keep the store's `erisThreads`; returns its end. */
 export function mountThreads(ctx: Ctx): () => void {
   const conductor = new Conductor();
@@ -47,14 +55,14 @@ export function mountThreads(ctx: Ctx): () => void {
     const now = ctx.ticker.now();
     const threads: PlacedThread[] = conductor
       .update(s.erisTasks, s.helpers, now, ctx.reduced())
-      .map((t) => ({ ...t, windows: windowsFor(s, t) }));
+      .map((t) => placedOf(s, t));
     if (JSON.stringify(threads) !== JSON.stringify(s.erisThreads))
       ctx.store.set({ erisThreads: threads });
     const next = conductor.next();
     if (next !== undefined) timer = ctx.ticker.after(Math.max(0, next - now), update);
   };
   const off = ctx.store.watch(
-    (s) => [s.erisTasks, s.helpers, s.wm.windows, s.erisReading > 0],
+    (s) => [s.erisTasks, s.helpers, s.wm.windows, s.floats, s.erisReading > 0],
     update,
   );
   update();
