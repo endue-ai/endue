@@ -2,31 +2,23 @@
  * One of her tasks in the task panel (ADR 0758), drawn from `task-detail.ts`: a head that unfolds it
  * (its number, its request, the one line of what it does now with the star while she is at it, how
  * long), and under it, along a thread line, how far along it is, a row per place it went (a press
- * brings it forward, as on her card), the work it handed to other agents, what she checked and her
+ * brings it forward, as on her card), the work it handed to other agents (`task-handed.ts`), what she checked and her
  * answer. Stop and Answer stay under the head. The star marks only what is at work; a step that
  * needs the person has a warning dot after its words, one that failed its words in danger text.
  */
 import type { Language } from "@endue-ai/bridge";
 import { ASK_NOW } from "../eris/ask-mount";
 import { erisText } from "../eris/copy";
-import { type Helper, helperStateLabel, STOP_TASK } from "../eris/delegation";
+import type { Helper } from "../eris/delegation";
 import { pressRow } from "../eris/row-press";
 import { stopTask } from "../eris/task-control";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
-import { runGesture } from "../gesture";
 import type { ShellCtx } from "./context";
 import { type Child, h } from "./dom";
 import { icon } from "./icons";
-import {
-  busy,
-  handedOf,
-  metaOf,
-  standingOf,
-  stepSentence,
-  summaryOf,
-  type Tr,
-} from "./task-detail";
+import { handedOf, metaOf, standingOf, stepSentence, summaryOf, type Tr } from "./task-detail";
+import { button, handedRow, mark } from "./task-handed";
 
 /** m:ss of `ms`. */
 export function elapsed(ms: number): string {
@@ -45,19 +37,12 @@ export interface RowParts {
   fold(key: number): void;
   /** Put the caret in the talk line: a question is answered in words (ADR 0725). */
   answer(): void;
+  /** The wall clock, for when a continued session was last active. */
+  wall: number;
+  /** Whether handed task `id` is unfolded, and what folds or unfolds it (ADR 0763). */
+  handedOpen(id: string): boolean;
+  flipHanded(id: string): void;
 }
-
-const mark = (state: string) =>
-  state === "done"
-    ? icon("check", 14)
-    : h("span", { class: "task-mark", "data-state": state, "aria-hidden": "true" });
-
-const button = (key: string, words: string, press: () => void) =>
-  h(
-    "button",
-    { class: "btn btn-outline btn-xs", type: "button", "data-key": key, onClick: press },
-    words,
-  );
 
 /** A place it went: a press brings it forward; one that waits has her ask it again. */
 function stepRow(p: RowParts, t: ErisTask, row: Row): Child {
@@ -82,34 +67,6 @@ function stepRow(p: RowParts, t: ErisTask, row: Row): Child {
     row.state === "needs"
       ? button(`task-review-${t.key}`, erisText(p.lang, "turn.review"), () => {
           void p.ctx.runtime.commands.run(ASK_NOW).catch(() => undefined);
-        })
-      : null,
-  );
-}
-
-/** A task it handed to another agent: who, how it stands, what it asked; its conversation, Stop. */
-export function handedRow(p: RowParts, r: Helper): Child {
-  const state = erisText(p.lang, helperStateLabel(r.state));
-  const url = r.conversationUrl;
-  const words = r.text.trim() || r.task;
-  return h(
-    "li",
-    { class: "task-step task-handed", "data-state": r.state, "data-handed": r.id },
-    h("span", { class: "task-step-plain" }, mark(busy(r) ? "working" : r.state)),
-    h(
-      "span",
-      { class: "task-step-text" },
-      h("span", { class: "task-step-name" }, r.name),
-      h("span", { class: "task-step-say" }, `${state} · ${words}`),
-    ),
-    url
-      ? button(`handed-open-${r.id}`, erisText(p.lang, "turn.conversation"), () => {
-          void p.ctx.bridge.studio?.open(url);
-        })
-      : null,
-    busy(r)
-      ? button(`helper-stop-${r.id}`, p.tr("taskStop"), () => {
-          void runGesture(p.ctx.runtime, STOP_TASK, { id: r.id });
         })
       : null,
   );

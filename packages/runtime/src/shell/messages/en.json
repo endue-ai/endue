@@ -296,5 +296,12 @@
   "shell.taskDetails": "Details of task {line}",
   "shell.taskSpoken": "Asked by voice",
   "shell.taskTyped": "Typed",
-  "shell.taskCalls": "{n} calls"
+  "shell.taskCalls": "{n} calls",
+  "shell.taskSession": "continues {when}'s session",
+  "shell.taskSessionPlain": "continues its session",
+  "shell.taskSessionNamed": "Session: {title}",
+  "shell.taskWhy": "Why this agent",
+  "shell.taskBaton": "Baton it received",
+  "shell.taskOpenSession": "Open session",
+  "shell.taskWhenYesterday": "yesterday {time}"
 }

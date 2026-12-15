@@ -91,8 +91,43 @@ export function watchLocalAgents(ctx: Ctx): () => void {
   });
 }
 
-/** Open a local agent's screen in the middle of the desk. */
-export function selectLocalAgent(ctx: Ctx, id: LocalAgentId): void {
+/** Open a local agent's screen in the middle of the desk; on one of its sessions, given `session`. */
+export function selectLocalAgent(ctx: Ctx, id: LocalAgentId, session?: string): void {
+  if (session) {
+    const wish = wishOf(ctx, id);
+    if (wish.hear) wish.hear(session);
+    else wish.session = session;
+  }
   ctx.store.set({ popover: null });
   openView(ctx, `${LOCAL_VIEW}${id}`);
+}
+
+/** The session asked of each agent's screen, and the screen that hears it (ADR 0763). */
+interface Wish {
+  session?: string;
+  hear?: (session: string) => void;
+}
+const wishes = new WeakMap<object, Map<LocalAgentId, Wish>>();
+function wishOf(ctx: Pick<Ctx, "store">, id: LocalAgentId): Wish {
+  const all = wishes.get(ctx.store) ?? new Map<LocalAgentId, Wish>();
+  wishes.set(ctx.store, all);
+  const wish = all.get(id) ?? {};
+  all.set(id, wish);
+  return wish;
+}
+
+/** An agent's screen hears the sessions asked of it; one asked before it was drawn comes next. */
+export function hearSessions(
+  ctx: Pick<Ctx, "store">,
+  id: LocalAgentId,
+  hear: (session: string) => void,
+): () => void {
+  const wish = wishOf(ctx, id);
+  wish.hear = hear;
+  const waiting = wish.session;
+  wish.session = undefined;
+  if (waiting) queueMicrotask(() => wish.hear === hear && hear(waiting));
+  return () => {
+    if (wish.hear === hear) wish.hear = undefined;
+  };
 }

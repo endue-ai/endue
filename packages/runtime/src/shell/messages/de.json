@@ -296,5 +296,12 @@
   "shell.taskDetails": "Details zur Aufgabe {line}",
   "shell.taskSpoken": "Per Stimme gebeten",
   "shell.taskTyped": "Getippt",
-  "shell.taskCalls": "{n} Aufrufe"
+  "shell.taskCalls": "{n} Aufrufe",
+  "shell.taskSession": "setzt die Sitzung von {when} fort",
+  "shell.taskSessionPlain": "setzt ihre Sitzung fort",
+  "shell.taskSessionNamed": "Sitzung: {title}",
+  "shell.taskWhy": "Warum dieser Agent",
+  "shell.taskBaton": "Erhaltener Staffelstab",
+  "shell.taskOpenSession": "Sitzung öffnen",
+  "shell.taskWhenYesterday": "gestern {time}"
 }

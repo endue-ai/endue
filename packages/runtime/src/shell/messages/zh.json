@@ -296,5 +296,12 @@
   "shell.taskDetails": "{line} 的详情",
   "shell.taskSpoken": "用语音交代",
   "shell.taskTyped": "打字交代",
-  "shell.taskCalls": "工具 {n} 次"
+  "shell.taskCalls": "工具 {n} 次",
+  "shell.taskSession": "接着 {when} 的会话",
+  "shell.taskSessionPlain": "接着它的会话",
+  "shell.taskSessionNamed": "会话：{title}",
+  "shell.taskWhy": "为什么交给这个代理",
+  "shell.taskBaton": "收到的交接棒",
+  "shell.taskOpenSession": "打开会话",
+  "shell.taskWhenYesterday": "昨天 {time}"
 }

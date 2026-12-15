@@ -2,6 +2,7 @@ import type { LocalAgentId, LocalAgentSession } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../shell/context";
 import { h, render } from "../../shell/dom";
 import { codexActivity } from "../../system/codex-activity";
+import { hearSessions } from "../../system/local-agents";
 import { codexChatActions } from "./codex-chat-actions";
 import { mountCodexNotices } from "./codex-notices";
 import { localText } from "./copy";
@@ -19,10 +20,16 @@ interface Actions {
 
 export function sessionControls(ctx: ShellCtx, agent: LocalAgentId, act: Actions) {
   const el = h("div", { class: "local-session-controls", slot: "navigation" });
+  // A session asked of this screen (the task panel's Open session, ADR 0763) is shown.
+  const heard = hearSessions(ctx, agent, act.open);
   if (agent === "claude") {
     const layout = mountSessionLayout(ctx, (sort) => (sort ? act.reload() : act.draw()));
     el.append(layout.button, layout.panel);
-    return { el, draw: layout.draw, layout: layout.get, off: layout.off };
+    const off = () => {
+      heard();
+      layout.off();
+    };
+    return { el, draw: layout.draw, layout: layout.get, off };
   }
   el.slot = "actions";
   const activity = codexActivity(ctx);
@@ -97,6 +104,7 @@ export function sessionControls(ctx: ShellCtx, agent: LocalAgentId, act: Actions
     off: () => {
       off();
       files.off();
+      heard();
     },
   };
 }

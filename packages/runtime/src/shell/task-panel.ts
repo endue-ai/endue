@@ -16,7 +16,8 @@ import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
 import { type Group, groupOf } from "./task-detail";
-import { handedRow, type RowParts, taskRow } from "./task-row";
+import { handedRow } from "./task-handed";
+import { type RowParts, taskRow } from "./task-row";
 
 export { elapsed } from "./task-row";
 
@@ -70,15 +71,23 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   /** Tasks the person turned from how they start (open unfolded, ended folded), and folded groups. */
   const turned = new Set<number>();
   const folded = new Set<Group>();
+  /** Handed tasks the person unfolded (ADR 0763): they start folded. */
+  const handedShown = new Set<string>();
   const parts = (s: DeskState): RowParts => ({
     ctx,
     lang: s.lang,
     tr,
     now: ctx.ticker.now(),
+    wall: ctx.wall(),
     helpers: s.helpers,
     unfolded: (t: ErisTask) => isOpen(t) !== turned.has(t.key),
     fold: (key) => {
       if (!turned.delete(key)) turned.add(key);
+      draw();
+    },
+    handedOpen: (id) => handedShown.has(id),
+    flipHanded: (id) => {
+      if (!handedShown.delete(id)) handedShown.add(id);
       draw();
     },
     answer,

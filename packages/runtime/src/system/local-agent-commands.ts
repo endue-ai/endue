@@ -141,11 +141,12 @@ export function defineLocalAgentCommands(
       keywords: ["agent", "local", "claude", "codex", "sessions", "에이전트", "세션"],
       owner: "desk",
       run: (args) => {
-        const agent = (args as { agent?: unknown } | undefined)?.agent;
+        const { agent, session } = (args ?? {}) as { agent?: unknown; session?: unknown };
         const first = ctx.store.get().localAgents[0]?.id;
         const id = typeof agent === "string" && isLocalAgent(agent) ? agent : first;
         if (!id) throw new CommandError("failed", "no agent program was found on this computer");
-        selectLocalAgent(ctx, id);
+        // The task panel's Open session (ADR 0763): the screen shows that session.
+        selectLocalAgent(ctx, id, typeof session === "string" && session ? session : undefined);
       },
     }),
     define(
