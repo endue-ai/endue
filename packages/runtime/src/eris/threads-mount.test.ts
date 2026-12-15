@@ -150,5 +150,11 @@ describe("the threads on the desk", () => {
     // A thread to an app's place with no window keeps ending beside her.
     const app = { ...thread, kind: "app" as const, view: undefined, provider: "endue.files" };
     expect(placedOf(store.get(), app).on).toBeUndefined();
+    // A thread carrying a baton says what it is (JN-03).
+    expect(placedOf(store.get(), handed).relay).toBeUndefined();
+    const baton = "From Codex (task b1-0):\n- Done: tests\n- Files it changed: a.ts";
+    store.set({ helpers: rows("running").map((r: object) => ({ ...r, baton }) as never) });
+    const relay = placedOf(store.get(), { ...handed, baton: "out" }).relay;
+    expect(relay).toBe("Baton · Codex · 1 file");
   });
 });

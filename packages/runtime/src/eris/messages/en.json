@@ -115,6 +115,15 @@
   "eris.step.read": "Reading {target}",
   "eris.step.run": "Running {target}",
   "eris.step.plain": "Working",
+  "eris.baton.chip": "Baton · {from}",
+  "eris.baton.files": {
+    "one": "{count} file",
+    "other": "{count} files"
+  },
+  "eris.baton.added": {
+    "one": "+{count} line",
+    "other": "+{count} lines"
+  },
   "eris.helpers.blocked": "A prerequisite did not complete. This task could not start.",
   "eris.helpers.noSession": "This program was not found on this computer, so its session could not be continued.",
   "eris.helpers.baton": "Add a line to a task's baton",
