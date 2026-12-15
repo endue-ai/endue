@@ -19,7 +19,7 @@ impl Core {
     }
 
     /// The language Eris writes in unless the person asks for another: the desk's.
-    fn eris_language(&self) -> Option<Language> {
+    pub(crate) fn eris_language(&self) -> Option<Language> {
         let chosen = self.setting_in_force("desk", "language");
         (chosen.as_ref().and_then(|v| v.as_str()))
             .and_then(Language::of)
@@ -111,6 +111,7 @@ impl Core {
         }
         let turn_id = picked.conversation.say(&sent, said, picked.fallback);
         self.keep_turn_reads(&turn_id, reads);
+        self.cite_attached(&turn_id, &read.paths);
         self.turn_stops
             .said(&turn_id, caller, person.then_some(text));
         recorder.said(&turn_id, text, names, heard);

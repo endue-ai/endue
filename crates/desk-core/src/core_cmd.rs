@@ -268,8 +268,7 @@ impl Core {
                 format!("{caller} has no invocation {}", params.invocation_id),
             )
         })?;
-        self.answers_shown
-            .keep(invocation.turn.as_deref(), &mut params);
+        self.keep_answer(invocation.turn.as_deref(), &invocation.id, &mut params);
         self.answered(
             &params.invocation_id,
             invocation,

@@ -170,6 +170,7 @@ impl Core {
             || crate::core_reminders::is_find(info)
             || crate::core_shortcuts::is_shortcut_command(info)
             || crate::core_scripting::is_script_command(info)
+            || crate::eris_brief::is_brief_command(info)
         {
             return true;
         }
