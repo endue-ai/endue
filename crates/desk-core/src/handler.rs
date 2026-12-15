@@ -64,6 +64,8 @@ pub struct Core {
     pub(crate) approvals: Mutex<Approvals>,
     /// The turns going on, each with its stop (brain.stop, ADR 0409).
     pub(crate) turn_stops: crate::core_turn_stop::TurnStops,
+    /// Where each turn's last answered call lies in its window, and its gist (ADR 0760).
+    pub(crate) answers_shown: crate::answer_shown::AnswersShown,
     /// brain.run turns (ED-16), and the core itself once shared, which their tools run through.
     pub(crate) brain_runs: crate::socket_run::Runs,
     pub(crate) me: std::sync::OnceLock<std::sync::Weak<Core>>,
@@ -181,6 +183,7 @@ impl Core {
             prompts: Mutex::new(Prompts::default()),
             approvals: Mutex::default(),
             turn_stops: Default::default(),
+            answers_shown: Default::default(),
             brain_runs: Default::default(),
             me: Default::default(),
             system_language: Default::default(),

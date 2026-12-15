@@ -21,6 +21,7 @@ use serde_json::Value;
 
 use crate::agent_tools::{ERIS, echo};
 use crate::agents::agent_of;
+use crate::answer_shown::Shown;
 use crate::approvals::Action;
 use crate::conversation::{BrainMode, BrainOptions, Conversation, Tools};
 use crate::desk_context::Said;
@@ -202,6 +203,12 @@ impl Tools for AgentTools {
             Some(core) if call.name != "echo" => core.run_as(turn, Some(self.caller.clone()), call),
             _ => echo(call),
         }
+    }
+
+    fn shown(&self, turn: &str) -> Shown {
+        self.core()
+            .map(|core| core.answers_shown.take(turn))
+            .unwrap_or_default()
     }
 
     fn ended(&self, turn: &str) {

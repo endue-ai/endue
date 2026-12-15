@@ -2,13 +2,13 @@
 //! what it waits for is its own tier, and the turn shows it as a brain turn would: started, the
 //! command's step and result, what Eris says, completed. The decision model decides no approval.
 
-use desk_bridge::{BrainTurnKind, BrainTurnReason, BrainTurnTool};
+use desk_bridge::{BrainTurnKind, BrainTurnReason};
 use desk_intent::Pick;
 use serde_json::{Value, json};
 
 use crate::agent_tools::invoke;
 use crate::conversation_sink::Sink;
-use crate::conversation_tools::call_step;
+use crate::conversation_tools::{call_step, result_step};
 use crate::core_shortcut_lines::said_after;
 use crate::eris_lines::{FAILED_LINE, localized};
 use crate::handler::Core;
@@ -51,14 +51,10 @@ impl Core {
             Err(why) => (json!({ "error": why }), true),
         };
         let message = failed.then(|| failure_line(&output)).flatten();
-        let ok = Some(!failed);
+        let shown = self.answers_shown.take(turn);
         sink.step(
             BrainTurnKind::ToolResult,
-            BrainTurnTool {
-                ok,
-                message,
-                ..tool
-            },
+            result_step(tool, failed, message, shown),
         );
         if failed {
             let line = localized(FAILED_LINE, Language::of(lang));
