@@ -115,6 +115,17 @@
   "eris.step.read": "Lit {target}",
   "eris.step.run": "Exécute {target}",
   "eris.step.plain": "Au travail",
+  "eris.baton.chip": "Relais · {from}",
+  "eris.baton.files": {
+    "one": "{count} fichier",
+    "many": "{count} fichiers",
+    "other": "{count} fichiers"
+  },
+  "eris.baton.added": {
+    "one": "+{count} ligne",
+    "many": "+{count} lignes",
+    "other": "+{count} lignes"
+  },
   "eris.helpers.blocked": "Une tâche préalable n’a pas abouti. Celle-ci n’a pas pu démarrer.",
   "eris.helpers.noSession": "Ce programme est introuvable sur cet ordinateur : sa session n'a pas pu être reprise.",
   "eris.helpers.baton": "Ajouter une ligne au relais d'une tâche",

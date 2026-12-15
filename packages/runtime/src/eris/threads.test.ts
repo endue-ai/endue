@@ -309,3 +309,62 @@ describe("at most six", () => {
     expect(conductor.update([t], [runs], 50)[0]).toMatchObject({ phase: "on", colour: "blue" });
   });
 });
+
+describe("the baton between agents (JN-03)", () => {
+  const t = task(1, [], { batches: ["b1"] });
+  const first = (state: Helper["state"]) => helper("b1-1", "b1", state);
+  const next = (state: Helper["state"], more: Partial<Helper> = {}) =>
+    helper("b1-2", "b1", state, { agent: "claude", name: "Claude", after: [1], ...more });
+  const BATON = "From Codex (task b1-1):\n- Done: tests pass\n- Files it changed: a.ts, b.ts";
+  const pick = (threads: { id: string; phase: string; colour: string; baton?: string }[]) =>
+    threads.map((x) => [x.id, x.phase, x.colour, x.baton]);
+
+  it("rides back into her on the thread it came from, then out on the next agent's", () => {
+    const conductor = new Conductor();
+    conductor.update([t], [next("queued", { waiting: "turn" }), first("running")], 0);
+    const passing = conductor.update([t], [next("running", { baton: BATON }), first("done")], 1000);
+    expect(pick(passing)).toEqual([
+      ["1:handed:b1-2", "on", "blue", "out"],
+      ["1:handed:b1-1", "back", "blue", "back"],
+    ]);
+    // Once back in her, only the next agent's thread carries it.
+    const after = conductor.update([t], [next("running", { baton: BATON }), first("done")], 2000);
+    expect(pick(after)).toEqual([["1:handed:b1-2", "on", "blue", "out"]]);
+  });
+
+  it("while it waits for the person's yes it stays with her and the next thread is amber", () => {
+    const conductor = new Conductor();
+    conductor.update([t], [next("queued", { waiting: "turn" }), first("running")], 0);
+    const held = next("queued", { waiting: "baton", baton: BATON });
+    expect(pick(conductor.update([t], [held, first("done")], 1000))).toEqual([
+      ["1:handed:b1-2", "waiting", "amber", "held"],
+      ["1:handed:b1-1", "back", "blue", "back"],
+    ]);
+  });
+
+  it("work handed over in words relays the same way", () => {
+    const conductor = new Conductor();
+    const over = (state: Helper["state"], more: Partial<Helper> = {}) =>
+      next(state, { after: [], follows: { task: "b1-1", how: "hand" }, ...more });
+    conductor.update([t], [over("queued", { waiting: "turn" }), first("running")], 0);
+    const threads = conductor.update([t], [over("running", { baton: BATON }), first("done")], 1000);
+    expect(threads.map((x) => x.baton)).toEqual(["out", "back"]);
+  });
+
+  it("an ended thread whose work no one takes on runs back with no baton", () => {
+    const conductor = new Conductor();
+    conductor.update([t], [first("running")], 0);
+    const [back] = conductor.update([t], [first("done")], 1000);
+    expect(back).toMatchObject({ phase: "back" });
+    expect(back?.baton).toBeUndefined();
+  });
+
+  it("with reduced motion nothing rides back: the baton is only on the next agent's thread", () => {
+    const conductor = new Conductor();
+    conductor.update([t], [next("queued", { waiting: "turn" }), first("running")], 0, true);
+    const done = [next("running", { baton: BATON }), first("done")];
+    expect(pick(conductor.update([t], done, 1000, true))).toEqual([
+      ["1:handed:b1-2", "on", "blue", "out"],
+    ]);
+  });
+});

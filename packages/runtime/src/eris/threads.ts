@@ -9,10 +9,12 @@
  * its place, stays while she is at it, fades to `DONE_LEVEL` once that place is done with, and runs
  * back into her when its task ends; handed work that waits its turn is faint and grey, with no
  * light, and handed work that waits for the person's yes is amber (JN-04); a stopped task's threads
- * go at once and a failed one is cut, red, for `CUT_MS`. At most `MAX_THREADS` show: what waits for
- * the person and what failed first, then the task she speaks for. Pure but for what it remembers
- * between updates: when each thread began its phase and when each went. `threads-mount.ts` keeps
- * the store's `erisThreads` from it.
+ * go at once and a failed one is cut, red, for `CUT_MS`. Work that moves from one agent to the next
+ * carries its baton: back into her on the thread it came from, held at her while the person's yes
+ * is awaited, then out on the next agent's thread (JN-03). At most `MAX_THREADS` show: what waits
+ * for the person and what failed first, then the task she speaks for. Pure but for what it
+ * remembers between updates: when each thread began its phase and when each went.
+ * `threads-mount.ts` keeps the store's `erisThreads` from it.
  */
 import type { CmdFocus } from "@endue-ai/bridge";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
@@ -38,6 +40,8 @@ export interface PlacedThread extends ErisThread {
    * floating profile, else its row on the agent bar (ADR 0766).
    */
   on?: "float" | "bar";
+  /** What its baton's chip says, while it carries one (JN-03, `thread-baton.ts`). */
+  relay?: string;
 }
 
 export interface ErisThread {
@@ -68,6 +72,11 @@ export interface ErisThread {
   gist?: string;
   /** The handed tasks on it, oldest first, as the task panel's rows name them (`data-helper`). */
   helpers?: string[];
+  /**
+   * The baton on it (ADR 0766, JN-03): riding `back` into her on a thread whose work was handed
+   * on, `held` at her while the person's yes is awaited, riding `out` to the agent that takes it.
+   */
+  baton?: "back" | "held" | "out";
   /** Its task is the one she speaks for now: the newest that runs. */
   lead: boolean;
 }
@@ -200,6 +209,9 @@ function handedThread(w: Handed, lead: boolean): Live | undefined {
   const t = w.task;
   const colour = colourOf(phase, true, (isOpen(t) && !lead) || phase === "faded");
   const place = `handed:${first.session ? `${first.agent}:${first.session}` : first.id}`;
+  const held = w.rows.some((r) => r.state === "queued" && r.waiting === "baton");
+  const out = !held && w.rows.some((r) => r.state === "running" && r.baton);
+  const baton = held ? "held" : out ? "out" : undefined;
   return {
     id: `${t.key}:${place}`,
     task: t.key,
@@ -212,6 +224,7 @@ function handedThread(w: Handed, lead: boolean): Live | undefined {
     level: levelOf(phase, colour),
     calls: Math.max(1, w.rows.filter((r) => r.state !== "queued").length),
     helpers: w.rows.map((r) => r.id),
+    ...(baton ? { baton } : {}),
     lead,
   };
 }
@@ -232,6 +245,17 @@ export function liveThreads(tasks: readonly ErisTask[], helpers: readonly Helper
       ...work.filter((w) => w.task === t).map((w) => handedThread(w, lead)),
     ].filter((x): x is Live => x !== undefined);
   });
+}
+
+/** The handed tasks whose work another, not ended, takes on: by `after` or a hand-over (ADR 0762). */
+export function handedOn(helpers: readonly Helper[]): Set<string> {
+  const busy = helpers.filter((h) => HANDED_BUSY.has(h.state) || h.state === "needs_input");
+  return new Set(
+    busy.flatMap((h) => [
+      ...(h.after ?? []).map((n) => `${h.batch}-${n}`),
+      ...(h.follows?.how === "hand" ? [h.follows.task] : []),
+    ]),
+  );
 }
 
 interface Kept {
@@ -268,6 +292,7 @@ export class Conductor {
   ): ErisThread[] {
     const live = liveThreads(tasks, helpers);
     const ids = new Set(live.map((t) => t.id));
+    const on = handedOn(helpers);
     for (const t of live) this.#keep(t, now, reduced);
     const stopped = new Set(tasks.filter((t) => t.state === "stopped").map((t) => t.key));
     for (const [id, kept] of this.#kept) {
@@ -281,7 +306,10 @@ export class Conductor {
         }
         kept.gone = true;
         const phase = stopped.has(thread.task) ? "pulled" : "back";
-        kept.thread = { ...thread, phase, since: now, level: 0 };
+        // Work another agent takes on: the baton rides back into her on it (JN-03).
+        const { baton: _was, ...rest } = thread;
+        const relay = phase === "back" && thread.helpers?.some((id) => on.has(id));
+        kept.thread = { ...rest, phase, since: now, level: 0, ...(relay ? { baton: "back" } : {}) };
       }
       const ms = kept.thread.phase === "pulled" ? PULL_MS : BACK_MS;
       if (now - kept.thread.since >= ms) this.#kept.delete(id);

@@ -16,6 +16,7 @@ import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
 import { windowApps } from "../surface/placed";
 import { handedGist } from "./agent-steps";
+import { batonLabel } from "./thread-baton";
 import { mountThreadCanvas } from "./thread-canvas";
 import { Conductor, type ErisThread, type PlacedThread } from "./threads";
 
@@ -38,12 +39,14 @@ export function windowsFor(s: DeskState, t: ErisThread): string[] {
 
 /**
  * `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row; a
- * thread of handed work says what its agent does now or did (JN-02).
+ * thread of handed work says what its agent does now or did (JN-02), and what its baton says while
+ * it carries one (JN-03).
  */
 export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
   const windows = windowsFor(s, t);
   const gist = t.kind === "handed" && t.helpers ? handedGist(s, t.helpers) : undefined;
-  const said = gist ? { ...t, gist } : t;
+  const relay = batonLabel(s, t);
+  const said = { ...t, ...(gist ? { gist } : {}), ...(relay ? { relay } : {}) };
   if (windows.length || !t.view) return { ...said, windows };
   return { ...said, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
 }
