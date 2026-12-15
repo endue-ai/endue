@@ -204,6 +204,68 @@ describe("how threads go over time", () => {
   });
 });
 
+describe("one thread per agent session (JN-05)", () => {
+  const S = "5b1c2d3e-0000-4000-8000-000000000001";
+  const claude = (id: string, batch: string, state: Helper["state"], more: Partial<Helper> = {}) =>
+    helper(id, batch, state, { agent: "claude", name: "Claude Code", ...more });
+
+  it("a follow-up in the same session lights the same thread again and never runs it back", () => {
+    const conductor = new Conductor();
+    const first = task(1, [], { state: "done", batches: ["b1"] });
+    // The turn that added the line has the follow-up's batch; the thread stays the first task's.
+    const added = task(2, [], { batches: ["b2"] });
+    const a = claude("b1-1", "b1", "running", { session: S });
+    const [on] = conductor.update([first, added], [a], 0);
+    expect(on).toMatchObject({ id: `1:handed:claude:${S}`, calls: 1, helpers: ["b1-1"] });
+    const more = { session: S, follows: { task: "b1-1", how: "add" as const } };
+    const waits = [claude("b2-1", "b2", "queued", { ...more, waiting: "turn" }), a];
+    expect(conductor.update([first, added], waits, OUT_MS)).toHaveLength(1);
+    const done = { ...a, state: "done" as const };
+    const steps = [
+      [claude("b2-1", "b2", "queued", more), done],
+      [claude("b2-1", "b2", "running", more), done],
+    ];
+    const seen = steps.map((rows, i) => conductor.update([first, added], rows, OUT_MS + 100 * i));
+    for (const shown of seen) expect(look(shown)).toEqual([[on?.id, "blue", "on", 1]]);
+    expect(seen.at(-1)?.[0]).toMatchObject({ calls: 2, helpers: ["b1-1", "b2-1"] });
+  });
+
+  it("a first task given no session keeps its name when its run tells one, and work there joins", () => {
+    const t = task(1, [], { batches: ["b1", "b2"] });
+    const a = claude("b1-1", "b1", "running");
+    expect(liveThreads([t], [a])[0]?.id).toBe("1:handed:b1-1");
+    const told = { ...a, sessionId: S, state: "done" as const };
+    const again = claude("b2-1", "b2", "running", { session: S });
+    expect(liveThreads([t], [again, told]).map((x) => [x.id, x.calls])).toEqual([
+      ["1:handed:b1-1", 2],
+    ]);
+  });
+
+  it("tasks with no session, or another agent's, keep a thread each", () => {
+    const t = task(1, [], { batches: ["b1", "b2"] });
+    const moved = helper("b2-1", "b2", "running", { follows: { task: "b1-2", how: "hand" } });
+    const threads = liveThreads(
+      [t],
+      [moved, claude("b1-2", "b1", "running"), claude("b1-1", "b1", "running")],
+    );
+    // Newest first, as the store lists them.
+    expect(threads.map((x) => x.id)).toEqual(["1:handed:b2-1", "1:handed:b1-2", "1:handed:b1-1"]);
+  });
+
+  it("a later task in a session an older task used has a thread of its own", () => {
+    const older = task(1, [], { state: "done", batches: ["b1"] });
+    const newer = task(2, [], { batches: ["b2"] });
+    const rows = [
+      claude("b2-1", "b2", "running", { session: S }),
+      claude("b1-1", "b1", "running", { session: S }),
+    ];
+    expect(liveThreads([older, newer], rows).map((x) => [x.id, x.lead])).toEqual([
+      [`1:handed:claude:${S}`, false],
+      [`2:handed:claude:${S}`, true],
+    ]);
+  });
+});
+
 describe("at most six", () => {
   it("what waits for the person shows first, then work under way, the task she speaks for first", () => {
     const conductor = new Conductor();
