@@ -1,7 +1,8 @@
 /** A delegation outlives the conversation turn that scheduled it. Each worker is an existing
  * command invoked as Eris, so its own grants and review apply to the exact task it receives; a
  * read-only Claude Code or Codex task goes to `desk.agents.ask`, a run of agents.ask in the core,
- * which a restart joins again (`delegation-local`, ADR 0580). */
+ * which a restart joins again (`delegation-local`, ADR 0580); one that continues a session goes
+ * there too, through `desk.agents.work` when it changes files, one writer per session (ADR 0761). */
 import type { ShellCtx } from "../shell/context";
 import type { DeskState, Store } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
@@ -19,6 +20,7 @@ import {
   type HelperState,
   MAX_BATCH,
   outcome,
+  sessionInUse,
   taskSpec,
 } from "./delegation-tasks";
 
@@ -134,7 +136,10 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         ? `${row.task}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
         : row.task;
       if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
-      if (core?.takes(row)) end = await core.ask(row, task, startedRun);
+      const said = (sessionId: string) => open && update(row.id, { sessionId });
+      if (core?.takes(row)) end = await core.ask(row, task, startedRun, said);
+      // Only the core continues a session (CX-02).
+      else if (row.session) throw bad(tr("helpers.noSession"));
       else
         end = outcome(
           row.source,
@@ -189,7 +194,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     owner: "desk",
     agent: {
       description:
-        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave.",
+        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave. When the work continues earlier Claude Code or Codex work, find its session with desk.agents.find-session and give it as session, so the program goes on with what it knows; a finished task's sessionId can be continued the same way.",
       args: {
         type: "object",
         properties: { tasks: { type: "array", minItems: 1, maxItems: MAX_BATCH, items: taskSpec } },
@@ -209,6 +214,9 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         throw bad(
           `Task ${same.id} (${same.name}) is still on this work. Stop it with ${STOP_TASK} first, or wait for its answer.`,
         );
+      const runs = store.get().localRuns.filter((run) => run.state === "running");
+      const clash = sessionInUse(tasks, working, runs, STOP_TASK);
+      if (clash) throw bad(clash);
       return admitted(tasks);
     },
   });

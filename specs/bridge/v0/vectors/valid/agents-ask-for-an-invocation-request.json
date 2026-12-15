@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "continue a Claude Code session with agent access for the invocation an agent made of desk.agents.work",
+  "instance": {
+    "id": 7,
+    "method": "agents.ask",
+    "params": {
+      "agent": "claude",
+      "prompt": "Finish grouping the notices and run the tests",
+      "sessionId": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+      "access": "agent",
+      "invocationId": "i-12",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

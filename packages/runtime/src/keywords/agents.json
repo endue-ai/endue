@@ -55,6 +55,14 @@
     "fr": ["confier un travail", "interroger un agent"],
     "de": ["Agent fragen", "Arbeit übergeben"]
   },
+  "desk.agents.work": {
+    "en": ["continue the work", "make the changes", "let it change files"],
+    "ko": ["이어서 작업", "수정까지 맡기기", "파일 고치게 하기"],
+    "ja": ["続きの作業", "変更まで任せる", "ファイルを直させる"],
+    "zh": ["继续工作", "让它修改", "让它改文件"],
+    "fr": ["continuer le travail", "faire les changements", "le laisser modifier les fichiers"],
+    "de": ["Arbeit fortsetzen", "Änderungen machen lassen", "Dateien ändern lassen"]
+  },
   "desk.agents.dispatch": {
     "en": ["several agents", "in parallel"],
     "ko": ["여러 에이전트", "동시에 맡기기", "병렬"],

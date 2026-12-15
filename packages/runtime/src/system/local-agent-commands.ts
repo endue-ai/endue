@@ -1,20 +1,25 @@
 /**
  * The agent programs on this computer as commands (ADR 0110), and so as Eris's tools (ADR 0088,
- * 0089): she lists the agents and their sessions, reads one, imports them, hands one agent a piece
- * of work, or several at once (dispatch), and reads how the work went. Work she hands over always
- * runs read-only; letting an agent change files stays the person's, on the agent's screen. The
- * commands are the runtime's own (`desk`), so they are there whatever apps are on.
+ * 0089): she lists the agents and their sessions, finds the ones that hold a piece of work, reads
+ * one, imports them, hands one agent a piece of work, or several at once (dispatch), and reads how
+ * the work went. Work she hands over runs read-only, except desk.agents.work, which continues a
+ * session with agent access once the person approved it. An agent's call is named to the core
+ * (`invocationId`), so its run is that agent's, confined to its grants (ADR 0665). The commands are
+ * the runtime's own (`desk`), so they are there whatever apps are on.
  */
-import type {
-  LocalAgentId,
-  LocalAgentMessage,
-  LocalAgentRun,
-  LocalAgentSession,
-} from "@endue-ai/bridge";
+import type { CommandRisk, LocalAgentId, LocalAgentRun } from "@endue-ai/bridge";
 import type { LocalAgentsBridge, LocalAsk } from "../bridge/types";
 import type { CommandCaller } from "../commands";
 import { CommandError } from "../commands";
 import type { ShellCtx } from "../shell/context";
+import {
+  askAndWait,
+  ENDED,
+  listedAnswer,
+  messageAnswer,
+  runAnswer,
+  sessionAnswer,
+} from "./local-agent-answers";
 import { findSessions } from "./local-agent-find";
 import {
   askArgs,
@@ -25,106 +30,19 @@ import {
   schemas,
   sessionsArgs,
   transcriptArgs,
+  workArgs,
 } from "./local-agent-schemas";
 import { limitsArgs, reporterArgs, usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
 
+export { askAndWait } from "./local-agent-answers";
+
 /** How long a tool waits for a run before it answers that the run goes on. */
 export const WAIT_MS = 240_000;
-/** How much of a text a tool's answer carries, so a turn stays small. */
-const TOOL_TEXT = 2000;
-const ENDED = new Set(["done", "failed", "stopped"]);
 
 export interface LocalCommandOptions {
   /** How long ask and dispatch wait for a run (WAIT_MS). */
   waitMs?: number;
-}
-
-const cut = (text: string) => (text.length > TOOL_TEXT ? `${text.slice(0, TOOL_TEXT)}…` : text);
-
-/** A run as a command answers it: short, with what Eris needs to go on, and its program's process
- * id while it runs, so an app can tell which processes are the run's (ADR 0412). */
-function runAnswer(run: LocalAgentRun) {
-  return {
-    runId: run.runId,
-    agent: run.agent,
-    state: run.state,
-    text: cut(run.text),
-    tools: run.tools,
-    ...(run.sessionId ? { sessionId: run.sessionId } : {}),
-    ...(run.state === "running" && run.pid ? { pid: run.pid } : {}),
-    ...(run.error ? { error: run.error } : {}),
-    ...(run.limit ? { limit: run.limit } : {}),
-  };
-}
-
-/** A run as desk.agents.runs lists it: also its access, folder and prompt, so an app can tell whose it is. */
-const listedAnswer = (run: LocalAgentRun) => ({
-  ...runAnswer(run),
-  ...{ access: run.access, cwd: run.cwd, prompt: run.prompt },
-});
-
-const sessionAnswer = (s: LocalAgentSession) => ({
-  id: s.id,
-  title: s.title,
-  updatedAt: s.updatedAt,
-  archived: s.archived,
-  imported: s.imported,
-  ...(s.cwd ? { cwd: s.cwd } : {}),
-  ...(s.branch ? { branch: s.branch } : {}),
-});
-
-const messageAnswer = (m: LocalAgentMessage) => ({
-  role: m.role,
-  text: cut(m.text),
-  ...(m.name ? { name: m.name } : {}),
-});
-
-/**
- * Ask, then wait for the run's end (or `waitMs`, after which it answers the run as it stands, still
- * running). Steps that arrive before the run's id is known wait for it.
- */
-export function askAndWait(
-  local: LocalAgentsBridge,
-  ask: LocalAsk,
-  waitMs: number,
-): Promise<LocalAgentRun> {
-  return new Promise((resolve, reject) => {
-    let runs: LocalAgentRun[] = [];
-    let id: string | undefined;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const early: Parameters<typeof applyRunStep>[1][] = [];
-    const finish = () => {
-      clearTimeout(timer);
-      off();
-      const run = runs[0];
-      if (run) resolve(run);
-      else reject(new CommandError("failed", "the run went missing"));
-    };
-    const step = (data: Parameters<typeof applyRunStep>[1]) => {
-      if (data.runId !== id) return;
-      runs = applyRunStep(runs, data);
-      if (ENDED.has(data.kind)) finish();
-    };
-    const off = local.onEvent((event) => {
-      if (event.kind !== "run") return;
-      if (id === undefined) early.push(event.data);
-      else step(event.data);
-    });
-    local.ask(ask).then(
-      (run) => {
-        id = run.runId;
-        runs = [run];
-        for (const data of early.splice(0)) step(data);
-        if (runs[0]?.state === "running") timer = setTimeout(finish, waitMs);
-        else finish();
-      },
-      (error: unknown) => {
-        off();
-        reject(error);
-      },
-    );
-  });
 }
 
 export function defineLocalAgentCommands(
@@ -160,6 +78,8 @@ export function defineLocalAgentCommands(
         : {}),
     }));
   };
+  /** Hand `task` over as `from` asked it: read-only unless it is desk.agents.work's, and named to
+   * the core as `from`'s invocation, so the run is the invoking agent's (ADR 0665). */
   const work = async (from: CommandCaller, task: LocalAsk) => {
     const bridge = local();
     const watching: LocalAgentsBridge = {
@@ -170,14 +90,19 @@ export function defineLocalAgentCommands(
         return started;
       },
     };
-    return runAnswer(await askAndWait(watching, { ...task, access: "read-only" }, waitMs));
+    const ask: LocalAsk = {
+      ...task,
+      access: task.access === "agent" ? "agent" : "read-only",
+      ...(from.invocationId ? { invocationId: from.invocationId } : {}),
+    };
+    return runAnswer(await askAndWait(watching, ask, waitMs));
   };
 
   const define = (
     id: string,
     title: string,
     keywords: string[],
-    spec: { description: string; args: Fields; readOnly?: boolean },
+    spec: { description: string; args: Fields; readOnly?: boolean; risk?: CommandRisk },
     run: (args: unknown, from: CommandCaller) => unknown,
   ) =>
     commands.define(id, {
@@ -189,6 +114,8 @@ export function defineLocalAgentCommands(
         description: spec.description,
         args: spec.args,
         ...(spec.readOnly ? { readOnly: true } : {}),
+        // What may change files waits for the person (ADR 0078, 0464).
+        ...(spec.risk ? { irreversible: true, risk: spec.risk } : {}),
       },
     });
 
@@ -297,6 +224,13 @@ export function defineLocalAgentCommands(
       ["ask", "work", "task", "작업"],
       schemas.ask,
       (args, from) => work(from, askArgs(args)),
+    ),
+    define(
+      "desk.agents.work",
+      "Local agents: continue a session with changes",
+      ["work", "continue", "change files", "이어서 작업"],
+      schemas.work,
+      (args, from) => work(from, workArgs(args)),
     ),
     define(
       "desk.agents.dispatch",

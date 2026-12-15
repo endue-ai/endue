@@ -47,6 +47,8 @@ export interface LocalAsk {
   access?: LocalAgentAccess;
   model?: string;
   effort?: CodexEffort;
+  /** The pending invocation this ask answers, when an agent made it: the run is that agent's. */
+  invocationId?: string;
 }
 
 /** What agents.usage asks: a span on quarter hours, a grouping, and one agent or account. */

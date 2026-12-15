@@ -1,7 +1,7 @@
 // Agents' held calls asked in words (ADR 0621): perm.approval becomes her question, the answer
 // goes back with perm.approve, and what sends or deletes takes the number on screen.
 import type { PermApprovalData, Permission } from "@endue-ai/bridge";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { askDesk, settle } from "./ask-desk-test";
 import { answerAsk } from "./ask-mount";
 import { approvalTier } from "./ask-words";
@@ -127,5 +127,38 @@ describe("agents' held calls, asked in words", () => {
     expect(approvalTier(approval("t", { action: "fs.write", target: "/tmp/a" }))).toBe(2);
     expect(approvalTier(approval("t", { action: "system.act", target: "restart" }))).toBe(2);
     expect(approvalTier(approval("t"))).toBe(2);
+  });
+
+  it("names the program, folder and session a held desk.agents.work continues, read from its files", async () => {
+    const session = { title: "Group the notices", cwd: "/Users/you/work/desk" };
+    const transcript = vi.fn(async () => ({ session, messages: [], truncated: false }));
+    const d = desk({ localAgents: { transcript } });
+    await settle(d);
+    const args = { agent: "claude", prompt: "Finish grouping and run the tests", sessionId: "s-1" };
+    const work = (id: string, text: string) =>
+      approval(id, {
+        caller: "agent:eris",
+        target: "desk.agents.work",
+        permission: { permission: "cmd:invoke", ids: ["desk.agents.work"] },
+        preview: { kind: "args", text },
+      });
+    d.emit({ event: "perm.approval", data: work("w-1", JSON.stringify(args)) });
+    await settle(d);
+    expect(transcript).toHaveBeenCalledWith("claude", "s-1", 1);
+    expect(d.said.at(-1)).toBe(
+      "May I let Claude Code change files in the folder desk, continuing “Group the notices”: Finish grouping and run the tests? It can’t be undone.",
+    );
+    await answerAsk(d.ctx, "no");
+    // Cut before its session: the plain question. Settled while the session is read: none.
+    d.emit({ event: "perm.approval", data: work("w-2", '{"agent":"claude","prompt":"Fin') });
+    await settle(d);
+    expect(d.said.at(-1)).toContain("desk.agents.work");
+    await answerAsk(d.ctx, "no");
+    await settle(d);
+    const asked = d.said.length;
+    d.emit({ event: "perm.approval", data: work("w-3", JSON.stringify(args)) });
+    d.emit({ event: "perm.settled", data: { kind: "approval", id: "w-3" } as never });
+    await settle(d);
+    expect(d.said.length).toBe(asked);
   });
 });

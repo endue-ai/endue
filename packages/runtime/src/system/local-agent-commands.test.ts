@@ -43,6 +43,7 @@ describe("desk.agents.* as Eris's tools", () => {
       "desk.agents.transcript",
       "desk.agents.import",
       "desk.agents.ask",
+      "desk.agents.work",
       "desk.agents.dispatch",
       "desk.agents.runs",
       "desk.agents.accounts",

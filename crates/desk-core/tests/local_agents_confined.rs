@@ -22,6 +22,8 @@ const CLAUDE: &str = "desk.agents.claude";
 const APP: &str = "endue.local-agents";
 const ASK: &str = "endue.local-agents.ask";
 const WORK: &str = "endue.local-agents.work";
+const DESK_ASK: &str = "desk.agents.ask";
+const DESK_WORK: &str = "desk.agents.work";
 
 fn executable(path: &Path, script: &str) {
     fs::write(path, script).unwrap();
@@ -201,7 +203,7 @@ fn invoke(core: &Core, command: &str) -> Value {
     let deliveries = core.events().subscribe_addressed();
     let invoke = json!({ "id": command, "args": {},
         "scope": { "permission": "cmd:invoke", "ids": [command] } });
-    let pending = if command == WORK {
+    let pending = if command == WORK || command == DESK_WORK {
         approved_once(core, &deliveries, || call(core, ERIS, "cmd.invoke", invoke))
     } else {
         call(core, ERIS, "cmd.invoke", invoke)
@@ -261,6 +263,66 @@ fn the_apps_ask_and_work_for_an_agent_run_confined_to_the_agent() {
         serde_json::to_value(&stale).unwrap(),
     );
     assert!(refused.is_err());
+}
+
+/// The desk's own commands that hand a program work, as the runtime registers them for agents.
+fn desk_commands(core: &Core) {
+    for id in [DESK_ASK, DESK_WORK] {
+        let mut registered = json!({ "id": id, "title": id, "agent": true,
+            "description": "Hand Claude Code or Codex a piece of work." });
+        if id == DESK_WORK {
+            registered["irreversible"] = json!(true);
+            registered["risk"] = json!("runs");
+        } else {
+            registered["readOnly"] = json!(true);
+        }
+        call(core, "desk", "cmd.register", registered).unwrap();
+    }
+}
+
+/// The desk's `agents.ask` of the script in `~/Documents` with `access`, for `invocation`.
+fn desk_ask(core: &Core, access: &str, invocation: Option<&Value>) -> Result<Value, String> {
+    let mut ask = json!({ "agent": "claude", "prompt": "Finish grouping the notices",
+        "cwd": "~/Documents", "access": access,
+        "scope": { "permission": "agents:manage" } });
+    if let Some(id) = invocation {
+        ask["invocationId"] = id.clone();
+    }
+    call(core, "desk", "agents.ask", ask).map_err(|e| format!("{:?}: {}", e.code, e.message))
+}
+
+#[test]
+fn the_desks_ask_for_an_agents_invocation_is_that_agents_run() {
+    let home = home("local-confined-desk");
+    let core = local_desk(&home);
+    desk_commands(&core);
+    let commands = json!({ "permission": "cmd:invoke", "ids": [DESK_ASK, DESK_WORK] });
+    grant(&core, ERIS, commands);
+    // Where nothing confines, her run waits for the person to let her run the program unconfined
+    // (ADR 0691): they did, so it runs on every system, under her name.
+    let free = json!({ "permission": "proc:spawn", "commands": ["claude"], "unconfined": true });
+    grant(&core, ERIS, free);
+    // The person's own run through the desk is as before: theirs, with the access asked.
+    let own = desk_ask(&core, "agent", None).unwrap();
+    assert_eq!(own["run"]["caller"], "desk");
+    assert_eq!(own["run"]["access"], "agent");
+    // Eris's approved desk.agents.work, and her desk.agents.ask: her runs, as her own asks are.
+    let work = invoke(&core, DESK_WORK);
+    let asked = invoke(&core, DESK_ASK);
+    for (invocation, access) in [(&work, "agent"), (&asked, "read-only")] {
+        let run = desk_ask(&core, access, Some(invocation)).unwrap();
+        assert_eq!(run["run"]["caller"], ERIS, "{access}");
+        assert_eq!(run["run"]["access"], access);
+    }
+    // Only desk.agents.work hands a program work that may change files.
+    let refused = desk_ask(&core, "agent", Some(&asked)).unwrap_err();
+    assert!(refused.starts_with("PermissionDenied"), "{refused}");
+    // An invocation that is not pending, or another provider's, names nobody.
+    let stale = desk_ask(&core, "read-only", Some(&json!("i-999"))).unwrap_err();
+    assert!(stale.starts_with("InvalidParams"), "{stale}");
+    let apps = invoke(&core, ASK);
+    let other = desk_ask(&core, "read-only", Some(&apps)).unwrap_err();
+    assert!(other.starts_with("InvalidParams"), "{other}");
 }
 
 /// Wait until `what` holds.

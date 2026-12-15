@@ -3,7 +3,7 @@
  * and the checks that turn a call's args into what the bridge takes. A call that does not match
  * fails with why, so the brain can call again.
  */
-import type { LocalAgentId, LocalAgentSource } from "@endue-ai/bridge";
+import type { CommandRisk, LocalAgentId, LocalAgentSource } from "@endue-ai/bridge";
 import type { LocalAsk } from "../bridge/types";
 import { CommandError } from "../commands";
 import { isLocalAgent } from "./local-ids";
@@ -21,7 +21,15 @@ const ASK = {
   properties: {
     agent: AGENT,
     prompt: { type: "string", minLength: 1, maxLength: 20000 },
-    sessionId: { ...SESSION, description: "A session to continue, from desk.agents.sessions." },
+    sessionId: {
+      ...SESSION,
+      description: "A session to continue, from desk.agents.find-session or desk.agents.sessions.",
+    },
+    fork: {
+      type: "boolean",
+      description:
+        "Codex only, with sessionId: continue a copy of the session and leave it as it was.",
+    },
     folder: {
       type: "string",
       pattern: "^(~|/)",
@@ -89,6 +97,28 @@ export const schemas = {
     args: ASK,
     readOnly: true,
   },
+  work: {
+    description:
+      "Hand Claude Code or Codex work that may change files, continuing one of its sessions " +
+      "(sessionId, from desk.agents.find-session), so it works with what it already knows: the " +
+      "conversation, its folder and branch and the rule files it reads there. It runs with the " +
+      "program's own agent access in the session's folder, may change files and run commands " +
+      "there, and answers. The person approves each one first. A run past 4 minutes keeps going: " +
+      "the answer then says running with its runId, and desk.agents.runs tells how it ended.",
+    args: object(
+      {
+        agent: AGENT,
+        prompt: { type: "string", minLength: 1, maxLength: 20000 },
+        sessionId: SESSION,
+        fork: {
+          type: "boolean",
+          description: "Codex only: change files in a copy of the session, leaving it as it was.",
+        },
+      },
+      ["agent", "prompt", "sessionId"],
+    ),
+    risk: "runs" as const,
+  },
   dispatch: {
     description: `Hand several pieces of work to local agents at once (up to 4: one agent several times, or Claude Code and Codex side by side) and wait for every answer. Use it to split a task into parts or to compare two agents. ${READ_ONLY_RUN}`,
     args: object({ tasks: { type: "array", items: ASK, minItems: 1, maxItems: 4 } }, ["tasks"]),
@@ -125,7 +155,10 @@ export const schemas = {
     args: object({ agent: AGENT }),
     readOnly: true,
   },
-} satisfies Record<string, { description: string; args: Fields; readOnly?: boolean }>;
+} satisfies Record<
+  string,
+  { description: string; args: Fields; readOnly?: boolean; risk?: CommandRisk }
+>;
 
 const bad = (why: string) => new CommandError("failed", why);
 
@@ -205,16 +238,31 @@ export function askArgs(args: unknown): LocalAsk {
   const prompt = text(a.prompt);
   if (!prompt) throw bad("prompt must say what to do");
   if (prompt.length > 20000) throw bad("prompt is longer than 20000 characters");
+  const agent = agentOf(a.agent);
   const sessionId = sessionOf(a.sessionId);
   const folder = text(a.folder);
   if (folder && !/^(~|\/)/.test(folder)) throw bad("folder must start with ~ or /");
+  if (a.fork !== undefined && typeof a.fork !== "boolean") throw bad("fork must be true or false");
+  if (a.fork === true && (agent !== "codex" || !sessionId))
+    throw bad("fork continues a copy of a Codex session: give agent codex and its sessionId");
   return {
-    agent: agentOf(a.agent),
+    agent,
     prompt,
     access: "read-only",
     ...(sessionId ? { sessionId } : {}),
+    ...(a.fork === true ? { fork: true } : {}),
     ...(folder && !sessionId ? { cwd: folder } : {}),
   };
+}
+
+/** Work that may change files: it continues a session, in that session's own folder. */
+export function workArgs(args: unknown): LocalAsk {
+  if (fields(args).folder !== undefined)
+    throw bad("work runs in its session's own folder: leave folder out");
+  const ask = askArgs(args);
+  if (!ask.sessionId)
+    throw bad("sessionId must name the session to continue (desk.agents.find-session finds it)");
+  return { ...ask, access: "agent" };
 }
 
 export function dispatchArgs(args: unknown): LocalAsk[] {

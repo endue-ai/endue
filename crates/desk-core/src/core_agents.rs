@@ -208,6 +208,12 @@ impl Core {
             return Err(error(ErrorCode::Unsupported, why));
         };
         let access = params.access.unwrap_or(LocalAgentAccess::ReadOnly);
+        // The desk answering an agent's invocation of its own command asks for that agent: the run
+        // is the agent's, confined to its grants (ADR 0665).
+        let asker = match params.invocation_id.as_deref() {
+            Some(invocation) => self.local_ask_holder(caller, invocation, access)?,
+            None => caller.to_owned(),
+        };
         // An agent or an MCP server asks read-only, in a folder it names: a program that may change
         // files, or one that starts in the home folder, is the person's to run.
         if agent_of(caller).is_some() || caller.starts_with("mcp:") {
@@ -239,7 +245,7 @@ impl Core {
         let paths = images.paths();
         // An agent's ask runs confined to its grants whatever the setting says (ADR 0665).
         let confined =
-            self.local_confinement(caller, agent, &program, &cwd, access, paths, &mut args)?;
+            self.local_confinement(&asker, agent, &program, &cwd, access, paths, &mut args)?;
         let (confine, failed) = confined.unzip();
         let plan = AskPlan {
             agent,
@@ -252,7 +258,7 @@ impl Core {
             fork,
             images,
             access,
-            caller: caller.to_owned(),
+            caller: asker,
             to,
             limit: agents.run_limit(agent),
             watch: self.local_run_watch(),

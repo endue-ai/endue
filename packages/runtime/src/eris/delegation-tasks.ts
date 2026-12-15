@@ -4,6 +4,10 @@ import { CommandError } from "../commands";
 
 export const MAX_BATCH = 16;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
+/** A session id as agents.ask takes it (local-agent-schemas.ts `SESSION`). */
+const SESSION = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+/** The programs whose sessions a task continues: the core runs them (delegation-local.ts). */
+const IN_CORE = new Set(["claude", "codex"]);
 
 export type HelperState =
   | "queued"
@@ -21,6 +25,10 @@ export interface Assignment {
   changeFiles?: boolean;
   folder?: string;
   after?: number[];
+  /** The program's session it continues (CX-02), in that session's own folder. */
+  session?: string;
+  /** Codex only, with session: it continues a copy, leaving the session as it was. */
+  fork?: boolean;
 }
 
 export interface Helper extends Assignment {
@@ -30,10 +38,12 @@ export interface Helper extends Assignment {
   state: HelperState;
   text: string;
   conversationUrl?: string;
+  /** The session its run works in, once the run says it: a later task can continue it. */
+  sessionId?: string;
 }
 
 /** How a task ended. */
-export type End = Pick<Helper, "state" | "text" | "conversationUrl">;
+export type End = Pick<Helper, "state" | "text" | "conversationUrl" | "sessionId">;
 
 export const fields = (arg: unknown) => (arg ?? {}) as Record<string, unknown>;
 export const bad = (text: string) => new CommandError("failed", text);
@@ -43,7 +53,7 @@ export function assignments(input: unknown): Assignment[] {
   if (!Array.isArray(tasks) || !tasks.length || tasks.length > MAX_BATCH)
     throw bad("Give one to sixteen tasks.");
   return tasks.map((raw, index) => {
-    const { source, agent, task, changeFiles, folder, after } = fields(raw);
+    const { source, agent, task, changeFiles, folder, after, session, fork } = fields(raw);
     if (source !== "endue" && source !== "local") throw bad("Choose local or endue.");
     if (typeof agent !== "string" || !ID.test(agent))
       throw bad("Choose an exact agent ID from the corresponding directory.");
@@ -66,6 +76,19 @@ export function assignments(input: unknown): Assignment[] {
         new Set(after).size !== after.length)
     )
       throw bad("Dependencies must name distinct earlier task numbers, starting at one.");
+    if (
+      session !== undefined &&
+      (source !== "local" ||
+        !IN_CORE.has(agent) ||
+        typeof session !== "string" ||
+        !SESSION.test(session) ||
+        folder !== undefined)
+    )
+      throw bad(
+        "Only a local claude or codex task continues a session: give its exact id, and no folder.",
+      );
+    if (fork !== undefined && (fork !== true || agent !== "codex" || session === undefined))
+      throw bad("fork: true continues a copy of a codex session, with session.");
     return {
       ...(Array.isArray(after) ? { after: after as number[] } : {}),
       source,
@@ -73,8 +96,39 @@ export function assignments(input: unknown): Assignment[] {
       task: task.trim(),
       ...(changeFiles === true ? { changeFiles } : {}),
       ...(typeof folder === "string" ? { folder } : {}),
+      ...(typeof session === "string" ? { session } : {}),
+      ...(fork === true ? { fork } : {}),
     };
   });
+}
+
+/** The session a task's row writes to now, if any: a fork writes only to its own copy. */
+const writes = (row: Helper) => (row.fork ? row.sessionId : (row.sessionId ?? row.session));
+
+/**
+ * Why one of `tasks` may not start: it continues a session that a task in `working`, a run in
+ * `running` or an earlier task of the batch it does not wait for (after) works in. One writer per
+ * session; a fork copies the session, so it never clashes.
+ */
+export function sessionInUse(
+  tasks: readonly Assignment[],
+  working: readonly Helper[],
+  running: readonly { runId: string; agent: string; sessionId?: string }[],
+  stop: string,
+): string | undefined {
+  for (const [index, task] of tasks.entries()) {
+    const id = task.session;
+    if (!id || task.fork) continue;
+    const row = working.find((r) => writes(r) === id);
+    if (row)
+      return `Task ${row.id} (${row.name}) works in session ${id} now. Wait for its answer, or stop it with ${stop} first.`;
+    const run = running.find((r) => r.sessionId === id);
+    if (run) return `A run of ${run.agent} (${run.runId}) works in session ${id} now. Wait for it.`;
+    const earlier = tasks.findIndex((t, i) => i < index && t.session === id && !t.fork);
+    if (earlier >= 0 && !task.after?.includes(earlier + 1))
+      return `Tasks ${earlier + 1} and ${index + 1} both continue session ${id}: make task ${index + 1} wait for task ${earlier + 1} (after).`;
+  }
+  return undefined;
 }
 
 export const taskSpec = {
@@ -102,6 +156,16 @@ export const taskSpec = {
       type: "string",
       maxLength: 1024,
       description: "Local only. A folder inside the configured work folder.",
+    },
+    session: {
+      type: "string",
+      maxLength: 128,
+      description:
+        "Local claude or codex only. A session of that program to continue (desk.agents.find-session), so it works with what it already knows, in that session's own folder. With changeFiles, the person approves it first. One task at a time per session.",
+    },
+    fork: {
+      type: "boolean",
+      description: "Codex only, with session: continue a copy and leave the session as it was.",
     },
   },
   required: ["source", "agent", "task"],

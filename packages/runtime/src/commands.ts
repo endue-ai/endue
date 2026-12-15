@@ -12,6 +12,11 @@ export interface CommandCaller {
   caller?: string;
   /** The core verified the named file came from a person's choice. */
   fileOpenGranted?: boolean;
+  /**
+   * The core's pending invocation this call answers, when another caller invoked it: a request
+   * made for that caller names it (`agents.ask`'s `invocationId`, as an app's `proc.spawn` does).
+   */
+  invocationId?: string;
 }
 
 export type CommandHandler = (args: unknown, from: CommandCaller) => unknown;
@@ -307,7 +312,9 @@ export class Commands {
             for (const end of ends) end?.(result);
           };
           const from =
-            caller === DESK ? {} : { caller, ...(fileOpenGranted ? { fileOpenGranted } : {}) };
+            caller === DESK
+              ? {}
+              : { caller, invocationId, ...(fileOpenGranted ? { fileOpenGranted } : {}) };
           void this.#answer(invocationId, spec, args, from, heard);
         }
         break;

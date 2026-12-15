@@ -12,11 +12,13 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use desk_bridge::{BridgeError, LocalAgentAccess, LocalAgentId, Permission, ProcSpawnParams};
+use desk_bridge::{
+    BridgeError, ErrorCode, LocalAgentAccess, LocalAgentId, Permission, ProcSpawnParams,
+};
 use desk_confine::{Availability, Confine, Decision, HostCheck, Policy, availability};
 
 use super::{Heard, spawn::CONFINED};
-use crate::handler::Core;
+use crate::handler::{Core, error};
 use crate::local_agents::{Failed, needs};
 use crate::paths::{host_match, pattern_covers};
 
@@ -25,6 +27,8 @@ const OWNER: &str = "endue.local-agents";
 const CONFINED_SETTING: &str = "confined";
 /// The app's command that hands a program a task it may act on.
 const WORK: &str = "endue.local-agents.work";
+/// The desk's own command that hands a program a task it may act on, continuing a session.
+const DESK_WORK: &str = "desk.agents.work";
 
 /// A local run's confinement: the policy with its holder's refusals, and the variables its program
 /// gets.
@@ -83,6 +87,30 @@ impl Core {
             }
             Some(asker) => Decision::Confined(asker.to_owned()),
         }
+    }
+
+    /// Who a run of `agents.ask` that names `invocation` is asked for: the agent, MCP server or
+    /// routine whose pending invocation of `caller`'s own command it answers (the desk's
+    /// `desk.agents.ask`, `desk.agents.dispatch` or `desk.agents.work`), else `caller` itself, when
+    /// a person invoked it. Naming one only narrows what runs, but access `agent` is taken only for
+    /// `desk.agents.work`, which the person approved; one not pending, or another provider's, is
+    /// invalid.
+    pub(crate) fn local_ask_holder(
+        &self,
+        caller: &str,
+        invocation: &str,
+        access: LocalAgentAccess,
+    ) -> Result<String, BridgeError> {
+        self.cmd_agent(caller, invocation, None)?;
+        if access != LocalAgentAccess::ReadOnly
+            && self.cmd_agent(caller, invocation, Some(DESK_WORK)).is_err()
+        {
+            let why = format!("only {DESK_WORK} hands a program work that may change files");
+            return Err(error(ErrorCode::PermissionDenied, why));
+        }
+        Ok(self
+            .cmd_holder(caller, invocation)
+            .unwrap_or_else(|| caller.to_owned()))
     }
 
     /// What `agent`'s `program` needs, with the PATH the desk's runs get.

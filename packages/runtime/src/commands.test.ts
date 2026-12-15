@@ -6,7 +6,7 @@ import {
   stubCommands,
 } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { CommandError, Commands, needsOf } from "./commands";
+import { type CommandCaller, CommandError, Commands, needsOf } from "./commands";
 
 /** A runtime-side Commands on a stub core that keeps the registry, and a client for apps. */
 function setup(): { commands: Commands; client: BridgeClient; registry: StubCommands } {
@@ -252,6 +252,29 @@ describe("Commands", () => {
     off();
     await commands.run("desk.windows.move");
     expect(seen).toHaveLength(5);
+  });
+
+  it("tells a built-in the invocation it answers when another caller made it, so it can name it", async () => {
+    const { commands, client } = setup();
+    const heard: CommandCaller[] = [];
+    commands.define("desk.agents.work", {
+      title: "Work",
+      owner: "desk",
+      run: (_args, from) => {
+        heard.push(from);
+      },
+    });
+    await commands.settled();
+    const all = { permission: "cmd:invoke" as const, ids: ["*"] };
+    const { invocationId } = await client.call(
+      "cmd.invoke",
+      { id: "desk.agents.work", args: {}, scope: all },
+      { caller: "agent:eris" },
+    );
+    await commands.run("desk.agents.work");
+    await expect.poll(() => heard.length).toBe(2);
+    // The person's own run names none: what it asks is theirs.
+    expect(heard).toEqual([{ caller: "agent:eris", invocationId }, {}]);
   });
 
   it("turns a failed or cancelled answer into a CommandError with its code", async () => {
