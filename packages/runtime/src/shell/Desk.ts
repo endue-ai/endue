@@ -25,6 +25,7 @@ import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
 import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
+import { threadsOf } from "../eris/threads-mount";
 import { mountUndo } from "../eris/undo";
 import { mountErisCard } from "../eris-card/commands";
 import { mountFeed } from "../feed/speak";
@@ -337,6 +338,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountProtocols(ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
+    // The threads of her work: one per place each of her tasks goes to (ADR 0760).
+    threadsOf(ctx),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

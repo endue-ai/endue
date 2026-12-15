@@ -12,6 +12,7 @@ import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
 import type { ErisState } from "../eris/states";
 import type { ErisTask } from "../eris/tasks";
+import type { PlacedThread } from "../eris/threads";
 import type { Session } from "../modes/model";
 import { baseMode } from "../modes/profiles";
 import type { Desktop, DesktopId, DesktopRef, Mode } from "../modes/types";
@@ -141,6 +142,8 @@ export interface DeskState {
    * its frame glows, 0 to 1.
    */
   erisWindows: { id: string; glow: number }[];
+  /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
+  erisThreads: PlacedThread[];
   /** What is put away: never a surface that a desktop places (#4). */
   drawer: DrawerItem[];
   /**
@@ -262,6 +265,7 @@ export function emptyState(lang: Lang): DeskState {
     erisTasks: [],
     taskPanel: false,
     erisWindows: [],
+    erisThreads: [],
     drawer: [],
     adopted: [],
     attention: [],
