@@ -288,5 +288,13 @@
   "shell.taskStopped": "止めました",
   "shell.taskEmpty": "作業中のものはありません。Erisに話すか入力すると、ここに表示されます。",
   "shell.taskVoiceHint": "英語か韓国語で「stop task 2」のように言うと止められます",
-  "shell.taskCount": "{n}件 作業中"
+  "shell.taskCount": "{n}件 作業中",
+  "shell.taskNeeds": "承認待ち: {what}",
+  "shell.taskAnswering": "回答を書いています",
+  "shell.taskThinking": "考えています",
+  "shell.taskSteps": "したこと",
+  "shell.taskDetails": "{line} の詳細",
+  "shell.taskSpoken": "声で依頼",
+  "shell.taskTyped": "入力で依頼",
+  "shell.taskCalls": "ツール {n} 回"
 }

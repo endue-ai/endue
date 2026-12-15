@@ -65,7 +65,13 @@ describe("Eris's task panel (ADR 0729)", () => {
     const button = rig.q<HTMLButtonElement>(".task-dock-button");
     expect(button?.getAttribute("aria-label")).toBe("taskPanelOpen");
     expect(rig.q(".task-dock-count")).toBeNull();
-    const helper = { id: "batch-1-1", name: "Codex", task: "Run the tests", state: "running" };
+    const helper = {
+      id: "batch-1-1",
+      name: "Codex",
+      task: "Run the tests",
+      state: "running",
+      text: "",
+    };
     rig.store.set({
       erisTasks: [task(1, 1), task(2, 2, { state: "waiting" }), task(3, 0, { state: "done" })],
       helpers: [helper as Helper],
@@ -123,24 +129,109 @@ describe("Eris's task panel (ADR 0729)", () => {
     rig.store.set({
       taskPanel: true,
       erisTasks: [
-        task(1, 1, { now: "Mail · Latest mail", startedAt: 0 }),
+        task(1, 1, { now: "Mail · Latest mail", calls: 1, startedAt: 0 }),
         task(2, 2, { state: "waiting" }),
         task(3, 0, { state: "done", answer: "Three moved.", endedAt: 4000 }),
       ],
     });
     const groups = [...rig.root.querySelectorAll(".task-group")].map((g) => g.textContent);
-    expect(groups).toEqual(["taskWaitingGroup", "taskRunningGroup", "taskEndedGroup"]);
+    expect(groups).toEqual(["taskWaitingGroup · 1", "taskRunningGroup · 1", "taskEndedGroup · 1"]);
     const rows = [...rig.root.querySelectorAll<HTMLElement>(".task-row")];
     expect(rows.map((r) => r.dataset.task)).toEqual(["2", "1", "3"]);
     expect(rows[1]?.querySelector(".task-now")?.textContent).toBe("Mail · Latest mail");
     expect(rows[1]?.querySelector(".task-time")?.textContent).toBe("1:05");
     expect(rows[2]?.querySelector(".task-now")?.textContent).toBe("Three moved.");
-    expect(rows[2]?.querySelector("button")).toBeNull();
+    expect(rows[2]?.querySelector(".task-acts")).toBeNull();
+  });
+
+  it("unfolds a task at work to where it went, how far along and the work it handed off", () => {
+    rig = mount();
+    const steps = [
+      {
+        key: "app:example.calendar",
+        kind: "app",
+        name: "Calendar",
+        state: "done",
+        calls: 2,
+        took: 1200,
+        title: "List events",
+      },
+      {
+        key: "app:example.mail",
+        kind: "app",
+        name: "Mail",
+        state: "needs",
+        calls: 1,
+        title: "Send mail",
+      },
+    ] as ErisTask["steps"];
+    const helper = {
+      id: "b1-1",
+      batch: "b1",
+      name: "Codex",
+      task: "Run the tests",
+      state: "running",
+      text: "",
+    };
+    rig.store.set({
+      taskPanel: true,
+      erisTasks: [
+        task(1, 1, { state: "waiting", steps, batches: ["b1"], plan: { total: 4, done: 1 } }),
+      ],
+      helpers: [helper as Helper],
+    });
+    const row = rig.q<HTMLElement>('[data-task="1"]') as HTMLElement;
+    expect(row.dataset.open).toBe("true");
+    expect(row.querySelector(".task-head")?.getAttribute("aria-expanded")).toBe("true");
+    expect(row.querySelector(".task-now")?.textContent).toContain("Mail · Send mail");
+    expect(row.querySelector<HTMLProgressElement>(".task-progress")?.value).toBe(25);
+    const said = [...row.querySelectorAll(".task-steps .task-step")].map((li) => li.textContent);
+    expect(said[0]).toContain("Calendar");
+    expect(said[0]).toContain("List events");
+    expect(said[1]).toContain("Mail");
+    // The handed task is under the one that handed it, not a group of its own.
+    expect(said[2]).toContain("Codex");
+    expect(rig.q('[data-group="handed"]')).toBeNull();
+    // A step that waits has her ask it again.
+    rig.q<HTMLButtonElement>('[data-key="task-review-1"]')?.click();
+    expect(rig.run).toHaveBeenCalledWith("desk.eris.ask-now");
+  });
+
+  it("folds an ended task until it is pressed, and a group by its title", () => {
+    rig = mount();
+    const checked = [{ part: "The weather for Seoul", state: "met" as const }];
+    rig.store.set({
+      taskPanel: true,
+      erisTasks: [
+        task(3, 0, {
+          state: "done",
+          answer: "Cloudy.",
+          reply: "Cloudy. 6 degrees.",
+          checked,
+          endedAt: 4000,
+        }),
+      ],
+    });
+    expect(rig.q('[data-task="3"]')?.getAttribute("data-open")).toBe("false");
+    expect(rig.q(".task-reply")).toBeNull();
+    rig.q<HTMLButtonElement>('[data-key="task-toggle-3"]')?.click();
+    expect(rig.q('[data-task="3"]')?.getAttribute("data-open")).toBe("true");
+    expect(rig.q(".task-reply")?.textContent).toBe("Cloudy. 6 degrees.");
+    expect(rig.q(".task-part-title")?.textContent).toContain("1/1");
+    rig.q<HTMLButtonElement>('[data-group="ended"]')?.click();
+    expect(rig.q('[data-task="3"]')).toBeNull();
+    expect(rig.q('[data-group="ended"]')?.getAttribute("aria-expanded")).toBe("false");
   });
 
   it("stops one task by its button, and a handed task by the delegation's stop", async () => {
     rig = mount();
-    const helper = { id: "batch-1-1", name: "Codex", task: "Run the tests", state: "running" };
+    const helper = {
+      id: "batch-1-1",
+      name: "Codex",
+      task: "Run the tests",
+      state: "running",
+      text: "",
+    };
     rig.store.set({
       taskPanel: true,
       erisTasks: [task(1, 1), task(2, 2)],

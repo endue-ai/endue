@@ -5,7 +5,7 @@
    keeps its own translate. Reduced motion zeroes `--motion-base`: it is there or not. */
 
 [data-task-panel] {
-  --task-width: 320px;
+  --task-width: 360px;
   --task-room: calc(var(--task-width) + var(--space-3));
 }
 
@@ -72,19 +72,35 @@
   overflow-y: auto;
   padding: var(--space-1) var(--space-1) var(--space-2);
 }
-.task-group { padding-top: var(--space-3); }
+/* A group's title folds it, with how many it holds. */
+.task-group {
+  gap: var(--space-1);
+  height: auto;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.task-group:hover { color: var(--desk-text); }
 .task-row {
   display: grid;
-  grid-template-columns: var(--space-6) minmax(0, 1fr) auto;
-  grid-template-areas: "n main time" ". acts acts";
-  align-items: start;
-  column-gap: var(--space-2);
-  padding: var(--space-2);
+  gap: var(--space-1);
+  padding: var(--space-1) 0 var(--space-2);
   border-bottom: 1px solid var(--desk-border);
 }
 .task-row:last-child { border-bottom: 0; }
+/* The head unfolds the task: number, request and what it does now, time, fold mark. */
+.task-head {
+  display: grid;
+  grid-template-columns: var(--space-6) minmax(0, 1fr) auto var(--space-4);
+  align-items: start;
+  column-gap: var(--space-2);
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  white-space: normal;
+}
 .task-n {
-  grid-area: n;
   display: grid;
   place-items: center;
   height: var(--space-6);
@@ -95,31 +111,115 @@
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
-.task-n:empty { visibility: hidden; }
-.task-main { grid-area: main; display: grid; gap: 2px; min-width: 0; }
+.task-n.task-end { border-color: transparent; }
+.task-row[data-state="failed"] .task-end { color: var(--desk-danger-text); }
+.task-main { display: grid; gap: 2px; min-width: 0; }
 .task-line {
   overflow: hidden;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.task-row[data-open="true"] .task-line { white-space: normal; overflow-wrap: anywhere; }
 .task-now {
-  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
   color: var(--desk-text-muted);
   font-size: var(--text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
-.task-row[data-state="waiting"] .task-now { color: var(--desk-warning-text); }
-.task-row[data-state="failed"] .task-now { color: var(--desk-danger-text); }
-.task-time {
-  grid-area: time;
+.task-now-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task-now[data-tone="warning"] { color: var(--desk-warning-text); }
+.task-now[data-tone="danger"] { color: var(--desk-danger-text); }
+.task-time,
+.task-fold {
   color: var(--desk-text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
   line-height: var(--space-6);
 }
-.task-acts { grid-area: acts; display: flex; gap: var(--space-1); padding-top: var(--space-2); }
+.task-fold { display: grid; place-items: center; height: var(--space-6); }
+/* The marks, as on her card: the star where an agent is at work, a warning dot after what needs the
+   person, a check for what is done; a failure is its words in danger text. */
+.task-mark { flex: none; width: var(--space-3); height: var(--space-3); }
+.task-mark[data-state="working"] {
+  background: var(--desk-star);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: task-star calc(var(--motion-slow) * 5.5) ease-in-out infinite;
+}
+.task-mark:is([data-state="needs"], [data-state="needs_input"]) {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--desk-warning);
+}
+@keyframes task-star { 50% { transform: scale(0.74); opacity: 0.6; } }
+[data-motion="reduce"] .task-mark { animation: none; }
+/* Under the head, along a thread line from the number: how it goes. */
+.task-detail {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) 0 calc(var(--space-2) + var(--space-3));
+  padding: var(--space-1) 0 var(--space-1) calc(var(--space-3) + var(--space-2));
+  border-left: 1px solid var(--desk-border);
+}
+.task-progress {
+  appearance: none;
+  width: 100%;
+  height: var(--desk-progress-thickness);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--desk-progress-radius);
+  background: var(--desk-border);
+}
+.task-progress::-webkit-progress-bar { background: var(--desk-border); }
+.task-progress::-webkit-progress-value { border-radius: var(--desk-progress-radius); background: var(--desk-primary); }
+.task-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.task-step { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.task-step-main {
+  display: grid;
+  grid-template-columns: var(--space-4) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.task-step-main { flex: 1; height: auto; min-height: var(--control-xs); padding: 2px var(--space-1); font-size: var(--text-xs); }
+.task-step-main > svg,
+.task-step-plain > svg { color: var(--desk-text-muted); justify-self: center; }
+.task-step-main > .task-mark { justify-self: center; }
+.task-step-plain { display: grid; place-items: center; flex: none; width: var(--space-4); margin-left: var(--space-1); }
+.task-step-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+  padding: 2px var(--space-1);
+  font-size: var(--text-xs);
+}
+.task-step-name { font-weight: 600; white-space: nowrap; }
+.task-step-say { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.task-step[data-state="failed"] .task-step-say { color: var(--desk-danger-text); white-space: normal; }
+.task-check-state { color: var(--desk-text-muted); }
+.task-check[data-state="missing"] .task-check-state { color: var(--desk-warning-text); }
+.task-loose { padding: var(--space-1) 0; }
+.task-part { display: grid; gap: 2px; }
+.task-part-title { margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.task-reply {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.task-meta { margin: 0; color: var(--desk-text-muted); font-size: var(--text-2xs); }
+.task-acts { display: flex; gap: var(--space-1); padding-left: calc(var(--space-2) + var(--space-6) + var(--space-2)); }
 .task-acts:empty { display: none; }
 .task-empty {
   margin: 0;
@@ -136,4 +236,6 @@
 
 @media (forced-colors: active) {
   .task-dock-button.is-open { outline: 2px solid Highlight; outline-offset: -2px; }
+  .task-mark:is([data-state="working"], [data-state="needs"], [data-state="needs_input"]) { background: CanvasText; }
+  .task-progress::-webkit-progress-value { background: Highlight; }
 }
