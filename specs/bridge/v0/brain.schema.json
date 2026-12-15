@@ -1320,6 +1320,14 @@
           "description": "tool-result with ok false only: the first line of the command's error, for people (FT-06). Never its arguments or its result.",
           "type": "string",
           "maxLength": 200
+        },
+        "focus": {
+          "description": "tool-result only: where in its provider's window the call read or wrote, as the provider answered it (cmd.answer's focus, ADR 0760).",
+          "$ref": "cmd.schema.json#/$defs/CmdFocus"
+        },
+        "gist": {
+          "description": "tool-result with ok true only: the provider's one line of what the call found or did (cmd.answer's gist, ADR 0760).",
+          "$ref": "cmd.schema.json#/$defs/CmdGist"
         }
       },
       "required": ["callId", "command", "provider"],

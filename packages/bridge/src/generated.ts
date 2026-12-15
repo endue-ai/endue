@@ -4948,6 +4948,10 @@ export interface BrainTurnTool {
   ok?: boolean;
   /** tool-result with ok false only: the first line of the command's error, for people (FT-06). Never its arguments or its result. */
   message?: string;
+  /** tool-result only: where in its provider's window the call read or wrote, as the provider answered it (cmd.answer's focus, ADR 0760). */
+  focus?: CmdFocus;
+  /** tool-result with ok true only: the provider's one line of what the call found or did (cmd.answer's gist, ADR 0760). */
+  gist?: CmdGist;
 }
 
 /** Chosen by the caller, unique among its requests in flight. The response repeats it. */
@@ -5670,10 +5674,36 @@ export interface CmdAnswerParams {
   /** What the command returns. Any JSON value. */
   result?: unknown;
   error?: CommandFailure;
+  /** Where in the provider's own window the invocation read or wrote, for the desk to show Eris at work there without drawing over it (ADR 0760). */
+  focus?: CmdFocus;
+  /** With a result only: one line of what the invocation found or did (ADR 0760). */
+  gist?: CmdGist;
 }
 
 /** Result of cmd.answer. */
 export type CmdAnswerResult = Record<string, never>;
+
+/** Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them. */
+export interface CmdFocus {
+  /** A surface id from the provider's manifest; main when absent. */
+  surface?: string;
+  regions: CmdFocusRegion[];
+}
+
+/** One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner. */
+export interface CmdFocusRegion {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  kind: CmdFocusKind;
+}
+
+/** read: the answer came from the region; write: the invocation changed it. */
+export type CmdFocusKind = "read" | "write";
+
+/** One line of what an answer found or did, chosen by its provider for the person to see beside Eris's work (ADR 0760): a number, a name, a time. Never a secret or a whole result: the desk shows it on screen, keeps it with the step, and hides it while the screen is shared. */
+export type CmdGist = string;
 
 /** List the commands offered to agents as tools (ADR 0088): what the desk's brain turns offer, and what the desk-tools tool answers. */
 export interface CmdToolsRequest {

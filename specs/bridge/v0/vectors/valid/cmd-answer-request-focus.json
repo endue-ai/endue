@@ -1,0 +1,23 @@
+{
+  "target": "BridgeRequest",
+  "description": "a provider answers with where in its window the answer lies and one line of it",
+  "instance": {
+    "id": 14,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-7",
+      "result": {
+        "total": "420M",
+        "change": "+18%"
+      },
+      "focus": {
+        "surface": "main",
+        "regions": [
+          { "x": 12.5, "y": 146.5, "width": 324.5, "height": 27.5, "kind": "read" },
+          { "x": 12.5, "y": 174.5, "width": 324.5, "height": 27.5, "kind": "read" }
+        ]
+      },
+      "gist": "420M · +18%"
+    }
+  }
+}

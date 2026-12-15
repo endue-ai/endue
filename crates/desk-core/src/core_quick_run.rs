@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::agent_tools::invoke;
 use crate::conversation_sink::Sink;
+use crate::conversation_tools::call_step;
 use crate::core_shortcut_lines::said_after;
 use crate::eris_lines::{FAILED_LINE, localized};
 use crate::handler::Core;
@@ -34,16 +35,16 @@ impl Core {
         sink.stop = Some(self.turn_stops.flag(turn));
         sink.publish(BrainTurnKind::Started, None);
         let info = self.command(&pick.command);
-        let tool = BrainTurnTool {
-            call_id: format!("{turn}-{}", pick.key),
-            command: pick.command.clone(),
-            provider: info
-                .as_ref()
-                .map_or_else(String::new, |i| i.provider.clone()),
-            title: info.map(|i| i.title),
-            ok: None,
-            message: None,
-        };
+        let provider = info
+            .as_ref()
+            .map_or_else(String::new, |i| i.provider.clone());
+        let call_id = format!("{turn}-{}", pick.key);
+        let tool = call_step(
+            call_id,
+            pick.command.clone(),
+            provider,
+            info.map(|i| i.title),
+        );
         sink.step(BrainTurnKind::Tool, tool.clone());
         let (output, failed) = match invoke(&pick.command, pick.args.clone()) {
             Ok(request) => self.invoke_for(turn, PERSON, request),
