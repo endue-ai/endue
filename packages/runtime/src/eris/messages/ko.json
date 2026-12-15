@@ -16,6 +16,7 @@
   "eris.turn.label": "Eris가 하는 일",
   "eris.turn.heard": "들은 말",
   "eris.turn.wrote": "쓴 말",
+  "eris.turn.before": "이전 답",
   "eris.turn.rows": "Eris가 찾아가는 곳",
   "eris.turn.waiting": "대기 중",
   "eris.turn.needs": "답변 필요",

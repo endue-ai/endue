@@ -199,3 +199,62 @@ test("with reduced motion and on the narrowest desk the card holds", async ({ pa
   expect(moving).toEqual(["none", "none"]);
   await shot(page, "3-narrow");
 });
+
+test("the next line keeps her previous answer apart, above it (#1479)", async ({ page }) => {
+  await openShell(page, "?lang=en");
+  await tell(page, "What does flip mean?");
+  await page.evaluate(() => {
+    const turn = window.__shell.bridge.fake.turn();
+    const look = { callId: "c1", command: "endue.files.list", provider: "endue.files" };
+    turn?.step({ kind: "tool", ...look, title: "List Downloads" });
+    turn?.step({ kind: "tool-result", ...look, ok: true });
+    turn?.answer(
+      "“Flip” means to turn something over. A Galaxy Z Flip is a phone that folds top to bottom.",
+    );
+    turn?.end();
+  });
+  await step(page, 1600);
+  await step(page, 1600);
+  const card = page.locator(".turn-card");
+  await expect(card).toHaveAttribute("data-outcome", "done");
+  // The next line: her last answer moves apart under "Previous answer"; the new one is still to come.
+  await tell(page, "Hi, what's the weather today?");
+  await expect(card).toBeVisible();
+  const before = card.locator(".turn-before");
+  await expect(before).toBeVisible();
+  await expect(before.locator(".turn-before-head")).toHaveText(
+    "Previous answer “What does flip mean?”",
+  );
+  await expect(before.locator(".turn-before-answer")).toContainText("A Galaxy Z Flip");
+  await expect(card.locator(".turn-line")).toHaveText("You wrote “Hi, what's the weather today?”");
+  await expect(card.locator(".turn-answer")).toBeHidden();
+  await expect(card.locator(".turn-working-text")).toHaveText(/^Eris is thinking · \d+ s$/);
+  // Muted and apart: text-muted words over a hairline, no surface of its own.
+  const look = await before.evaluate((el) => {
+    const s = getComputedStyle(el);
+    const words = getComputedStyle(el.querySelector(".turn-before-answer") as Element);
+    return {
+      border: s.borderBottomStyle,
+      background: s.backgroundColor,
+      lines: Math.round(
+        (el.querySelector(".turn-before-answer") as HTMLElement).getBoundingClientRect().height /
+          Number.parseFloat(words.lineHeight),
+      ),
+    };
+  });
+  expect(look.border).toBe("solid");
+  expect(look.background).toBe("rgba(0, 0, 0, 0)");
+  expect(look.lines).toBeLessThanOrEqual(2);
+  await shot(page, "4-previous-thinking");
+  await page.evaluate(() => {
+    const turn = window.__shell.bridge.fake.turn();
+    turn?.answer("It is sunny in Seoul today, with a high of 4 degrees.");
+    turn?.end();
+  });
+  await step(page, 1600);
+  await expect(card.locator(".turn-answer")).toHaveText(
+    "It is sunny in Seoul today, with a high of 4 degrees.",
+  );
+  await expect(before).toBeVisible();
+  await shot(page, "5-previous-answered");
+});
