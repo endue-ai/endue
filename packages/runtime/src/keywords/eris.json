@@ -63,6 +63,14 @@
     "fr": ["arrêter la tâche", "annuler la tâche"],
     "de": ["Aufgabe stoppen", "Aufgabe abbrechen"]
   },
+  "desk.eris.baton": {
+    "en": ["add to the baton", "hand-off note"],
+    "ko": ["바통에 추가", "넘길 때 전할 말"],
+    "ja": ["バトンに追加", "引き継ぎメモ"],
+    "zh": ["加到接力棒", "交接说明"],
+    "fr": ["ajouter au relais", "note de passation"],
+    "de": ["zum Staffelstab hinzufügen", "Übergabenotiz"]
+  },
   "desk.routines.list": {
     "en": ["routines", "scheduled", "automations"],
     "ko": ["루틴", "루틴 목록", "예약된 일"],
