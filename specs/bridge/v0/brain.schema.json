@@ -985,6 +985,33 @@
         "state": { "$ref": "#/$defs/BrainDelegationState" },
         "text": { "type": "string", "maxLength": 8000 },
         "conversationUrl": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "session": {
+          "description": "The program's session it continues (ADR 0761): a local claude or codex task only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fork": {
+          "description": "With session, codex only: it continues a copy of the session.",
+          "type": "boolean"
+        },
+        "sessionId": {
+          "description": "The session its run works in, once the run said it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "baton": {
+          "description": "What the earlier tasks handed it, as its agent reads it (ADR 0762).",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "added": {
+          "description": "Lines the person added to its baton before it started.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "maxItems": 5
+        },
         "updatedAt": {
           "description": "RFC 3339, set by the core when it keeps the task.",
           "type": "string"

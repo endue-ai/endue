@@ -2,6 +2,7 @@
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
 import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
+import { BATON_SETTINGS } from "../eris/baton";
 import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { isSequence } from "../sequences/parse";
@@ -293,6 +294,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   ...PROGRESS_SETTINGS,
   // Her check before she says a task is done (ADR 0671).
   ...CHECK_SETTINGS,
+  // Whether a baton between agents waits for your yes (ADR 0762).
+  ...BATON_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

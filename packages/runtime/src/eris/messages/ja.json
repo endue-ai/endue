@@ -110,6 +110,8 @@
   "eris.helpers.interrupted": "中断",
   "eris.helpers.blocked": "先行するタスクが完了しなかったため、このタスクを開始できませんでした。",
   "eris.helpers.noSession": "このコンピューターでそのプログラムが見つからないため、セッションを続けられません。",
+  "eris.helpers.baton": "タスクのバトンに一行足す",
+  "eris.helpers.batonReady": "{name}へのバトンの準備ができました（{from}の作業）。渡しますか？",
   "eris.helpers.tooLong": "先行するタスクの返答が長すぎます。必要な部分を選んで、もう一度任せてください。",
   "eris.helpers.noReason": "endue AI は理由を返しませんでした。会話を開いて確認してください。",
   "eris.helpers.needsReply": "エージェントが会話であなたの返事を待っています。",

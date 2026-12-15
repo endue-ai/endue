@@ -607,7 +607,9 @@ A turn the desk stopped in the middle of is ended, when the desk opens again, by
 **brain.delegations.*** keep the tasks Eris delegated (ADR 0445, ADR 0507), under `brain:converse`.
 `save` replaces each task with its id or adds it to its batch; `list` gives them newest batch first, 40 a
 page with `next`; `clear` removes every batch none of whose tasks is queued or running. A desk that opens
-again lists the tasks that were queued or running as `interrupted`.
+again lists the tasks that were queued or running as `interrupted`. A task keeps the session it
+continues and the one its run works in (ADR 0761), and the baton the earlier tasks handed it with the
+lines the person added (ADR 0762).
 
 **perm.revoke** gives a grant back. People can revoke any grant at any time; callers learn about it from
 `perm.changed`. With a `perm:manage` scope it revokes another caller's grant, for the person's

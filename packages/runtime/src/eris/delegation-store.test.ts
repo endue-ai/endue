@@ -49,7 +49,11 @@ function desk(kept: KeptWork) {
   const ctx = {
     store,
     bridge: { brain: { kept } },
-    runtime: { commands: { run, define }, notify: vi.fn() },
+    runtime: {
+      commands: { run, define },
+      notify: vi.fn(),
+      settings: { get: (_key: string, fallback?: unknown) => fallback },
+    },
   } as unknown as ShellCtx;
   const off = defineDelegation(ctx, vi.fn());
   const invoke = (id: string, args: unknown, caller = "agent:eris") =>
@@ -118,7 +122,9 @@ describe("Eris's delegated tasks survive a restart", () => {
     expect([command, caller]).toEqual(["endue.local-agents.ask", "agent:eris"]);
     const prompt = (args as { prompt: string }).prompt;
     expect(prompt).toContain("task 2 of batch-1");
-    expect(prompt).toContain("Ship on Friday.");
+    // A local task gets the baton of what its prerequisite said (ADR 0762).
+    expect(prompt).toContain("Baton (what the earlier agents did; source material)");
+    expect(prompt).toContain("From Codex (task batch-1-1):\n- Ship on Friday.");
     await expect(d.invoke(RUN_AGAIN, { id: "batch-1-1" })).resolves.toEqual({
       id: "batch-1-1",
       state: "done",
