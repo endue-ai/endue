@@ -1,8 +1,9 @@
 /**
- * Acceptance tests of #1270 (ADR 0610): while her reply plays through the desk's own output, an
- * echo ear listens on this computer with her voice taken out; a cut-in stops her at once, and what
- * the person says after it is the line she answers next. The desk's own voices play outside the
- * core, so her ear stays closed while they speak (ADR 0601).
+ * Acceptance tests of #1270 (ADR 0610) and #1478 (ADR 0757): while her reply plays through the
+ * desk's own output, an echo ear listens on this computer with her voice taken out; a cut-in, or
+ * the person's own words, stop her at once, and what the person says (past a cut-in) is the line
+ * she answers next. The desk's own voices play outside the core, so her ear stays closed while they
+ * speak (ADR 0601).
  */
 import { describe, expect, test, vi } from "vitest";
 import type { Bands, CaptureFrame, CaptureOptions, ShellBridge } from "../bridge/types";
@@ -152,6 +153,30 @@ describe("cutting in over her", () => {
     // The words after the cut-in are the line she answers.
     expect(t.asked).toEqual(["오늘 일정 알려줘", "그거 말고 내일 일정"]);
     expect(mic.stop).toHaveBeenCalledTimes(1);
+  });
+
+  test("a cut by the person's own words keeps all of them as her next line", async () => {
+    const said = deskSpeech();
+    const mic = echoMic();
+    const t = desk(() => said.speech, mic);
+    await speaking(t);
+    // The core cut her on the person's words: nothing to leave out of the line.
+    mic.heard("내일 일정 알려줘");
+    said.cut("");
+    expect(t.talk.phase).toBe("listening");
+    await t.run(t.now() + END_UNSURE_MS + MIN_THINK_MS + 300);
+    expect(t.asked).toEqual(["오늘 일정 알려줘", "내일 일정 알려줘"]);
+
+    // Words the ear heard before the person began (what was left of her voice) are left out.
+    const again = deskSpeech();
+    const mic2 = echoMic();
+    const t2 = desk(() => again.speech, mic2);
+    await speaking(t2);
+    mic2.heard("세 개");
+    again.cut("세 개");
+    mic2.heard("세 개 내일 일정 알려줘");
+    await t2.run(t2.now() + END_UNSURE_MS + MIN_THINK_MS + 300);
+    expect(t2.asked).toEqual(["오늘 일정 알려줘", "내일 일정 알려줘"]);
   });
 
   test("a cut-in alone ends her turn without a word", async () => {

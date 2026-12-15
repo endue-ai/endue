@@ -1,9 +1,10 @@
 /**
- * The person cutting in over her (ADR 0610). While a line that can be cut in on plays (her voice
- * through the desk's own output), an echo ear listens on this computer with her voice taken out,
- * and the core ends the line once its words begin with a cut-in ("잠깐", "wait"). What the person
- * says after the cut-in is their next line, heard on the same ear: the words up to and with the
- * cut-in are left out, so neither what was left of her voice nor the cut-in reaches the brain.
+ * The person cutting in over her (ADR 0610, ADR 0757). While a line that can be cut in on plays (her
+ * voice through the desk's own output), an echo ear listens on this computer with her voice taken
+ * out, and the core ends the line once its words begin with a cut-in ("잠깐", "wait") or the person
+ * says two words of their own ("내일 일정"). What the person says is their next line, heard on the
+ * same ear: the words the core names (up to and with a cut-in, or those before the person began) are
+ * left out, so neither what was left of her voice nor the cut-in reaches the brain.
  */
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
@@ -12,7 +13,7 @@ import type { Ear, Speech, TalkDeps } from "./talk-types";
 
 const lead = (text: string) => text.replace(/^[\s,.!?;:、。，！？…]+/u, "").trim();
 
-/** `text` past the words that cut her (`heard`, as the ear heard them then). */
+/** `text` past the words the core left out of the cut (`heard`, as the ear heard them then). */
 export function after(heard: string, text: string): string {
   const cut = heard.trim();
   const all = text.trim();
@@ -34,7 +35,7 @@ export async function echoEar(
   return ear;
 }
 
-/** `ear` with the words up to and with the cut-in left out. */
+/** `ear` with the words the core left out of the cut (a cut-in, what came before) left out. */
 export function past(ear: Ear, heard: string): Ear {
   return {
     live: ear.live,
