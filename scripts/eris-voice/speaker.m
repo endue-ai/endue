@@ -1,6 +1,8 @@
 // Private stdin protocol: one JSON {text,lang,voice} per line, voice optional. The parent
 // terminates the helper to interrupt both inference and buffered audio. Weights stay mapped
-// between completed turns.
+// between completed turns. Started with --pipe, the helper plays nothing: it prints each piece as
+// `pcm <base64 of mono 16-bit little-endian samples at 24 kHz>`, and the desk plays them through
+// its own speaker, where her voice can be taken out of the microphone (ADR 0759).
 #import <AVFoundation/AVFoundation.h>
 #import <Foundation/Foundation.h>
 #include "qwen_tts.h"
@@ -15,15 +17,33 @@
 @property(nonatomic, strong) NSMutableData *recording;
 @property(nonatomic, strong) dispatch_group_t buffers;
 @property(nonatomic, strong) dispatch_semaphore_t slots;
+@property BOOL pipe;
 @property BOOL started;
 @end
 @implementation Output
 @end
 
+// One piece of her voice for the desk: Apple's processors are little-endian, as the desk reads it.
+static void pipeOut(const float *samples, int count) {
+    NSMutableData *pcm = [NSMutableData dataWithLength:(NSUInteger)count * sizeof(int16_t)];
+    int16_t *to = pcm.mutableBytes;
+    for (int i = 0; i < count; i++) to[i] = (int16_t)lrintf(fmaxf(-1.0f, fminf(1.0f, samples[i])) * 32767.0f);
+    printf("pcm %s\n", [pcm base64EncodedStringWithOptions:0].UTF8String);
+    fflush(stdout);
+}
+
 static int play(const float *samples, int count, void *opaque) {
     @autoreleasepool {
         Output *out = (__bridge Output *)opaque;
         if (count <= 0) return 0;
+        if (out.pipe) {
+            if (!out.started) {
+                out.started = YES;
+                puts("playing");
+            }
+            pipeOut(samples, count);
+            return 0;
+        }
         if (out.recording) {
             [out.recording appendBytes:samples length:(NSUInteger)count * sizeof(float)];
             out.started = YES;
@@ -74,7 +94,7 @@ static BOOL saveRecording(NSData *recording, NSURL *file, double cue) {
 }
 
 static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSString *voice,
-                  NSURL *file, double cue) {
+                  NSURL *file, double cue, BOOL pipe) {
     // The preset the person picked (ADR 0618), else Aiden, the bright, sunny male voice (ADR
     // 0446). The 0.6B model takes no style instruction, so the preset carries the tone, in Korean
     // and English alike. A voice this model does not have falls back to Aiden: no reply fails.
@@ -90,6 +110,8 @@ static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSStrin
     out.slots = dispatch_semaphore_create(5);
     if (file) {
         out.recording = [NSMutableData data];
+    } else if (pipe) {
+        out.pipe = YES;
     } else {
         out.engine = [AVAudioEngine new];
         out.player = [AVAudioPlayerNode new];
@@ -130,7 +152,8 @@ static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSStrin
 
 int main(int argc, char **argv) {
     BOOL render = (argc == 4 || argc == 5) && strcmp(argv[2], "--render") == 0;
-    if ((!render && argc != 2) || strlen(argv[1]) >= sizeof(((qwen_tts_ctx_t *)0)->model_dir)) return 2;
+    BOOL pipe = argc == 3 && strcmp(argv[2], "--pipe") == 0;
+    if ((!render && !pipe && argc != 2) || strlen(argv[1]) >= sizeof(((qwen_tts_ctx_t *)0)->model_dir)) return 2;
     double cue = argc == 5 ? strtod(argv[4], NULL) : 0;
     if (argc == 5 && (!isfinite(cue) || cue < 0.2 || cue > 3600)) return 2;
     qwen_set_threads(4);
@@ -152,7 +175,7 @@ int main(int argc, char **argv) {
         if (![voice isKindOfClass:NSString.class] || voice.length > 32) voice = nil;
         NSURL *file = render ? [NSURL fileURLWithPath:@(argv[3])] : nil;
         if (file) model->seed = 42;
-        if (!speak(model, text, lang, file ? nil : voice, file, cue)) return 1;
+        if (!speak(model, text, lang, file ? nil : voice, file, cue, pipe)) return 1;
         puts("done");
         fflush(stdout);
         if (file) break;

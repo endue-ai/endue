@@ -89,6 +89,7 @@ const pages = remotePages(window, shellSurfaces(), (id) => void desk.runtime.foc
 let ownPages: WindowPages | undefined;
 // Shell parts choose their renderer when they mount.
 document.documentElement.classList.add("desk-compositor");
+const bridge = shellBridge(core);
 const desk = mountDesk({
   windowManager: seam.host,
   pages,
@@ -99,11 +100,13 @@ const desk = mountDesk({
   },
   root,
   bridge: {
-    ...shellBridge(core),
+    ...bridge,
     hud: hudHost(),
     // macOS hears with its own recogniser; elsewhere Eris's hearing model is asked for (ADR 0546).
+    // Her local and system voices play through the desk's own output, so she can be cut in on
+    // there too (ADR 0759).
     ...(navigator.userAgent.includes("Macintosh")
-      ? { voice: nativeVoice() }
+      ? { voice: nativeVoice(bridge.audio.out) }
       : { hearing: nativeHearing() }),
   },
   core,

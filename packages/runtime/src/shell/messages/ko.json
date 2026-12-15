@@ -288,5 +288,13 @@
   "shell.taskStopped": "멈췄어요",
   "shell.taskEmpty": "지금 하는 작업이 없어요. Eris에게 말하거나 입력하면 여기에 보여요.",
   "shell.taskVoiceHint": "말로: \"2번 멈춰\", \"1번 어디까지 했어?\"",
-  "shell.taskCount": "{n}개 진행 중"
+  "shell.taskCount": "{n}개 진행 중",
+  "shell.taskNeeds": "{what} 승인을 기다려요",
+  "shell.taskAnswering": "답을 쓰는 중",
+  "shell.taskThinking": "생각하는 중",
+  "shell.taskSteps": "한 일",
+  "shell.taskDetails": "{line} 작업 자세히",
+  "shell.taskSpoken": "말로 시킴",
+  "shell.taskTyped": "입력해서 시킴",
+  "shell.taskCalls": "도구 {n}번"
 }

@@ -94,6 +94,29 @@ export const schemas = {
     args: object({ tasks: { type: "array", items: ASK, minItems: 1, maxItems: 4 } }, ["tasks"]),
     readOnly: true,
   },
+  find: {
+    description:
+      "Find the Claude Code and Codex sessions on this computer that already hold a piece of work, " +
+      "best first, with a score and why: the request's words in the title, the same project " +
+      "folder and branch, how recently it was active. Call it before handing over work that " +
+      "continues earlier work, then continue the best fit (its sessionId) instead of starting " +
+      "again. A session marked running is in use by a run now. Words are the person's request.",
+    args: object(
+      {
+        words: { type: "string", minLength: 1, maxLength: 500 },
+        agent: AGENT,
+        folder: {
+          type: "string",
+          pattern: "^(~|/)",
+          description: "The project folder the work is in, such as ~/work/app.",
+        },
+        branch: { type: "string", maxLength: 256 },
+        limit: { type: "integer", minimum: 1, maximum: 5 },
+      },
+      ["words"],
+    ),
+    readOnly: true,
+  },
   runs: {
     description:
       "The work handed to local agents, the newest first: the agent, how it stands (running, " +
@@ -141,6 +164,24 @@ export function sessionsArgs(args: unknown) {
     from: from as LocalAgentSource,
     query: text(a.query),
     limit: limitOf(a.limit, 20, 50),
+  };
+}
+
+/** What to find (desk.agents.find-session): the request's words, and where it is. */
+export function findArgs(args: unknown) {
+  const a = fields(args);
+  const words = text(a.words);
+  if (!words) throw bad("words must say what the work is");
+  if (words.length > 500) throw bad("words is longer than 500 characters");
+  const folder = text(a.folder);
+  if (folder && !/^(~|\/)/.test(folder)) throw bad("folder must start with ~ or /");
+  const branch = text(a.branch);
+  return {
+    words,
+    ...(a.agent === undefined ? {} : { agent: agentOf(a.agent) }),
+    ...(folder ? { folder } : {}),
+    ...(branch ? { branch: branch.slice(0, 256) } : {}),
+    limit: limitOf(a.limit, 3, 5),
   };
 }
 

@@ -7,15 +7,18 @@
  * works with and for how long, and stops by its button, as by "2번 멈춰"; a question is answered in
  * words on the talk line (ADR 0725), so its button only puts the caret there. Both are overlays
  * (`.popover`), the parts the compositor draws above every window and lets hear the pointer.
+ * Each group says how many it holds and folds; each task unfolds to how it goes (`task-row.ts`,
+ * ADR 0758): open ones unfolded, ended ones folded, until the person turns one.
  */
-import { STOP_TASK } from "../eris/delegation";
-import { stopTask } from "../eris/task-control";
 import { type ErisTask, isOpen } from "../eris/tasks";
-import { runGesture } from "../gesture";
 import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
+import { type Group, groupOf } from "./task-detail";
+import { handedRow, type RowParts, taskRow } from "./task-row";
+
+export { elapsed } from "./task-row";
 
 /** The command that slides the panel in or out. */
 export const TASKS_COMMAND = "desk.eris.tasks";
@@ -24,12 +27,6 @@ const GAP = 8;
 
 const busy = (s: DeskState) =>
   s.helpers.filter((r) => r.state === "queued" || r.state === "running");
-
-/** m:ss of `ms`. */
-export function elapsed(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
 
 export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   const tr = ctx.tr;
@@ -70,50 +67,50 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   };
   const answer = () =>
     (root.ownerDocument.getElementById("composer-input") as HTMLElement | null)?.focus();
-  const button = (key: string, words: string, press: () => void) =>
-    h(
-      "button",
-      { class: "btn btn-outline btn-xs", type: "button", "data-key": key, onClick: press },
-      words,
-    );
+  /** Tasks the person turned from how they start (open unfolded, ended folded), and folded groups. */
+  const turned = new Set<number>();
+  const folded = new Set<Group>();
+  const parts = (s: DeskState): RowParts => ({
+    ctx,
+    lang: s.lang,
+    tr,
+    now: ctx.ticker.now(),
+    helpers: s.helpers,
+    unfolded: (t: ErisTask) => isOpen(t) !== turned.has(t.key),
+    fold: (key) => {
+      if (!turned.delete(key)) turned.add(key);
+      draw();
+    },
+    answer,
+  });
 
-  const taskRow = (t: ErisTask): Child => {
-    const now = ctx.ticker.now();
-    const open = isOpen(t);
-    const said =
-      t.state === "waiting"
-        ? tr("taskWaiting")
-        : t.state === "running"
-          ? (t.now ?? tr("taskStarting"))
-          : t.state === "done"
-            ? (t.answer ?? tr("taskDone"))
-            : tr(t.state === "stopped" ? "taskStopped" : "taskFailed");
-    return h(
-      "div",
-      { class: "task-row", "data-state": t.state, "data-task": String(t.key) },
-      h("span", { class: "task-n", "aria-hidden": "true" }, open ? String(t.n) : ""),
-      h(
-        "div",
-        { class: "task-main" },
-        h("span", { class: "task-line", title: t.line }, t.line),
-        h("span", { class: "task-now" }, said),
-      ),
-      h("span", { class: "task-time" }, elapsed((t.endedAt ?? now) - t.startedAt)),
-      open
-        ? h(
-            "div",
-            { class: "task-acts" },
-            t.state === "waiting" ? button(`task-answer-${t.key}`, tr("taskAnswer"), answer) : null,
-            t.turnId
-              ? button(`task-stop-${t.key}`, tr("taskStop"), () => void stopTask(ctx, t.key))
-              : null,
-          )
-        : null,
-    );
+  const TITLES: Record<Group, Parameters<typeof tr>[0]> = {
+    waiting: "taskWaitingGroup",
+    running: "taskRunningGroup",
+    handed: "taskHelpersGroup",
+    ended: "taskEndedGroup",
   };
-
-  const group = (title: string, rows: Child[]): Child[] =>
-    rows.length ? [h("div", { class: "pop-title task-group" }, title), ...rows] : [];
+  const group = (id: Group, rows: Child[], count = rows.length): Child[] => {
+    if (!rows.length) return [];
+    const shut = folded.has(id);
+    const title = h(
+      "button",
+      {
+        class: "menu-item pop-title task-group",
+        type: "button",
+        "data-key": `task-group-${id}`,
+        "data-group": id,
+        "aria-expanded": String(!shut),
+        onClick: () => {
+          if (!folded.delete(id)) folded.add(id);
+          draw();
+        },
+      },
+      h("span", {}, `${tr(TITLES[id])} · ${count}`),
+      icon(shut ? "chevron-down" : "chevron-up", 14),
+    );
+    return [title, ...(shut ? [] : rows)];
+  };
 
   const draw = () => {
     const s = ctx.store.get();
@@ -143,36 +140,32 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     ]);
     panel.setAttribute("aria-label", tr("taskPanel"));
     slide(open);
-    const ended = tasks.filter((t) => !isOpen(t)).reverse();
-    const helperRows = helpers.map((r) =>
-      h(
-        "div",
-        { class: "task-row", "data-state": "running", "data-handed": r.id },
-        h("span", { class: "task-n", "aria-hidden": "true" }),
-        h(
-          "div",
-          { class: "task-main" },
-          h("span", { class: "task-line", title: r.task }, r.task),
-          h("span", { class: "task-now" }, r.name),
-        ),
-        h("span", { class: "task-time" }),
-        h(
-          "div",
-          { class: "task-acts" },
-          button(`helper-stop-${r.id}`, tr("taskStop"), () => {
-            void runGesture(ctx.runtime, STOP_TASK, { id: r.id });
-          }),
-        ),
-      ),
-    );
-    const rows = [
-      ...group(tr("taskWaitingGroup"), tasks.filter((t) => t.state === "waiting").map(taskRow)),
-      ...group(tr("taskRunningGroup"), tasks.filter((t) => t.state === "running").map(taskRow)),
-      ...group(tr("taskHelpersGroup"), helperRows),
-      ...group(tr("taskEndedGroup"), ended.map(taskRow)),
-    ];
     // Put away, it holds nothing: what it lists is drawn as it comes out.
     if (panel.hidden) return render(panel, () => []);
+    const p = parts(s);
+    const by = (id: Group) => tasks.filter((t) => groupOf(t, s.helpers) === id);
+    // The handed work of a task listed here is under that task; the rest has rows of its own.
+    const listed = new Set(tasks.flatMap((t) => t.batches ?? []));
+    const loose = helpers.filter((r) => !listed.has(r.batch));
+    const row = (t: ErisTask) => taskRow(p, t);
+    const handed = by("handed").reverse().map(row);
+    const rows = [
+      ...group("waiting", by("waiting").map(row)),
+      ...group("running", by("running").map(row)),
+      ...group(
+        "handed",
+        loose.length
+          ? [
+              ...handed,
+              h("ul", { class: "task-steps task-loose" }, ...loose.map((r) => handedRow(p, r))),
+            ]
+          : handed,
+        handed.length + loose.length,
+      ),
+      ...group("ended", by("ended").reverse().map(row)),
+    ];
+    // Drawn again each second while something runs: the list keeps where the person scrolled to.
+    const scrolled = panel.querySelector(".task-panel-body")?.scrollTop ?? 0;
     render(panel, () => [
       h(
         "div",
@@ -201,6 +194,8 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
       ),
       h("div", { class: "task-panel-foot" }, tr("taskVoiceHint")),
     ]);
+    const body = panel.querySelector(".task-panel-body");
+    if (body && scrolled) body.scrollTop = scrolled;
   };
 
   draw();

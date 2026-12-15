@@ -16,6 +16,7 @@
   "eris.turn.label": "Eris の作業",
   "eris.turn.heard": "聞き取った内容",
   "eris.turn.wrote": "入力した内容",
+  "eris.turn.before": "前の答え",
   "eris.turn.rows": "Eris のアクセス先",
   "eris.turn.waiting": "待機中",
   "eris.turn.needs": "返答が必要です",

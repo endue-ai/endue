@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
 import { emptyState, Store } from "../shell/state";
-import { added, type ErisTask, freeNumber, isOpen, KEPT_ENDED, trackTask } from "./tasks";
+import {
+  added,
+  type ErisTask,
+  freeNumber,
+  isOpen,
+  KEPT_ENDED,
+  REPLY_MAX,
+  trackTask,
+} from "./tasks";
 
 const task = (key: number, n: number, state: ErisTask["state"] = "running"): ErisTask => ({
   key,
@@ -50,7 +58,7 @@ describe("her tasks (ADR 0728)", () => {
     one.named("t7");
     one.step(tool("example.mail.latest", "Latest mail"));
     one.step({ ...tool("example.mail.latest"), kind: "tool-result", ok: true });
-    two.waiting(true);
+    two.needs("a1", true);
     clock = 5000;
     one.end({ text: "Done.\nThree moved." });
     const [a, b] = store.get().erisTasks;
@@ -63,11 +71,69 @@ describe("her tasks (ADR 0728)", () => {
     });
     expect(a?.now).toContain("Latest mail");
     expect(b?.state).toBe("waiting");
-    two.waiting(false);
+    two.needs("a1", false);
     two.end({ text: "", reason: "stopped" });
     expect(store.get().erisTasks.at(1)?.state).toBe("stopped");
     // A third takes number 1 again, now that both ended.
     trackTask(store, "Open the calendar", false, () => clock);
     expect(store.get().erisTasks.at(-1)?.n).toBe(1);
+  });
+
+  it("keeps how it goes: where it went, her plan, her check, the work it handed off (ADR 0758)", () => {
+    const store = new Store(emptyState("en"));
+    let clock = 0;
+    const one = trackTask(store, "Send Mina the notes", false, () => clock);
+    const get = () => store.get().erisTasks[0] as ErisTask;
+    const find = {
+      ...tool("example.contacts.find", "Find a contact"),
+      provider: "example.contacts",
+    };
+    one.step({ ...find, callId: "c1" });
+    clock = 400;
+    one.step({ ...find, callId: "c1", kind: "tool-result", ok: true });
+    // Her word on her plan is not a place she went to.
+    one.step({ ...tool("desk.eris.progress", "Tell progress"), callId: "c2", provider: "desk" });
+    one.plan({ total: 3, done: 1, step: "writing the mail" });
+    one.step({ ...tool("example.mail.send", "Send mail"), callId: "c3" });
+    one.needs("a1", true);
+    one.needs("a2", true);
+    one.needs("a1", false);
+    expect(get().state).toBe("waiting");
+    expect(get().steps?.map((r) => [r.key, r.state])).toEqual([
+      ["app:example.contacts", "done"],
+      ["app:example.mail", "needs"],
+    ]);
+    one.needs("a2", false);
+    expect(get()).toMatchObject({ state: "running", calls: 2, plan: { total: 3, done: 1 } });
+    expect(get().now).toContain("Send mail");
+    one.handed("b1");
+    one.handed("b1");
+    one.checked([{ part: "The notes went", state: "met" }]);
+    one.url("endue:a7", "https://example.invalid/c/1");
+    one.answering();
+    expect(get()).toMatchObject({
+      batches: ["b1"],
+      checked: [{ part: "The notes went", state: "met" }],
+      urls: { "endue:a7": "https://example.invalid/c/1" },
+      answering: true,
+    });
+    one.end({ text: `Sent.\n${"x".repeat(REPLY_MAX + 10)}` });
+    expect(get().answer).toBe("Sent.");
+    expect(get().reply?.endsWith("…")).toBe(true);
+    expect([...(get().reply ?? "")].length).toBe(REPLY_MAX + 1);
+    expect(get().steps?.find((r) => r.key === "app:example.mail")?.state).toBe("failed");
+  });
+
+  it("marks a row by what a call names, even once the turn ended", () => {
+    const store = new Store(emptyState("en"));
+    const one = trackTask(store, "Ask Mina's agent", false, () => 0);
+    const ask = { ...tool("desk.endue.ask", "Ask"), callId: "c1", provider: "desk" };
+    one.step(ask);
+    one.hint("desk.endue.ask", { agent: { id: "a7", name: "Mina's agent" } });
+    one.step({ ...ask, kind: "tool-result", ok: true });
+    one.end({ text: "Asked." });
+    one.hint("desk.endue.ask", { agent: { id: "a7", name: "Mina's agent" }, failed: "No credit" });
+    const row = store.get().erisTasks[0]?.steps?.[0];
+    expect(row).toMatchObject({ key: "endue:a7", name: "Mina's agent", state: "failed" });
   });
 });

@@ -1,0 +1,32 @@
+/* Her answer before this turn's (turn-before.ts), at the top of her turn card: muted, its line on
+   one row and two lines of the answer, over a hairline, so the answer to come is never read as the
+   old one. Text only: no colour, no surface. */
+.turn-before {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--desk-border);
+}
+.turn-before[hidden] { display: none; }
+.turn-before-head {
+  margin: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.turn-before-label { font-weight: 600; }
+.turn-before-answer {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}

@@ -15,10 +15,12 @@ import type { LocalAgentsBridge, LocalAsk } from "../bridge/types";
 import type { CommandCaller } from "../commands";
 import { CommandError } from "../commands";
 import type { ShellCtx } from "../shell/context";
+import { findSessions } from "./local-agent-find";
 import {
   askArgs,
   dispatchArgs,
   type Fields,
+  findArgs,
   importArgs,
   schemas,
   sessionsArgs,
@@ -246,6 +248,22 @@ export function defineLocalAgentCommands(
         const { agent, from, query, limit } = sessionsArgs(args);
         const page = await local().sessions(agent, { from, limit, ...(query ? { query } : {}) });
         return { sessions: page.sessions.map(sessionAnswer), total: page.total };
+      },
+    ),
+    define(
+      "desk.agents.find-session",
+      "Local agents: find the sessions that hold a piece of work",
+      ["find", "session", "continue", "resume", "세션 찾기", "이어서"],
+      schemas.find,
+      async (args) => {
+        const ask = findArgs(args);
+        const running = new Set(
+          ctx.store
+            .get()
+            .localRuns.filter((run) => run.state === "running" && run.sessionId)
+            .map((run) => run.sessionId as string),
+        );
+        return findSessions(local(), ask, ctx.wall(), running);
       },
     ),
     define(
