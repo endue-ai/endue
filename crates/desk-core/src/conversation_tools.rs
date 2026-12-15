@@ -6,6 +6,7 @@ use desk_brain::{ToolCall, ToolDefinition, TurnContext};
 use desk_bridge::{BrainDesk, BrainTurnReason, BrainTurnTool, MemoryStep};
 use serde_json::Value;
 
+use crate::answer_shown::Shown;
 use crate::conversation::BrainMode;
 use crate::desk_context;
 
@@ -28,6 +29,23 @@ pub(crate) fn call_step(
     }
 }
 
+/// A command call's step once it has run: whether it failed, the first line of why, and what its
+/// answer showed; a failed call keeps its place but shows no gist (ADR 0760).
+pub(crate) fn result_step(
+    tool: BrainTurnTool,
+    failed: bool,
+    message: Option<String>,
+    shown: Shown,
+) -> BrainTurnTool {
+    BrainTurnTool {
+        ok: Some(!failed),
+        message,
+        focus: shown.focus,
+        gist: shown.gist.filter(|_| !failed),
+        ..tool
+    }
+}
+
 /// What runs the tools the brain asks for: the core, once it routes them (CORE-14, ADR 0088), and
 /// the step the desk shows for each command call of Eris's loop (ADR 0089).
 pub(crate) trait Tools: Send + Sync {
@@ -42,6 +60,10 @@ pub(crate) trait Tools: Send + Sync {
     }
     /// The tool's output, and whether it failed. `turn` is the desk's turn the call belongs to.
     fn run(&self, turn: &str, call: &ToolCall) -> (Value, bool);
+    /// What the answer to turn `turn`'s last call showed, taken once after `run` (ADR 0760).
+    fn shown(&self, _turn: &str) -> Shown {
+        Shown::default()
+    }
     fn session(&self, _turn: &str, _mode: &BrainMode, _session: &str) {}
     fn session_closed(&self) {}
     /// The person's line of the desk's turn `turn`, before the brain hears it.

@@ -254,7 +254,7 @@ impl Core {
         Ok(invocation_id)
     }
 
-    pub(crate) fn cmd_answer(&self, caller: &str, params: CmdAnswerParams) -> Answer {
+    pub(crate) fn cmd_answer(&self, caller: &str, mut params: CmdAnswerParams) -> Answer {
         let invocation = {
             let mut commands = self.commands();
             match commands.pending.get(&params.invocation_id) {
@@ -268,6 +268,8 @@ impl Core {
                 format!("{caller} has no invocation {}", params.invocation_id),
             )
         })?;
+        self.answers_shown
+            .keep(invocation.turn.as_deref(), &mut params);
         self.answered(
             &params.invocation_id,
             invocation,
