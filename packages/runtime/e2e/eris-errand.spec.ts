@@ -216,12 +216,13 @@ test("an errand leaves once the line is read, its window glows while the app wor
 
   await step(page, LEG / 2 + 32);
   await step(page, GLOW_IN + 32);
-  // There: the window glows fully while the app works, and the marks stand still.
+  // There: the window glows while the app works, and the marks stand still. It is the window the
+  // person is using, so it glows only faintly (ADR 0760).
   await expect(errand).toHaveAttribute("data-leg", "there");
   expect(await phases(page)).toEqual(["on"]);
   expect(await lit(page)).toEqual([id]);
   await expect(section).toHaveClass(/is-eris-visiting/);
-  expect(await section.evaluate((el) => el.style.getPropertyValue("--eris-glow"))).toBe("1");
+  expect(await section.evaluate((el) => el.style.getPropertyValue("--eris-glow"))).toBe("0.3");
   await shot(page, "3-window-working");
   // The spark and its thread meet the window on its border, not in its middle, and stay on it as
   // the window moves.
@@ -282,6 +283,37 @@ test("an errand leaves once the line is read, its window glows while the app wor
   await expect(section).not.toHaveClass(/is-eris-visiting/);
   expect(await mind(page)).toBeNull();
   await expect(page.locator(".soul-live")).toHaveText("It is tidy now.");
+});
+
+test("the window the person is using glows only faintly, and fully once focus leaves it", async ({
+  page,
+}) => {
+  const { id, app } = await windowInUse(page);
+  await page.evaluate((provider) => {
+    const { bridge } = window.__shell;
+    bridge.brain.say = async (_text, onStep) => {
+      const call = { callId: "call-1", command: `${provider}.read`, provider, title: "Read" };
+      onStep?.({ kind: "tool", ...call });
+      await new Promise<void>(() => {});
+      return { text: "" };
+    };
+  }, app);
+  await step(page, 16);
+  await tell(page, "tidy this window");
+  await step(page, FLIGHT + 32);
+  await step(page, READ + 32);
+  await step(page, LEG + 32);
+  await step(page, GLOW_IN + 32);
+  const glow = () =>
+    page
+      .locator(`.surface[data-surface="${id}"]`)
+      .evaluate((el) => el.style.getPropertyValue("--eris-glow"));
+  expect(await glow()).toBe("0.3");
+  // The person turns away from it: she is still at it, and it glows fully.
+  await page.evaluate(() => window.__shell.desk.store.set({ focused: null }));
+  await step(page, GLOW_IN + 32);
+  expect(await glow()).toBe("1");
+  expect(await lit(page)).toEqual([id]);
 });
 
 test("an app without a window: the spark waits beside her and no window lights", async ({

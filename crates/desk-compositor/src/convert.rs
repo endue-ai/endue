@@ -46,6 +46,16 @@ pub fn byte_near(v: f32) -> u8 {
     v.round() as u8
 }
 
+/// The `u16` nearest to `v`, held to the type's ends; 0 for NaN.
+#[expect(
+    clippy::cast_possible_truncation,
+    clippy::cast_sign_loss,
+    reason = "a cast of a float ends at the type's ends, and is 0 for NaN"
+)]
+pub fn short_near(v: f32) -> u16 {
+    v.round() as u16
+}
+
 /// The single nearest to `v`, which is what a scene is in: it holds a thousandth of a pixel up to
 /// 8192 of them, and is infinite past the last one.
 #[expect(

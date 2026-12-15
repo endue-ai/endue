@@ -3,7 +3,16 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ManualClock } from "../clock";
 import { Store, sampleState } from "../shell/state";
 import { Ticker } from "../shell/ticker";
-import { GLOW_IN_MS, GLOW_OUT_MS, mountVisiting, USE, VISITING, visitingOf } from "./visiting";
+import {
+  GLOW_IN_MS,
+  GLOW_OUT_MS,
+  mountVisiting,
+  QUIET,
+  USE,
+  VISITING,
+  visitingOf,
+  windowInUse,
+} from "./visiting";
 
 /** A glow softer than a window in use, as another reason to light it would ask for. */
 const SOFT = 0.6;
@@ -134,6 +143,31 @@ describe("the windows Eris is at", () => {
     clock.advance(GLOW_OUT_MS);
     await settle();
     expect(glows()).toEqual([{ id: "endue.mail", glow: 1 }]);
+  });
+
+  it("the window the person is using glows only faintly, and fully again once focus leaves it", async () => {
+    reduced = true;
+    const placed = { id: "endue.mail", app: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
+    const other = { ...placed, id: "endue.notes", app: "endue.notes" };
+    store.set((s) => ({ wm: { ...s.wm, windows: { [s.wm.here]: [placed, other] } } }));
+    store.set({ focused: "endue.mail" });
+    expect(windowInUse(store.get())).toBe("endue.mail");
+    const visiting = mountVisiting(ctx());
+    visiting.enter("endue.mail");
+    visiting.enter("endue.notes");
+    expect(glows()).toEqual([
+      { id: "endue.mail", glow: QUIET },
+      { id: "endue.notes", glow: USE },
+    ]);
+    store.set({ focused: "endue.notes" });
+    await settle();
+    expect(glows()).toEqual([
+      { id: "endue.mail", glow: USE },
+      { id: "endue.notes", glow: QUIET },
+    ]);
+    store.set({ focused: null });
+    await settle();
+    expect(glows().map((w) => w.glow)).toEqual([USE, USE]);
   });
 
   it("a desk has one account of them", () => {

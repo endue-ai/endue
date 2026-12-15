@@ -6,14 +6,20 @@
  * in tenths, so a fade is a few reports to the compositor, not one a frame. The compositor draws the
  * glow around the window's frame where it draws the window (desktop/desk `compositor-desk.ts`); the
  * window's section is marked too (`errand.css`), which lights it on a desk whose page draws its
- * windows. With reduced motion nothing fades. A desk has one account of them (`visitingOf`): the
+ * windows. The window the person is using (the one that shows what has focus) glows only faintly,
+ * whatever lights it, and no light runs round it (ADR 0760): it follows focus as it moves. With
+ * reduced motion nothing fades. A desk has one account of them (`visitingOf`): the
  * talk line's errands and a spoken turn's light the same windows.
  */
 import { cubicBezier } from "../ease";
+import { windowShowing } from "../shell/agent-ref";
 import type { ShellCtx } from "../shell/context";
+import type { DeskState } from "../shell/state";
 
 /** How brightly a window she uses glows. */
 export const USE = 1;
+/** The most the window the person is using glows: a faint rim (ADR 0760). */
+export const QUIET = 0.3;
 /** A window's glow comes up over this long, and goes over this long. */
 export const GLOW_IN_MS = 240;
 export const GLOW_OUT_MS = 480;
@@ -38,6 +44,11 @@ export interface Visiting {
 type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced" | "pages">;
 
 const tenths = (glow: number) => Math.round(glow * 10) / 10;
+
+/** The window the person is using: the one that shows what has focus. */
+export function windowInUse(s: DeskState): string | undefined {
+  return s.focused ? windowShowing(s, s.focused) : undefined;
+}
 
 /** Window `id`'s section where its DOM lies: its own page (ADR 0201), else the desk's. */
 function sectionOf(ctx: Ctx, id: string): HTMLElement | null {
@@ -79,7 +90,8 @@ export function mountVisiting(ctx: Ctx): Visiting {
     const fading = ++fades;
     w.fade = fading;
     const from = w.glow;
-    const to = Math.max(0, ...[...w.reasons].map((r) => r.glow));
+    const most = id === windowInUse(ctx.store.get()) ? QUIET : USE;
+    const to = Math.min(most, Math.max(0, ...[...w.reasons].map((r) => r.glow)));
     const ms = ctx.reduced() ? 0 : to > from ? GLOW_IN_MS : GLOW_OUT_MS;
     void ctx.ticker
       .animate(ms, ease, (t) => {
@@ -93,6 +105,13 @@ export function mountVisiting(ctx: Ctx): Visiting {
         publish();
       });
   };
+  // Focus moves: the window it leaves glows fully again, the one it comes to faintly.
+  ctx.store.watch(
+    (s) => [windowInUse(s)],
+    () => {
+      for (const id of lit.keys()) fade(id);
+    },
+  );
   return {
     enter(window, glow = USE) {
       const reason = { glow };
