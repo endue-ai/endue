@@ -7,6 +7,7 @@ import type {
   AudioLang,
   BrainAttachment,
   BrainDesk,
+  CmdFocus,
   SpaceList,
   StudioAgent,
   StudioAgentsFacetsResult,
@@ -170,6 +171,10 @@ export interface BrainStep {
   ok?: boolean;
   /** tool-result of a failed call only: the first line of the command's error (FT-06). */
   message?: string;
+  /** tool-result only: where in its window the answer lies, as the app said (ADR 0760). */
+  focus?: CmdFocus;
+  /** tool-result of a call that answered only: one line of what it found or did (ADR 0760). */
+  gist?: string;
 }
 
 /** What a turn tells as it goes, besides its steps (FT-06, ADR 0409). */

@@ -130,8 +130,8 @@ fn say(
                     data["id"].as_str().unwrap().to_owned(),
                     data["args"].clone(),
                 ));
-                let answer =
-                    json!({ "invocationId": data["invocationId"], "result": { "done": true } });
+                let answer = json!({ "invocationId": data["invocationId"],
+                    "result": { "done": true }, "gist": "Done" });
                 call(core, SYSTEM, "cmd.answer", answer).unwrap();
             }
             "brain.turn" if data["turnId"] == turn.as_str() => match data["kind"].as_str().unwrap()
@@ -175,6 +175,9 @@ fn a_grammar_line_runs_as_the_person_without_the_brain() {
     );
     assert_eq!(turn.tools.len(), 2, "the step and its result: {turn:?}");
     assert_eq!(turn.tools[1]["ok"], true);
+    // What the answer showed rides on the result step, never on the call's (ADR 0760).
+    assert_eq!(turn.tools[1]["gist"], "Done");
+    assert!(turn.tools[0].get("gist").is_none());
     assert_eq!(turn.said, "Muted the sound.");
 
     let turn = say(&core, &deliveries, "소리 줄여", None);

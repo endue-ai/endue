@@ -104,7 +104,7 @@ function accountOf(status: CoreAccount): AccountStatus {
 /** A tool step of the turn, as the shell draws it. */
 function stepOf(data: BrainTurnData): BrainStep | undefined {
   if ((data.kind !== "tool" && data.kind !== "tool-result") || !data.tool) return undefined;
-  const { callId, command, provider, title, ok, message } = data.tool;
+  const { callId, command, provider, title, ok, message, focus, gist } = data.tool;
   return {
     kind: data.kind,
     callId,
@@ -113,6 +113,8 @@ function stepOf(data: BrainTurnData): BrainStep | undefined {
     ...(title ? { title } : {}),
     ...(ok === undefined ? {} : { ok }),
     ...(message ? { message } : {}),
+    ...(focus ? { focus } : {}),
+    ...(gist ? { gist } : {}),
   };
 }
 

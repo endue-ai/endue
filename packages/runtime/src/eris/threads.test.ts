@@ -1,0 +1,204 @@
+// The threads of Eris's work (ADR 0760): one per place each task goes to and per piece of handed
+// work, in the ADR's colours, at most six, growing out, fading, cut, and running back or pulled
+// when the task ends.
+import { describe, expect, it } from "vitest";
+import type { Helper } from "./delegation";
+import type { ErisTask } from "./tasks";
+import {
+  BACK_MS,
+  Conductor,
+  CUT_MS,
+  DONE_LEVEL,
+  liveThreads,
+  MAX_THREADS,
+  OUT_MS,
+  PULL_MS,
+} from "./threads";
+import type { Row } from "./turn-model";
+
+const row = (key: string, state: Row["state"], more: Partial<Row> = {}): Row => {
+  const [kind, id = ""] = key.split(":") as [Row["kind"], string];
+  return { key, kind, name: id, state, calls: 1, ...more };
+};
+
+const task = (key: number, steps: Row[], more: Partial<ErisTask> = {}): ErisTask => ({
+  key,
+  n: key,
+  line: `task ${key}`,
+  spoken: false,
+  state: "running",
+  startedAt: 0,
+  calls: steps.length,
+  steps,
+  ...more,
+});
+
+const helper = (id: string, batch: string, state: Helper["state"]): Helper => ({
+  id,
+  batch,
+  source: "local",
+  agent: "codex",
+  name: "Codex",
+  task: "Run the tests",
+  state,
+  text: "",
+});
+
+const look = (threads: { id: string; colour: string; phase: string; level: number }[]) =>
+  threads.map((t) => [t.id, t.colour, t.phase, t.level]);
+
+describe("which threads a task has", () => {
+  it("a place she is at is gold, an agent she asks is blue, and the app it goes to is named", () => {
+    const t = task(1, [
+      row("app:endue.mail", "working"),
+      row("agent:claude", "working", { agent: "claude" }),
+      row("endue:hacker", "working", { agent: "hacker" }),
+    ]);
+    const [mail, local, endue] = liveThreads([t], []);
+    expect([mail?.colour, local?.colour, endue?.colour]).toEqual(["gold", "blue", "blue"]);
+    expect(mail).toMatchObject({ provider: "endue.mail", lead: true, level: 1 });
+    expect(local?.view).toBe("local:claude");
+    expect(endue?.view).toBe("endue-agent:hacker");
+  });
+
+  it("a place done with fades, one waiting for the person is amber, one that failed is red", () => {
+    const t = task(1, [
+      row("app:endue.calendar", "done"),
+      row("app:endue.mail", "needs"),
+      row("app:endue.sheets", "failed"),
+      row("app:endue.docs", "waiting", { calls: 0 }),
+    ]);
+    expect(look(liveThreads([t], []))).toEqual([
+      ["1:app:endue.calendar", "gold", "faded", DONE_LEVEL],
+      ["1:app:endue.mail", "amber", "waiting", 1],
+      ["1:app:endue.sheets", "red", "cut", 1],
+    ]);
+  });
+
+  it("only the newest task she runs is hers in gold; the others are grey, but amber still shows", () => {
+    const older = task(1, [row("app:endue.mail", "working"), row("app:endue.notes", "needs")]);
+    const newer = task(2, [row("app:endue.sheets", "working")]);
+    expect(look(liveThreads([older, newer], []))).toEqual([
+      ["1:app:endue.mail", "grey", "on", DONE_LEVEL],
+      ["1:app:endue.notes", "amber", "waiting", 1],
+      ["2:app:endue.sheets", "gold", "on", 1],
+    ]);
+  });
+
+  it("work a task handed on is blue while it runs, amber while it asks, after the task ended too", () => {
+    const t = task(1, [], { state: "done", batches: ["b1"] });
+    const helpers = [
+      helper("b1-1", "b1", "running"),
+      helper("b1-2", "b1", "needs_input"),
+      helper("b1-3", "b1", "done"),
+      helper("b2-1", "b2", "running"),
+    ];
+    const threads = liveThreads([t], helpers);
+    expect(look(threads)).toEqual([
+      ["1:handed:b1-1", "blue", "on", 1],
+      ["1:handed:b1-2", "amber", "waiting", 1],
+    ]);
+    expect(threads[0]).toMatchObject({ kind: "handed", name: "Codex", view: "local:codex" });
+  });
+
+  it("a thread carries where its place's latest answer lies and its line", () => {
+    const focus = { regions: [{ x: 12.5, y: 146.5, width: 324.5, height: 27.5, kind: "read" }] };
+    const t = task(1, [row("app:endue.sheets", "done", { focus, gist: "420M · +18%" } as Row)]);
+    expect(liveThreads([t], [])[0]).toMatchObject({ focus, gist: "420M · +18%" });
+  });
+});
+
+describe("how threads go over time", () => {
+  it("a thread grows out first, then stays on while she is there, and fades once done", () => {
+    const conductor = new Conductor();
+    const at = (state: Row["state"], now: number) =>
+      conductor.update([task(1, [row("app:endue.mail", state)])], [], now);
+    expect(at("working", 0)[0]).toMatchObject({ phase: "out", since: 0, level: 1 });
+    expect(conductor.next()).toBe(OUT_MS);
+    expect(at("working", OUT_MS - 1)[0]?.phase).toBe("out");
+    expect(at("working", OUT_MS)[0]).toMatchObject({ phase: "on", since: OUT_MS });
+    expect(conductor.next()).toBeUndefined();
+    expect(at("done", 2000)[0]).toMatchObject({ phase: "faded", since: 2000, level: DONE_LEVEL });
+    // Another call to the same place: the same thread, on again, a light along it for each call.
+    const again = conductor.update(
+      [task(1, [row("app:endue.mail", "working", { calls: 2 })])],
+      [],
+      2500,
+    );
+    expect(again).toHaveLength(1);
+    expect(again[0]).toMatchObject({ phase: "on", since: 2500, calls: 2 });
+  });
+
+  it("when the task is done its threads run back into her and then go", () => {
+    const conductor = new Conductor();
+    const steps = [row("app:endue.mail", "done"), row("app:endue.calendar", "done")];
+    conductor.update([task(1, steps)], [], 0);
+    const ended = task(1, steps, { state: "done", endedAt: 1000 });
+    const back = conductor.update([ended], [], 1000);
+    expect(back.map((t) => [t.phase, t.level, t.colour])).toEqual([
+      ["back", 0, "gold"],
+      ["back", 0, "gold"],
+    ]);
+    expect(conductor.next()).toBe(1000 + BACK_MS);
+    expect(conductor.update([ended], [], 1000 + BACK_MS)).toEqual([]);
+    expect(conductor.next()).toBeUndefined();
+  });
+
+  it("a stopped task's threads are pulled at once", () => {
+    const conductor = new Conductor();
+    const steps = [row("app:endue.mail", "working"), row("agent:codex", "working")];
+    conductor.update([task(1, steps)], [], 0);
+    const stopped = task(1, steps, { state: "stopped", endedAt: 300 });
+    expect(conductor.update([stopped], [], 300).map((t) => t.phase)).toEqual(["pulled", "pulled"]);
+    expect(conductor.update([stopped], [], 300 + PULL_MS)).toEqual([]);
+  });
+
+  it("a failed place stays cut, red, for a while and then goes without running back", () => {
+    const conductor = new Conductor();
+    const steps = [row("app:endue.sheets", "failed"), row("app:endue.mail", "done")];
+    expect(look(conductor.update([task(1, steps)], [], 0))).toEqual([
+      ["1:app:endue.sheets", "red", "cut", 1],
+      ["1:app:endue.mail", "gold", "faded", DONE_LEVEL],
+    ]);
+    const failed = task(1, steps, { state: "failed", endedAt: 100 });
+    expect(look(conductor.update([failed], [], 100))).toEqual([
+      ["1:app:endue.sheets", "red", "cut", 1],
+      ["1:app:endue.mail", "gold", "back", 0],
+    ]);
+    expect(conductor.next()).toBe(100 + BACK_MS);
+    expect(look(conductor.update([failed], [], CUT_MS - 1))).toEqual([
+      ["1:app:endue.sheets", "red", "cut", 1],
+    ]);
+    expect(conductor.next()).toBe(CUT_MS);
+    expect(conductor.update([failed], [], CUT_MS)).toEqual([]);
+    expect(conductor.next()).toBeUndefined();
+  });
+
+  it("with reduced motion a thread is there or not: nothing grows out or runs back", () => {
+    const conductor = new Conductor();
+    const steps = [row("app:endue.mail", "working")];
+    expect(conductor.update([task(1, steps)], [], 0, true)[0]?.phase).toBe("on");
+    expect(conductor.update([task(1, steps, { state: "done" })], [], 10, true)).toEqual([]);
+  });
+});
+
+describe("at most six", () => {
+  it("what waits for the person shows first, then work under way, the task she speaks for first", () => {
+    const conductor = new Conductor();
+    const many = (key: number, state: Row["state"], n: number) =>
+      Array.from({ length: n }, (_, i) => row(`app:app${key}-${i}`, state));
+    const older = task(1, [...many(1, "working", 3), row("app:asks", "needs")]);
+    const newer = task(2, [...many(2, "done", 3), ...many(3, "working", 3)]);
+    const shown = conductor.update([older, newer], [], 0);
+    expect(shown).toHaveLength(MAX_THREADS);
+    // In the order each first showed: the newer task's places done with are left out.
+    expect(shown.map((t) => t.id)).toEqual([
+      "1:app:app1-0",
+      "1:app:app1-1",
+      "1:app:asks",
+      "2:app:app3-0",
+      "2:app:app3-1",
+      "2:app:app3-2",
+    ]);
+  });
+});

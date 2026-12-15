@@ -1,0 +1,115 @@
+// The store's threads of Eris's work (ADR 0760): kept as her tasks change and as time passes, each
+// with the windows it ends on.
+import { beforeEach, describe, expect, it } from "vitest";
+import { ManualClock } from "../clock";
+import { emptyState, Store } from "../shell/state";
+import { Ticker } from "../shell/ticker";
+import type { ErisTask } from "./tasks";
+import { BACK_MS, DONE_LEVEL, OUT_MS } from "./threads";
+import { mountThreads, threadsOf, windowsFor } from "./threads-mount";
+import type { Row } from "./turn-model";
+
+const mail = (state: Row["state"]): Row => ({
+  key: "app:endue.mail",
+  kind: "app",
+  name: "Mail",
+  state,
+  calls: 1,
+});
+
+const task = (steps: Row[], more: Partial<ErisTask> = {}): ErisTask => ({
+  key: 1,
+  n: 1,
+  line: "Check my mail",
+  spoken: false,
+  state: "running",
+  startedAt: 0,
+  calls: 1,
+  steps,
+  ...more,
+});
+
+describe("the threads on the desk", () => {
+  let clock: ManualClock;
+  let store: Store;
+  let reduced = false;
+  const ctx = () => ({ store, ticker: new Ticker(clock), reduced: () => reduced });
+  const threads = () => store.get().erisThreads;
+  const tasks = (erisTasks: ErisTask[]) => store.set({ erisTasks });
+
+  beforeEach(() => {
+    clock = new ManualClock();
+    const s = emptyState("en");
+    const placed = { id: "w5", app: "endue.mail", x: 0, y: 0, w: 9, h: 9, pinned: false };
+    store = new Store({ ...s, wm: { ...s.wm, windows: { [s.wm.here]: [placed] } } });
+    reduced = false;
+  });
+
+  it("grows out to the app's window, stays while she is there, fades when done, then runs back", () => {
+    const end = mountThreads(ctx());
+    tasks([task([mail("working")])]);
+    expect(threads().map((t) => [t.id, t.phase, t.colour, t.windows])).toEqual([
+      ["1:app:endue.mail", "out", "gold", ["w5"]],
+    ]);
+    clock.advance(OUT_MS);
+    expect(threads()[0]).toMatchObject({ phase: "on", since: OUT_MS, level: 1 });
+    tasks([task([mail("done")])]);
+    expect(threads()[0]).toMatchObject({ phase: "faded", level: DONE_LEVEL });
+    tasks([task([mail("done")], { state: "done", endedAt: clock.now() })]);
+    expect(threads()[0]?.phase).toBe("back");
+    clock.advance(BACK_MS);
+    expect(threads()).toEqual([]);
+    end();
+  });
+
+  it("ends beside her when no window shows its place, and on a window opened later", () => {
+    const end = mountThreads(ctx());
+    const files = { ...mail("working"), key: "app:endue.files", name: "Files" };
+    tasks([task([files])]);
+    expect(threads()[0]?.windows).toEqual([]);
+    store.set((s) => ({
+      wm: {
+        ...s.wm,
+        windows: {
+          [s.wm.here]: [{ id: "w6", app: "endue.files", x: 0, y: 0, w: 9, h: 9, pinned: false }],
+        },
+      },
+    }));
+    expect(threads()[0]?.windows).toEqual(["w6"]);
+    end();
+  });
+
+  it("is one account per desk, and ending it leaves no thread", () => {
+    reduced = true;
+    const c = ctx();
+    const end = threadsOf(c);
+    expect(threadsOf(c)).toBe(end);
+    tasks([task([mail("working")])]);
+    expect(threads()[0]?.phase, "with reduced motion it is there at once").toBe("on");
+    end();
+    expect(threads()).toEqual([]);
+    expect(threadsOf(c)).not.toBe(end);
+  });
+
+  it("an agent's thread ends on its window when the desktop in front shows it", () => {
+    const s = store.get();
+    const placed = { id: "local:codex", app: "local:codex", x: 0, y: 0, w: 9, h: 9, pinned: false };
+    store.set({ wm: { ...s.wm, windows: { [s.wm.here]: [placed] } } });
+    const thread = {
+      id: "1:handed:b1-1",
+      task: 1,
+      place: "handed:b1-1",
+      kind: "handed" as const,
+      name: "Codex",
+      view: "local:codex",
+      colour: "blue" as const,
+      phase: "on" as const,
+      since: 0,
+      level: 1,
+      calls: 1,
+      lead: false,
+    };
+    expect(windowsFor(store.get(), thread)).toEqual(["local:codex"]);
+    expect(windowsFor(store.get(), { ...thread, view: "local:claude" })).toEqual([]);
+  });
+});

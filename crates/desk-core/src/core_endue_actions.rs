@@ -63,6 +63,7 @@ impl Core {
     /// `cmd.invoked` to the provider, or, for an endue app, the command run by the core itself.
     pub(crate) fn deliver_invoked(&self, provider: String, data: CmdInvokedData) {
         if self.invoke_endue(&provider, &data)
+            || self.invoke_reminders(&provider, &data)
             || self.invoke_calendar(&provider, &data)
             || self.invoke_contacts(&provider, &data)
             || self.invoke_shortcuts(&provider, &data)

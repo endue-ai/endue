@@ -4,6 +4,7 @@
  * ended. A row is a component, not a call: an app, a window the desk's own command names, a local
  * agent, or an endue agent. Calls to one component fold into its row. Pure: the card draws it.
  */
+import type { CmdFocus } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { nameOf } from "./errand-targets";
 
@@ -44,6 +45,10 @@ export interface Row extends Component {
   message?: string;
   /** Milliseconds its calls took, first start to last end, once it is done. */
   took?: number;
+  /** Where in its window the latest answer that said so lies (ADR 0760). */
+  focus?: CmdFocus;
+  /** One line of the latest answer that gave one (ADR 0760). */
+  gist?: string;
 }
 
 const LOCAL_AGENTS = "desk.agents.";
@@ -94,6 +99,8 @@ interface Call {
   message?: string;
   /** Its own answer says it failed, and why: a tool result that is ok does not undo that. */
   refused?: string;
+  focus?: CmdFocus;
+  gist?: string;
 }
 
 export type Outcome = "done" | "failed" | "stopped";
@@ -132,6 +139,8 @@ export class TurnModel {
     call.ok = step.ok !== false && call.refused === undefined;
     const why = step.ok === false ? step.message : call.refused;
     if (!call.ok && why) call.message = why;
+    if (step.focus) call.focus = step.focus;
+    if (step.gist && call.ok) call.gist = step.gist;
   }
 
   /**
@@ -234,6 +243,10 @@ export class TurnModel {
     if (last?.title) row.title = last.title;
     if (failed?.message) row.message = failed.message;
     if (took !== undefined) row.took = took;
+    const focus = calls.findLast((call) => call.focus)?.focus;
+    const gist = calls.findLast((call) => call.gist)?.gist;
+    if (focus) row.focus = focus;
+    if (gist) row.gist = gist;
     if (this.outcome === "stopped" && (open || calls.length === 0))
       row.state = calls.length === 0 || c.kind === "agent" ? "stopped" : "sent";
     else if (needs) row.state = "needs";

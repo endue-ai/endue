@@ -42,6 +42,21 @@ describe("the turn's rows", () => {
     expect(turn.counts()).toEqual({ over: 2, total: 2, failed: 0, steps: 3 });
   });
 
+  it("a_row_keeps_where_its_latest_answer_lies_and_its_line", () => {
+    // ADR 0760: the answer's focus and gist; a failed call keeps its place but gives no line.
+    const turn = new TurnModel("What did November bring?", 0);
+    const read = call("c1", "endue.sheets.read", "endue.sheets", "Read a range");
+    const sum = call("c2", "endue.sheets.sum", "endue.sheets", "Add a range");
+    const region = { x: 12.5, y: 146.5, width: 324.5, height: 27.5, kind: "read" as const };
+    turn.step(read.out, 0);
+    turn.step({ ...read.back(), focus: { regions: [region] }, gist: "420M · +18%" }, 10);
+    expect(turn.rows()[0]).toMatchObject({ focus: { regions: [region] }, gist: "420M · +18%" });
+    const below = { ...region, y: 174.5 };
+    turn.step(sum.out, 20);
+    turn.step({ ...sum.back(false, "No numbers"), focus: { regions: [below] }, gist: "0" }, 30);
+    expect(turn.rows()[0]).toMatchObject({ focus: { regions: [below] }, gist: "420M · +18%" });
+  });
+
   it("a_failed_row_names_the_command_that_failed_not_its_latest", () => {
     const turn = new TurnModel("Ask the agents again", 0);
     const hand = call("c1", "desk.eris.delegate", "desk", "Hand work over");

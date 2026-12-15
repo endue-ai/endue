@@ -9,7 +9,7 @@ use desk_brain::{
     BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest,
     TurnRequest,
 };
-use desk_bridge::{BrainTurnKind, BrainTurnTool};
+use desk_bridge::BrainTurnKind;
 
 use check::Check;
 
@@ -18,6 +18,7 @@ use super::window::{Window, fit};
 use super::{Conversation, Held, State, Stop};
 use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
+use crate::conversation_tools::result_step;
 use crate::desk_context::{self, Line};
 use crate::eris_lines::{LAST_ANSWER, MAX_SAME_FAILURES, MAX_STEPS};
 use crate::lease::LeaseError;
@@ -148,17 +149,11 @@ impl Conversation {
                 let (output, failed) = routed
                     .as_ref()
                     .map_or_else(|| echo(&call), |tools| tools.run(sink.turn, &call));
+                let shown = routed.as_ref().map(|tools| tools.shown(sink.turn));
                 if let Some(tool) = step {
-                    let ok = Some(!failed);
                     let message = failed.then(|| failure_line(&output)).flatten();
-                    sink.step(
-                        BrainTurnKind::ToolResult,
-                        BrainTurnTool {
-                            ok,
-                            message,
-                            ..tool
-                        },
-                    );
+                    let tool = result_step(tool, failed, message, shown.unwrap_or_default());
+                    sink.step(BrainTurnKind::ToolResult, tool);
                 }
                 failing = failed.then(|| (call.clone(), failures + 1));
                 // A picture in the answer goes as a part, never as text (ADR 0466).
