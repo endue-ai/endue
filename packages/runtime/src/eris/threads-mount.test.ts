@@ -157,4 +157,46 @@ describe("the threads on the desk", () => {
     const relay = placedOf(store.get(), { ...handed, baton: "out" }).relay;
     expect(relay).toBe("Baton · Codex · 1 file");
   });
+
+  it("an agent program's thread names the Git and terminal windows on its run's folder (JN-06)", () => {
+    const s = store.get();
+    const win = (id: string) => ({ id, app: id, x: 0, y: 0, w: 9, h: 9, pinned: false });
+    const run = (runId: string, cwd: string) => ({ runId, agent: "codex", state: "running", cwd });
+    store.set({
+      wm: { ...s.wm, windows: { [s.wm.here]: [win("endue.git"), win("endue.terminal")] } },
+      helpers: [{ id: "b1-1", batch: "b1", source: "local", agent: "codex", name: "Codex" }].map(
+        (r) => ({ ...r, task: "Fix", state: "running", text: "", runId: "run-1" }) as never,
+      ),
+      localRuns: [run("run-2", "/elsewhere"), run("run-1", "/work/desk/apps")] as never,
+      windowFolders: [
+        { window: "endue.git", kind: "repo", folder: "/work/desk" },
+        { window: "endue.terminal", kind: "shell", folder: "/elsewhere" },
+      ],
+    });
+    const handed = {
+      id: "1:handed:b1-1",
+      task: 1,
+      place: "handed:b1-1",
+      kind: "handed" as const,
+      name: "Codex",
+      view: "local:codex",
+      colour: "blue" as const,
+      phase: "on" as const,
+      since: 0,
+      level: 1,
+      calls: 1,
+      lead: true,
+      helpers: ["b1-1"],
+    };
+    // Its own run's repository, not the folder of another run of the same program.
+    expect(placedOf(store.get(), handed)).toMatchObject({
+      windows: [],
+      on: "bar",
+      looks: ["endue.git"],
+    });
+    // An agent she asks looks wherever any of its runs works.
+    const asked = { ...handed, kind: "agent" as const, helpers: undefined };
+    expect(placedOf(store.get(), asked).looks).toEqual(["endue.git", "endue.terminal"]);
+    expect(placedOf(store.get(), { ...handed, view: "endue-agent:a1" }).looks).toBeUndefined();
+  });
 });

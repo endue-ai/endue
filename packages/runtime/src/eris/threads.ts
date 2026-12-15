@@ -42,6 +42,12 @@ export interface PlacedThread extends ErisThread {
   on?: "float" | "bar";
   /** What its baton's chip says, while it carries one (JN-03, `thread-baton.ts`). */
   relay?: string;
+  /**
+   * For an agent program's thread, the Git and terminal windows on its run's folder (JN-06): their
+   * frames light and their title bars say who works, as the windows it ends on do, but the thread
+   * itself is not drawn to them; the agent's link reaches them from its face (ADR 0460).
+   */
+  looks?: string[];
 }
 
 export interface ErisThread {
