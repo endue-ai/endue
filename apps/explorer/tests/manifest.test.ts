@@ -62,6 +62,8 @@ describe("app.json", () => {
           "endue.terminal.new",
           "endue.git.status",
           "endue.docker.copy-out",
+          // A PDF, Word or Excel file's text, for an agent's read (#1499).
+          "desk.documents.text",
         ],
       },
       { permission: "shell:open", paths: [HOME] },
