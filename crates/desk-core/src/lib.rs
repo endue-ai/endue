@@ -135,6 +135,7 @@ mod core_routines_events;
 mod core_routines_gate;
 mod core_routines_marks;
 mod core_routines_run;
+mod core_scripting;
 mod core_search;
 mod core_sessions;
 mod core_settings;

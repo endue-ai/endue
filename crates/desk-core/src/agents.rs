@@ -169,6 +169,7 @@ impl Core {
             || crate::core_contacts::is_find(info)
             || crate::core_reminders::is_find(info)
             || crate::core_shortcuts::is_shortcut_command(info)
+            || crate::core_scripting::is_script_command(info)
         {
             return true;
         }

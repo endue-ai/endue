@@ -41,6 +41,9 @@ export function needsOf(command: string): Needed | undefined {
   if (/^(endue|desk)\.calendar\./.test(command))
     return { feature: "calendar", needs: ["calendar"] };
   if (/^desk\.contacts\./.test(command)) return { feature: "contacts", needs: ["contacts"] };
+  // The desk's own scripts for macOS apps (ADR 0761): Apple Events to each app.
+  if (/^desk\.(safari|apple-mail|apple-notes)\./.test(command))
+    return { feature: "automation", needs: ["automation"] };
   return undefined;
 }
 

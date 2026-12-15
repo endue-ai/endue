@@ -4,7 +4,8 @@
 //! recognition), hands (the camera's hand points), attention (what the computer tells of the person),
 //! keychain (secrets in the OS keychain), system (sound, appearance, power and the session, and with
 //! it volumes: the disks to eject and the Trash) and
-//! shortcuts (the person's macOS Shortcuts), each behind a cargo feature.
+//! shortcuts (the person's macOS Shortcuts) and scripting (the desk's own scripts for macOS apps),
+//! each behind a cargo feature.
 //! No permission checks happen here: desk-core authorizes every call first.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
@@ -29,6 +30,8 @@ pub mod fuzzing;
 pub mod hands;
 #[cfg(feature = "keychain")]
 pub mod keychain;
+#[cfg(any(feature = "shortcuts", feature = "scripting"))]
+mod limited;
 #[cfg(feature = "login")]
 pub mod login;
 #[cfg(feature = "net")]
@@ -37,6 +40,10 @@ pub mod net;
 pub mod notification;
 #[cfg(feature = "proc")]
 pub mod proc;
+#[cfg(feature = "scripting")]
+pub mod scripting;
+#[cfg(any(feature = "shortcuts", feature = "scripting"))]
+pub mod stop;
 
 pub mod search;
 #[cfg(feature = "shell")]

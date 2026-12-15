@@ -1,8 +1,9 @@
 //! brain.halt (JV-10, ADR 0620): one word stops everything that acts for the person. Every routine
 //! run ends `stopped`, every other turn of Eris's in flight ends `stopped` with the local agent runs
 //! it started, every other local agent run Eris started stops, hands-free acts stop, the computer
-//! stop is raised and every shortcut run ends (ADR 0642); routine starts and shortcut runs are held
-//! until the person resumes (`core_routines`, `core_shortcuts`).
+//! stop is raised and every shortcut run and app script ends (ADR 0642, ADR 0761); routine starts,
+//! shortcut runs and app scripts are held until the person resumes (`core_routines`,
+//! `core_shortcuts`, `core_scripting`).
 //! Nothing is undone: a call already sent runs on, and what a run already did stays, marked
 //! `stopped` among her acts so the runtime can say what of it can be undone (ADR 0655). The runtime
 //! hears `brain.halted` and stops her voice and its queue of delegated tasks. A spoken "stop
@@ -68,6 +69,8 @@ impl Core {
         self.voice_stop_now();
         let computer = self.stop_computer();
         let mut shortcuts = self.stop_shortcuts();
+        // The desk's app scripts end too (ADR 0761); they are not named.
+        self.stop_scripts();
         routines.truncate(NAMES_MAX);
         agents.truncate(NAMES_MAX);
         shortcuts.truncate(NAMES_MAX);
