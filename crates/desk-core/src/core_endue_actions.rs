@@ -69,6 +69,7 @@ impl Core {
             || self.invoke_shortcuts(&provider, &data)
             || self.invoke_scripting(&provider, &data)
             || self.invoke_documents(&provider, &data)
+            || self.invoke_briefs(&provider, &data)
             || self.invoke_protocol_lines(&provider, &data)
         {
             return;

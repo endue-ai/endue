@@ -58,8 +58,9 @@ impl Core {
         reads().extend(kept);
     }
 
-    /// Turn `turn` ended: the reads its attachments granted go.
+    /// Turn `turn` ended: the reads its attachments granted go, and the refs its reads cited.
     pub(crate) fn end_turn_reads(&self, turn: &str) {
+        self.cites.ended(turn);
         let core = self.me();
         let mut ending = Vec::new();
         reads().retain(|read| {

@@ -28,7 +28,7 @@ export interface Part {
 /** What the brain reads of `desk.eris.check`; the errands copy it (`tests/errands/desk.rs`). */
 export const CHECK_TOOL = {
   description:
-    "Before you say that a task which changed something is done, check it against what the person asked: give each part of the request with its state (met: what a tool answered shows it; fixed: it was missed and you did it now; missing: it is not done) and the evidence, such as what a tool answered or what you read back. Call it again with every part after you fix one. It answers how many parts are missing and what to say: never that a missing part is done.",
+    "Before you say that a task which changed something is done, check it against what the person asked: give each part of the request with its state (met: what a tool answered shows it; fixed: it was missed and you did it now; missing: it is not done) and the evidence, such as what a tool answered, what you read back or a line of a brief you wrote with its sources. Call it again with every part after you fix one. It answers how many parts are missing and what to say: never that a missing part is done.",
   args: {
     type: "object",
     properties: {
