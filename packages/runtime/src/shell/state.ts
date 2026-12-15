@@ -23,6 +23,7 @@ import type { Adopted, DrawerItem, WmView } from "../wm/types";
 import { emptyView } from "../wm/view";
 import type { Edge } from "./away";
 import type { Lang } from "./copy";
+import type { WindowFolder } from "./window-folders";
 
 export type { DrawerItem };
 
@@ -130,6 +131,11 @@ export interface DeskState {
   localRuns: LocalAgentRun[];
   /** Each running run's last tool step, by its id (JN-02, `system/local-agents.ts`). */
   localSteps: Record<string, RunStep>;
+  /**
+   * The folders the Git, Git Studio and terminal windows of the desktop in front show, read while a
+   * local agent's run works (JN-06, `shell/window-folders.ts`).
+   */
+  windowFolders: WindowFolder[];
   /**
    * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
    * many runs need the person (desk.fleet.attention's total).
@@ -270,6 +276,7 @@ export function emptyState(lang: Lang): DeskState {
     localAgents: [],
     localRuns: [],
     localSteps: {},
+    windowFolders: [],
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],

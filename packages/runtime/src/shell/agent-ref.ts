@@ -17,6 +17,7 @@ import { type Ctx, desktopId } from "./actions";
 import { h } from "./dom";
 import { localMark } from "./marks";
 import type { DeskState } from "./state";
+import { runFolders, windowsOnFolder } from "./window-folders";
 
 export type AgentKind = "local" | "directory" | "endue";
 export interface AgentRef {
@@ -128,13 +129,16 @@ export function windowShowing(s: DeskState, view: string): string | undefined {
 
 /**
  * The windows an agent looks at while it works, on the desktop in front: the window its work
- * shows in. None while it does not work.
+ * shows in and, for an agent program, the Git and terminal windows on its run's folder (JN-06).
+ * None while it does not work.
  */
 export function agentLooksAt(s: DeskState, ref: AgentRef): string[] {
   if (agentPresence(s, ref) !== "working") return [];
   const window = windowShowing(s, ref.view);
   const here = s.wm.windows[desktopId(s)] ?? [];
-  return window && here.some((w) => w.id === window) ? [window] : [];
+  const own = window && here.some((w) => w.id === window) ? [window] : [];
+  const folders = ref.kind === "local" ? windowsOnFolder(s, runFolders(s, ref.id)) : [];
+  return [...new Set([...own, ...folders])];
 }
 
 /** Open the agent's window, as its row on the agent bar always has. */
