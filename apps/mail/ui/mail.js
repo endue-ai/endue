@@ -22,6 +22,7 @@ import {
 } from "./model.js";
 import { emptyText, navOf, readerOf, rowsOf } from "./present.js";
 import { ANSWERS_KEY, DRAFTS_KEY, restore, VIEW_KEY } from "./restore.js";
+import { shownBy } from "./shown.js";
 import { addressList, asString, initialState } from "./state.js";
 import { createSync } from "./sync.js";
 import { createUnread } from "./unread.js";
@@ -44,7 +45,7 @@ import { createWriting } from "./writing.js";
  *   status(text: string): void,
  *   focus(where: "list" | "reader" | "composer"): void,
  *   speak(redraw: () => void): void,
- * }} View
+ * } & import("./shown.js").Measures} View
  */
 
 /**
@@ -293,6 +294,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     now,
   });
 
+  const shown = shownBy(view, t);
   const { command, answer } = registerCommands({
     commands,
     surface,
@@ -300,6 +302,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     say,
     t,
     writing,
+    shown,
     app: {
       mailboxId: () => s.mailboxId,
       search: () => s.search,
@@ -333,6 +336,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     say,
     t,
     now,
+    shown,
   });
 
   // A change of language: the fixed words, then every list, the reader and the status line again.

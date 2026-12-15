@@ -52,10 +52,11 @@ export function messageAnswer(/** @type {Message} */ m) {
  *   named(a: Record<string, unknown>): Promise<Message>, messageOf(item: MessageItem): Message,
  *   draft(): Draft | null,
  *   account(): string | undefined, conf(): { signature: string, addresses: string[] },
- *   say(text: string | (() => string)): void, t: import("./words.js").Say, now(): number }} deps
+ *   say(text: string | (() => string)): void, t: import("./words.js").Say, now(): number,
+ *   shown: ReturnType<typeof import("./shown.js").shownBy> }} deps
  */
 export function answerAgents(answer, deps) {
-  const { actions } = deps;
+  const { actions, shown } = deps;
   const messages = async (/** @type {import("@endue-ai/bridge").ItemQuery} */ query) =>
     /** @type {MessageItem[]} */ (
       (await actions.query(query)).items.filter(
@@ -73,7 +74,7 @@ export function answerAgents(answer, deps) {
     const text_ = briefs.length
       ? `${briefs.length} found in ${box.title} for "${text}".`
       : `Nothing in ${box.title} holds "${text}".`;
-    return { mailbox: box.id, text: text_, messages: briefs };
+    return shown.found({ mailbox: box.id, text: text_, messages: briefs });
   });
 
   answer("endue.mail.read", async (a) => {
@@ -83,7 +84,7 @@ export function answerAgents(answer, deps) {
       a.thread === false
         ? []
         : await messages(threadQuery(message.thread, account)).catch(() => []);
-    return {
+    return shown.read({
       ...messageAnswer(message),
       threadMessages: thread
         .map(deps.messageOf)
@@ -95,14 +96,14 @@ export function answerAgents(answer, deps) {
           receivedAt: m.receivedAt,
           snippet: m.snippet,
         })),
-    };
+    });
   });
 
   answer("endue.mail.draft", () => {
     const draft = deps.draft();
     if (!draft) return null;
     const { id, account, to, cc, bcc, subject, body, replyTo } = draft;
-    return {
+    return shown.draft({
       id,
       account,
       to,
@@ -112,7 +113,7 @@ export function answerAgents(answer, deps) {
       replyTo,
       body: body.slice(0, BODY_MAX),
       truncated: body.length > BODY_MAX,
-    };
+    });
   });
 
   answer("endue.mail.send-message", async (a) => {

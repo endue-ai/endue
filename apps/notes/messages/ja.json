@@ -49,5 +49,11 @@
   "perm.trash": "{path} をゴミ箱に移動するため",
   "dialog.open": "メモを開く",
   "dialog.save": "メモに名前を付けて保存",
-  "dialog.text": "テキスト"
+  "dialog.text": "テキスト",
+  "gist.listed": "メモ{count}件",
+  "gist.noNotes": "メモなし",
+  "gist.read": "{name}を読みました",
+  "gist.created": "{name}を作成",
+  "gist.appended": "{name}に追記",
+  "gist.replaced": "{name}を書き換え"
 }

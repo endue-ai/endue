@@ -3,9 +3,12 @@
 // desk commands the test answers. The SDK is imported by its workspace path: app folders are not
 // workspace packages yet.
 
-import { type AppMessages, defineUiApp } from "../../../packages/app-sdk/src/index";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { type AppMessages, defineUiApp, focusOfBoxes } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import {
+  type AppManifest,
   type BridgeEvent,
   type CmdInvokePermission,
   type DataReadPermission,
@@ -19,11 +22,16 @@ import { matches, page } from "../../../packages/bridge/src/stub-query";
 import { CONNECTOR, sample } from "./mail-fixtures";
 import { catalogs } from "./say";
 
+const manifest: AppManifest = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../app.json"), "utf8"),
+);
+
 export { CONNECTOR, INVITE, ME, message, SOURCE, sample } from "./mail-fixtures";
 
 import type { Draft } from "../ui/compose.js";
 import { createMail } from "../ui/mail.js";
 import type { Nav, ReaderModel, Row } from "../ui/present.js";
+import type { Measures } from "../ui/shown.js";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -54,7 +62,17 @@ export interface RecordingView {
   /** The message the reader shows now, by id, or null. */
   reading(): string | null;
   draft(): Draft | null;
+  /** Where an answer lies (ADR 0760), on a page of 800 by 600 laid out as `LAYOUT` says. */
+  where: Measures["where"];
 }
+
+/** The recorded page: rows 64 high under a 48 high bar, the reader or the composer beside them. */
+export const LAYOUT = {
+  bar: 48,
+  row: 64,
+  list: 320,
+  side: { x: 320, y: 0, width: 480, height: 600 },
+};
 
 export function recordingView(): RecordingView {
   const view: RecordingView = {
@@ -78,6 +96,19 @@ export function recordingView(): RecordingView {
     selected: () => view.lists.at(-1)?.selected ?? null,
     reading: () => view.readers.at(-1)?.message.id ?? null,
     draft: () => view.composers.at(-1)?.draft ?? null,
+    where: (kind, { threads = [], message, composer = false }) => {
+      const rows = view.lists.at(-1)?.rows ?? [];
+      const boxes = threads.map((id) => {
+        const at = rows.findIndex((row) => row.id === id);
+        return at < 0
+          ? null
+          : { x: 0, y: LAYOUT.bar + at * LAYOUT.row, width: LAYOUT.list, height: LAYOUT.row };
+      });
+      const open = view.draft() !== null;
+      if (message !== undefined && !open && view.reading() === message) boxes.push(LAYOUT.side);
+      if (composer && open) boxes.push(LAYOUT.side);
+      return focusOfBoxes(boxes, kind, { width: 800, height: 600 });
+    },
   };
   return view;
 }
@@ -274,6 +305,7 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
   Object.assign(commands, options.commands);
   const host = createTestHost({
     appId: "endue.mail",
+    manifestCommands: manifest.contributes?.commands ?? [],
     ...(options.language ? { language: options.language } : {}),
     messages: { folder: "messages", catalogs },
     handlers: {

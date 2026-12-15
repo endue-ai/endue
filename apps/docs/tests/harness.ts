@@ -1,6 +1,8 @@
 // Mounts the docs app on the SDK's test host with a view that records what it was asked to show.
 // The SDK is imported by its workspace path: app folders are not workspace packages yet.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   defineUiApp,
   keepFiles,
@@ -8,11 +10,20 @@ import {
   type startWorker,
 } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { type Language, StubError } from "../../../packages/bridge/src/index";
+import {
+  type AppManifest,
+  type CmdFocus,
+  type Language,
+  StubError,
+} from "../../../packages/bridge/src/index";
 import { createDocs, type Progress, type Shown, type Where } from "../ui/docs.js";
 import type { openDocument } from "../ui/open.js";
 import { base64 } from "./model";
 import { catalogs } from "./words";
+
+const manifest: AppManifest = JSON.parse(
+  readFileSync(join(import.meta.dirname, "../app.json"), "utf8"),
+);
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -35,7 +46,14 @@ export interface RecordingView {
   status(text: string): void;
   focus(): void;
   progress(value: Progress | null): void;
+  /** The page bodies on screen, as the page view measures them (ADR 0760). */
+  pages(): CmdFocus | undefined;
 }
+
+/** The pages the recording view says are on screen: one page body beside the outline. */
+export const PAGES: CmdFocus = {
+  regions: [{ x: 120, y: 60, width: 560, height: 520, kind: "read" }],
+};
 
 export function recordingView(): RecordingView {
   let cancel = () => {};
@@ -62,6 +80,7 @@ export function recordingView(): RecordingView {
       cancel = press;
       view.phases.push(rest);
     },
+    pages: () => PAGES,
   };
   return view;
 }
@@ -93,6 +112,7 @@ export async function mount(
 ): Promise<Mounted> {
   const host = createTestHost({
     appId: "endue.docs",
+    manifestCommands: manifest.contributes?.commands ?? [],
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     prompt: options.prompt,

@@ -49,5 +49,11 @@
   "perm.trash": "将 {path} 移到废纸篓",
   "dialog.open": "打开笔记",
   "dialog.save": "将笔记另存为",
-  "dialog.text": "文本"
+  "dialog.text": "文本",
+  "gist.listed": "{count} 条笔记",
+  "gist.noNotes": "没有笔记",
+  "gist.read": "已读 {name}",
+  "gist.created": "已创建 {name}",
+  "gist.appended": "已追加到 {name}",
+  "gist.replaced": "已重写 {name}"
 }

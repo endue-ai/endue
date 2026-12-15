@@ -199,5 +199,15 @@
   "error.notRequest": "Un {method} n’est pas une invitation à laquelle répondre.",
   "error.cancelled": "La réunion a été annulée.",
   "error.noOrganizer": "L’invitation ne nomme aucun organisateur.",
-  "error.sayAddress": "Indiquez à laquelle de vos adresses l’invitation est arrivée."
+  "error.sayAddress": "Indiquez à laquelle de vos adresses l’invitation est arrivée.",
+  "gist.found": {
+    "one": "{count} message trouvé",
+    "many": "{count} messages trouvés",
+    "other": "{count} messages trouvés"
+  },
+  "gist.none": "Rien trouvé",
+  "gist.latest": "{count} récents · non lus : {unread}",
+  "gist.read": "{from} : {subject}",
+  "gist.draft": "Brouillon : {subject}",
+  "gist.edited": "Brouillon modifié"
 }

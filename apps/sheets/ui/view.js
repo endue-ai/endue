@@ -281,6 +281,9 @@ export function createView(doc, actions = { edit: () => false }, messages) {
       input.value = text;
       return next();
     },
+    /** Where cells of sheet `index` lie on the page, while it is the sheet on screen (ADR 0760). */
+    cells: (/** @type {number} */ index, /** @type {import("./agent.js").Range} */ range) =>
+      index === current ? grid.boxOf(range) : undefined,
     /** @param {import("./sheets.js").Progress | null} value */
     progress(value) {
       if (!progress) return;

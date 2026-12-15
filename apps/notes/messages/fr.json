@@ -49,5 +49,15 @@
   "perm.trash": "Pour placer {path} dans la corbeille",
   "dialog.open": "Ouvrir une note",
   "dialog.save": "Enregistrer la note sous",
-  "dialog.text": "Texte"
+  "dialog.text": "Texte",
+  "gist.listed": {
+    "one": "{count} note",
+    "many": "{count} notes",
+    "other": "{count} notes"
+  },
+  "gist.noNotes": "Aucune note",
+  "gist.read": "{name} lue",
+  "gist.created": "{name} créée",
+  "gist.appended": "Ajouté à {name}",
+  "gist.replaced": "{name} réécrite"
 }

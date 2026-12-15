@@ -148,5 +148,7 @@
   "reason.looksImage": "このファイルは{noun}ではなく、{type} 画像のようです。",
   "reason.looksPdf": "このファイルは{noun}ではなく、PDF 文書のようです。",
   "reason.looksText": "このファイルは{noun}ではなく、プレーンテキストのようです。",
-  "reason.notThis": "このファイルは{noun}ではありません。"
+  "reason.notThis": "このファイルは{noun}ではありません。",
+  "gist.read": "{title}を読みました",
+  "gist.readPart": "{title}の一部を読みました"
 }

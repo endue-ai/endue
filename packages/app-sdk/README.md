@@ -20,13 +20,13 @@ What an app imports. Layer: Apps (`docs/architecture.md`). Guide: `docs/apps/aut
 - `ctx.settings` (own keys, `settings.*`): `get(key)`, `set(key, value)`, `list()`, `onChange(listener)`. `ctx.log`:
   `write(level, message, fields?)`, `tail({ channel?, count? })` (`log:read`). `ctx.events.subscribe(names, listener)`
   resolves its unsubscribe (`events:subscribe`). `ctx.perm`: `request(permission, reason, duration?)`, `query(permission?)`.
-- `ctx.commands` (`cmd.*`, ADR 0017): `run(id, args)` is `cmd.invoke` and resolves with the provider's answer (needs
-  `cmd:invoke` for the id); `list()`; `tools(query?)` (ADR 0088); `on(name, handler)` answers this app's commands
-  and the desk's requests after `mount`, the handler taking `(args, { caller })` (ADR 0367). Failures are
-  `CommandFailed` (`unknown_command`, `failed`, `cancelled`). `ctx.search.replace(documents)`: 500 / 4 MiB; `[]` clears.
-- `ctx.theme`: `get()`, `on(listener)` (`--desk-*`, `data-scheme`, ...). `ctx.messages` (ADR 0250): the manifest's
-  `messages` catalogs in the desk's language: `t(id, params?)`, `language()`, `onChange`, `ready`. `readBytes(ctx, file,
-  options?)`: 2 MiB `Range`s of `fs.url`; `byteSource(ctx, file)`, `startWorker(url)`, `fileHistory`, `restoreFile`.
+- `ctx.commands` (`cmd.*`, ADR 0017): `run(id, args)` (`cmd.invoke`, `cmd:invoke`), `list()`, `tools(query?)` (ADR 0088);
+  `on(name, handler)` answers its commands and the desk's requests after `mount`, the handler taking `(args, { caller })`
+  (ADR 0367) and returning a result or `answerWith(result, { focus: focusOn(elements, kind), gist })` (ADR 0760).
+  Failures: `CommandFailed` (`unknown_command`, `failed`, `cancelled`). `ctx.search.replace(documents)`: 500 / 4 MiB, `[]` clears.
+- `ctx.theme`: `get()`, `on(listener)`. `ctx.messages` (ADR 0250): the manifest's `messages` catalogs in the desk's
+  language: `t(id, params?)`, `language()`, `onChange`, `ready`. `readBytes(ctx, file, options?)`: 2 MiB `Range`s of
+  `fs.url`; `byteSource(ctx, file)`, `startWorker(url)`, `fileHistory`, `restoreFile`.
 - `connect(transport?)`, `windowTransport()`, protocol and bridge types, `BridgeCallError`; one tick's calls, one message;
   `desk:ready`/`desk:failed` (ADR 0061); `desk:ping` answered at import (#39); `/_desk/app-sdk.js`.
 - `@endue-ai/app-sdk/testing`: `createTestHost({ appId, instance?, state?, restored?, handlers?, commands?,

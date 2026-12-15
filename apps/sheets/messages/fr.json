@@ -161,5 +161,10 @@
   "a.binary": "des données binaires",
   "detected.quattro": "Classeur Quattro Pro",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "{range} lu",
+  "gist.selected": "{range} sélectionné",
+  "gist.found": "Trouvé en {range}",
+  "gist.changed": "{range} modifié",
+  "gist.notFound": "Introuvable"
 }

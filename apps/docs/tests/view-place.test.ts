@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Block, DocModel, Paragraph } from "../ui/model.js";
 import { NARROW } from "../ui/view/panels.js";
+import { pagesShown } from "../ui/view/shown.js";
 import { createView } from "../ui/view/view.js";
 import { en } from "./words";
 
@@ -98,6 +99,28 @@ describe("where the person is in the pages", () => {
     expect(view.where()).toEqual({ at: { page: 1, down: 0.25, across: 0 }, zoom: null });
     $("#zoom-in").click();
     expect(view.where().zoom).toBe(1.1);
+  });
+
+  it("says which page bodies show in the view, cut where it scrolls (ADR 0760)", async () => {
+    const view = createView(document, en);
+    await view.show(shown(DOC));
+    const desk = $("#desk");
+    Object.assign(window, { innerWidth: 1024, innerHeight: 1000 });
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this === desk) return DOMRect.fromRect({ x: 0, y: 100, width: 600, height: 800 });
+      const page = this.closest(".page");
+      const index = Array.prototype.indexOf.call(page?.parentElement?.children ?? [], page);
+      return DOMRect.fromRect({ x: 50, y: 172 + index * 1024 - 400, width: 500, height: 856 });
+    });
+    // Page one's body is scrolled half out of the view, page two's starts inside it, three is below.
+    expect(pagesShown(document)()).toEqual({
+      regions: [
+        { x: 50, y: 100, width: 500, height: 528, kind: "read" },
+        { x: 50, y: 796, width: 500, height: 104, kind: "read" },
+      ],
+    });
   });
 
   it("goes back there with the zoom, and another document starts at its first page", async () => {

@@ -5,17 +5,13 @@
 // SDK's test host runs it with a recording view. A note the desk lists and the frame lost (it slept,
 // or its page loaded again) opens again from what the sleep kept (keep.js), or from disk.
 
-import { agentCommands } from "./agent.js";
+import { agentCommands, asArgs } from "./agent.js";
 import { createDialogs } from "./dialogs.js";
 import { createDrops } from "./drops.js";
 import { createGrants } from "./grants.js";
 import { keptText, openFiles, readEdit, readPlace } from "./keep.js";
 import { createLibrary, ROOT } from "./library.js";
 import { createSearch } from "./search.js";
-
-/** A command's arguments as an object. */
-const asArgs = (/** @type {unknown} */ value) =>
-  /** @type {Record<string, unknown>} */ (value && typeof value === "object" ? value : {});
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -24,7 +20,7 @@ const asArgs = (/** @type {unknown} */ value) =>
  * @typedef {import("./keep.js").KeptPlace} KeptPlace
  * @typedef {import("./keep.js").KeepSdk} KeepSdk
  * @typedef {{ buffer: string, path: string, name: string, text: string, modified: boolean }} NoteModel
- * @typedef {{ note(model: NoteModel | null): void, status(text: string, act?: { label: string, run(): void }): void, focus(): void, where(): Place, place(at: Place): void } & import("./drops.js").DropView} View
+ * @typedef {{ note(model: NoteModel | null): void, status(text: string, act?: { label: string, run(): void }): void, focus(): void, where(): Place, place(at: Place): void, marks?: import("./shown.js").Marks } & import("./drops.js").DropView} View
  * @typedef {NoteModel & { reported: boolean, saved?: string, watchId?: string }} Note
  * @typedef {Pick<AppContext, "bridge" | "commands" | "messages"> & { surface: Pick<AppContext["surface"], "onUnload" | "restored">, dnd?: AppContext["dnd"] }} NotesContext
  */
@@ -260,6 +256,7 @@ export function createNotes({ bridge, commands, surface, dnd, messages }, view, 
     all: library.notes,
     now: () => new Date(),
     t,
+    marks: view.marks,
   });
   for (const [id, run] of Object.entries(agent))
     if (id !== "endue.notes.new") answer(id, (args) => run(asArgs(args)));

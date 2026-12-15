@@ -157,5 +157,7 @@
   "reason.looksImage": "Diese Datei ist nicht {noun}, sondern sieht aus wie ein {type}-Bild.",
   "reason.looksPdf": "Diese Datei ist nicht {noun}, sondern sieht aus wie ein PDF-Dokument.",
   "reason.looksText": "Diese Datei ist nicht {noun}, sondern sieht aus wie reiner Text.",
-  "reason.notThis": "Diese Datei ist nicht {noun}."
+  "reason.notThis": "Diese Datei ist nicht {noun}.",
+  "gist.read": "{title} gelesen",
+  "gist.readPart": "Teil von {title} gelesen"
 }

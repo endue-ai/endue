@@ -183,5 +183,11 @@
   "error.notRequest": "{method} は返答できる招待ではありません。",
   "error.cancelled": "会議はキャンセルされました。",
   "error.noOrganizer": "招待に主催者が指定されていません。",
-  "error.sayAddress": "招待を受け取ったアドレスを指定してください。"
+  "error.sayAddress": "招待を受け取ったアドレスを指定してください。",
+  "gist.found": "メール{count}件",
+  "gist.none": "見つかりません",
+  "gist.latest": "最新{count}件・未読{unread}件",
+  "gist.read": "{from}: {subject}",
+  "gist.draft": "下書き: {subject}",
+  "gist.edited": "下書きを更新"
 }

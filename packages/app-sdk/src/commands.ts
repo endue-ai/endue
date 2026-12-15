@@ -5,8 +5,11 @@
 // to it (desk.files.visit, ...), which come with no invocation. While a handler serves an
 // invocation of an agent, an MCP server or a routine, the app's `proc.spawn` names it
 // (`servingNow`, ADR 0692), so the core runs the program within that caller's grants without the
-// app passing it; when it cannot tell which of several a spawn serves, it names them all.
+// app passing it; when it cannot tell which of several a spawn serves, it names them all. A handler
+// that returns `answerWith(result, shown)` sends where in its window the answer lies and one line
+// of it beside the result (ADR 0760); a request the desk sends hears the result alone.
 import type { BridgeEvent, CmdAnsweredData, CommandTool, ParamsOf } from "@endue-ai/bridge";
+import { type AnswerShown, fitShown, isAnswer } from "./answer-with";
 import type { CommandOutcome } from "./protocol";
 
 /** A registered command, as `ctx.commands.list()` returns it. */
@@ -126,6 +129,8 @@ interface Calls {
 }
 
 type Outcome = Omit<CommandOutcome, "call">;
+/** An outcome with what its answer showed, for cmd.answer. */
+type Answered = Outcome & { shown?: AnswerShown };
 
 export function commandsFor(
   bridge: Calls,
@@ -140,13 +145,20 @@ export function commandsFor(
   /** While a handler runs before its first await: the invocation it serves, exactly. */
   let current: { invocationId?: string } | undefined;
 
-  const handle = async (name: string, args: unknown, invocation?: Invocation): Promise<Outcome> => {
+  const handle = async (
+    name: string,
+    args: unknown,
+    invocation?: Invocation,
+  ): Promise<Answered> => {
     if (!handlers.get(name)?.size) await mounted;
     const own = [...(handlers.get(name) ?? [])];
     try {
       if (own.length === 0) throw new CommandFailed(name, "unknown_command", "no handler");
       const results = await Promise.all(own.map((handler) => called(handler, args, invocation)));
-      return { ok: true, result: results[0] };
+      const first = results[0];
+      return isAnswer(first)
+        ? { ok: true, result: first.result, shown: first.shown }
+        : { ok: true, result: first };
     } catch (error) {
       const code = error instanceof CommandFailed ? error.code : "failed";
       const message = error instanceof Error ? error.message : String(error);
@@ -232,7 +244,10 @@ export function commandsFor(
       return [...serving].reverse();
     },
     /** A request the desk sent by name; with a call id, the answer goes back with it. */
-    request: (name: string, args: unknown) => handle(name, args),
+    request: async (name: string, args: unknown): Promise<Outcome> => {
+      const { shown: _shown, ...outcome } = await handle(name, args);
+      return outcome;
+    },
     /** cmd.invoked for this app's commands, cmd.answered for its runs. */
     event: (event: BridgeEvent) => {
       if (event.event === "cmd.invoked") {
@@ -246,8 +261,13 @@ export function commandsFor(
           ...(onBehalfOf ? { onBehalfOf } : {}),
         }).then((outcome) => {
           if (forAgent) serving.splice(serving.indexOf(invocationId), 1);
+          const result = outcome.result;
           const params = outcome.ok
-            ? { invocationId, ...(outcome.result === undefined ? {} : { result: outcome.result }) }
+            ? {
+                invocationId,
+                ...(result === undefined ? {} : { result }),
+                ...fitShown(outcome.shown, result !== undefined),
+              }
             : {
                 invocationId,
                 error: {

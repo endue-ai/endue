@@ -36,6 +36,16 @@ export type {
 } from "@endue-ai/bridge";
 export { BridgeCallError } from "@endue-ai/bridge";
 export {
+  type Answer,
+  type AnswerShown,
+  answerWith,
+  type FocusOptions,
+  focusOfBoxes,
+  focusOn,
+  gistOf,
+  joinFocus,
+} from "./answer-with";
+export {
   type AppCommands,
   CommandFailed,
   type CommandFrom,

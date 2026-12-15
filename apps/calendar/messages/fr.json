@@ -145,5 +145,20 @@
   "done.stale": "Le calendrier a changé depuis ; rien n’a été restauré.",
   "goto.title": "Aller à une date",
   "goto.today": "Aujourd’hui",
-  "goto.tomorrow": "Demain"
+  "goto.tomorrow": "Demain",
+  "gist.events": {
+    "one": "{count} événement",
+    "many": "{count} événements",
+    "other": "{count} événements"
+  },
+  "gist.noEvents": "Aucun événement",
+  "gist.conflicts": {
+    "one": "{count} conflit",
+    "many": "{count} conflits",
+    "other": "{count} conflits"
+  },
+  "gist.noConflicts": "Aucun conflit",
+  "gist.added": "Ajouté : {title}",
+  "gist.changed": "Modifié : {title}",
+  "gist.deleted": "Événement supprimé"
 }

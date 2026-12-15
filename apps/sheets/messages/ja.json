@@ -149,5 +149,10 @@
   "a.binary": "バイナリデータ",
   "detected.quattro": "Quattro Pro ノートブック",
   "detected.dif": "DIF",
-  "detected.sylk": "SYLK"
+  "detected.sylk": "SYLK",
+  "gist.read": "{range}を読み取り",
+  "gist.selected": "{range}を選択",
+  "gist.found": "{range}で一致",
+  "gist.changed": "{range}を変更",
+  "gist.notFound": "見つかりません"
 }

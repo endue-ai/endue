@@ -183,5 +183,11 @@
   "error.notRequest": "{method} 不是可答复的邀请。",
   "error.cancelled": "会议已取消。",
   "error.noOrganizer": "邀请中没有指定组织者。",
-  "error.sayAddress": "请说明邀请发送到了你的哪个地址。"
+  "error.sayAddress": "请说明邀请发送到了你的哪个地址。",
+  "gist.found": "找到 {count} 封邮件",
+  "gist.none": "未找到邮件",
+  "gist.latest": "最新 {count} 封 · 未读 {unread}",
+  "gist.read": "{from}：{subject}",
+  "gist.draft": "草稿：{subject}",
+  "gist.edited": "草稿已更新"
 }

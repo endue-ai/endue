@@ -133,5 +133,12 @@
   "done.stale": "その後カレンダーが変更されたため、何も復元されませんでした。",
   "goto.title": "日付へ移動",
   "goto.today": "今日",
-  "goto.tomorrow": "明日"
+  "goto.tomorrow": "明日",
+  "gist.events": "イベント{count}件",
+  "gist.noEvents": "イベントなし",
+  "gist.conflicts": "重なり{count}件",
+  "gist.noConflicts": "重なりなし",
+  "gist.added": "追加: {title}",
+  "gist.changed": "変更: {title}",
+  "gist.deleted": "イベントを削除"
 }

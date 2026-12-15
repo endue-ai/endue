@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AppManifest } from "../../../packages/bridge/src/index";
 import { documentText } from "../ui/agent.js";
-import { disk, file, mount } from "./harness";
+import { disk, file, mount, PAGES } from "./harness";
 import { utf8 } from "./zip";
 
 const A = file("~/Documents/a.rtf");
@@ -36,6 +36,23 @@ describe("endue.docs.read", () => {
     await expect(host.command("endue.docs.read", { path: "~/x.rtf" })).rejects.toThrow(
       /Docs has no ~\/x.rtf open/,
     );
+  });
+
+  it("marks the pages on screen when it read the whole document there (ADR 0760)", async () => {
+    const { host } = await mount({
+      handlers: disk({ [A.path]: rtf("Alpha beta"), [B.path]: rtf("Gamma") }),
+    });
+    await host.command("desk.files.visit", A);
+    await host.command("desk.files.visit", B);
+    const whole = await host.answered("endue.docs.read");
+    expect(whole).toMatchObject({ focus: PAGES, gist: "Read b.rtf" });
+    // Another document, or a part of one, may not be the text on screen: its line, no place.
+    const other = await host.answered("endue.docs.read", { path: A.path });
+    expect(other.focus).toBeUndefined();
+    expect(other.gist).toBe("Read a.rtf");
+    const part = await host.answered("endue.docs.read", { from: 2, chars: 2 });
+    expect(part.focus).toBeUndefined();
+    expect(part.gist).toBe("Read part of b.rtf");
   });
 
   it("reports the page on screen for the active document", async () => {

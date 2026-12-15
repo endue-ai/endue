@@ -49,5 +49,14 @@
   "perm.trash": "To move {path} to the Trash",
   "dialog.open": "Open a note",
   "dialog.save": "Save the note as",
-  "dialog.text": "Text"
+  "dialog.text": "Text",
+  "gist.listed": {
+    "one": "{count} note",
+    "other": "{count} notes"
+  },
+  "gist.noNotes": "No notes",
+  "gist.read": "Read {name}",
+  "gist.created": "Created {name}",
+  "gist.appended": "Added to {name}",
+  "gist.replaced": "Rewrote {name}"
 }
