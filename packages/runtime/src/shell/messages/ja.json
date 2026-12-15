@@ -303,5 +303,7 @@
   "shell.taskWhy": "このエージェントにした理由",
   "shell.taskBaton": "受け取ったバトン",
   "shell.taskOpenSession": "セッションを開く",
-  "shell.taskWhenYesterday": "昨日 {time}"
+  "shell.taskWhenYesterday": "昨日 {time}",
+  "shell.taskFollowUp": "追加の指示",
+  "shell.taskHandedFrom": "{name}からのバトン"
 }

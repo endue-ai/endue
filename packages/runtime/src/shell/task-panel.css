@@ -222,6 +222,8 @@
   text-align: start;
 }
 .task-handed-head .task-fold { height: auto; margin-left: auto; }
+.task-handed[data-follows] { padding-left: var(--space-4); }
+.task-handed-link { flex: none; color: var(--desk-text-muted); font-size: var(--text-2xs); white-space: nowrap; }
 .task-handed-session { flex: none; color: var(--desk-text-muted); font-size: var(--text-2xs); white-space: nowrap; }
 .task-handed-more {
   display: grid;

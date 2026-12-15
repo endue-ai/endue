@@ -303,5 +303,7 @@
   "shell.taskWhy": "Pourquoi cet agent",
   "shell.taskBaton": "Relais reçu",
   "shell.taskOpenSession": "Ouvrir la session",
-  "shell.taskWhenYesterday": "hier {time}"
+  "shell.taskWhenYesterday": "hier {time}",
+  "shell.taskFollowUp": "Suite",
+  "shell.taskHandedFrom": "Relais de {name}"
 }

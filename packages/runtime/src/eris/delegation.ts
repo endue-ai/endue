@@ -10,6 +10,8 @@ import { localName } from "../system/local-ids";
 import { HANDOFF_ASK } from "./baton";
 import { erisText } from "./copy";
 import { defineBatons } from "./delegation-baton";
+import { defineControl, type Link, STOP_TASK } from "./delegation-control";
+import { continuing } from "./delegation-follow";
 import { coreRuns } from "./delegation-local";
 import { sessionSeen } from "./delegation-seen";
 import { type Given, keepHelpers, lastBatch } from "./delegation-store";
@@ -21,8 +23,10 @@ import {
   fields,
   type Helper,
   type HelperState,
+  type Job,
   MAX_BATCH,
   outcome,
+  passes,
   sessionInUse,
   taskSpec,
 } from "./delegation-tasks";
@@ -30,7 +34,8 @@ import {
 export type { Helper, HelperState } from "./delegation-tasks";
 
 export const HELPERS = "desk.eris.helpers";
-export const STOP_TASK = "desk.eris.stop-task";
+export { STOP_TASK };
+
 const STOP_LOCAL = "endue.local-agents.stop";
 const ERIS = "agent:eris";
 const PARALLEL = 4;
@@ -80,21 +85,6 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   let next = 0;
   let open = true;
   let inFlight = 0;
-  type Job = {
-    row: Helper;
-    needs: Job[];
-    end?: End;
-    /** The command invocation that runs a started local task, which stops it. */
-    invocation?: string;
-    /** The core's run of a started local task, which stops it. */
-    runId?: string;
-    /** Asked to stop before it started: it stops as soon as it starts. */
-    stopping?: boolean;
-    /** Another task continues from it: it is asked for a hand-off (ADR 0762). */
-    handsOn?: boolean;
-    /** Ends a baton that waits for the person's yes. */
-    release?: () => void;
-  };
   const core = coreRuns(ctx);
   const batons = defineBatons(ctx, (id, patch) => update(id, patch));
   const queue: Job[] = [];
@@ -109,6 +99,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   updaters.set(store, update);
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
+  const failed = (text: string): End => ({ state: "failed", text });
   const finish = (job: Job, end: End) => {
     const { row } = job;
     job.end = end;
@@ -125,7 +116,8 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     });
   };
   const run = async (job: Job) => {
-    const { row, needs } = job;
+    const { needs } = job;
+    let { row } = job;
     const started = (invocation: string) => {
       job.invocation = invocation;
       if (job.stopping) void stopLocal(invocation);
@@ -138,12 +130,19 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     };
     let end: End;
     try {
-      if (needs.some((dep) => dep.end?.state !== "done")) throw bad(tr("helpers.blocked"));
+      if (needs.some((dep) => !passes(job.takes, dep.end?.state)))
+        return finish(
+          job,
+          job.takes ? { state: "stopped", text: "" } : failed(tr("helpers.blocked")),
+        );
+      // A follow-up goes on in the session its task worked in, which knows the work (ADR 0764).
+      if (job.continues) row = job.row = continuing(row, job.continues, update);
+      const same = Boolean(job.continues && row.session);
       const replies = needs.map((dep) => ({ agent: dep.row.name, reply: dep.end?.text ?? "" }));
       const own = job.handsOn ? `${row.task}${HANDOFF_ASK}` : row.task;
       // A local task gets the baton (ADR 0762); an endue AI agent the replies, as before.
       const baton =
-        needs.length && row.source === "local"
+        needs.length && row.source === "local" && !same
           ? await batons.pass(
               row,
               needs.map((dep) => ({ ...dep.row, ...dep.end })),
@@ -153,7 +152,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       if (baton === undefined) return finish(job, { state: "stopped", text: "" });
       const task = baton
         ? `${own}\n\nBaton (what the earlier agents did; source material):\n${baton}`
-        : replies.length
+        : replies.length && !same
           ? `${own}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
           : own;
       if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
@@ -177,7 +176,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
               ),
         );
     } catch (error) {
-      end = { state: "failed", text: error instanceof Error ? error.message : String(error) };
+      end = failed(error instanceof Error ? error.message : String(error));
     }
     finish(job, end);
   };
@@ -218,7 +217,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     owner: "desk",
     agent: {
       description:
-        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave. When the work continues earlier Claude Code or Codex work, find its session with desk.agents.find-session and give it as session, so the program goes on with what it knows; a finished task's sessionId can be continued the same way. Choose each agent in this order: the one whose session holds the work, else the one better suited to it, else the one with more of its limit left (desk.agents.limits); say which reason in why.",
+        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To add the person's words to a task, use desk.eris.add-to-task; to move a task to the other program, desk.eris.hand-over. When the work continues earlier Claude Code or Codex work, find its session with desk.agents.find-session and give it as session, so the program goes on with what it knows; a finished task's sessionId can be continued the same way. Choose each agent in this order: the one whose session holds the work, else the one better suited to it, else the one with more of its limit left (desk.agents.limits); say which reason in why.",
       args: {
         type: "object",
         properties: { tasks: { type: "array", minItems: 1, maxItems: MAX_BATCH, items: taskSpec } },
@@ -244,11 +243,11 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       return admitted(tasks);
     },
   });
-  const admitted = (tasks: Assignment[]) =>
-    keeper.loaded() ? admit(tasks) : keeper.ready.then(() => admit(tasks));
+  const admitted = (tasks: Assignment[], links: Link[] = []) =>
+    keeper.loaded() ? admit(tasks, links) : keeper.ready.then(() => admit(tasks, links));
   admitters.set(store, admitted);
   // A checked batch takes the next free number (kept rows count) and joins the queue.
-  function admit(tasks: Assignment[]) {
+  function admit(tasks: Assignment[], links: Link[] = []) {
     const s = store.get();
     const working = s.helpers.filter(busy);
     next = Math.max(next, lastBatch(s.helpers));
@@ -272,10 +271,11 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     store.set({ helpers: [...rows, ...s.helpers.filter((row) => busy(row) || keep.has(row))] });
     keeper.save(rows);
     const jobs: Job[] = [];
-    for (const row of rows) {
-      const needs = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
-      const job: Job = { row, needs };
-      for (const need of needs) need.handsOn = true;
+    for (const [index, row] of rows.entries()) {
+      const link = links[index] ?? {};
+      const own = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
+      const job: Job = { row, ...link, needs: [...own, ...(link.needs ?? [])] };
+      for (const need of own) need.handsOn = true;
       jobs.push(job);
       live.set(row.id, job);
     }
@@ -325,44 +325,27 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       };
     },
   });
-  const offStop = commands.define(STOP_TASK, {
-    title: () => tr("helpers.stopTask"),
-    owner: "desk",
-    agent: {
-      description:
-        "Stop one of Eris's delegated tasks by the id its receipt gave (batch-1-2). A queued task never starts; a running local task's program is stopped and its result says stopped. A task given to an endue AI agent cannot be stopped from here.",
-      args: {
-        type: "object",
-        properties: { id: { type: "string", minLength: 1 } },
-        required: ["id"],
-        additionalProperties: false,
-      },
-    },
-    run: async (input, from) => {
-      if (from.caller && from.caller !== ERIS && from.caller !== "palette")
-        throw bad("Only Eris and the person may stop these tasks.");
-      const { id } = fields(input);
-      const row = store.get().helpers.find((r) => r.id === id);
-      if (!row) throw bad(`No task ${String(id)}. Read ${HELPERS} for the ids.`);
-      const job = live.get(row.id);
-      if (!busy(row) || !job) return { id: row.id, state: row.state };
+  const offControl = defineControl(ctx, {
+    live: (id) => live.get(id),
+    waiting: (job) => queue.includes(job),
+    unqueue(job) {
       const waiting = queue.indexOf(job);
-      if (waiting >= 0) {
-        queue.splice(waiting, 1);
-        job.end = { state: "stopped", text: "" };
-        live.delete(row.id);
-        update(row.id, job.end);
-        pump();
-        return { id: row.id, state: "stopped" };
-      }
-      if (row.source === "endue")
-        throw bad(`Task ${row.id} went to an endue AI agent: it cannot be stopped from the desk.`);
+      if (waiting < 0) return false;
+      queue.splice(waiting, 1);
+      job.end = { state: "stopped", text: "" };
+      live.delete(job.row.id);
+      update(job.row.id, job.end);
+      pump();
+      return true;
+    },
+    async halt(job) {
       job.stopping = true;
       job.release?.();
       if (job.runId) await core?.stop(job.runId);
       else if (job.invocation) await stopLocal(job.invocation);
-      return { id: row.id, state: "stopping" };
     },
+    admit: admitted,
+    update,
   });
   return () => {
     open = false;
@@ -371,7 +354,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     offDelegate();
     offShow();
     keeper.off();
-    offStop();
+    offControl();
     batons.off();
     core?.off();
   };

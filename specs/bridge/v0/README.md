@@ -609,8 +609,9 @@ A turn the desk stopped in the middle of is ended, when the desk opens again, by
 page with `next`; `clear` removes every batch none of whose tasks is queued or running. A desk that opens
 again lists the tasks that were queued or running as `interrupted`. A task keeps the session it
 continues and the one its run works in (ADR 0761), the baton the earlier tasks handed it with the
-lines the person added (ADR 0762), why Eris chose its agent, and the continued session's title and
-last activity as they were when it started (ADR 0763).
+lines the person added (ADR 0762), why Eris chose its agent, the continued session's title and
+last activity as they were when it started (ADR 0763), and the task it follows, as one more piece of
+work for the same agent or as work handed over from it (ADR 0764).
 
 **perm.revoke** gives a grant back. People can revoke any grant at any time; callers learn about it from
 `perm.changed`. With a `perm:manage` scope it revokes another caller's grant, for the person's

@@ -307,6 +307,63 @@ describe("Eris's task panel (ADR 0729)", () => {
     expect(row().querySelector(".task-handed-more")).toBeNull();
   });
 
+  it("lists a follow-up and work handed over right under the task they follow (ADR 0764)", () => {
+    rig = mount();
+    const base = { source: "local", task: "Build it", text: "" } as const;
+    const first: Helper = {
+      ...base,
+      id: "b1-1",
+      batch: "b1",
+      agent: "claude",
+      name: "Claude Code",
+      state: "stopped",
+    };
+    const other: Helper = {
+      ...base,
+      id: "b1-2",
+      batch: "b1",
+      agent: "codex",
+      name: "Codex",
+      state: "done",
+    };
+    const more: Helper = {
+      ...base,
+      id: "b2-1",
+      batch: "b2",
+      agent: "claude",
+      name: "Claude Code",
+      task: "And the docs",
+      state: "stopped",
+      follows: { task: "b1-1", how: "add" },
+    };
+    const moved: Helper = {
+      ...base,
+      id: "b3-1",
+      batch: "b3",
+      agent: "codex",
+      name: "Codex",
+      state: "running",
+      follows: { task: "b1-1", how: "hand" },
+    };
+    rig.store.set({
+      taskPanel: true,
+      erisTasks: [task(1, 1, { batches: ["b1"] })],
+      // Newest first, as the store keeps them.
+      helpers: [moved, more, first, other],
+    });
+    const ids = [...rig.root.querySelectorAll<HTMLElement>("[data-handed]")].map(
+      (li) => li.dataset.handed,
+    );
+    expect(ids).toEqual(["b1-1", "b2-1", "b3-1", "b1-2"]);
+    expect(rig.q('[data-handed="b2-1"]')?.dataset.follows).toBe("add");
+    expect(rig.q('[data-handed="b2-1"] .task-handed-link')?.textContent).toBe("taskFollowUp");
+    expect(rig.q('[data-handed="b3-1"] .task-handed-link')?.textContent).toBe(
+      'taskHandedFrom {"name":"Claude Code"}',
+    );
+    // Listed under its task, it has no row of its own among the loose ones.
+    expect(rig.q(".task-loose")).toBeNull();
+  });
+
   it("says what belongs there when nothing is at work", () => {
     rig = mount();
     rig.store.set({ taskPanel: true });

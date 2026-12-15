@@ -28,10 +28,20 @@ export interface Summary {
 export const busy = (h: Pick<Helper, "state">) => h.state === "queued" || h.state === "running";
 const over = (h: Pick<Helper, "state">) => !busy(h) && h.state !== "needs_input";
 
-/** The work `t` handed to other agents, as the store has it now. */
+/** The work `t` handed to other agents, as the store has it now: each task with what follows it
+ * right after it, a follow-up or work handed over from it (ADR 0764). */
 export function handedOf(t: ErisTask, helpers: readonly Helper[]): Helper[] {
   const batches = t.batches;
-  return batches?.length ? helpers.filter((h) => batches.includes(h.batch)) : [];
+  if (!batches?.length) return [];
+  const out: Helper[] = [];
+  const add = (row: Helper) => {
+    if (out.includes(row)) return;
+    out.push(row);
+    // The store lists newest first; what follows a task comes in the order it was given.
+    for (const next of helpers.filter((h) => h.follows?.task === row.id).reverse()) add(next);
+  };
+  for (const row of helpers.filter((h) => batches.includes(h.batch))) add(row);
+  return out;
 }
 
 const DAY = 24 * 60 * 60 * 1000;

@@ -319,5 +319,7 @@
   "eris.task.started": "任务{n}刚刚开始：{line}",
   "eris.task.waiting": "任务{n}在等你的回答：{line}",
   "eris.task.which": "哪一个？{list}",
-  "eris.task.item": "{n}. {line}"
+  "eris.task.item": "{n}. {line}",
+  "eris.helpers.addTo": "追加到任务",
+  "eris.helpers.handOver": "把任务交给另一个代理"
 }
