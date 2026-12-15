@@ -499,5 +499,13 @@
   "settingsUi.erisWordsHint": "Projekte, Personen, Agenten oder Wendungen, die Eris so hören soll, wie Sie sie sagen, durch Kommas getrennt. „Ich meinte X“ direkt nach einem Satz fügt auch eines hinzu. Sie bleiben auf diesem Computer.",
   "settingsUi.erisWordsExample": "Kairos, Orbis, Kinomodus",
   "settingsUi.erisCheck": "Vor dem Fertig prüfen",
-  "settingsUi.erisCheckHint": "Hat eine Aufgabe etwas geändert, prüft sie jeden Teil Ihrer Bitte, bevor sie sie fertig nennt, und sagt klar, was fehlt."
+  "settingsUi.erisCheckHint": "Hat eine Aufgabe etwas geändert, prüft sie jeden Teil Ihrer Bitte, bevor sie sie fertig nennt, und sagt klar, was fehlt.",
+  "settingsUi.erisThreads": "Arbeitsanzeige",
+  "settingsUi.erisThreadsIntensity": "Stärke",
+  "settingsUi.erisThreadsIntensityHint": "Wie deutlich ihre Arbeit um die Fenster erscheint, die sie nutzt. Ruhig lässt die Fäden still und blass; Aus zeichnet nichts um die Fenster, nur das Etikett in der Titelleiste bleibt.",
+  "settingsUi.erisThreadsRich": "Lebhaft",
+  "settingsUi.erisThreadsCalm": "Ruhig",
+  "settingsUi.erisThreadsOff": "Aus",
+  "settingsUi.erisThreadsChips": "Wert-Chips zeigen",
+  "settingsUi.erisThreadsChipsHint": "Ein Faden zeigt seine letzte Zeile, etwa wie viele Nachrichten sie fand, auf dem freien Schreibtisch. Nie, solange der Bildschirm geteilt wird."
 }

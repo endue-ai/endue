@@ -4,8 +4,10 @@
  * It grows out to the frame (her errand's spark is its head when it flies, `errand.ts`); while she
  * is at its place a light runs along it, out from her, starting again with each call; once the place is done with it stays still and faint; while
  * it waits for the person it breathes; a failed one is red with a gap in it; when its task ends it
- * shrinks back into her, quickly if the task was stopped. With reduced motion nothing runs, grows
- * or breathes. Pure but for the drawing context it draws on.
+ * shrinks back into her, quickly if the task was stopped. With reduced motion, or her work shown
+ * calm (ADR 0767), nothing runs, grows or breathes. A thread can be drawn fainter (calm, or another
+ * task is pointed at in the task panel) or lit (its task is). Pure but for the drawing context it
+ * draws on.
  */
 
 import type { Point } from "./errand-thread";
@@ -36,11 +38,19 @@ export interface Way {
   bend: number;
 }
 
+/** How a thread is drawn besides its phase: fainter by `faint` (0 to 1), or `lit`, clear and bold. */
+export interface Look {
+  faint?: number;
+  lit?: boolean;
+}
+
 /** Where a chip stands along its thread, of the way, short of what the thread ends on. */
 export const CHIP_AT = 0.8;
 /** How far apart her dots are along a thread, and how big. */
 export const SPACING = 7;
 const DOT = 1.3;
+/** How much bigger a lit thread's dots are. */
+const LIT = 1.4;
 /** How much of the way out from her centre her body covers: no dot is drawn there. */
 export const BODY_GAP = 30;
 /** How long the light takes to run once along a thread, and how wide it is, of the way. */
@@ -72,8 +82,15 @@ export function spanOf(way: Way, now: number, reduced: boolean): [number, number
 /** Whether a thread in `phase` moves from frame to frame. */
 export const moving = (phase: ThreadPhase) => phase !== "faded" && phase !== "cut";
 
-/** Draw `way` on `pen` at `now`, in `inks`. */
-export function drawWay(pen: Pen, way: Way, inks: Inks, now: number, reduced: boolean): void {
+/** Draw `way` on `pen` at `now`, in `inks`, as `look` says. */
+export function drawWay(
+  pen: Pen,
+  way: Way,
+  inks: Inks,
+  now: number,
+  reduced: boolean,
+  look: Look = {},
+): void {
   const { from, to, bend, thread } = way;
   const length = lengthOf(from, to, bend);
   if (length <= BODY_GAP) return;
@@ -81,7 +98,9 @@ export function drawWay(pen: Pen, way: Way, inks: Inks, now: number, reduced: bo
   const start = BODY_GAP / length;
   if (end <= start) return;
   const colour = inks[thread.colour];
-  let clear = clearness(thread.phase, thread.colour);
+  let clear = look.lit ? 1 : clearness(thread.phase, thread.colour) * (look.faint ?? 1);
+  if (clear <= 0) return;
+  const size = look.lit ? LIT : 1;
   if (thread.phase === "waiting" && !reduced) clear *= 0.7 + 0.3 * Math.sin(now / 400);
   const running = !reduced && (thread.phase === "on" || thread.phase === "out");
   const light = running ? ((now - thread.since) % RUN_MS) / RUN_MS : -1;
@@ -92,12 +111,12 @@ export function drawWay(pen: Pen, way: Way, inks: Inks, now: number, reduced: bo
     if (thread.phase === "cut" && t > GAP[0] && t < GAP[1]) continue;
     const near = light >= 0 ? 1 - Math.min(1, Math.abs(t - light) / RUN_WIDTH) : 0;
     const p = bow(from, to, t, bend);
-    dot(pen, p, DOT * (1 + 0.8 * near), ink(colour, Math.min(1, clear + 0.6 * near)));
+    dot(pen, p, size * DOT * (1 + 0.8 * near), ink(colour, Math.min(1, clear + 0.6 * near)));
   }
   if (end >= 1 && thread.phase !== "back" && thread.phase !== "pulled") {
     // Where it meets the window's frame.
-    dot(pen, to, 5, ink(colour, clear * 0.3));
-    dot(pen, to, 2.4, ink(colour, clear));
+    dot(pen, to, size * 5, ink(colour, clear * 0.3));
+    dot(pen, to, size * 2.4, ink(colour, clear));
   }
 }
 

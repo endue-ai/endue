@@ -1,6 +1,8 @@
 /* The threads of Eris's work (eris/thread-canvas.ts, ADR 0760): her dots drawn over the open desk,
    under her sparks, and never over a window; and the one-line value a thread carries, as a chip
-   beside its window end, over open desk only. */
+   beside its window end, over open desk only. Over a thread the pointer shows a press opens it in
+   the task panel (eris/thread-link.ts, ADR 0767). */
+.is-over-thread { cursor: pointer; }
 .eris-threads {
   position: absolute;
   inset: 0;
@@ -34,6 +36,9 @@
   overflow: hidden;
   text-overflow: ellipsis;
   will-change: transform;
+  /* A press opens its step in the task panel (thread-link.ts, ADR 0767). */
+  pointer-events: auto;
+  cursor: pointer;
 }
 .eris-thread-chip[hidden] { display: none; }
 .eris-thread-chip[data-colour="blue"] {

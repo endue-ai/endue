@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ManualClock } from "../clock";
+import { Settings } from "../settings";
+import type { ShellCtx } from "../shell/context";
 import { Store, sampleState } from "../shell/state";
 import { Ticker } from "../shell/ticker";
+import { THREADS_INTENSITY, THREADS_SETTINGS } from "./threads-settings";
 import {
   GLOW_IN_MS,
   GLOW_OUT_MS,
@@ -176,5 +179,26 @@ describe("the windows Eris is at", () => {
     expect(visitingOf({ ...one, store: new Store(sampleState("en", 0)) })).not.toBe(
       visitingOf(one),
     );
+  });
+
+  it("shown calm a window glows at most half, off not at all, and it follows a change at once (ADR 0767)", async () => {
+    reduced = true;
+    const settings = new Settings();
+    settings.setDefaults(THREADS_SETTINGS);
+    settings.set(THREADS_INTENSITY, "calm");
+    const runtime = { settings } as unknown as ShellCtx["runtime"];
+    const visiting = mountVisiting({ ...ctx(), runtime });
+    visiting.enter("endue.mail");
+    clock.advance(16);
+    await settle();
+    expect(glows()).toEqual([{ id: "endue.mail", glow: 0.5 }]);
+    settings.set(THREADS_INTENSITY, "off");
+    clock.advance(16);
+    await settle();
+    expect(glows()).toEqual([]);
+    settings.set(THREADS_INTENSITY, "rich");
+    clock.advance(16);
+    await settle();
+    expect(glows()).toEqual([{ id: "endue.mail", glow: USE }]);
   });
 });

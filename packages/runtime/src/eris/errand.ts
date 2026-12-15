@@ -11,8 +11,9 @@
  * answer names) uses that window: the spark flies on to it and it glows. Each spark ends on the
  * window's border, at the point that faces her, and keeps to it as she, the window or the desk's
  * pan moves (`errand-spark.ts`).
- * A line that runs nothing lights no window. With reduced motion the
- * label shows beside her, the windows light up at once and nothing moves. All on the ticker.
+ * A line that runs nothing lights no window. With reduced motion, or her work shown calm or off
+ * (ADR 0767), the label shows beside her, the windows light up at once and nothing moves; off,
+ * nothing outside a window lights either. All on the ticker.
  */
 import type { BrainStep } from "../bridge/types";
 import { cubicBezier } from "../ease";
@@ -26,6 +27,7 @@ import type { Point } from "./errand-thread";
 import { setMind, takeIn } from "./mind";
 import { PROGRESS_COMMAND } from "./progress";
 import { wayTo, windowBoxes } from "./thread-canvas";
+import { intensityOf, movesAt } from "./threads-settings";
 import { USE, VISITING, visitingOf } from "./visiting";
 
 export { centre, labelOf, nameOf, targetOf, windowOf } from "./errand-targets";
@@ -79,6 +81,8 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   const sparks = new Set<Spark>();
   const legs = new Set<Promise<void>>();
   const visiting = visitingOf(ctx);
+  /** Nothing moves: reduced motion, or her work shown calm or off (ADR 0767). */
+  const quiet = () => !movesAt(intensityOf(ctx.runtime?.settings), ctx.reduced());
   /** Until the line is in her and read; her errands wait for it. */
   let ready: Promise<void> = Promise.resolve();
   /** Whether she is at a line the talk line gave her, and how many of her sparks are out. */
@@ -94,7 +98,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   const mind = () => setMind(shell(), away > 0 ? "waiting" : reading ? "reading" : null);
   const wait = (ms: number) =>
     ctx.ticker.animate(
-      ctx.reduced() ? 0 : ms,
+      quiet() ? 0 : ms,
       (t) => t,
       () => {},
     );
@@ -115,11 +119,11 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     spark.from = spark.t >= 1 ? from : () => at;
     spark.aim = to;
     spark.t = 0;
-    return ctx.ticker.animate(ctx.reduced() ? 0 : LEG_MS, legEase, (t) => {
+    return ctx.ticker.animate(quiet() ? 0 : LEG_MS, legEase, (t) => {
       if (spark.flight !== flight) return;
       spark.t = t;
       spark.look = end(t);
-      render(spark, ctx.reduced());
+      render(spark, quiet());
     });
   };
   /**
@@ -177,7 +181,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     sparks.add(spark);
     place(spark, spark.at, ...spark.look);
     // Until it is home, it keeps to where she and the window are, frame by frame.
-    spark.unfollow = ctx.ticker.add(() => render(spark, ctx.reduced()));
+    spark.unfollow = ctx.ticker.add(() => render(spark, quiet()));
     out(spark, to, (t) => [0.4 + 0.6 * t, Math.min(1, t * 3)], landed);
     void takeIn(host, ctx, "out");
     return spark;
@@ -212,7 +216,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   /** Light what an errand goes to: its window's frame, or the element itself outside a window. */
   const light = (errand: Errand, { el, window }: Target) => {
     if (window) return glow(errand, window);
-    if (!el || errand.left || gone) return;
+    if (!el || errand.left || gone || intensityOf(ctx.runtime?.settings) === "off") return;
     el.classList.add(VISITING);
     errand.leaves.push(() => el.classList.remove(VISITING));
   };
@@ -231,8 +235,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     const first = errand.windows.size === 0;
     errand.windows.add(id);
     const [spark] = errand.sparks;
-    const to =
-      first && spark && !ctx.reduced() ? edgeOf(spark.host, { window: id }, ctx) : undefined;
+    const to = first && spark && !quiet() ? edgeOf(spark.host, { window: id }, ctx) : undefined;
     if (spark && to) {
       spark.bend = bendTo(spark.host, id);
       out(
@@ -262,7 +265,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
       const from = erisAt(host);
       return { x: from.x + BESIDE.x, y: from.y + BESIDE.y };
     };
-    const still = ctx.reduced() || targets.length === 0;
+    const still = quiet() || targets.length === 0;
     if (still) for (const t of targets) light(errand, t);
     // To the point of the window's border that faces her, where it is drawn, wherever it moves: a
     // place kept in the desk's page is not there.

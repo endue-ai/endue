@@ -5,6 +5,7 @@ import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { BATON_SETTINGS } from "../eris/baton";
 import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
+import { THREADS_SETTINGS } from "../eris/threads-settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -296,6 +297,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   ...CHECK_SETTINGS,
   // Whether a baton between agents waits for your yes (ADR 0762).
   ...BATON_SETTINGS,
+  // How strongly her work shows round the windows, and its chips (ADR 0767).
+  ...THREADS_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

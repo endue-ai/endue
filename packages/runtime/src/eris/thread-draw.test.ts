@@ -94,3 +94,24 @@ describe("a thread's dots", () => {
     expect(dots.every((d) => d.fill.includes("220") || d.fill.startsWith("#"))).toBe(true);
   });
 });
+
+describe("how a thread looks besides its phase (ADR 0767)", () => {
+  it("is fainter when calm or dimmed, nothing at all when faint to nothing, and lit clear and bold", () => {
+    const at = (look: Parameters<typeof drawWay>[5]) => {
+      const { p, dots } = pen();
+      drawWay(p, way("faded"), INKS, 0, true, look);
+      return dots;
+    };
+    const plain = at({});
+    const calm = at({ faint: 0.6 });
+    const dimmed = at({ faint: 0.3 });
+    const lit = at({ lit: true });
+    const first = (dots: typeof plain) => alpha(dots[0]?.fill ?? "");
+    expect(first(calm)).toBeCloseTo(first(plain) * 0.6);
+    expect(first(dimmed)).toBeCloseTo(first(plain) * 0.3);
+    expect(first(lit)).toBe(1);
+    expect(lit[0]?.r).toBeGreaterThan(plain[0]?.r ?? 0);
+    expect(lit).toHaveLength(plain.length);
+    expect(at({ faint: 0 })).toEqual([]);
+  });
+});

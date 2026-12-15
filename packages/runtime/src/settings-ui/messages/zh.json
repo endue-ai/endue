@@ -499,5 +499,13 @@
   "settingsUi.erisWordsHint": "希望 Eris 按你说的方式听懂的项目、人、智能体名称或说法，用逗号分隔。说完一句后立刻说“我说的是 X”也会添加。不会离开这台电脑。",
   "settingsUi.erisWordsExample": "Kairos, Orbis, 电影模式",
   "settingsUi.erisCheck": "完成前检查",
-  "settingsUi.erisCheckHint": "改动了内容的任务，她会在说完成之前逐项核对你的要求，没完成的会直接说明。"
+  "settingsUi.erisCheckHint": "改动了内容的任务，她会在说完成之前逐项核对你的要求，没完成的会直接说明。",
+  "settingsUi.erisThreads": "工作显示",
+  "settingsUi.erisThreadsIntensity": "强度",
+  "settingsUi.erisThreadsIntensityHint": "Eris 使用的窗口周围显示多少工作。平静时线条静止且变淡；关闭时窗口周围什么都不画，只保留标题栏标签。",
+  "settingsUi.erisThreadsRich": "丰富",
+  "settingsUi.erisThreadsCalm": "平静",
+  "settingsUi.erisThreadsOff": "关闭",
+  "settingsUi.erisThreadsChips": "显示数值标签",
+  "settingsUi.erisThreadsChipsHint": "在空白桌面的线旁显示最新一行，例如“找到 3 封邮件”。共享屏幕时不显示。"
 }

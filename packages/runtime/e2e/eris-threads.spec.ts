@@ -169,3 +169,81 @@ test("a place that failed is cut, red, and stays so while the failed task is tol
     },
   ]);
 });
+
+test("calm, the thread stands still; pointing at its task lights it, and a press on it opens the panel there (ADR 0767)", async ({
+  page,
+}) => {
+  await page.evaluate(() =>
+    window.__shell.desk.runtime.settings.set("desk.eris.threads.intensity", "calm"),
+  );
+  await brainOf(
+    page,
+    [
+      { kind: "tool", ...call("c1"), title: "Read the week" },
+      { kind: "tool-result", ...call("c1"), ok: true, focus: FOCUS, gist: "3 events" },
+    ],
+    { text: "Three events this week." },
+  );
+  await tell(page, "what is on my calendar");
+  await step(page, 16);
+  await go(page);
+  await step(page, FLIGHT + 32);
+  await step(page, 32);
+  // Calm: she does not stop to read, and the thread is there at once, nothing growing out.
+  const mine = { place: "app:calendar", colour: "gold", windows: ["calendar"] };
+  expect(await threads(page)).toEqual([{ ...mine, phase: "on", level: 1, calls: 1 }]);
+  const canvas = page.locator("canvas.eris-threads");
+  await expect(canvas).toHaveAttribute("data-intensity", "calm");
+  await expect(canvas).toHaveAttribute("data-ways", /app:calendar>\d+,\d+:on/);
+
+  // Pointing at the task in the panel lights its thread.
+  await page.evaluate(() => window.__shell.desk.store.set({ taskPanel: true }));
+  await step(page, 400);
+  await page.locator(".task-panel .task-row .task-head").first().hover();
+  await step(page, 16);
+  await expect(canvas).toHaveAttribute("data-lit", /app:calendar/);
+  await page.mouse.move(5, 890);
+  await page.evaluate(() => window.__shell.desk.store.set({ taskPanel: false }));
+  await step(page, 400);
+  await expect(canvas).toHaveAttribute("data-lit", "");
+
+  // A press on the thread over the open desk opens the panel at that step, marked.
+  const spot = await page.evaluate(() => {
+    const canvas = document.querySelector<HTMLElement>("canvas.eris-threads");
+    const host = canvas?.parentElement;
+    const body = document.querySelector(".eris-body")?.getBoundingClientRect();
+    const end = canvas?.dataset.ways?.match(/>(\d+),(\d+):/);
+    if (!host || !body || !end) return null;
+    const box = host.getBoundingClientRect();
+    const from = { x: body.x + body.width / 2, y: body.y + body.height / 2 };
+    const to = { x: box.left + Number(end[1]), y: box.top + Number(end[2]) };
+    const [dx, dy] = [to.x - from.x, to.y - from.y];
+    const n = Math.hypot(dx, dy);
+    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7]) {
+      for (let off = 0; off <= 80; off += 3) {
+        for (const side of [1, -1]) {
+          const x = from.x + dx * t + (-dy / n) * off * side;
+          const y = from.y + dy * t + (dx / n) * off * side;
+          // Open desk only: not under what she said or anything else over the desk.
+          if (document.elementFromPoint(x, y) !== host) continue;
+          host.dispatchEvent(new MouseEvent("pointermove", { clientX: x, clientY: y }));
+          if (host.classList.contains("is-over-thread")) return { x, y };
+        }
+      }
+    }
+    return null;
+  });
+  expect(spot, "a point on the thread over the open desk").not.toBeNull();
+  await page.mouse.click(spot?.x ?? 0, spot?.y ?? 0);
+  await step(page, 400);
+  await expect(page.locator(".task-panel")).toBeVisible();
+  await expect(page.locator('.task-panel [data-row="app:calendar"][data-picked]')).toBeVisible();
+
+  // Off: nothing is drawn round the windows, and the title bar still says she is at work.
+  await page.evaluate(() =>
+    window.__shell.desk.runtime.settings.set("desk.eris.threads.intensity", "off"),
+  );
+  await step(page, 32);
+  await expect(canvas).toHaveAttribute("data-ways", "");
+  await expect(page.locator('.surface[data-surface="calendar"] .eris-window-tag')).toBeVisible();
+});
