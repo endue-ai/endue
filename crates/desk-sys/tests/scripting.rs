@@ -5,9 +5,7 @@
 //! against fake apps (`tests/scripting/harness.mjs`), skipped where Node is not installed.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -19,6 +17,10 @@ use desk_sys::scripting::{
     run_args,
 };
 use serde_json::{Value, json};
+
+#[path = "scripting/node.rs"]
+mod node;
+use node::in_node;
 
 fn temp(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("desk-sys-scripting-{tag}-{}", std::process::id()));
@@ -186,34 +188,6 @@ fn the_fake_asks_once_and_runs_only_what_macos_allows() {
     stop.raise();
     let ended = running.join().unwrap().unwrap_err();
     assert_eq!(ended.code, ErrorCode::Cancelled);
-}
-
-/// The script run in Node against `apps`, with `params`: what it answered, as the desk reads it.
-/// None where Node is not installed.
-fn in_node(script: &Script, apps: Value, params: Value) -> Option<Result<Value, desk_sys::Error>> {
-    static RUNS: AtomicUsize = AtomicUsize::new(0);
-    let run = RUNS.fetch_add(1, Ordering::SeqCst);
-    let dir = temp(&format!("node-{}-{run}", script.id));
-    let (source, fixture) = (dir.join("script.js"), dir.join("fixture.json"));
-    std::fs::write(&source, script.source()).unwrap();
-    std::fs::write(&fixture, json!({ "apps": apps }).to_string()).unwrap();
-    let harness = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/scripting/harness.mjs");
-    let ran = Command::new("node")
-        .arg(harness)
-        .arg(&source)
-        .arg(&fixture)
-        .arg(params.to_string())
-        .output();
-    let Ok(ran) = ran else {
-        eprintln!("node is not installed: the scripts are not run here");
-        return None;
-    };
-    assert!(
-        ran.status.success(),
-        "{}",
-        String::from_utf8_lossy(&ran.stderr)
-    );
-    Some(answer_of(&ran.stdout))
 }
 
 fn safari(windows: Value) -> Value {

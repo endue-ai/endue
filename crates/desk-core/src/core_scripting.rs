@@ -1,19 +1,22 @@
-//! The desk's own scripts for macOS apps as commands (#1497, ADR 0765). On a Mac the core
-//! registers one command per verb of `core_scripting/verbs.rs` (Safari's tabs first) and answers
-//! it itself, on a thread, through desk-sys `Scripting`: no caller sends script text, only the
-//! verb's args, which go to its script as JSON.
+//! The desk's own scripts for macOS apps as commands (#1497, #1498, ADR 0765). On a Mac the core
+//! registers one command per verb of `core_scripting/verbs.rs` (Safari's tabs and pages, Mail's
+//! messages and drafts, Notes' notes) and answers it itself, on a thread, through desk-sys
+//! `Scripting`: no caller sends script text, only the verb's args, which go to its script as JSON.
 //!
 //! Before a run the core reads macOS's answer for the verb's app without asking. Granted: it runs.
 //! Never asked: the call fails with words that tell Eris to say in one line why the request needs
 //! the app and to call again with `allow: true`, which shows macOS's prompt and waits for the
 //! person. Denied: the words say where the person allows it. The app not running: the words say it
 //! is closed, for a read never opens an app. A read is read only, and Eris runs it without a scope
-//! prompt; any other agent needs its `cmd:invoke` scope. Every run is kept with its `Stop`, so
+//! prompt; a write (a note, a draft in Mail) waits for the person's approval card; any other agent
+//! needs its `cmd:invoke` scope. Every run is kept with its `Stop`, so
 //! "stop everything" ends them, and none starts while everything is halted (ADR 0642). Each answer
 //! names where it came from (`from`), so a brain takes it as data (ADR 0440).
 
 #[path = "core_scripting/verbs.rs"]
 mod verbs;
+
+pub(crate) use verbs::kept_answer;
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -50,7 +53,7 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 }
 
 /// Whether `info` is one of the verbs: a read runs for Eris with no scope prompt, a write waits for
-/// its own card.
+/// its own approval card.
 pub(crate) fn is_script_command(info: &CommandInfo) -> bool {
     VERBS
         .iter()

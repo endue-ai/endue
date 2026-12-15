@@ -60,6 +60,17 @@ API, JXA reaches every scriptable app with one runner, and osascript is macOS's 
   she runs `desk.contacts.find`; a write is irreversible, so it waits for the person's approval;
   any other agent needs its `cmd:invoke` scope. Each answer says `from`, so a brain takes it as data
   ([ADR 0440](0440-text-from-others-reaches-a-brain-marked-as-data.md)).
+* **Writes make, never send or remove (#1498).** The writes are a new note
+  (`desk.apple-notes.add`) and a message opened in Mail for the person to send
+  (`desk.apple-mail.draft`); nothing sends, deletes or moves. A write names no risk, so it waits
+  for the person at the default approval level too
+  ([ADR 0464](0464-eris-asks-only-before-what-matters.md)), whichever agent
+  calls it. A read changes nothing in its app: Mail's messages keep their read state.
+* **Kept out of memory.** A turn that read Mail, Notes or a Safari page keeps none of the answer in
+  its episode, as a contacts find keeps none
+  ([ADR 0482](0482-contacts-are-read-only-person-items-and-eris-finds-a-few.md)); the episode says which
+  app answered. Each item a read answers names its source (`mail:<id>`, `notes:<id>`,
+  `safari:<url>`).
 * **Stopped and held.** Every run is kept with its `Stop` (shared with Shortcuts, in
   `desk_sys::stop`); `brain.halt` raises them all, and none starts while halted.
 * **Automation in `system.access`** is read from the same answer: granted once any scripted app is
@@ -84,6 +95,8 @@ API, JXA reaches every scriptable app with one runner, and osascript is macOS's 
 
 * desk-sys `src/scripting.rs`, `src/scripting/` (runner, consent, prelude, scripts, fake);
   desk-core `core_scripting.rs` and `core_scripting/verbs.rs`.
-* Tests: `crates/desk-sys/tests/scripting.rs` (runs with a stand-in osascript, scripts in Node
-  against fake apps), `crates/desk-core/tests/scripting.rs`.
-* Mail, Notes and Safari's page text, and the first writes, follow in #1498.
+* Tests: `crates/desk-sys/tests/scripting.rs` (runs with a stand-in osascript) and
+  `scripting_apps.rs` (every script in Node against fake apps, `tests/scripting/harness.mjs`);
+  `crates/desk-core/tests/scripting.rs`, `scripting_apps.rs` and `scripting_episode.rs`.
+* Verbs (#1497, #1498): `desk.safari.tabs`, `desk.safari.read`, `desk.apple-mail.find`, `.read`,
+  `.draft`, `desk.apple-notes.find`, `.read`, `.add`.

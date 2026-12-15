@@ -91,6 +91,8 @@ pub struct Script {
     pub limit: Duration,
     /// Whether it changes something in the app; a read changes nothing, a read state included.
     pub writes: bool,
+    /// What the app's scripts share, between the prelude and the body.
+    helpers: &'static str,
     body: &'static str,
 }
 
@@ -100,11 +102,16 @@ impl Script {
         Self { limit, ..self }
     }
 
-    /// The whole script osascript runs: the prelude, then its own `main`.
+    /// The whole script osascript runs: the prelude, its app's helpers, then its own `main`.
     pub fn source(&self) -> String {
-        format!("{PRELUDE}\n{}", self.body)
+        format!("{PRELUDE}\n{}\n{}", self.helpers, self.body)
     }
 }
+
+/// What Mail's scripts share.
+const MAIL: &str = include_str!("scripting/mail.js");
+/// What Notes' scripts share.
+const NOTES: &str = include_str!("scripting/notes.js");
 
 /// Safari's open tabs: each window's, front window first, with title and URL, and which is in front.
 pub const SAFARI_TABS: Script = Script {
@@ -112,11 +119,91 @@ pub const SAFARI_TABS: Script = Script {
     app: App::Safari,
     limit: Duration::from_secs(10),
     writes: false,
+    helpers: "",
     body: include_str!("scripting/safari_tabs.js"),
 };
 
+/// One Safari tab's title, URL and page text, the front tab when none is named.
+pub const SAFARI_READ: Script = Script {
+    id: "safari.read",
+    app: App::Safari,
+    limit: Duration::from_secs(15),
+    writes: false,
+    helpers: "",
+    body: include_str!("scripting/safari_read.js"),
+};
+
+/// Mail's newest messages in a mailbox (the inbox of every account by default), filtered.
+pub const MAIL_FIND: Script = Script {
+    id: "mail.find",
+    app: App::Mail,
+    limit: Duration::from_secs(30),
+    writes: false,
+    helpers: MAIL,
+    body: include_str!("scripting/mail_find.js"),
+};
+
+/// One of Mail's messages: who, when, subject, plain text and attachments' names.
+pub const MAIL_READ: Script = Script {
+    id: "mail.read",
+    app: App::Mail,
+    limit: Duration::from_secs(20),
+    writes: false,
+    helpers: MAIL,
+    body: include_str!("scripting/mail_read.js"),
+};
+
+/// A new message opened in Mail for the person to send; never sent here.
+pub const MAIL_DRAFT: Script = Script {
+    id: "mail.draft",
+    app: App::Mail,
+    limit: Duration::from_secs(15),
+    writes: true,
+    helpers: MAIL,
+    body: include_str!("scripting/mail_draft.js"),
+};
+
+/// Notes' most recently changed notes, by text, in a folder or all.
+pub const NOTES_FIND: Script = Script {
+    id: "notes.find",
+    app: App::Notes,
+    limit: Duration::from_secs(20),
+    writes: false,
+    helpers: NOTES,
+    body: include_str!("scripting/notes_find.js"),
+};
+
+/// One note's title, folder and text.
+pub const NOTES_READ: Script = Script {
+    id: "notes.read",
+    app: App::Notes,
+    limit: Duration::from_secs(15),
+    writes: false,
+    helpers: NOTES,
+    body: include_str!("scripting/notes_read.js"),
+};
+
+/// A new note in a folder, Notes' default one when none is named.
+pub const NOTES_ADD: Script = Script {
+    id: "notes.add",
+    app: App::Notes,
+    limit: Duration::from_secs(15),
+    writes: true,
+    helpers: NOTES,
+    body: include_str!("scripting/notes_add.js"),
+};
+
 /// Every script the desk has.
-pub const SCRIPTS: &[Script] = &[SAFARI_TABS];
+pub const SCRIPTS: &[Script] = &[
+    SAFARI_TABS,
+    SAFARI_READ,
+    MAIL_FIND,
+    MAIL_READ,
+    MAIL_DRAFT,
+    NOTES_FIND,
+    NOTES_READ,
+    NOTES_ADD,
+];
 
 /// The apps' scripts and macOS's answer for each app. A failed run is `io_error` with what went
 /// wrong; one the app refused for want of consent `permission_denied`; one that reached an app that
