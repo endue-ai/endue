@@ -21,6 +21,7 @@ use desk_bridge::{
 use serde_json::{Map, Value, json};
 
 use crate::agents::agent_caller;
+use crate::answer_shown::Shown;
 use crate::approvals::in_task;
 use crate::conversation::{BrainMode, Tools};
 use crate::conversation_tools::call_step;
@@ -179,12 +180,8 @@ impl Tools for Core {
             return None;
         }
         let info = self.command(&self.command_named(named)?)?;
-        Some(call_step(
-            call.call_id.clone(),
-            info.id,
-            info.provider,
-            Some(info.title),
-        ))
+        let (id, title) = (call.call_id.clone(), Some(info.title));
+        Some(call_step(id, info.id, info.provider, title))
     }
 
     fn acted(&self, call: &ToolCall) -> bool {
@@ -204,12 +201,17 @@ impl Tools for Core {
         self.run_as(turn, agent.and_then(agent_caller), call)
     }
 
+    fn shown(&self, turn: &str) -> Shown {
+        self.answers_shown.take(turn)
+    }
+
     fn ended(&self, turn: &str) {
         self.quick.forget(turn);
         self.acts.ended(turn);
         self.end_task(turn);
         self.end_turn_reads(turn);
         self.turn_stops.ended(turn);
+        self.answers_shown.take(turn);
         self.turn_ended_for_clipboard(turn);
     }
 
