@@ -5,16 +5,20 @@
  * cut out of what the canvas draws, as the compositor shows the page only where no window lies. A
  * place's latest line (`gist`) comes out of the window and rides back along its thread as a chip,
  * to stand near the window's end, shown only where it lies over open desk, and none while the
- * screen is shared (ADR 0632). The threads to agents stay her moons' (`moon-flow.ts`) for now, and
- * a thread whose place has no window on screen is drawn by her errand's spark beside her. It draws on the ticker while a thread moves, once when one
- * changes, and nothing while there is none. The canvas says what it drew (`data-ways`).
+ * screen is shared (ADR 0632). A thread to an agent ends on its window, else on the ring of its
+ * floating profile, else on its row on the agent bar (ADR 0766), and her moons draw no thread of
+ * their own to it; any other thread whose place has no window on screen is drawn by her errand's
+ * spark beside her. It draws on the ticker while a thread moves, once when one changes, and
+ * nothing while there is none. The canvas says what it drew (`data-ways`).
  */
 import { parseColor } from "@endue-ai/ui/theme";
 import { showsOverApps } from "../attention/state";
 import { cubicBezier } from "../ease";
 import { windowsOf } from "../shell/actions";
+import { roundPoint } from "../shell/agent-links";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
+import { rowOf } from "../shell/hand-over";
 import { IDLE } from "../shell/ticker";
 import { type Box, borderPoint, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
 import type { Point } from "./errand-thread";
@@ -27,8 +31,6 @@ import type { PlacedThread, ThreadColour } from "./threads";
 type Ctx = Pick<ShellCtx, "store" | "ticker" | "reduced"> &
   Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
 
-/** The kinds of place a thread on the canvas goes to: agents' threads are her moons' still. */
-const DRAWN = new Set<PlacedThread["kind"]>(["app", "window"]);
 /**
  * Where a chip sits along its thread, of the way, and how far above it. A new line comes out at
  * the window's end and rides back along the thread to there in `RIDE_MS`.
@@ -95,22 +97,55 @@ export function bodyBox(
   return { x: frame.x, y: frame.y + TITLE, w: frame.w, h: Math.max(0, frame.h - TITLE) };
 }
 
-/** Something on screen a thread ends on, by id, and its box in the host's coordinates. */
+/**
+ * Something on screen a thread ends on, by id, and its box in the host's coordinates; a round one
+ * (an agent's floating profile) is met at its ring.
+ */
 export interface End {
   id: string;
   box: Box;
+  round?: boolean;
+}
+
+/** Where an agent's thread ends on screen when no window of it does (ADR 0766). */
+export type AgentEnd = (view: string, on: NonNullable<PlacedThread["on"]>) => End | undefined;
+
+/** Agent `view`'s floating profile, at its face's ring, or its row on the agent bar, in `host`. */
+export function agentEndIn(host: HTMLElement, ctx: Pick<ShellCtx, "pages">): AgentEnd {
+  return (view, on) => {
+    const doc = host.ownerDocument;
+    const el =
+      on === "float"
+        ? [...doc.querySelectorAll<HTMLElement>(".agent-float")]
+            .find((f) => f.dataset.view === view)
+            ?.querySelector(".agent-float-anchor")
+        : rowOf(doc, view);
+    if (!el || el.getClientRects().length === 0) return undefined;
+    return {
+      id: view,
+      box: boxOf(el, host, ctx.pages),
+      ...(on === "float" ? { round: true } : {}),
+    };
+  };
 }
 
 /**
- * What `thread` ends on, on screen: the frame of each window it names. The one place that says
- * so; a thread with no end on screen is drawn by her errand's spark beside her.
+ * What `thread` ends on, on screen: the frame of each window it names, else, for an agent, its
+ * profile or bar row (`agent`). The one place that says so; a thread with no end on screen is
+ * drawn by her errand's spark beside her.
  */
-export function endsOf(thread: PlacedThread, boxes: ReadonlyMap<string, Box>): End[] {
-  if (!DRAWN.has(thread.kind)) return [];
-  return thread.windows.flatMap((id) => {
+export function endsOf(
+  thread: PlacedThread,
+  boxes: ReadonlyMap<string, Box>,
+  agent?: AgentEnd,
+): End[] {
+  const shown = thread.windows.flatMap((id) => {
     const box = boxes.get(id);
     return box ? [{ id, box }] : [];
   });
+  if (shown.length || !thread.view || !thread.on) return shown;
+  const end = agent?.(thread.view, thread.on);
+  return end ? [end] : [];
 }
 
 /** The way from her to `end`'s border, bent round the windows other than it. */
@@ -120,7 +155,7 @@ export function wayToEnd(
   end: End,
 ): { from: Point; to: Point; bend: number } {
   const from = erisAt(host);
-  const to = borderPoint(end.box, from);
+  const to = end.round ? roundPoint(end.box, from) : borderPoint(end.box, from);
   const others = [...boxes].filter(([other]) => other !== end.id).map(([, b]) => b);
   return { from, to, bend: bendOf(from, to, others) };
 }
@@ -143,9 +178,14 @@ export function waysOf(
   host: HTMLElement,
   boxes: ReadonlyMap<string, Box>,
   threads: readonly PlacedThread[],
+  agent?: AgentEnd,
 ): Placed[] {
   return threads.flatMap((thread) =>
-    endsOf(thread, boxes).map((end) => ({ thread, end: end.id, ...wayToEnd(host, boxes, end) })),
+    endsOf(thread, boxes, agent).map((end) => ({
+      thread,
+      end: end.id,
+      ...wayToEnd(host, boxes, end),
+    })),
   );
 }
 
@@ -172,6 +212,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   let inks: Inks | undefined;
   let inked = Number.NEGATIVE_INFINITY;
   let drew = false;
+  const agentEnd = agentEndIn(host, ctx);
 
   /** When each chip's line came: it rides back along its thread from then. */
   const came = new Map<string, number>();
@@ -238,7 +279,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     if (!threads.length && !drew) return IDLE;
     const reduced = ctx.reduced();
     const boxes = windowBoxes(host, ctx);
-    const ways = waysOf(host, boxes, threads);
+    const ways = waysOf(host, boxes, threads, agentEnd);
     const said = ways.map(
       (w) => `${w.thread.id}>${w.to.x.toFixed(0)},${w.to.y.toFixed(0)}:${w.thread.phase}`,
     );
@@ -296,7 +337,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
 
   const off = ctx.ticker.add(draw);
   const offStore = ctx.store.watch(
-    (s) => [s.erisThreads, s.wm.front],
+    (s) => [s.erisThreads, s.wm.front, s.floats],
     () => ctx.ticker.wake(),
   );
   const offShare = ctx.attention?.watch(() => ctx.ticker.wake());

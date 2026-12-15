@@ -7,7 +7,15 @@ import { Attention } from "../attention/state";
 import { ManualClock } from "../clock";
 import { emptyState, Store } from "../shell/state";
 import { Ticker } from "../shell/ticker";
-import { chipBox, endsOf, mountThreadCanvas, RIDE_MS, waysOf, windowBoxes } from "./thread-canvas";
+import {
+  agentEndIn,
+  chipBox,
+  endsOf,
+  mountThreadCanvas,
+  RIDE_MS,
+  waysOf,
+  windowBoxes,
+} from "./thread-canvas";
 import type { PlacedThread } from "./threads";
 
 const thread = (more: Partial<PlacedThread> = {}): PlacedThread => ({
@@ -102,6 +110,15 @@ describe("the thread canvas", () => {
   const mount = () =>
     mountThreadCanvas(shell, { store, ticker: new Ticker(clock), reduced: () => false, attention });
   const canvas = () => shell.querySelector<HTMLCanvasElement>("canvas.eris-threads");
+  /** What the canvas says it drew for `one` alone. */
+  const canvasWays = (one: PlacedThread) => {
+    const end = mount();
+    store.set({ erisThreads: [one] });
+    clock.advance(16);
+    const said = canvas()?.dataset.ways;
+    end();
+    return said;
+  };
   const chip = () => shell.querySelector<HTMLElement>(".eris-thread-chip");
 
   it("draws a thread from her to the frame that faces her, with every window cut out", () => {
@@ -172,17 +189,45 @@ describe("the thread canvas", () => {
     expect(chipBox(way, 1, 40, 10)).toEqual({ x: 480, y: 80, w: 40, h: 10 });
   });
 
-  it("leaves the agents' threads to her moons, and a place with no window on screen to her spark", () => {
+  it("ends a thread to an agent on its window, else its profile's ring, else its bar row (ADR 0766)", () => {
     windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    const float = document.createElement("div");
+    float.className = "agent-float";
+    float.dataset.view = "local:claude";
+    const ring = at(document.createElement("span"), { left: 200, top: 400, width: 44, height: 44 });
+    ring.className = "agent-float-anchor";
+    float.append(ring);
+    const row = at(document.createElement("button"), { left: 0, top: 300, width: 48, height: 40 });
+    row.dataset.localAgent = "codex";
+    shell.append(float, row);
     const boxes = windowBoxes(shell, { store });
-    const agent = thread({
-      id: "1:handed:b1",
-      kind: "handed",
-      place: "handed:b1",
-      windows: ["w1"],
-    });
-    const nowhere = thread({ id: "1:app:endue.files", windows: [] });
-    expect(waysOf(shell, boxes, [agent, nowhere])).toEqual([]);
+    const agent = agentEndIn(shell, {});
+    const handed = (more: Partial<PlacedThread>) =>
+      thread({
+        id: "1:handed:b1",
+        kind: "handed",
+        place: "handed:b1",
+        view: "local:claude",
+        ...more,
+      });
+    expect(endsOf(handed({}), boxes, agent).map((e) => e.id)).toEqual(["w1"]);
+    const floats = handed({ windows: [], on: "float" });
+    expect(endsOf(floats, boxes, agent)).toEqual([
+      { id: "local:claude", box: { x: 200, y: 400, w: 44, h: 44 }, round: true },
+    ]);
+    // It stops on the ring that faces her, 22 px from the face's middle.
+    const [way] = waysOf(shell, boxes, [floats], agent);
+    expect(Math.hypot((way?.to.x ?? 0) - 222, (way?.to.y ?? 0) - 422)).toBeCloseTo(22);
+    expect(canvasWays(floats)).toMatch(/^1:handed:b1>\d+,\d+:faded$/);
+    const bar = handed({ windows: [], on: "bar", view: "local:codex" });
+    expect(endsOf(bar, boxes, agent)).toEqual([
+      { id: "local:codex", box: { x: 0, y: 300, w: 48, h: 40 } },
+    ]);
+    expect(endsOf({ ...bar, view: "local:qwen" }, boxes, agent)).toEqual([]);
+    // A place with no window on screen is left to her spark.
+    expect(waysOf(shell, boxes, [thread({ id: "1:app:endue.files", windows: [] })], agent)).toEqual(
+      [],
+    );
   });
 
   it("shows a thread's line as a chip that rides back over open desk, never over a window, and none while sharing", () => {

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openShell, step } from "./shell-helpers";
 
-test("the talk line shows delegated workers on request and their moons follow real command lifetimes", async ({
+test("the talk line shows delegated workers on request, and their agent floats while the work runs", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 700 });
@@ -35,13 +35,15 @@ test("the talk line shows delegated workers on request and their moons follow re
         page.evaluate(() => window.__shell.desk.store.get().helpers.map((row) => row.state)),
       )
       .toEqual(["running", "running"]);
-    // IntersectionObserver may deliver the move out of the resting place between clock ticks.
+    // The agent with handed work floats on the desk (ADR 0766): her threads end on its face, so no
+    // moon face stays beside her. IntersectionObserver may deliver the move between clock ticks.
     await expect
       .poll(async () => {
         await step(page, 100);
-        return page.locator(".eris [data-helper]").count();
+        return page.locator(".agent-float[data-kind='endue']").count();
       })
-      .toBe(2);
+      .toBe(1);
+    await expect(page.locator(".eris [data-helper]")).toHaveCount(0);
     await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.shell.talk"));
     await page.locator("#composer-input").fill("하위 에이전트를 보여줘");
     await page.keyboard.press("Enter");
@@ -52,8 +54,10 @@ test("the talk line shows delegated workers on request and their moons follow re
     expect(box && box.x >= 0 && box.x + box.width <= 360).toBeTruthy();
     await page.evaluate(() => window.dispatchEvent(new Event("finish-helper")));
     await expect(panel.getByText("The outline is ready.")).toHaveCount(2);
-    await step(page, 320);
+    // What it answered runs back into her (moon-flow.ts BACK_MS), and its profile goes.
+    await step(page, 1500);
     await expect(page.locator(".eris [data-helper]")).toHaveCount(0);
+    await expect(page.locator(".agent-float")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(panel).toHaveCount(0);
   }

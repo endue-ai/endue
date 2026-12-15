@@ -6,7 +6,7 @@ import { emptyState, Store } from "../shell/state";
 import { Ticker } from "../shell/ticker";
 import type { ErisTask } from "./tasks";
 import { BACK_MS, DONE_LEVEL, OUT_MS } from "./threads";
-import { mountThreads, threadsOf, windowsFor } from "./threads-mount";
+import { mountThreads, placedOf, threadsOf, windowsFor } from "./threads-mount";
 import type { Row } from "./turn-model";
 
 const mail = (state: Row["state"]): Row => ({
@@ -125,5 +125,15 @@ describe("the threads on the desk", () => {
     };
     expect(windowsFor(store.get(), thread)).toEqual(["local:codex"]);
     expect(windowsFor(store.get(), { ...thread, view: "local:claude" })).toEqual([]);
+    // With its window there, it ends on the window; else on its profile, else on its bar row.
+    expect(placedOf(store.get(), thread)).toMatchObject({ windows: ["local:codex"] });
+    expect(placedOf(store.get(), thread).on).toBeUndefined();
+    const claude = { ...thread, view: "local:claude", name: "Claude Code" };
+    expect(placedOf(store.get(), claude)).toMatchObject({ windows: [], on: "bar" });
+    store.set({ floats: [{ view: "local:claude" }] });
+    expect(placedOf(store.get(), claude)).toMatchObject({ windows: [], on: "float" });
+    // A thread to an app's place with no window keeps ending beside her.
+    const app = { ...thread, kind: "app" as const, view: undefined, provider: "endue.files" };
+    expect(placedOf(store.get(), app).on).toBeUndefined();
   });
 });

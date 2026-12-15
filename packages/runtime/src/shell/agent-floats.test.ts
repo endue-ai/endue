@@ -3,6 +3,7 @@
 import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ManualClock } from "../clock";
+import type { Helper } from "../eris/delegation";
 import { SETTLE_MS } from "../sweep/group";
 import { heldWindows } from "../wm/host";
 import { testWindowManager } from "../wm/testing";
@@ -240,6 +241,35 @@ describe("profiles picked on the desk (ADR 0565)", () => {
     await new Promise((r) => setTimeout(r, SETTLE_MS + 20));
     expect(at(float("local:claude"))).toEqual({ x: 200, y: 200 });
     expect(placedAt(store)["local:claude"]).toEqual({ x: 200, y: 200 });
+  });
+});
+
+describe("a profile raised for work Eris handed (JN-01)", () => {
+  const row = (agent: string, state: Helper["state"]) =>
+    ({ id: `b1-${agent}`, batch: "b1", source: "local", agent, task: "Go", state }) as Helper;
+
+  it("floats_while_its_handed_work_runs_or_waits_and_goes_when_it_ends", () => {
+    const { store, ctx, float } = setup();
+    store.set({ helpers: [row("codex", "queued"), row("claude", "running")] });
+    expect(store.get().floats).toEqual([
+      { view: "local:codex", raised: true },
+      { view: "local:claude", raised: true },
+    ]);
+    expect(float("local:codex")).not.toBeNull();
+    // Called up while it works, it is the person's: it stays.
+    callAgent(ctx, "local:claude");
+    store.set({ helpers: [row("codex", "done"), row("claude", "done")] });
+    expect(store.get().floats).toEqual([{ view: "local:claude" }]);
+    expect(float("local:codex")).toBeNull();
+  });
+
+  it("a_profile_the_person_floated_stays_after_the_work", () => {
+    const { store, ctx } = setup();
+    callAgent(ctx, "local:codex");
+    store.set({ helpers: [row("codex", "needs_input")] });
+    expect(store.get().floats).toEqual([{ view: "local:codex" }]);
+    store.set({ helpers: [row("codex", "stopped")] });
+    expect(store.get().floats).toEqual([{ view: "local:codex" }]);
   });
 });
 
