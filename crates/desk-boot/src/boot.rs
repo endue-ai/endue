@@ -161,7 +161,7 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(tracker) = desk_sys::hands::os() {
         core = core.with_hands(Arc::from(tracker));
     }
-    // The desk's own scripts for macOS apps (ADR 0761): none elsewhere. Nothing runs, and macOS
+    // The desk's own scripts for macOS apps (ADR 0765): none elsewhere. Nothing runs, and macOS
     // is not asked, until a call.
     if let Some(scripting) = desk_sys::scripting::os() {
         core = core.with_scripting(Arc::from(scripting));

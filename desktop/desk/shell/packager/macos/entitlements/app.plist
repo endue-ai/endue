@@ -5,7 +5,7 @@
      needs allow-unsigned-executable-memory. Eris's microphone (desk-sys, AVFoundation), the camera a
      web app asks for, and the calendars and reminders the views show (EventKit) each need their
      device or data entitlement, as Chromium's app-entitlements.plist has its own. The desk's own
-     scripts for Mail, Notes and Safari (osascript, ADR 0761) send Apple Events, which the hardened
+     scripts for Mail, Notes and Safari (osascript, ADR 0765) send Apple Events, which the hardened
      runtime refuses without automation.apple-events. -->
 <plist version="1.0">
 <dict>

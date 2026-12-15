@@ -86,7 +86,7 @@ impl Core {
         self.load_builtins();
         // The person's shortcuts (ADR 0640) and what a phrase means (ADR 0622): the core answers.
         self.start_shortcuts();
-        // The desk's own scripts for macOS apps (ADR 0761).
+        // The desk's own scripts for macOS apps (ADR 0765).
         self.start_scripting();
         self.start_protocol_lines();
         for info in self.apps() {

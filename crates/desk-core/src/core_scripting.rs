@@ -1,4 +1,4 @@
-//! The desk's own scripts for macOS apps as commands (#1497, ADR 0761). On a Mac the core
+//! The desk's own scripts for macOS apps as commands (#1497, ADR 0765). On a Mac the core
 //! registers one command per verb of `core_scripting/verbs.rs` (Safari's tabs first) and answers
 //! it itself, on a thread, through desk-sys `Scripting`: no caller sends script text, only the
 //! verb's args, which go to its script as JSON.

@@ -1,4 +1,4 @@
-//! The commands the desk's app scripts answer (ADR 0761): each one's id, words for a brain, args
+//! The commands the desk's app scripts answer (ADR 0765): each one's id, words for a brain, args
 //! and script. A verb's provider is its id up to the last dot. A read is read only; a write is
 //! irreversible, so an agent's call waits for the person's approval.
 

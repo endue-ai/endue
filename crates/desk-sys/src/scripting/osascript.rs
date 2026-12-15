@@ -1,4 +1,4 @@
-//! macOS's `/usr/bin/osascript` (ADR 0761): one fixed program by its full path, no shell, and only
+//! macOS's `/usr/bin/osascript` (ADR 0765): one fixed program by its full path, no shell, and only
 //! the desk's own scripts. A script's source and its params, as JSON, are its arguments; what it
 //! prints is its answer. It compiles everywhere, and `program` can be another program, so the runs
 //! are checked on every platform with a stand-in; `os()` hands it out on macOS only, where
