@@ -1,0 +1,23 @@
+{
+  "target": "BrainDelegationsListResult",
+  "description": "a task with why Eris chose its agent, and how the session it continues looked when it started",
+  "instance": {
+    "tasks": [
+      {
+        "id": "batch-mj3k2a-3",
+        "batch": "batch-mj3k2a",
+        "source": "local",
+        "agent": "claude",
+        "name": "Claude Code",
+        "task": "Finish the export button",
+        "session": "4f1c2d7e-9a1b-4c3d-8e5f-6a7b8c9d0e1f",
+        "why": "Its session holds the export work.",
+        "sessionTitle": "Export button",
+        "sessionAt": "2026-12-14T13:40:00Z",
+        "state": "queued",
+        "text": "",
+        "updatedAt": "2026-12-15T09:21:00Z"
+      }
+    ]
+  }
+}

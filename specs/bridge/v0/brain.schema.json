@@ -1012,6 +1012,22 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 300 },
           "maxItems": 5
         },
+        "why": {
+          "description": "Why Eris chose this agent for it, in her words (ADR 0763).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "sessionTitle": {
+          "description": "The title of the session it continues, as the program's files said it when the task started.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "sessionAt": {
+          "description": "RFC 3339: when the session it continues was last active before the task started.",
+          "type": "string",
+          "maxLength": 64
+        },
         "updatedAt": {
           "description": "RFC 3339, set by the core when it keeps the task.",
           "type": "string"

@@ -3,6 +3,8 @@
 import { CommandError } from "../commands";
 
 export const MAX_BATCH = 16;
+/** How long her reason for an agent may be. */
+export const WHY_MAX = 140;
 const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
 /** A session id as agents.ask takes it (local-agent-schemas.ts `SESSION`). */
 const SESSION = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
@@ -29,6 +31,8 @@ export interface Assignment {
   session?: string;
   /** Codex only, with session: it continues a copy, leaving the session as it was. */
   fork?: boolean;
+  /** Why Eris chose this agent (ADR 0763). */
+  why?: string;
 }
 
 export interface Helper extends Assignment {
@@ -44,6 +48,9 @@ export interface Helper extends Assignment {
   baton?: string;
   /** Lines the person added to its baton before it started. */
   added?: string[];
+  /** The continued session's title and when it was last active, read as the task started. */
+  sessionTitle?: string;
+  sessionAt?: string;
 }
 
 /** How a task ended. */
@@ -57,7 +64,7 @@ export function assignments(input: unknown): Assignment[] {
   if (!Array.isArray(tasks) || !tasks.length || tasks.length > MAX_BATCH)
     throw bad("Give one to sixteen tasks.");
   return tasks.map((raw, index) => {
-    const { source, agent, task, changeFiles, folder, after, session, fork } = fields(raw);
+    const { source, agent, task, changeFiles, folder, after, session, fork, why } = fields(raw);
     if (source !== "endue" && source !== "local") throw bad("Choose local or endue.");
     if (typeof agent !== "string" || !ID.test(agent))
       throw bad("Choose an exact agent ID from the corresponding directory.");
@@ -93,6 +100,8 @@ export function assignments(input: unknown): Assignment[] {
       );
     if (fork !== undefined && (fork !== true || agent !== "codex" || session === undefined))
       throw bad("fork: true continues a copy of a codex session, with session.");
+    if (why !== undefined && (typeof why !== "string" || !why.trim() || [...why].length > WHY_MAX))
+      throw bad(`Say why this agent in 1 to ${WHY_MAX} characters.`);
     return {
       ...(Array.isArray(after) ? { after: after as number[] } : {}),
       source,
@@ -102,6 +111,7 @@ export function assignments(input: unknown): Assignment[] {
       ...(typeof folder === "string" ? { folder } : {}),
       ...(typeof session === "string" ? { session } : {}),
       ...(fork === true ? { fork } : {}),
+      ...(typeof why === "string" ? { why: why.trim() } : {}),
     };
   });
 }
@@ -170,6 +180,13 @@ export const taskSpec = {
     fork: {
       type: "boolean",
       description: "Codex only, with session: continue a copy and leave the session as it was.",
+    },
+    why: {
+      type: "string",
+      minLength: 1,
+      maxLength: WHY_MAX,
+      description:
+        "Why this agent, in a short sentence the person reads in the task panel: the session that holds the work, what suits it, or the limit it has left.",
     },
   },
   required: ["source", "agent", "task"],

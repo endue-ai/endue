@@ -81,7 +81,10 @@ export interface DeskOptions {
   /** What agents.transcript answers, by session id. */
   transcripts?: Record<
     string,
-    { session: { title: string; cwd?: string; branch?: string }; messages: LocalAgentMessage[] }
+    {
+      session: { title: string; cwd?: string; branch?: string; updatedAt?: string };
+      messages: LocalAgentMessage[];
+    }
   >;
 }
 

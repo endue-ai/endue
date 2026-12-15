@@ -296,5 +296,12 @@
   "shell.taskDetails": "{line} の詳細",
   "shell.taskSpoken": "声で依頼",
   "shell.taskTyped": "入力で依頼",
-  "shell.taskCalls": "ツール {n} 回"
+  "shell.taskCalls": "ツール {n} 回",
+  "shell.taskSession": "{when}のセッションの続き",
+  "shell.taskSessionPlain": "セッションの続き",
+  "shell.taskSessionNamed": "セッション: {title}",
+  "shell.taskWhy": "このエージェントにした理由",
+  "shell.taskBaton": "受け取ったバトン",
+  "shell.taskOpenSession": "セッションを開く",
+  "shell.taskWhenYesterday": "昨日 {time}"
 }

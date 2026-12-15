@@ -296,5 +296,12 @@
   "shell.taskDetails": "Détails de la tâche {line}",
   "shell.taskSpoken": "Demandé à voix haute",
   "shell.taskTyped": "Demandé par écrit",
-  "shell.taskCalls": "{n} appels"
+  "shell.taskCalls": "{n} appels",
+  "shell.taskSession": "suite de la session de {when}",
+  "shell.taskSessionPlain": "suite de sa session",
+  "shell.taskSessionNamed": "Session : {title}",
+  "shell.taskWhy": "Pourquoi cet agent",
+  "shell.taskBaton": "Relais reçu",
+  "shell.taskOpenSession": "Ouvrir la session",
+  "shell.taskWhenYesterday": "hier {time}"
 }

@@ -2,7 +2,7 @@
  * What the task panel says of one of her tasks (ADR 0758), from what the task keeps
  * (`eris/tasks.ts`): the one line under its request (what it does or waits for now, or how it
  * ended), how far along it is, a sentence per place it went (as her card says them), the work it
- * handed to other agents and how a task is grouped. Pure: `task-row.ts` draws it.
+ * handed to other agents with the session each continues (ADR 0763) and how a task is grouped. Pure: `task-row.ts` draws it.
  */
 import type { Language } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
@@ -32,6 +32,38 @@ const over = (h: Pick<Helper, "state">) => !busy(h) && h.state !== "needs_input"
 export function handedOf(t: ErisTask, helpers: readonly Helper[]): Helper[] {
   const batches = t.batches;
   return batches?.length ? helpers.filter((h) => batches.includes(h.batch)) : [];
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+const dayOf = (ms: number) => {
+  const d = new Date(ms);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
+};
+
+/** When a session was last active, as the panel says it: "22:40", "yesterday 22:40", "Dec 12 22:40". */
+export function sessionWhen(lang: Language, tr: Tr, at: number, now: number): string {
+  const time = new Intl.DateTimeFormat(lang, { hour: "numeric", minute: "2-digit" }).format(at);
+  const days = Math.round((dayOf(now) - dayOf(at)) / DAY);
+  if (days <= 0) return time;
+  if (days === 1) return tr("taskWhenYesterday", { time });
+  const date = new Intl.DateTimeFormat(lang, { month: "short", day: "numeric" }).format(at);
+  return `${date} ${time}`;
+}
+
+/** The session a handed task continues, as its row says it (ADR 0763); its title on hover. */
+export function sessionLine(
+  lang: Language,
+  tr: Tr,
+  r: Pick<Helper, "session" | "sessionAt" | "sessionTitle">,
+  now: number,
+): { text: string; title?: string } | undefined {
+  if (!r.session) return undefined;
+  const at = r.sessionAt ? Date.parse(r.sessionAt) : Number.NaN;
+  const text = Number.isFinite(at)
+    ? tr("taskSession", { when: sessionWhen(lang, tr, at, now) })
+    : tr("taskSessionPlain");
+  return { text, ...(r.sessionTitle ? { title: r.sessionTitle } : {}) };
 }
 
 /** Where `row` is, by name, with the title of its latest call. */
