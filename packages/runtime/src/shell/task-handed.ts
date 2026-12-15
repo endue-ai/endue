@@ -5,8 +5,10 @@
  * title, the baton it received (ADR 0762) and Open session, the agent's screen on that session.
  * A follow-up or work handed over from another task sits under that task and says so (ADR 0764).
  * One that has not started says what it waits for: its turn, or the person's yes on its baton or
- * to change files, with the warning dot (JN-04). Its conversation and Stop stay beside it.
+ * to change files, with the warning dot (JN-04); one at work says what its agent does now, from its
+ * run's last step (JN-02). Its conversation and Stop stay beside it.
  */
+import { rowGist } from "../eris/agent-steps";
 import { erisText } from "../eris/copy";
 import { type Helper, helperLabel, STOP_TASK } from "../eris/delegation";
 import { runGesture } from "../gesture";
@@ -88,6 +90,7 @@ export function handedRow(p: RowParts, r: Helper): Child {
   const url = r.conversationUrl;
   const words = r.text.trim() || r.task;
   const line = sessionLine(p.lang, p.tr, r, p.wall);
+  const doing = r.state === "running" ? rowGist(p.ctx.store.get(), r) : undefined;
   const unfolds = Boolean(r.why || r.baton || r.sessionTitle || sessionOf(r));
   // What it follows (ADR 0764): one more piece for the same agent, or work handed over to it.
   const before = r.follows && p.helpers.find((h) => h.id === r.follows?.task);
@@ -106,6 +109,7 @@ export function handedRow(p: RowParts, r: Helper): Child {
     ),
     link ? h("span", { class: "task-handed-link" }, link) : null,
     h("span", { class: "task-step-say" }, `${state} · ${words}`),
+    doing ? h("span", { class: "task-handed-now" }, doing) : null,
     line
       ? h(
           "span",

@@ -5,6 +5,7 @@ import type { Ctx } from "../shell/actions";
 import { emptyState, Store } from "../shell/state";
 import {
   applyRunStep,
+  applyToolStep,
   loadLocalAgents,
   localName,
   localPresence,
@@ -89,5 +90,22 @@ describe("local agents in the shell", () => {
     await loadLocalAgents(ctx);
     expect(store.get().localAgents).toEqual([]);
     expect(watchLocalAgents(ctx)).toBeTypeOf("function");
+  });
+});
+
+describe("what each run does now (JN-02)", () => {
+  it("keeps a running run's last tool step and drops it when the run ends", () => {
+    const step = (kind: "tool" | "text" | "done", more = {}) => ({
+      runId: "run-1",
+      agent: "claude" as const,
+      kind,
+      ...more,
+    });
+    let steps = applyToolStep({}, step("tool", { tool: "Read", detail: "a.ts" })) ?? {};
+    steps = applyToolStep(steps, step("tool", { tool: "Edit", detail: "b.ts" })) ?? {};
+    expect(steps).toEqual({ "run-1": { tool: "Edit", detail: "b.ts" } });
+    expect(applyToolStep(steps, step("text", { text: "Done." }))).toBeUndefined();
+    expect(applyToolStep(steps, step("done"))).toEqual({});
+    expect(applyToolStep({}, step("done"))).toBeUndefined();
   });
 });

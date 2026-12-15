@@ -7,6 +7,7 @@
  */
 import type { A2ATask, Agent, AgentCard, LocalAgent, LocalAgentRun, Space } from "@endue-ai/bridge";
 import type { BrainStatus } from "../bridge/types";
+import type { RunStep } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
 import type { DensityName } from "../eris/mesh";
 import type { SoulStyle } from "../eris/soul";
@@ -127,6 +128,8 @@ export interface DeskState {
   localAgents: LocalAgent[];
   /** Their runs, newest first, as agents.runs and agents.run events tell them. */
   localRuns: LocalAgentRun[];
+  /** Each running run's last tool step, by its id (JN-02, `system/local-agents.ts`). */
+  localSteps: Record<string, RunStep>;
   /**
    * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
    * many runs need the person (desk.fleet.attention's total).
@@ -266,6 +269,7 @@ export function emptyState(lang: Lang): DeskState {
     endue: emptyEndue(),
     localAgents: [],
     localRuns: [],
+    localSteps: {},
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],

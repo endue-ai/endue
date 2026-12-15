@@ -132,6 +132,21 @@ describe("the threads on the desk", () => {
     expect(placedOf(store.get(), claude)).toMatchObject({ windows: [], on: "bar" });
     store.set({ floats: [{ view: "local:claude" }] });
     expect(placedOf(store.get(), claude)).toMatchObject({ windows: [], on: "float" });
+    // A handed thread says what its agent does now, then what it did (JN-02).
+    const rows = (state: "running" | "done", text = "") =>
+      [{ id: "b1-1", batch: "b1", source: "local", agent: "claude", name: "Claude Code" }].map(
+        (r) => ({ ...r, task: "Group", state, text, runId: "run-1" }) as never,
+      );
+    const handed = { ...claude, helpers: ["b1-1"] };
+    store.set({
+      helpers: rows("running"),
+      localSteps: { "run-1": { tool: "Edit", detail: "/work/desk/src/notify-group.ts" } },
+    });
+    expect(placedOf(store.get(), handed).gist).toBe("Editing notify-group.ts");
+    store.set({ helpers: rows("done", "Done: grouped the notices by the app they come from") });
+    const said = placedOf(store.get(), handed).gist ?? "";
+    expect([...said].length).toBeLessThanOrEqual(40);
+    expect(said.startsWith("grouped the notices")).toBe(true);
     // A thread to an app's place with no window keeps ending beside her.
     const app = { ...thread, kind: "app" as const, view: undefined, provider: "endue.files" };
     expect(placedOf(store.get(), app).on).toBeUndefined();

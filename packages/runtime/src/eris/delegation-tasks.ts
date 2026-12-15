@@ -59,6 +59,8 @@ export interface Helper extends Assignment {
   sessionAt?: string;
   /** What it waits for while it is queued (JN-04); the store holds it, the keeper never does. */
   waiting?: Waiting;
+  /** The core's run it went to, once started (JN-02): its steps say what it does. Not kept. */
+  runId?: string;
 }
 
 /** `row` with `patch`: a wait goes once the row no longer waits to start. */

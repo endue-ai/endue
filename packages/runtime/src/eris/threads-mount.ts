@@ -15,6 +15,7 @@ import { windowShowing } from "../shell/agent-ref";
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
 import { windowApps } from "../surface/placed";
+import { handedGist } from "./agent-steps";
 import { mountThreadCanvas } from "./thread-canvas";
 import { Conductor, type ErisThread, type PlacedThread } from "./threads";
 
@@ -35,11 +36,16 @@ export function windowsFor(s: DeskState, t: ErisThread): string[] {
   return front.filter((w) => own(w.id) || windowApps(s, w.id).some(own)).map((w) => w.id);
 }
 
-/** `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row. */
+/**
+ * `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row; a
+ * thread of handed work says what its agent does now or did (JN-02).
+ */
 export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
   const windows = windowsFor(s, t);
-  if (windows.length || !t.view) return { ...t, windows };
-  return { ...t, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
+  const gist = t.kind === "handed" && t.helpers ? handedGist(s, t.helpers) : undefined;
+  const said = gist ? { ...t, gist } : t;
+  if (windows.length || !t.view) return { ...said, windows };
+  return { ...said, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
 }
 
 /** Keep the store's `erisThreads`; returns its end. */
@@ -62,7 +68,15 @@ export function mountThreads(ctx: Ctx): () => void {
     if (next !== undefined) timer = ctx.ticker.after(Math.max(0, next - now), update);
   };
   const off = ctx.store.watch(
-    (s) => [s.erisTasks, s.helpers, s.wm.windows, s.floats, s.erisReading > 0],
+    (s) => [
+      s.erisTasks,
+      s.helpers,
+      s.wm.windows,
+      s.floats,
+      s.localSteps,
+      s.lang,
+      s.erisReading > 0,
+    ],
     update,
   );
   update();

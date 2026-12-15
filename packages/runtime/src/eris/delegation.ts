@@ -142,7 +142,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     const startedRun = (runId: string) => {
       job.runId = runId;
       if (job.stopping) void core?.stop(runId);
-      else if (open) update(row.id, { state: "running" });
+      else if (open) update(row.id, { state: "running", runId });
     };
     let end: End;
     wait(row.id);
@@ -228,7 +228,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     for (const { row, runId, end } of await core.join(rows)) {
       const job: Job = { row: { ...row, state: "running" }, needs: [], runId };
       live.set(row.id, job);
-      update(row.id, { state: "running" });
+      update(row.id, { state: "running", runId });
       void (end ? Promise.resolve(end) : core.wait(runId)).then((ended) => finish(job, ended));
     }
   };

@@ -263,6 +263,20 @@ describe("a profile raised for work Eris handed (JN-01)", () => {
     expect(float("local:codex")).toBeNull();
   });
 
+  it("says_under_its_name_what_its_handed_work_does_now", () => {
+    const { store, float } = setup();
+    const busy = { ...row("claude", "running"), runId: "run-1" };
+    store.set({
+      helpers: [busy],
+      localSteps: { "run-1": { tool: "Bash", detail: "pnpm test" } },
+    });
+    const gist = float("local:claude")?.querySelector<HTMLElement>(".agent-float-gist");
+    expect(gist?.hidden).toBe(false);
+    expect(gist?.textContent).toBe("Running pnpm test");
+    store.set({ localSteps: {} });
+    expect(gist?.hidden).toBe(true);
+  });
+
   it("a_profile_the_person_floated_stays_after_the_work", () => {
     const { store, ctx } = setup();
     callAgent(ctx, "local:codex");

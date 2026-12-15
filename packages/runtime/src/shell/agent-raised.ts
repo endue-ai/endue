@@ -2,8 +2,10 @@
  * Profiles raised for Eris's handed work (JN-01, ADR 0766): while an agent has work she handed it
  * running or waiting, its profile floats on the desk (ADR 0460) as a call-up floats it, so her
  * thread to it ends on its face; it goes again when the agent's last handed task ends. A profile
- * the person floated, called up or dragged is theirs and stays. Pure: `agent-floats.ts` keeps it.
+ * the person floated, called up or dragged is theirs and stays. Under its name it says what the
+ * agent does now, from its run's last step (JN-02). Pure: `agent-floats.ts` keeps it.
  */
+import { rowGist } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
 import { LOCAL_VIEW } from "../system/local-ids";
@@ -30,4 +32,13 @@ export function raisedFloats(s: Pick<DeskState, "floats" | "helpers">): AgentFlo
 export function owned(f: AgentFloat): AgentFloat {
   const { raised: _, ...own } = f;
   return own;
+}
+
+/** What agent `view`'s handed work does now: its newest running task's last step, if it said one. */
+export function floatGist(
+  s: Pick<DeskState, "helpers" | "lang" | "localSteps">,
+  view: string,
+): string | undefined {
+  const row = s.helpers.find((h) => h.state === "running" && helperView(h) === view);
+  return row ? rowGist(s, row) : undefined;
 }

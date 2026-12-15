@@ -94,7 +94,8 @@ describe("what a delegated task waits for", () => {
     expect(d.row("batch-1-1")).toMatchObject({ state: "queued", waiting: "approval" });
     yes();
     await flush();
-    expect(d.row("batch-1-1")).toMatchObject({ state: "running" });
+    // Started, the row knows its run, whose steps say what it does (JN-02).
+    expect(d.row("batch-1-1")).toMatchObject({ state: "running", runId: "run-1" });
     expect(d.row("batch-1-1")?.waiting).toBeUndefined();
   });
 });

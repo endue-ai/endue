@@ -234,7 +234,10 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
       run: () => toggle(),
     }) ?? (() => {});
   const offs = [
-    ctx.store.watch((s) => [s.erisTasks, s.helpers, s.taskPanel, s.lang, s.popover], draw),
+    ctx.store.watch(
+      (s) => [s.erisTasks, s.helpers, s.taskPanel, s.lang, s.popover, s.localSteps],
+      draw,
+    ),
     listen(root.ownerDocument.defaultView ?? window, "resize", draw),
     listen(panel, "keydown", (e) => {
       if ((e as KeyboardEvent).key !== "Escape") return;
