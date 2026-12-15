@@ -10,8 +10,11 @@ import { DOCS, type Handlers, mount } from "./harness";
 
 const WORK = `${DOCS}/Work`;
 
-async function explorer(handlers: Handlers = {}) {
-  const commands = { "endue.terminal.new": () => ({ opened: true }) };
+async function explorer(
+  handlers: Handlers = {},
+  more: Record<string, (a: unknown) => unknown> = {},
+) {
+  const commands = { "endue.terminal.new": () => ({ opened: true }), ...more };
   const files = stubFileTree({
     files: {
       [`${DOCS}/a2.md`]: "# a2\n",
@@ -89,6 +92,39 @@ describe("an agent's explorer commands", () => {
     await expect(host.command("endue.explorer.read", { path: `${DOCS}/../x` })).rejects.toThrow(
       /absolute path/,
     );
+  });
+
+  it("reads a PDF, Word or Excel file's text through the desk, a part at a time", async () => {
+    const asked: unknown[] = [];
+    const text = "# Budget (A1:B2)\n\tA\tB\n1\tRent\t1200\n";
+    const { host } = await explorer(
+      {},
+      {
+        "desk.documents.text": (args) => {
+          asked.push(args);
+          return { kind: "xlsx", text, from: 0, total: 900, more: true };
+        },
+      },
+    );
+    const read = await host.command("endue.explorer.read", { path: `${DOCS}/budget.XLSX` });
+    expect(read).toEqual({
+      path: `${DOCS}/budget.XLSX`,
+      document: "xlsx",
+      binary: false,
+      text,
+      from: 0,
+      total: 900,
+      truncated: true,
+    });
+    await host.command("endue.explorer.read", {
+      path: `${DOCS}/budget.xlsx`,
+      from: 40,
+      chars: 10,
+    });
+    expect(asked).toEqual([
+      { path: `${DOCS}/budget.XLSX`, from: 0, chars: 20000 },
+      { path: `${DOCS}/budget.xlsx`, from: 40, chars: 10 },
+    ]);
   });
 
   it("moves and copies files into a folder by path, as one drop", async () => {

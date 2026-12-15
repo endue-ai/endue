@@ -1,5 +1,6 @@
 // What an agent reads and moves through the explorer (ADR 0088): its folders, one folder's entries,
-// files found by name below a folder, a file's text, and a move or copy into a folder. Each names its
+// files found by name below a folder, a file's text (a PDF, Word or Excel file's through the desk's
+// desk.documents.text, a part at a time), and a move or copy into a folder. Each names its
 // target by path and answers with data, so Eris works on the disk the explorer shows without the
 // selection the person's commands act on. Reads go through the explorer's own fs grants (disk.js),
 // which ask the person for a folder outside them; a move or copy is the drop's (drops.js), one step
@@ -14,6 +15,10 @@ export const LIST = { usual: 200, most: 1000 };
 export const FOUND = { usual: 50, most: 500 };
 /** How many bytes of a file read answers by default and at most. */
 export const READ = { usual: 16384, most: 262144 };
+/** How many characters of a document's text a read answers by default and at most. */
+export const CHARS = { usual: 20000, most: 100000 };
+/** The files whose text the desk reads out (desk.documents.text): PDF, Word and Excel. */
+const DOCUMENT = /\.(pdf|docx|xlsx|xlsm)$/i;
 
 /** A whole number between 1 and `most`, else `usual`. */
 const count = (
@@ -46,9 +51,11 @@ function textOf(/** @type {string} */ base64) {
 }
 
 /**
+ * @typedef {{ kind: string, text: string, from: number, total: number, more: boolean }} DocumentPart
  * @param {(name: string, handler: (a: Record<string, unknown>) => unknown) => void} answer
  * @param {{ disk: ReturnType<typeof import("./disk.js").createDisk>,
  *   place(drop: import("./drops.js").Placed): Promise<"copy" | "move" | "none">,
+ *   documentText(args: { path: string, from: number, chars: number }): Promise<unknown>,
  *   roots(): string[], showHidden(): boolean, selected(): string | null,
  *   picked(): Array<{ path: string }> }} deps
  */
@@ -99,6 +106,22 @@ export function answerAgents(answer, deps) {
 
   answer("endue.explorer.read", async (a) => {
     const path = pathArg(a.path);
+    if (DOCUMENT.test(path)) {
+      // A PDF, Word or Excel file: its text, a part at a time, read by the desk under the
+      // explorer's own read of the file.
+      const from = typeof a.from === "number" && a.from > 0 ? Math.floor(a.from) : 0;
+      const chars = count(a.chars, CHARS);
+      const part = /** @type {DocumentPart} */ (await deps.documentText({ path, from, chars }));
+      return {
+        path,
+        document: part.kind,
+        binary: false,
+        text: part.text,
+        from: part.from,
+        total: part.total,
+        truncated: part.more,
+      };
+    }
     const most = count(a.maxBytes, READ);
     const read = await disk.read(path, most);
     const { text, bytes } = textOf(read.content);

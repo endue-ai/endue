@@ -92,6 +92,7 @@ mod core_db_ssh;
 mod core_delegations;
 mod core_dialog;
 mod core_directory;
+mod core_documents;
 mod core_endue;
 mod core_endue_actions;
 mod core_endue_media;
