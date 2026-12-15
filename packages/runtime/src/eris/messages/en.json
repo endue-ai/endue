@@ -336,5 +336,11 @@
   "eris.task.which": "Which one? {list}",
   "eris.task.item": "{n}. {line}",
   "eris.helpers.addTo": "Add to a task",
-  "eris.helpers.handOver": "Hand a task to another agent"
+  "eris.helpers.handOver": "Hand a task to another agent",
+  "eris.tag.reading": "reading",
+  "eris.tag.writing": "writing",
+  "eris.tag.working": "working",
+  "eris.tag.waiting": "waiting for you",
+  "eris.tag.failed": "failed",
+  "eris.tag.quiet": "working quietly"
 }

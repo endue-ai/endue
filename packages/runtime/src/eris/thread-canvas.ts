@@ -16,10 +16,11 @@ import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
 import { IDLE } from "../shell/ticker";
-import { type Box, borderPoint, erisAt, type Seen, windowBox } from "./errand-targets";
+import { type Box, borderPoint, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
 import type { Point } from "./errand-thread";
 import type { Rgb } from "./palette";
 import { drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { drawTicks, type Region, ticksOf } from "./thread-ticks";
 import { bendOf, bow } from "./thread-way";
 import type { PlacedThread, ThreadColour } from "./threads";
 
@@ -36,6 +37,10 @@ const CHIP_AT = 0.8;
 const CHIP_LIFT = 10;
 export const RIDE_MS = 720;
 const rideEase = cubicBezier(0.2, 0, 0.2, 1);
+/** The phases a window's margin shows where her work lies in it: while her task runs there. */
+const TICKED = new Set<PlacedThread["phase"]>(["on", "waiting", "faded", "cut"]);
+/** A window's title bar, when the desk cannot find the box its app is drawn in. */
+const TITLE = 36;
 /** How often the colours are read again from the theme. */
 const INKS_MS = 1000;
 
@@ -68,6 +73,26 @@ export function windowBoxes(
     if (box && box.w > 0 && box.h > 0) boxes.set(w.id, box);
   }
   return boxes;
+}
+
+/**
+ * The box window `id`'s app is drawn in, which an answer's regions are measured from: its first
+ * pane's body, else the window less its title bar.
+ */
+export function bodyBox(
+  host: HTMLElement,
+  ctx: Pick<ShellCtx, "pages">,
+  id: string,
+  frame: Box,
+): Box {
+  const section =
+    ctx.pages?.section(id, host) ??
+    [...host.querySelectorAll<HTMLElement>(".surface[data-surface]")].find(
+      (el) => el.dataset.surface === id,
+    );
+  const body = section?.querySelector(".pane-body");
+  if (body && body.getClientRects().length > 0) return boxOf(body, host, ctx.pages);
+  return { x: frame.x, y: frame.y + TITLE, w: frame.w, h: Math.max(0, frame.h - TITLE) };
 }
 
 /** Something on screen a thread ends on, by id, and its box in the host's coordinates. */
@@ -110,14 +135,17 @@ export function wayTo(
   return box ? wayToEnd(host, boxes, { id, box }) : undefined;
 }
 
+/** A way drawn: its thread and what it ends on. */
+export type Placed = Way & { thread: PlacedThread; end: string };
+
 /** The ways of `threads`, one per end each has on screen. */
 export function waysOf(
   host: HTMLElement,
   boxes: ReadonlyMap<string, Box>,
   threads: readonly PlacedThread[],
-): Way[] {
+): Placed[] {
   return threads.flatMap((thread) =>
-    endsOf(thread, boxes).map((end) => ({ thread, ...wayToEnd(host, boxes, end) })),
+    endsOf(thread, boxes).map((end) => ({ thread, end: end.id, ...wayToEnd(host, boxes, end) })),
   );
 }
 
@@ -147,6 +175,26 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
 
   /** When each chip's line came: it rides back along its thread from then. */
   const came = new Map<string, number>();
+  /** Each thread's latest answer's regions, and the regions it read before them. */
+  const read = new Map<string, { latest: string; before: Region[] }>();
+  /** The regions `thread` read before its latest answer's, kept while it is drawn. */
+  const earlierOf = (thread: PlacedThread): Region[] => {
+    const latest = JSON.stringify(thread.focus?.regions ?? []);
+    const kept = read.get(thread.id);
+    if (!kept) {
+      read.set(thread.id, { latest, before: [] });
+      return [];
+    }
+    if (kept.latest !== latest) {
+      const was: Region[] = JSON.parse(kept.latest);
+      const seen = new Set(kept.before.map((r) => JSON.stringify(r)));
+      for (const r of was) {
+        if (r.kind === "read" && !seen.has(JSON.stringify(r))) kept.before.push(r);
+      }
+      kept.latest = latest;
+    }
+    return kept.before;
+  };
 
   /** Place `way`'s chip; whether it is still riding back. */
   const chipFor = (way: Way & { thread: PlacedThread }, boxes: readonly Box[], now: number) => {
@@ -171,12 +219,26 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     return rode < 1;
   };
 
+  let ticked = 0;
+  /** The marks in the margin of the window `way` ends on, while its thread is there. */
+  const ticksFor = (way: Placed, boxes: Map<string, Box>) => {
+    const { thread } = way;
+    const frame = boxes.get(way.end);
+    if (!frame || !TICKED.has(thread.phase)) return [];
+    const regions = thread.focus?.regions ?? [];
+    const earlier = earlierOf(thread);
+    if (!regions.length && !earlier.length) return [];
+    const others = [...boxes].filter(([id]) => id !== way.end).map(([, b]) => b);
+    const body = bodyBox(host, ctx, way.end, frame);
+    return ticksOf(frame, body, way.from, regions, earlier, others);
+  };
+
   const draw = (now: number): unknown => {
     const threads = ctx.store.get().erisThreads;
     if (!threads.length && !drew) return IDLE;
     const reduced = ctx.reduced();
     const boxes = windowBoxes(host, ctx);
-    const ways = waysOf(host, boxes, threads) as Array<Way & { thread: PlacedThread }>;
+    const ways = waysOf(host, boxes, threads);
     const said = ways.map(
       (w) => `${w.thread.id}>${w.to.x.toFixed(0)},${w.to.y.toFixed(0)}:${w.thread.phase}`,
     );
@@ -199,8 +261,15 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
       for (const b of boxes.values()) pen.rect(b.x, b.y, b.w, b.h);
       pen.clip("evenodd");
       for (const way of ways) drawWay(pen, way, inks, now, reduced);
+      ticked = 0;
+      for (const way of ways) {
+        const ticks = ticksFor(way, boxes);
+        ticked += ticks.length;
+        drawTicks(pen, ticks, inks[way.thread.colour]);
+      }
       pen.restore();
     }
+    if (canvas.dataset.ticks !== String(ticked)) canvas.dataset.ticks = String(ticked);
     // A chip for each thread with a line, at its first window, while the screen is not shared.
     const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
     const chipped = new Set<string>();
@@ -218,6 +287,8 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
       shown.delete(id);
       came.delete(id);
     }
+    const drawn = new Set(threads.map((t) => t.id));
+    for (const id of read.keys()) if (!drawn.has(id)) read.delete(id);
     drew = ways.length > 0;
     const moves = riding || ways.some((w) => moving(w.thread.phase));
     return moves && !reduced ? undefined : IDLE;

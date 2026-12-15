@@ -324,5 +324,11 @@
   "eris.task.which": "どれですか? {list}",
   "eris.task.item": "{n}. {line}",
   "eris.helpers.addTo": "タスクに追加する",
-  "eris.helpers.handOver": "タスクを別のエージェントに渡す"
+  "eris.helpers.handOver": "タスクを別のエージェントに渡す",
+  "eris.tag.reading": "読み取り中",
+  "eris.tag.writing": "書き込み中",
+  "eris.tag.working": "作業中",
+  "eris.tag.waiting": "待機中",
+  "eris.tag.failed": "失敗",
+  "eris.tag.quiet": "静かに作業中"
 }

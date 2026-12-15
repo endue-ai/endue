@@ -7,6 +7,7 @@
  */
 
 import { mountArrange } from "../arrange";
+import { mountWindowTag } from "../eris/window-tag";
 import { listenForShortcuts } from "../input";
 import type { SurfacePlacement } from "../modes/types";
 import { windowsOf } from "../shell/actions";
@@ -124,6 +125,8 @@ export function mountSurfaces(
       if (down && !pressing) focusFrom(e.target);
     };
     const offs = [
+      // What is being done in it, in its title bar (ADR 0760).
+      mountWindowTag(ctx, bar, () => p.id),
       listen(el, "pointerdown", press(true)),
       ...["pointerup", "pointercancel"].map((type) => listen(el, type, press(false))),
       // The focus the page moves as it follows a desk it was told asks nothing either.

@@ -43,3 +43,39 @@
 .eris-thread-chip[data-colour="amber"] {
   border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
 }
+
+/* What is being done in a window, in its title bar's empty part between its heading and its tools
+   (eris/window-tag.ts): it shrinks before either does, and never lies over them. */
+.eris-window-tag {
+  flex: 0 1 auto;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: color-mix(in srgb, var(--desk-eris) 14%, transparent);
+  color: var(--desk-eris);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.eris-window-tag + .surface-tools { margin-left: 0; }
+.eris-window-tag[data-tone="blue"] {
+  background: color-mix(in srgb, var(--desk-info) 14%, transparent);
+  color: var(--desk-info);
+}
+.eris-window-tag[data-tone="amber"] {
+  background: color-mix(in srgb, var(--desk-warning) 16%, transparent);
+  color: var(--desk-warning);
+}
+.eris-window-tag[data-tone="red"] {
+  background: color-mix(in srgb, var(--desk-danger) 14%, transparent);
+  color: var(--desk-danger);
+}
+.eris-window-tag:is([data-tone="grey"], [data-tone="quiet"]) {
+  background: color-mix(in srgb, var(--desk-text-muted) 12%, transparent);
+  color: var(--desk-text-muted);
+}
