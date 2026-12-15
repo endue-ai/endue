@@ -77,16 +77,18 @@ const tell = (text: string) =>
   }, text);
 
 /**
- * Points in the glow's rim, 1 CSS pixel outside `r`'s frame, along each of its edges: those in the
- * app that nothing in `over` covers (the windows in front of it, and where Eris stands and speaks).
+ * Points in the middle of the glow's rim, 2.25 CSS pixels outside `r`'s frame (the rim lies 1.5 to
+ * 3 pixels out, ADR 0760), along each of its edges: those in the app that nothing in `over` covers
+ * (the windows in front of it, and where Eris stands and speaks).
  */
 function rim(r: Rect, screen: { w: number; h: number }, over: Rect[]): { x: number; y: number }[] {
   const along = [0.2, 0.35, 0.5, 0.65, 0.8];
+  const out = 2.25;
   const points = [
-    ...along.map((t) => ({ x: r.x - 1, y: r.y + r.h * t })),
-    ...along.map((t) => ({ x: r.x + r.w + 1, y: r.y + r.h * t })),
-    ...along.map((t) => ({ x: r.x + r.w * t, y: r.y - 1 })),
-    ...along.map((t) => ({ x: r.x + r.w * t, y: r.y + r.h + 1 })),
+    ...along.map((t) => ({ x: r.x - out, y: r.y + r.h * t })),
+    ...along.map((t) => ({ x: r.x + r.w + out, y: r.y + r.h * t })),
+    ...along.map((t) => ({ x: r.x + r.w * t, y: r.y - out })),
+    ...along.map((t) => ({ x: r.x + r.w * t, y: r.y + r.h + out })),
   ];
   const inside = (p: { x: number; y: number }, b: Rect) =>
     p.x >= b.x - 2 && p.x <= b.x + b.w + 2 && p.y >= b.y - 2 && p.y <= b.y + b.h + 2;
