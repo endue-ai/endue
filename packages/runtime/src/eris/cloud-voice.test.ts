@@ -157,7 +157,7 @@ describe("cloudReply", () => {
     expect(local).toHaveBeenCalledTimes(2);
   });
 
-  it("a line endue AI began or missed in passing goes on in the voice standing in for hers (ADR 0772)", async () => {
+  it("a line endue AI began or missed in passing goes on in the voice standing in for hers (ADR 0773)", async () => {
     const own = vi.fn(() => clip().speech);
     const near = vi.fn((_text: string, _lang: TalkLang) => ({
       done: Promise.resolve(),

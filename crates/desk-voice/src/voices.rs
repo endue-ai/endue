@@ -15,7 +15,7 @@ pub const VOICES: [&str; 9] = [
 pub const DEFAULT: &str = "aiden";
 
 /// The presets that are a woman's voice: where the local voice is not, the system's voice keeps to a
-/// woman's for them too (ADR 0772).
+/// woman's for them too (ADR 0773).
 const WOMEN: [&str; 4] = ["sohee", "vivian", "serena", "ono_anna"];
 
 /// Whether the local model offers `name`.

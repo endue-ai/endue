@@ -37,7 +37,7 @@ const ANSWER_MS = 5000;
 const NAMED = 6;
 
 export interface UndoOptions {
-  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 

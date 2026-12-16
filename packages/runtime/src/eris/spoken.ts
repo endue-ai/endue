@@ -78,7 +78,7 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
 
 /** Her voices for spoken turns, the ear endue AI lends (`ear`), and `warm` for her acks. */
 export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSignal) {
-  // The same voices as every other line of hers on this desk (ADR 0772).
+  // The same voices as every other line of hers on this desk (ADR 0773).
   const voices = herVoices(ctx);
   const aloud = () => mannerOf(ctx.store.get()).voice;
   /** The local voice is offered as she says a reply aloud: the reply does not wait for it. */

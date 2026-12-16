@@ -96,7 +96,7 @@ fn espeak_voice(lang: &str) -> &str {
 }
 
 /// The system's voice for `lang`, reading what to say from its stdin; on a Mac a woman's first where
-/// `woman` (ADR 0772).
+/// `woman` (ADR 0773).
 pub(crate) fn speaker(lang: &str, woman: bool) -> io::Result<Command> {
     speaker_on(Os::this(), lang, woman, &DIRS)
 }

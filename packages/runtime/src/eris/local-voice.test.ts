@@ -250,7 +250,7 @@ it("plays no clip once the person picked another voice for her (ADR 0618)", asyn
   expect(voice.speak).toHaveBeenCalledWith(erisText("ko", "talk.refused"), "ko");
 });
 
-it("a voice standing in for endue AI's says every line in it, and plays no clip of hers (ADR 0772)", async () => {
+it("a voice standing in for endue AI's says every line in it, and plays no clip of hers (ADR 0773)", async () => {
   const voice = {
     ...host(),
     recording: vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() })),

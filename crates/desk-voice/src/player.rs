@@ -43,7 +43,7 @@ struct Request {
     pipe: bool,
     /// Where the system's voice renders a piped line.
     wav: Option<PathBuf>,
-    /// Said in a woman's voice: the system's voice keeps to a woman's too (ADR 0772).
+    /// Said in a woman's voice: the system's voice keeps to a woman's too (ADR 0773).
     woman: bool,
 }
 

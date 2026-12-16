@@ -164,7 +164,7 @@ function inHerVoice(host: ErisVoiceHost, play: () => Speech): Speech {
  * without native playback, and any step that fails, ends in Web Speech. Where the host's lines can
  * be cut in on (`cuts`, ADR 0759), so can the line it says, and the words that cut her are passed on.
  * With `voice` the host says every line in that voice instead of hers, and no recording plays unless
- * it is in that voice (ADR 0772).
+ * it is in that voice (ADR 0773).
  */
 export function replyVoice(host?: ErisVoiceHost, voice?: string) {
   if (!host) return speakAloud;
@@ -210,7 +210,7 @@ export function replyVoice(host?: ErisVoiceHost, voice?: string) {
 }
 
 /**
- * The local voice nearest endue AI's, a woman's (ADR 0772): it says what endue AI was to say and
+ * The local voice nearest endue AI's, a woman's (ADR 0773): it says what endue AI was to say and
  * missed in passing, so her voice does not turn into another person's in the middle of a reply.
  * The shell keeps to a woman's system voice for it where the local voice is not here.
  */

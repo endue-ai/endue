@@ -2,7 +2,7 @@
 use std::{process::Command, sync::OnceLock};
 
 /// The system's voice for `lang`: a woman's first where `woman`, the voice standing in for one of
-/// hers that is (ADR 0772), else a man's first.
+/// hers that is (ADR 0773), else a man's first.
 pub(super) fn for_language(lang: &str, woman: bool) -> Option<&'static str> {
     static CATALOG: OnceLock<String> = OnceLock::new();
     if CATALOG.get().is_none() {
@@ -52,7 +52,7 @@ fn preferred(lang: &str) -> &'static [&'static str] {
     }
 }
 
-/// A woman's voices in each language, natural ones first, for a line in a woman's voice (ADR 0772):
+/// A woman's voices in each language, natural ones first, for a line in a woman's voice (ADR 0773):
 /// macOS's default voice of the language, then its built-in Flo, Sandy and Shelley.
 fn women(lang: &str) -> &'static [&'static str] {
     match lang {

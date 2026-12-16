@@ -1,5 +1,5 @@
 /**
- * Her one voice on this desk (ADR 0772): every line she says goes the same way, the answer to a
+ * Her one voice on this desk (ADR 0773): every line she says goes the same way, the answer to a
  * spoken turn and the lines she says first alike (what she tells, briefs, reminds, asks, halts,
  * undoes, offers and walks through): through endue AI while the mode allows it and endue AI speaks
  * (ADR 0515), else the desk's own. One set of voices per desk, so a rest after endue AI said it

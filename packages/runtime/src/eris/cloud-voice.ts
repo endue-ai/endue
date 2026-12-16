@@ -9,7 +9,7 @@
  * streams in is said the same way, each sentence asked for as it comes (ADR 0611). The desk's own
  * voice, where it plays through the desk too (ADR 0759), can be cut in on the same way. A line endue
  * AI was saying, or only missed in passing, goes on in the voice that stands in for hers there
- * (ADR 0772); signed out or closed, the desk's own voice says it.
+ * (ADR 0773); signed out or closed, the desk's own voice says it.
  */
 import { queueOf } from "./speech-queue";
 import type { Speech, TalkLang } from "./talk";
@@ -115,7 +115,7 @@ export interface CloudReplyDeps {
   local: (text: string, lang: TalkLang) => Speech | null;
   /**
    * The desk's voice nearest endue AI's, for a line endue AI was to say and missed in passing
-   * (ADR 0772); the desk's own voice where there is none.
+   * (ADR 0773); the desk's own voice where there is none.
    */
   standIn?: (text: string, lang: TalkLang) => Speech | null;
   /** Whether the desk's own voice can be cut in on too (ADR 0759). */

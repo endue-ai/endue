@@ -23,7 +23,7 @@ export { RESUME_ALL, STOP_ALL } from "./halt-intent";
 type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime">;
 
 export interface HaltOptions {
-  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 

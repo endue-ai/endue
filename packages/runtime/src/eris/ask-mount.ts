@@ -52,7 +52,7 @@ type Key = Parameters<typeof erisText>[1];
 
 export interface AsksOptions {
   doc?: Document;
-  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** Picks a tier 3 question's number (tests fix it). */
   random?: () => number;
