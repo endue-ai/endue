@@ -4,9 +4,11 @@
 // (Control+Tab, desk.display.focus-next) to the focus moved, each the p95 of 60 tries after two
 // warm-ups. Before the focus is timed it goes round every surface once: the first time some take it
 // is several times slower, and a third of the tries would be a first.
-// lib/probe.ts times each one inside the shell page; a key that reached the desk through an app's
-// frame instead is pressed again and listed in `throughFrames`. RT-16's 16 ms is printed beside,
-// not a gate.
+// Each key goes in through the compositor's input, as the person's do (the desk's keys reach the
+// page relayed from the window in use), and lib/probe.ts times it inside the shell page from then;
+// where the desk has no compositor, the key goes to the page straight, and one that reached the desk
+// through an app's frame instead is pressed again and listed in `throughFrames`. RT-16's 16 ms is
+// printed beside, not a gate.
 import { browser } from "@wdio/globals";
 import { shellReady } from "../support/desk";
 import { openApps } from "../support/windows";

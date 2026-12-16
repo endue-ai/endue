@@ -1,16 +1,28 @@
 // Input to screen, measured in the shell page: lib/probe.ts holds the page side and says what is
-// timed. Each press takes the keyboard for the shell page, arms the probe, presses the keys, waits
-// for what the probe saw and undoes the change; a press that went through a frame is pressed again.
+// timed. Each press takes the keyboard for the shell page, arms the probe, presses the keys (through
+// the compositor's input where the desk has one, else straight to the page), waits for what the
+// probe saw and undoes the change; a press that went through a frame is pressed again.
 import { browser } from "@wdio/globals";
+import { shellCommand } from "../../support/compositor";
 import {
   armProbe,
   type Change,
+  feedKeys,
+  keyEvents,
   talkLineOpen as lineOpen,
   type Probe,
   pressUntilTimed,
   readProbe,
   takeKeyboard,
 } from "../lib/probe";
+
+let compositor: Promise<boolean> | undefined;
+/** Whether the desk takes input through its compositor: its input state answers. */
+const viaCompositor = () =>
+  (compositor ??= shellCommand("compositor_input_state").then(
+    () => true,
+    () => false,
+  ));
 
 export type { Change };
 
@@ -20,7 +32,8 @@ export function timed(change: Change, keys: string[], what: string, undo: () => 
     const holder = await browser.execute(takeKeyboard);
     if (holder !== null) throw new Error(`${what}: the keyboard stays in ${holder}'s frame`);
     await browser.execute(armProbe, change);
-    await browser.keys(keys);
+    const fed = (await viaCompositor()) && (await browser.execute(feedKeys, keyEvents(keys)));
+    if (!fed) await browser.keys(keys);
     const probe = await seen(what);
     await undo();
     return probe;
