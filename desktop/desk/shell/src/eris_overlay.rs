@@ -1,19 +1,21 @@
 //! Eris's marks over other apps (ADR 0635): hands-free numbers over what can be pressed and over
-//! the grid's cells (`voice.numbers`), and a ring with a caption round what she points at
-//! (`computer.point`), drawn over every app and Space in a see-through window per display. The
+//! the grid's cells (`voice.numbers`), a ring with a caption round what she points at
+//! (`computer.point`), and her hand on the pointer while an agent operates the computer (`hand`,
+//! ADR 0785), drawn over every app and Space in a see-through window per display. The
 //! windows take no clicks and never the focus, are left out of screen captures where the OS allows,
 //! and are made when first needed and hidden while their display has nothing on it.
 //!
 //! The shell hears the core's events itself, so the runtime and the HUD are not involved. What goes
 //! where is desk-overlay's; the windows are drawn by desk-compositor on a device of their own, on a
-//! thread of their own (`paint`). A ring goes after its seconds; Stop takes the ring and the numbers
-//! away; the numbers otherwise stay until hands-free use takes them away.
+//! thread of their own (`paint`). A ring goes after its seconds; Stop takes the ring, the numbers and
+//! the hand away; the numbers otherwise stay until hands-free use takes them away.
 //!
 //! While the screen is shared or recorded nothing shows (ADR 0632): the attention state's `hud` is
 //! the one rule for every surface she draws over other apps, and macOS 15.4 and later capture
 //! windows that ask to stay out of captures, so the marks hide rather than trust that. What they
 //! held comes back once sharing ends, unless the person keeps them showing while sharing.
 
+mod hand;
 mod paint;
 
 use std::collections::{HashMap, HashSet};
@@ -25,7 +27,7 @@ use desk_boot::report::Channel;
 use desk_bridge::{BridgeEvent, ComputerActivityState};
 use desk_compositor::Tokens;
 use desk_core::Core;
-use desk_overlay::{Display, Frame, Look, Marks, Ring, Tag, plan};
+use desk_overlay::{Display, Follow, Frame, Look, Marks, Ring, Tag, plan};
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event_loop::ActiveEventLoop;
 use winit::monitor::MonitorHandle;
@@ -34,7 +36,7 @@ use winit::window::Window;
 use crate::float::{self, Spaces};
 use crate::pump::Pump;
 
-/// How long the watcher waits for an event while no ring is up.
+/// How long the watcher waits for an event while no ring is up and no hand is followed.
 const IDLE: Duration = Duration::from_secs(3600);
 
 #[derive(Default)]
@@ -78,18 +80,33 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
             let mut marks = Marks::default();
             let mut until: Option<Instant> = None;
             let mut hidden = !core.attention().hud;
+            // The hand follows the pointer, read only while it is shown or an agent acts.
+            let (mut follow, computer) = (Follow::default(), desk_computer::os());
+            let mut look_at: Option<Instant> = None;
             loop {
-                let wait = until.map_or(IDLE, |at| at.saturating_duration_since(Instant::now()));
-                let changed = match events.recv_timeout(wait) {
+                let due = [until, look_at].into_iter().flatten().min();
+                let wait = due.map_or(IDLE, |at| at.saturating_duration_since(Instant::now()));
+                let mut changed = match events.recv_timeout(wait) {
                     Ok(event) => match veils(&event) {
                         Some(hide) => std::mem::replace(&mut hidden, hide) != hide,
-                        None => heard(&mut marks, &mut until, event, Instant::now()),
+                        None => {
+                            let now = Instant::now();
+                            let moved = hand::heard(&mut follow, &event, now);
+                            heard(&mut marks, &mut until, event, now) | moved
+                        }
                     },
                     Err(RecvTimeoutError::Timeout) => {
                         expired(&mut marks, &mut until, Instant::now())
                     }
                     Err(RecvTimeoutError::Disconnected) => return,
                 };
+                let now = Instant::now();
+                let wanted = follow.next(now).is_some();
+                if wanted && look_at.is_none_or(|at| at <= now) {
+                    changed |= follow.looked(hand::pointer(computer.as_ref()), now);
+                }
+                look_at = follow.next(now);
+                marks.hand = follow.hand();
                 if changed {
                     let marks = if hidden {
                         Marks::default()
@@ -235,13 +252,13 @@ fn show(event_loop: &ActiveEventLoop, core: &Core, marks: &Marks) {
             window.request_inner_size(LogicalSize::new(display.frame.width, display.frame.height));
         float::show_quietly(&window);
         let size = monitor.size();
-        overlay.send(paint::Job::Draw(paint::Drawing {
+        overlay.send(paint::Job::Draw(Box::new(paint::Drawing {
             key: display.key.clone(),
             plan,
             size: (size.width, size.height),
             scale: display.scale,
             look,
-        }));
+        })));
     }
 }
 

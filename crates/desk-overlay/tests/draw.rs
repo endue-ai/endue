@@ -66,6 +66,8 @@ fn look() -> Look {
         ring: Color::hex(0xf59e0b),
         caption: Color::hex(0x111827),
         caption_text: Color::WHITE,
+        hand: Color::hex(0xe8c98a),
+        hand_text: Color::hex(0x111216),
     }
 }
 
@@ -80,6 +82,7 @@ fn a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear() {
             frame: Frame::new(120.0, 100.0, 100.0, 30.0),
         }],
         ring: None,
+        hand: None,
     };
     let plans = plan(&marks, &[display()]);
     let badge = plans[0].badges[0].frame;
@@ -112,6 +115,7 @@ fn the_ring_is_drawn_round_the_frame_and_not_inside() {
             frame: target,
             caption: None,
         }),
+        hand: None,
     };
     let plans = plan(&marks, &[display()]);
     let ring = plans[0].ring.as_ref().expect("a ring").ring;
@@ -129,4 +133,43 @@ fn the_ring_is_drawn_round_the_frame_and_not_inside() {
         "the ring's colour on its edge: {stroke:?}"
     );
     assert_eq!(pixel(&rgba, 20, 280), [0, 0, 0, 0], "clear far from it");
+}
+
+#[test]
+fn the_hand_is_drawn_in_her_gold_beside_the_tip_and_the_tip_shows_through() {
+    let Some(gpu) = gpu("the_hand_is_drawn_in_her_gold_beside_the_tip_and_the_tip_shows_through")
+    else {
+        return;
+    };
+    let marks = Marks {
+        hand: Some(desk_overlay::Hand {
+            at: (120.0, 100.0),
+            who: "Eris".to_owned(),
+        }),
+        ..Marks::default()
+    };
+    let plans = plan(&marks, &[display()]);
+    let hand = plans[0].hand.as_ref().expect("a hand");
+    let rgba = render(gpu, &marks, &look());
+    assert_eq!(
+        pixel(&rgba, 120, 100),
+        [0, 0, 0, 0],
+        "the pointer's tip shows through"
+    );
+    let pill = hand.name.1;
+    // Inside the pill's rounded left end, before the name.
+    let gold = pixel(
+        &rgba,
+        (pill.x + pill.height * 0.5) as u32 - 4,
+        (pill.y + pill.height * 0.5) as u32,
+    );
+    assert!(
+        near(gold, rgba8(look().hand)),
+        "her gold on the pill: {gold:?}"
+    );
+    // The ring's left edge.
+    let halo = hand.halo;
+    let ring = pixel(&rgba, (halo.x + 1.0) as u32, 100);
+    assert!(ring[3] > 0, "the ring round the tip: {ring:?}");
+    assert_eq!(pixel(&rgba, 380, 280), [0, 0, 0, 0], "clear far from it");
 }

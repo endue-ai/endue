@@ -75,16 +75,25 @@ pub struct Ring {
     pub caption: Option<String>,
 }
 
-/// Everything over other apps at one moment: the numbers and the ring, each optional.
+/// The mark on the pointer while an agent operates the computer (ADR 0785): where the pointer's
+/// tip is, and the agent's name.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Hand {
+    pub at: (f64, f64),
+    pub who: String,
+}
+
+/// Everything over other apps at one moment: the numbers, the ring and the hand, each optional.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Marks {
     pub tags: Vec<Tag>,
     pub ring: Option<Ring>,
+    pub hand: Option<Hand>,
 }
 
 impl Marks {
     pub fn is_empty(&self) -> bool {
-        self.tags.is_empty() && self.ring.is_none()
+        self.tags.is_empty() && self.ring.is_none() && self.hand.is_none()
     }
 }
 

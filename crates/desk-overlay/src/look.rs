@@ -1,5 +1,6 @@
 //! The overlay's colours, from the theme's tokens: the badges in `primary` with
-//! `primaryForeground` on them, the ring in `accent`, the caption in `tooltip` and `tooltipText`.
+//! `primaryForeground` on them, the ring in `accent`, the caption in `tooltip` and `tooltipText`,
+//! the hand on the pointer in her own `eris` gold.
 //! A missing token keeps the overlay's own colour; a number or caption that would not read on its
 //! box (under 4.5:1) turns white or near black, whichever reads better.
 
@@ -20,6 +21,9 @@ pub struct Look {
     /// The caption's box, and its words.
     pub caption: Color,
     pub caption_text: Color,
+    /// The hand on the pointer: its ring and pill, and the name on the pill.
+    pub hand: Color,
+    pub hand_text: Color,
 }
 
 const INK: Color = Color::new(0.067, 0.071, 0.086, 1.0);
@@ -32,6 +36,9 @@ impl Default for Look {
             ring: Color::hex(0x38bdf8),
             caption: Color::new(0.067, 0.094, 0.153, 0.94),
             caption_text: Color::hex(0xf8fafc),
+            // Her gold, as the desk's own theme gives `eris`.
+            hand: Color::hex(0xe8c98a),
+            hand_text: INK,
         }
     }
 }
@@ -43,12 +50,15 @@ impl Look {
         let color = |name: &str, or: Color| tokens.color(name).unwrap_or(or);
         let badge = opaque(color("primary", own.badge));
         let caption = color("tooltip", own.caption);
+        let hand = opaque(color("eris", own.hand));
         Look {
             badge,
             number: readable(color("primaryForeground", own.number), badge),
             ring: color("accent", own.ring),
             caption,
             caption_text: readable(color("tooltipText", own.caption_text), opaque(caption)),
+            hand,
+            hand_text: readable(INK, hand),
         }
     }
 }

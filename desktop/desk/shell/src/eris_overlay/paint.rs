@@ -19,8 +19,8 @@ pub enum Job {
         key: String,
         surface: wgpu::Surface<'static>,
     },
-    /// Draw on a window.
-    Draw(Drawing),
+    /// Draw on a window; boxed, as a plan is far larger than the other jobs.
+    Draw(Box<Drawing>),
     /// The window of `key` is gone.
     Drop { key: String },
 }
@@ -88,7 +88,7 @@ fn run(instance: &wgpu::Instance, inbox: &Receiver<Job>, refused: &dyn Fn(String
                 }
                 Job::Draw(drawing) => {
                     draws.retain(|d| d.key != drawing.key);
-                    draws.push(drawing);
+                    draws.push(*drawing);
                 }
             }
         }

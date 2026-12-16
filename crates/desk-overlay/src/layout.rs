@@ -1,8 +1,9 @@
 //! Where each mark goes: per display, in that display's own points (its top left at 0, 0). A tag
-//! goes to the display that holds its centre, the ring to the one it overlaps most; nothing is
-//! drawn off a display, and a display with nothing on it has no plan.
+//! goes to the display that holds its centre, the ring to the one it overlaps most, the hand to the
+//! one that holds the pointer's tip; nothing is drawn off a display, and a display with nothing on
+//! it has no plan.
 
-use crate::marks::{Display, Frame, Marks, Ring, Tag};
+use crate::marks::{Display, Frame, Hand, Marks, Ring, Tag};
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -25,6 +26,14 @@ const CAPTION_PADDING: f64 = 28.0;
 pub const CAPTION_CHARS: usize = 80;
 /// Nothing is drawn nearer a display's edge than this.
 const EDGE: f64 = 4.0;
+/// The hand: the ring round the pointer's tip, and the name's pill below and right of it, one
+/// line high, between these widths, its name at most this long (ADR 0785).
+pub const HALO: f64 = 14.0;
+pub const NAME_HEIGHT: f64 = 22.0;
+const NAME_OFFSET: (f64, f64) = (14.0, 18.0);
+const NAME_WIDTH: (f64, f64) = (40.0, 200.0);
+const NAME_PADDING: f64 = 20.0;
+pub const NAME_CHARS: usize = 24;
 
 /// A number's badge.
 #[derive(Clone, Debug, PartialEq)]
@@ -42,6 +51,13 @@ pub struct Ringed {
     pub caption: Option<(String, Frame)>,
 }
 
+/// The hand on the pointer: the ring round its tip, and the name's pill.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Handed {
+    pub halo: Frame,
+    pub name: (String, Frame),
+}
+
 /// What one display's window draws.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
@@ -51,11 +67,15 @@ pub struct Plan {
     pub cells: Vec<Frame>,
     pub badges: Vec<Badge>,
     pub ring: Option<Ringed>,
+    pub hand: Option<Handed>,
 }
 
 impl Plan {
     fn is_empty(&self) -> bool {
-        self.cells.is_empty() && self.badges.is_empty() && self.ring.is_none()
+        self.cells.is_empty()
+            && self.badges.is_empty()
+            && self.ring.is_none()
+            && self.hand.is_none()
     }
 }
 
@@ -83,6 +103,11 @@ pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
         if let Some((at, _)) = best {
             plans[at].ring = Some(place_ring(ring, &displays[at]));
         }
+    }
+    if let Some(hand) = &marks.hand
+        && let Some(at) = displays.iter().position(|d| d.frame.holds(hand.at))
+    {
+        plans[at].hand = place_hand(hand, &displays[at]);
     }
     plans.retain(|plan| !plan.is_empty());
     plans
@@ -139,15 +164,55 @@ pub fn one_line(caption: &str) -> Option<String> {
     Some(format!("{}…", cut.trim_end()))
 }
 
-/// How wide the caption's words are likely set, in points: wide characters (Hangul, kana, CJK)
-/// take a square, the rest about half of one. The box cuts what is wider with an ellipsis.
+/// Whether `c` is set a square wide (Hangul, kana, CJK).
+fn wide(c: char) -> bool {
+    matches!(u32::from(c), 0x1100..=0x11ff | 0x2e80..=0xa4cf | 0xac00..=0xd7af | 0xf900..=0xfaff | 0xff00..=0xff60)
+}
+
+/// How wide the caption's words are likely set, in points: wide characters take a square, the
+/// rest about half of one. The box cuts what is wider with an ellipsis.
 fn caption_width(words: &str) -> f64 {
-    let wide = |c: char| matches!(u32::from(c), 0x1100..=0x11ff | 0x2e80..=0xa4cf | 0xac00..=0xd7af | 0xf900..=0xfaff | 0xff00..=0xff60);
     let set: f64 = words
         .chars()
         .map(|c| if wide(c) { 14.0 } else { 7.5 })
         .sum();
     (set + CAPTION_PADDING).clamp(CAPTION_WIDTH.0, CAPTION_WIDTH.1)
+}
+
+/// The hand on the display that holds the pointer's tip: the ring round the tip, and the name's
+/// pill below and right of it, or left or up where the display ends. `None` for a blank name.
+fn place_hand(hand: &Hand, display: &Display) -> Option<Handed> {
+    let size = (display.frame.width, display.frame.height);
+    let (x, y) = (hand.at.0 - display.frame.x, hand.at.1 - display.frame.y);
+    let name = hand.who.trim();
+    if name.is_empty() {
+        return None;
+    }
+    let name: String = if name.chars().count() > NAME_CHARS {
+        let cut: String = name.chars().take(NAME_CHARS - 1).collect();
+        format!("{}…", cut.trim_end())
+    } else {
+        name.to_owned()
+    };
+    let set: f64 = name.chars().map(|c| if wide(c) { 13.0 } else { 7.0 }).sum();
+    let width = (set + NAME_PADDING).clamp(NAME_WIDTH.0, NAME_WIDTH.1);
+    let right = x + NAME_OFFSET.0;
+    let left = if right + width <= size.0 - EDGE {
+        right
+    } else {
+        x - NAME_OFFSET.0 - width
+    };
+    let below = y + NAME_OFFSET.1;
+    let top = if below + NAME_HEIGHT <= size.1 - EDGE {
+        below
+    } else {
+        y - NAME_OFFSET.1 - NAME_HEIGHT
+    };
+    let pill = kept(Frame::new(left, top, width, NAME_HEIGHT), size);
+    Some(Handed {
+        halo: Frame::new(x - HALO, y - HALO, 2.0 * HALO, 2.0 * HALO),
+        name: (name, pill),
+    })
 }
 
 fn place_ring(ring: &Ring, display: &Display) -> Ringed {
