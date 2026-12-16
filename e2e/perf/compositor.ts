@@ -5,8 +5,9 @@
 // it measured into e2e/test-results/perf-compositor; this merges it, judges it against
 // e2e/perf/budgets.json (lib/compositor.ts), prints the verdicts and writes results.json. "record"
 // makes this run's values the baselines instead. Needs `just build-shell` once (the web runtime the
-// bundle carries); the shell's test build comes first and the bundle is laid out after it, since a
-// bundle older than the binary makes the probe tests skip. A quiet machine; Node strips the types.
+// bundle carries); the shell's test build comes first, the bundle is laid out after it and the
+// test binary that build made runs the probe, since a bundle older than the binary makes the probe
+// tests fail. A quiet machine; Node strips the types.
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -25,23 +26,62 @@ if (mode !== "check" && mode !== "record") {
   process.exit(2);
 }
 
-function run(command: string, args: string[], env: Record<string, string> = {}): boolean {
+const ENV = { ...process.env, CARGO_INCREMENTAL: "0", DESK_PERF_OUT: OUT };
+
+function run(
+  command: string,
+  args: string[],
+  env: Record<string, string> = {},
+  cwd = root,
+): boolean {
   console.log(`perf-compositor: ${command} ${args.join(" ")}`);
-  const result = spawnSync(command, args, {
-    cwd: root,
-    stdio: "inherit",
-    env: { ...process.env, CARGO_INCREMENTAL: "0", DESK_PERF_OUT: OUT, ...env },
-  });
+  const result = spawnSync(command, args, { cwd, stdio: "inherit", env: { ...ENV, ...env } });
   return result.status === 0;
+}
+
+/**
+ * Builds the shell's budgets test and answers the path of its binary. The probe runs that binary
+ * itself, not a second `cargo test`: laying out the bundle in between can make cargo build the
+ * shell again (cef-dll-sys reruns when its CEF folder changes), and a binary newer than the
+ * bundle makes the probe tests refuse it.
+ */
+function buildProbe(): string | undefined {
+  const args = ["test", "-p", "desk-shell", "--test", "budgets", "--no-run"];
+  console.log(`perf-compositor: cargo ${args.join(" ")}`);
+  const result = spawnSync("cargo", [...args, "--message-format=json-render-diagnostics"], {
+    cwd: root,
+    stdio: ["ignore", "pipe", "inherit"],
+    env: ENV,
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+  if (result.status !== 0) return undefined;
+  for (const line of result.stdout.split("\n")) {
+    if (!line.startsWith("{")) continue;
+    const message = JSON.parse(line) as {
+      reason?: string;
+      target?: { name?: string; kind?: string[] };
+      executable?: string | null;
+    };
+    if (
+      message.reason === "compiler-artifact" &&
+      message.target?.name === "budgets" &&
+      message.target.kind?.includes("test") &&
+      message.executable
+    ) {
+      return message.executable;
+    }
+  }
+  console.error("perf-compositor: cargo built no budgets test binary");
+  return undefined;
 }
 
 rmSync(OUT, { recursive: true, force: true });
 mkdirSync(OUT, { recursive: true });
 
-const steps = [
-  run("cargo", ["bench", "-p", "desk-compositor", "--bench", "compose"]),
-  run("cargo", ["test", "-p", "desk-shell", "--test", "budgets", "--no-run"]),
-];
+const steps = [run("cargo", ["bench", "-p", "desk-compositor", "--bench", "compose"])];
+const probe = buildProbe();
+steps.push(probe !== undefined);
 if (process.platform === "darwin") {
   steps.push(
     run("cargo", [
@@ -59,13 +99,17 @@ if (process.platform === "darwin") {
     ]),
   );
 }
-steps.push(
-  run(
-    "cargo",
-    ["test", "-p", "desk-shell", "--test", "budgets", "--", "--ignored", "--test-threads=1"],
-    { DESK_SHELL_REQUIRE_PROBE: "1" },
-  ),
-);
+// As `cargo test` runs it: from the shell's own folder.
+if (probe !== undefined) {
+  steps.push(
+    run(
+      probe,
+      ["--ignored", "--test-threads=1"],
+      { DESK_SHELL_REQUIRE_PROBE: "1" },
+      join(root, "desktop/desk/shell"),
+    ),
+  );
+}
 
 const parts = readdirSync(OUT)
   .filter((file) => file.endsWith(".measured.json"))
