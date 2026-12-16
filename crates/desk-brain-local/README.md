@@ -1,8 +1,7 @@
 # desk-brain-local
 
-Local brain adapter: `LocalBrain` implements `desk_brain::Brain` on Ollama's `/api/chat` (streamed), so a
-desk works without endue AI (the app's `local` brain and its offline fallback, ADR 0094), or on the
-person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109). Layer: Rust core
+`LocalBrain` implements `desk_brain::Brain` on Ollama's `/api/chat` (the `local` brain, ADR 0094), the
+person's own Claude Code or Codex (ADR 0109) or an OpenAI-compatible server. Layer: Rust core
 (`docs/architecture.md`). Contract: `specs/brain/v0`.
 
 ## Public API
@@ -18,23 +17,22 @@ person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109)
   what is new at each step (ADR 0486), or one run per answer with `with_stream(false)`; the turn's
   tools go in the system prompt, the answer comes back through `--json-schema` (`say` or `calls`).
   `find_claude(PATH, home)`.
+- `OpenAiCompatible::new(OpenAiOptions::new(url, model))` (`with_key(source)`, `with_window`,
+  `with_images`), for `LocalBrain::with_model`: LM Studio, llama.cpp, vLLM or a keyed service over
+  `{url}/chat/completions` (#1410). The key is asked per request, sent as a bearer, never kept or
+  logged; whatever keeps the server from answering is `Unreachable`. `check()` → `Checked`.
 - `Brain` methods stream `turn.started`, `text.delta`, `tool.call`, `turn.completed`; `context` (ADR
   0096) is one system message for that turn, Eris's `desk.eris.*` facts first under their own heading
   (ADR 0616); calls go out one at a time. Pictures (ADR 0466): Ollama's
   `images` when `/api/show` lists `vision`; Claude Code (`--tools Read`) and Codex (`--image`) read a
   file in `folder`, removed after the run. `capabilities.images` says which. `capabilities.window`
   (ADR 0487): past 3/4 of it old results go as digests; a long conversation is folded into a summary.
-- Leases as brain-echo's (`lease_held`, `lease_lost`, `lease_expired`); `list_spaces` answers none once the model answers (`/api/version`, `claude --version`).
-- Failures: no connection, a stream cut short, Claude Code missing, offline or overloaded →
-  `Unreachable`; an error status → `Refused` (429 `rate_limited`, otherwise as the status says); output
-  that is not the model's JSON → `Protocol`.
-- The transport is std's `TcpStream` (`src/http.rs`) and `std::process`; no HTTP crates.
+- Leases as brain-echo's; `list_spaces` answers none once the model answers (`/api/version`).
+- Failures: no connection, a cut stream, Claude Code missing, offline → `Unreachable`; Ollama's error
+  status → `Refused` (429 `rate_limited`); output that is not the model's JSON → `Protocol`.
+- Transport: std's `TcpStream` (`src/http.rs`), `std::process`, desk-brain-endue's for OpenAI.
 
 ## Testing
 
-```bash
-cargo test -p desk-brain-local
-cargo test -p desk-brain-local --test claude_code -- --ignored   # the installed Claude Code
-```
-
-A fake Ollama (`TcpListener`) and fake `claude` scripts stand in; events are checked against the schema.
+`cargo test -p desk-brain-local` (`--test claude_code -- --ignored`: the installed Claude Code).
+Fake Ollama and OpenAI servers (`TcpListener`) and fake `claude` scripts stand in; events are checked.

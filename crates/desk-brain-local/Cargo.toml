@@ -1,6 +1,6 @@
 [package]
 name = "desk-brain-local"
-description = "Local brain adapter (Ollama, llama.cpp) implementing specs/brain."
+description = "Local brain adapter (Ollama, Claude Code, Codex, OpenAI-compatible servers) implementing specs/brain."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -10,6 +10,8 @@ publish.workspace = true
 
 [dependencies]
 desk-brain.workspace = true
+# The http and https transport of OpenAI-compatible servers (#1410).
+desk-brain-endue.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
