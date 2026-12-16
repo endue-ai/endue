@@ -11,7 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { APP_VAR, appEnv, appPid, saveData } from "./driver";
+import { APP_VAR, appEnv, appPid, attachedTo, saveData } from "./driver";
 
 // The spec files load their own copy of driver.ts, apart from the one wdio.conf.ts starts the
 // app with: the pid reaches them through the environment, as the app's HOME and log do.
@@ -44,6 +44,33 @@ describe("the app's environment", () => {
     expect(env).toMatchObject({ HOME: "/home", DESK_COMPOSITOR_HEADLESS: "1" });
     expect(env).not.toHaveProperty("DESK_PROFILE");
     expect(env).not.toHaveProperty("XDG_DATA_HOME");
+  });
+});
+
+describe("a relaunch's session", () => {
+  it("attaches where the new desk listens, keeping what else was asked", () => {
+    const asked = {
+      browserName: "chrome",
+      "wdio:enforceWebDriverClassic": true,
+      "goog:chromeOptions": { debuggerAddress: "127.0.0.1:1000", args: ["--x"] },
+    };
+    expect(attachedTo(asked, "127.0.0.1:2000")).toEqual({
+      ...asked,
+      "goog:chromeOptions": { debuggerAddress: "127.0.0.1:2000", args: ["--x"] },
+    });
+    // The session's own capabilities are left as they were.
+    expect(asked["goog:chromeOptions"].debuggerAddress).toBe("127.0.0.1:1000");
+  });
+
+  it("attaches in W3C's form too", () => {
+    const asked = { alwaysMatch: { browserName: "chrome" }, firstMatch: [{}] };
+    expect(attachedTo(asked, "127.0.0.1:2000")).toEqual({
+      alwaysMatch: {
+        browserName: "chrome",
+        "goog:chromeOptions": { debuggerAddress: "127.0.0.1:2000" },
+      },
+      firstMatch: [{}],
+    });
   });
 });
 
