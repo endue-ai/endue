@@ -43,6 +43,8 @@ struct Request {
     pipe: bool,
     /// Where the system's voice renders a piped line.
     wav: Option<PathBuf>,
+    /// Said in a woman's voice: the system's voice keeps to a woman's too (ADR 0773).
+    woman: bool,
 }
 
 impl Request {
@@ -54,6 +56,7 @@ impl Request {
             audible: false,
             pipe,
             wav: None,
+            woman: false,
         }
     }
 }
@@ -224,7 +227,10 @@ impl Player {
         if let Some(old) = previous {
             (self.kit.end)(old.id, true);
         }
-        s.request = Some(Request::new(id, text, lang, pipe));
+        s.request = Some(Request {
+            woman: crate::voices::woman(voice),
+            ..Request::new(id, text, lang, pipe)
+        });
         if let Some(dir) = model {
             let result = (|| -> io::Result<()> {
                 if s.child.is_none() {
@@ -288,13 +294,13 @@ impl Player {
         // A piped line renders to a file for the desk, where the system's voice can (ADR 0759).
         let render = req
             .pipe
-            .then(|| crate::os_voice::renderer(&req.lang, &self.kit.wav).ok())
+            .then(|| crate::os_voice::renderer(&req.lang, req.woman, &self.kit.wav).ok())
             .flatten();
         req.wav = render.is_some().then(|| self.kit.wav.clone());
         // The system's voice: `say`, System.Speech or espeak-ng, reading the text from stdin.
         let cmd = match render {
             Some(cmd) => cmd,
-            None => crate::os_voice::speaker(&req.lang)?,
+            None => crate::os_voice::speaker(&req.lang, req.woman)?,
         };
         self.spawn(s, cmd, false)?;
         let mut input = s

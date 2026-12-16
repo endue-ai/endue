@@ -16,7 +16,7 @@ import type {
 import type { ShellCtx } from "../shell/context";
 import type { Feature } from "./abilities";
 import { erisText } from "./copy";
-import { replyVoice } from "./local-voice";
+import { herVoice } from "./her-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { OFFER_MS, offersFor } from "./offer";
@@ -64,7 +64,7 @@ const dayOf = (ms: number) => {
 type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "wall">;
 
 export interface AccessOfferOptions {
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 
@@ -76,10 +76,7 @@ export function mountAccessOffer(
   const { store } = ctx;
   const storage = ctx.bridge.storage;
   const lang = (): Language => store.get().lang;
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   /** Per turn, what its first failed command rested on. */
   const failed = new Map<string, Needed>();
 
