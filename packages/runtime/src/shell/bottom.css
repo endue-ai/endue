@@ -175,13 +175,13 @@
   background: var(--desk-card);
   box-shadow: var(--desk-shadow-md);
   transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing),
-    border-radius var(--motion-base) var(--desk-easing);
+    border-radius var(--motion-base) var(--desk-easing), border-color var(--motion-base) var(--desk-easing),
+    box-shadow var(--motion-base) var(--desk-easing);
 }
 .talk-pill:not(.is-open) { overflow: hidden; }
 .talk-pill[data-state="hover"] {
   z-index: var(--z-float-top);
   width: min(var(--talk-hover-width), var(--talk-room));
-  border-color: var(--desk-accent);
 }
 .talk-pill.is-open {
   display: grid;
@@ -193,7 +193,6 @@
   /* A control taller than at rest, the field's 40 inside it: still the capsule it was. */
   height: var(--desk-control-lg);
   padding: 0 var(--space-2);
-  border-color: var(--desk-accent);
 }
 @media (prefers-reduced-motion: reduce) { .talk-pill { transition: none; } }
 [data-motion="reduce"] .talk-pill { transition: none; }
@@ -221,7 +220,6 @@
   pointer-events: auto;
 }
 .talk-pill.is-open .composer-field:focus-within { outline: none; }
-.talk-pill:focus-within { outline: 1px solid var(--desk-accent); outline-offset: 0; }
 .talk-pill .composer-input { height: var(--desk-control-md); padding: 0; font-size: var(--text-base); }
 .talk-pill .composer-input:focus-visible { outline: none; }
 .talk-launch {
@@ -272,7 +270,8 @@
   z-index: var(--z-float-top);
   transform: none;
   transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing),
-    border-radius var(--motion-base) var(--desk-easing), left var(--motion-base) ease, bottom var(--motion-base) ease;
+    border-radius var(--motion-base) var(--desk-easing), border-color var(--motion-base) var(--desk-easing),
+    box-shadow var(--motion-base) var(--desk-easing), left var(--motion-base) ease, bottom var(--motion-base) ease;
 }
 .talk-pill.is-moving { transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing), border-radius var(--motion-base) var(--desk-easing); }
 
