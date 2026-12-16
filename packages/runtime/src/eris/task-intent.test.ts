@@ -15,6 +15,9 @@ describe("a line about one of her tasks (ADR 0728)", () => {
     ["Cancel the second one.", { act: "stop", target: { n: 2 } }],
     ["stop the mail one", { act: "stop", target: { words: ["mail"] } }],
     ["how is task 1 going?", { act: "status", target: { n: 1 } }],
+    ["2-1 멈춰", { act: "stop", target: { n: 2, part: 1 } }],
+    ["2-3번 어디까지 했어?", { act: "status", target: { n: 2, part: 3 } }],
+    ["stop task 1-2", { act: "stop", target: { n: 1, part: 2 } }],
   ])("reads %j", (line, intent) => {
     expect(taskIntent(line)).toEqual(intent);
   });

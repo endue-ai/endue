@@ -157,4 +157,24 @@ describe("her tasks (ADR 0728)", () => {
     first.join(first.key, 1);
     expect(byKey(first.key)?.follows).toBeUndefined();
   });
+
+  it("puts the parts of a request she split in its line, the sum after them (ADR 0781)", () => {
+    const store = new Store(emptyState("en"));
+    const first = trackTask(store, "Tidy three folders", false, () => 0);
+    first.split(2);
+    const part = trackTask(store, "Documents", false, () => 0, { line: first.key, n: 1, part: 2 });
+    const sum = trackTask(store, "Sum up", false, () => 0, { line: first.key, n: 1, sums: true });
+    const byKey = (key: number) => store.get().erisTasks.find((t) => t.key === key);
+    expect(byKey(first.key)?.parts).toBe(2);
+    expect(byKey(part.key)).toMatchObject({ n: 1, part: { of: first.key, i: 2 } });
+    expect(byKey(part.key)?.follows).toBeUndefined();
+    expect(byKey(sum.key)).toMatchObject({ n: 1, follows: first.key, sums: true });
+  });
+
+  it("keeps the first task of a line that still runs, however many ended after it", () => {
+    let list: ErisTask[] = [task(1, 1, "done"), { ...task(2, 1), part: { of: 1, i: 1 } }];
+    for (let k = 3; k <= KEPT_ENDED + 5; k++) list = added(list, task(k, k, "done"));
+    expect(list.some((t) => t.key === 1)).toBe(true);
+    expect(list.filter((t) => !isOpen(t) && t.key !== 1)).toHaveLength(KEPT_ENDED);
+  });
 });

@@ -13,7 +13,8 @@
  * what a run of hers names, her plan, her check and the work she hands off go to the task whose call
  * it is, whichever turn the card follows (`task-runs.ts`, ADR 0758). A line that says it comes
  * after a task of hers, or one she follows herself (`desk.eris.after`), joins that task's line of
- * work and waits for it in the core (ADR 0779).
+ * work and waits for it in the core (ADR 0779). A request she splits (`desk.eris.split`, ADR 0781)
+ * runs its parts and their sum here too, as tasks of its line with no card of their own.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { countMetric } from "../metrics/count";
@@ -32,7 +33,8 @@ import type { Avoid, Box } from "./said";
 import { AFTER_COMMAND, mountAfter, turnOf } from "./task-after";
 import { followOf } from "./task-follow";
 import { joinOf, lineOf } from "./task-lines";
-import { RunMatcher } from "./task-runs";
+import { RunMatcher, type RunSlot } from "./task-runs";
+import { mountSplit, SPLIT_COMMAND } from "./task-split";
 import { type TaskHandle, trackTask } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
@@ -49,6 +51,9 @@ interface Said {
   failed: string | undefined;
   more: Hint;
 }
+
+/** How long a split waits to hear which task called it: the core tells a call before it runs it. */
+const CLAIM_MS = 3000;
 
 /** The asks whose answer says when the agent did not get it done: endue AI's and a local one's. */
 const ASKS = new Set([ASK_ENDUE, "desk.agents.ask", "desk.agents.work"]);
@@ -195,9 +200,12 @@ export function mountTurns(
   };
   /** Which task a run of hers belongs to: her turns run side by side (ADR 0758). */
   const runs = new RunMatcher<TaskHandle>();
+  /** The run of `desk.eris.split` heard last: the command, which runs right after, takes it. */
+  let splitting: RunSlot<TaskHandle> | undefined;
   /** The task's side of a run: what it names, her plan and check, what its answer tells. */
   const toTask = (id: string, args: unknown, hint: Hint) => {
     const mine = runs.run(id);
+    if (id === SPLIT_COMMAND) splitting = mine;
     if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
     if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
     if (id === AFTER_COMMAND) mine.do((t) => joinTurn(t, turnOf(args)));
@@ -235,6 +243,53 @@ export function mountTurns(
       if (said.more.window && !hint.window)
         card.hint(id, { ...hint, window: said.more.window }, call);
     };
+  });
+
+  /** A line of hers with no card or voice (ADR 0781): a part of a request she split, or its sum. */
+  const quietly = (task: TaskHandle, text: string): Promise<BrainReply> => {
+    const ended = (reply: Pick<BrainReply, "text" | "reason">) => {
+      task.end(reply);
+      runs.drop(task);
+    };
+    const step = (s: BrainStep) => {
+      task.step(s);
+      if (s.kind === "tool") runs.call(task, s.command, s.callId);
+      else runs.ended(s.callId);
+    };
+    return ctx.bridge.brain
+      .say(text, step, undefined, {
+        started: (id) => task.named(id),
+        answer: (soFar) => {
+          if (soFar.trim()) task.answering();
+        },
+        needs: (approvalId, waiting) => task.needs(approvalId, waiting),
+      })
+      .then(
+        (reply) => {
+          ended(reply);
+          return reply;
+        },
+        (error: unknown) => {
+          ended({ text: "", reason: "failed" });
+          throw error;
+        },
+      );
+  };
+  const offSplit = mountSplit(ctx, {
+    caller: () => {
+      const slot = splitting;
+      splitting = undefined;
+      if (!slot) return Promise.resolve(undefined);
+      return new Promise((resolve) => {
+        const cancel = ctx.ticker.after(CLAIM_MS, () => resolve(undefined));
+        slot.do((t) => {
+          cancel();
+          resolve(t);
+        });
+      });
+    },
+    track: (shown, joining) => trackTask(ctx.store, shown, false, () => ctx.ticker.now(), joining),
+    say: quietly,
   });
 
   return {
@@ -328,6 +383,7 @@ export function mountTurns(
       offRuns?.();
       offWork();
       offAfter();
+      offSplit();
     },
   };
 }

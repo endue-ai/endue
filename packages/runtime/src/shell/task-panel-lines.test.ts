@@ -59,4 +59,33 @@ describe("Eris's task panel: lines of work", () => {
     expect(rig.q('[data-group="running"]')).not.toBeNull();
     expect(rig.q('[data-group="ended"]')).toBeNull();
   });
+
+  it("shows a split request at work, its parts by name and the sum that waits (ADR 0781)", () => {
+    rig = mount();
+    rig.store.set({
+      taskPanel: true,
+      erisTasks: [
+        task(1, 2, { line: "Tidy three folders", state: "done", parts: 2 }),
+        task(2, 2, { line: "Documents", part: { of: 1, i: 1 }, state: "done" }),
+        task(3, 2, { line: "Downloads", part: { of: 1, i: 2 } }),
+        task(4, 2, { line: "Sum up the parts", follows: 1, sums: true, turnId: undefined }),
+      ],
+    });
+    expect(rows()).toEqual([
+      { key: "1", listed: "running", next: undefined, status: "running" },
+      { key: "2", listed: "ended", next: "part", status: "done" },
+      { key: "3", listed: "running", next: "part", status: "running" },
+      { key: "4", listed: "running", next: "queued", status: "queued" },
+    ]);
+    const head = rig.q('.task-row[data-task="1"]');
+    expect(head?.querySelector(".task-now-text")?.textContent).toBe(
+      `taskSplitText ${JSON.stringify({ count: 2, ended: 1 })}`,
+    );
+    expect(rig.q('.task-row[data-task="3"] .task-part-chip')?.textContent).toBe("2-2");
+    const sum = rig.q('.task-row[data-task="4"]');
+    expect(sum?.querySelector(".task-next-chip")?.textContent).toBe("taskFollows");
+    expect(sum?.querySelector(".task-now-text")?.textContent).toBe("taskSumQueuedText");
+    // One line is one task at work.
+    expect(rig.q(".task-dock-count")?.textContent).toBe("1");
+  });
 });

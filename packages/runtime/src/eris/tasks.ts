@@ -7,7 +7,8 @@
  * names the same task until it ends. Each task also keeps how it goes (ADR 0758): a row per app,
  * window or agent it went to, as her card's (`turn-model.ts`), the plan she gave
  * (`desk.eris.progress`), what she checked (`desk.eris.check`), the work she handed to other agents,
- * and her reply. Pure but for `trackTask`, which writes the store.
+ * and her reply. A request she split (ADR 0781) keeps its parts as tasks of its line. Pure but for
+ * `trackTask`, which writes the store.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
 import type { Store } from "../shell/state";
@@ -55,6 +56,15 @@ export interface ErisTask {
    * task that runs after another in that one's session.
    */
   follows?: number;
+  /**
+   * A part of a request she split (ADR 0781, `task-split.ts`): the key of the line's first task,
+   * and which part, from 1. Parts run side by side, each on a line of its own in the core.
+   */
+  part?: { of: number; i: number };
+  /** The first task of a line she split: into how many parts. */
+  parts?: number;
+  /** It sums the line's parts up once they all ended: it follows the line, after every part. */
+  sums?: boolean;
 }
 
 /** Ended tasks kept in the list. */
@@ -64,6 +74,9 @@ export const REPLY_MAX = 600;
 
 export const isOpen = (t: ErisTask) => t.state === "running" || t.state === "waiting";
 
+/** The key of the line `t` is in (ADR 0779): its first task's. */
+export const lineOf = (t: ErisTask): number => t.part?.of ?? t.follows ?? t.key;
+
 /** The smallest number no open task has. */
 export function freeNumber(tasks: readonly ErisTask[]): number {
   const taken = new Set(tasks.filter(isOpen).map((t) => t.n));
@@ -72,10 +85,14 @@ export function freeNumber(tasks: readonly ErisTask[]): number {
   return n;
 }
 
-/** The list with `task` added, ended tasks past `KEPT_ENDED` let go. */
+/**
+ * The list with `task` added, ended tasks past `KEPT_ENDED` let go; the first task of a line that
+ * still runs stays, as the line is named by it.
+ */
 export function added(tasks: readonly ErisTask[], task: ErisTask): ErisTask[] {
   const all = [...tasks, task];
-  const ended = all.filter((t) => !isOpen(t));
+  const going = new Set(all.filter(isOpen).map(lineOf));
+  const ended = all.filter((t) => !isOpen(t) && !going.has(t.key));
   const drop = new Set(ended.slice(0, Math.max(0, ended.length - KEPT_ENDED)).map((t) => t.key));
   return all.filter((t) => !drop.has(t.key));
 }
@@ -112,6 +129,8 @@ export interface TaskHandle {
   answering(): void;
   /** It joined line `line` (ADR 0779): it goes after the tasks in it, with the line's number. */
   join(line: number, n: number): void;
+  /** She split it into `count` parts (ADR 0781). */
+  split(count: number): void;
   end(reply: Pick<BrainReply, "text" | "reason">): void;
 }
 
@@ -119,7 +138,17 @@ export interface TaskHandle {
 export interface Joining {
   line: number;
   n: number;
+  /** It is this part of the line, from 1, beside the others (ADR 0781). */
+  part?: number;
+  /** It sums the line's parts up (ADR 0781). */
+  sums?: boolean;
 }
+
+/** Where a new task stands in the line it joins. */
+const placeOf = (joining: Joining): Partial<ErisTask> => ({
+  ...(joining.part ? { part: { of: joining.line, i: joining.part } } : { follows: joining.line }),
+  ...(joining.sums ? { sums: true } : {}),
+});
 
 /** A new task of `line` in the store, and what its turn tells it; `joining`, the line it follows. */
 export function trackTask(
@@ -141,7 +170,7 @@ export function trackTask(
     state: "running",
     startedAt: now(),
     calls: 0,
-    ...(joining ? { follows: joining.line } : {}),
+    ...(joining ? placeOf(joining) : {}),
   };
   store.set((s) => ({ erisTasks: added(s.erisTasks, task) }));
   const change = (f: (t: ErisTask) => Partial<ErisTask>) =>
@@ -178,6 +207,7 @@ export function trackTask(
     url: (row, url) => change((t) => ({ urls: { ...t.urls, [row]: url } })),
     answering: () => change((t) => (isOpen(t) && !t.answering ? { answering: true } : {})),
     join: (line, n) => change((t) => (isOpen(t) && line !== key ? { follows: line, n } : {})),
+    split: (count) => change(() => ({ parts: count })),
     end: (reply) => {
       waits.clear();
       model.end(reply, now());

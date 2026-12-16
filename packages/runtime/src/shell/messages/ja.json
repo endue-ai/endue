@@ -317,6 +317,8 @@
   "shell.taskFollows": "続けて",
   "shell.taskQueuedFor": "待機",
   "shell.taskQueuedText": "前の作業が終わると開始",
+  "shell.taskSplitText": "{count}つに分けて同時に · {ended}つ完了",
+  "shell.taskSumQueuedText": "すべての分担が終わったら始まります",
   "shell.taskStartedAt": "{time} に開始",
   "shell.taskHeadWaiting": "判断待ち {n}"
 }

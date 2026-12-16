@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { joinOf, lineOf, linesIn, queued, runningOf, tasksOf } from "./task-lines";
+import {
+  joinOf,
+  lineOf,
+  linesIn,
+  partLabel,
+  partsOf,
+  queued,
+  runningOf,
+  tasksOf,
+} from "./task-lines";
 import type { ErisTask } from "./tasks";
 
 const task = (key: number, n: number, more: Partial<ErisTask> = {}): ErisTask => ({
@@ -41,5 +50,21 @@ describe("her lines of work (ADR 0779)", () => {
     expect(joinOf(TASKS, { n: 5 })).toBeUndefined();
     // A task the core has not named yet has no turn to wait for.
     expect(joinOf([task(1, 1, { turnId: undefined })], { n: 1 })).toBeUndefined();
+  });
+
+  it("runs the parts of a split request at once, what comes after them waiting for all (ADR 0781)", () => {
+    const split = [
+      task(1, 1, { state: "done", parts: 2 }),
+      task(2, 1, { part: { of: 1, i: 1 } }),
+      task(3, 1, { part: { of: 1, i: 2 }, state: "done" }),
+      task(4, 1, { follows: 1, sums: true, turnId: undefined }),
+    ];
+    expect(split.map(lineOf)).toEqual([1, 1, 1, 1]);
+    expect(split.map((t) => queued(t, split))).toEqual([false, false, false, true]);
+    expect(partsOf(split, 1).map(partLabel)).toEqual(["1-1", "1-2"]);
+    const over = split.map((t) => (t.key === 2 ? { ...t, state: "done" as const } : t));
+    expect(queued(split[3] as ErisTask, over)).toBe(false);
+    // The sum has no turn yet: a line cannot follow it.
+    expect(joinOf(split, { n: 1 })).toBeUndefined();
   });
 });

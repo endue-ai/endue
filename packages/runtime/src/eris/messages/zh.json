@@ -223,6 +223,8 @@
   "eris.progress.tool": "告知进度",
   "eris.check.tool": "完成前检查",
   "eris.after.tool": "等待进行中的请求",
+  "eris.split.tool": "把请求拆成几路",
+  "eris.split.sum": "汇总各路结果",
   "eris.check.title": "已检查",
   "eris.check.met": "已完成",
   "eris.check.fixed": "已补上",
