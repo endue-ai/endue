@@ -23,9 +23,15 @@ export const PLACES_MAX = 4;
 const DESK = "desk";
 
 /** A task's state on the time line, by the group it is listed in and how it ended. */
-export function statusMark(t: ErisTask, group: Group): Child {
-  const status =
-    group === "ended" ? (t.state === "running" || t.state === "waiting" ? "done" : t.state) : group;
+export function statusMark(t: ErisTask, group: Group, queued = false): Child {
+  // A task that waits its turn in its line (ADR 0779) is an empty ring: only work moves the star.
+  const status = queued
+    ? "queued"
+    : group === "ended"
+      ? t.state === "running" || t.state === "waiting"
+        ? "done"
+        : t.state
+      : group;
   const inner =
     status === "running"
       ? h("span", { class: "task-mark", "data-state": "working" })

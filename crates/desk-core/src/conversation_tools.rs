@@ -120,6 +120,11 @@ pub(crate) trait Tools: Send + Sync {
     fn stop(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
         None
     }
+    /// Turn `turn`'s end: raised once it said completed or failed, so no later line counts it as
+    /// still going (ADR 0779).
+    fn done(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
+        None
+    }
     /// The tools turn `turn` on `line` offers the brain, those it bears on and those of the apps
     /// on `desk` first; `None` offers none.
     fn offer(

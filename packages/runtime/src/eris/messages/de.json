@@ -240,6 +240,7 @@
   "eris.progress.answerDone": "Gerade fertig geworden.",
   "eris.progress.tool": "Sagen, wie weit die Arbeit ist",
   "eris.check.tool": "Vor dem Fertig prüfen",
+  "eris.after.tool": "Auf eine laufende Anfrage warten",
   "eris.check.title": "Geprüft",
   "eris.check.met": "erledigt",
   "eris.check.fixed": "nachgeholt",

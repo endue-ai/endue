@@ -48,6 +48,7 @@ impl Conversation {
                 let line = Line {
                     text: &text,
                     primer: None,
+                    going: None,
                     desk: None,
                     language: None,
                     attached: &[],

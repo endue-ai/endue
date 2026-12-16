@@ -167,6 +167,10 @@ impl Tools for Core {
         Some(self.turn_stops.flag(turn))
     }
 
+    fn done(&self, turn: &str) -> Option<Arc<std::sync::atomic::AtomicBool>> {
+        Some(self.turn_stops.done_flag(turn))
+    }
+
     /// Every failed turn is in the desk's log, channel `brain` (FT-01): the turn, the brain's mode,
     /// the reason and what the brain said. Never the person's line, never a token.
     fn failed(

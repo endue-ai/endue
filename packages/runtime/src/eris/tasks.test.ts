@@ -136,4 +136,25 @@ describe("her tasks (ADR 0728)", () => {
     const row = store.get().erisTasks[0]?.steps?.[0];
     expect(row).toMatchObject({ key: "endue:a7", name: "Mina's agent", state: "failed" });
   });
+
+  it("puts a task that follows in its line, with the line's number (ADR 0779)", () => {
+    const store = new Store(emptyState("en"));
+    const clock = 0;
+    const first = trackTask(store, "Tidy my inbox", false, () => clock);
+    trackTask(store, "Write the blog draft", false, () => clock);
+    const next = trackTask(store, "Then summarise it", false, () => clock, {
+      line: first.key,
+      n: 1,
+    });
+    const later = trackTask(store, "Check the calendar", false, () => clock);
+    const byKey = (key: number) => store.get().erisTasks.find((t) => t.key === key);
+    expect(byKey(next.key)).toMatchObject({ n: 1, follows: first.key });
+    expect(byKey(later.key)?.n).toBe(3);
+    // She follows a request herself: her task joins its line and takes its number.
+    later.join(first.key, 1);
+    expect(byKey(later.key)).toMatchObject({ n: 1, follows: first.key });
+    // A task never joins its own line.
+    first.join(first.key, 1);
+    expect(byKey(first.key)?.follows).toBeUndefined();
+  });
 });

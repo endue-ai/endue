@@ -4217,6 +4217,8 @@ export interface BrainSayParams {
   desk?: BrainDesk;
   /** What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only. */
   attachments?: BrainAttachment[];
+  /** The turn this line follows (ADR 0779): a turn of the same caller that is still going on, or still waiting for its own turn before it. The line waits until that turn ends, then runs in the same brain session, so it hears all that turn did; a stop of the turn it follows does not stop it. A turn that has ended or is unknown leaves the line to run at once, as without it. */
+  after?: string;
   scope: BrainConversePermission;
 }
 

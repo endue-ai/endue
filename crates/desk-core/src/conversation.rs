@@ -2,6 +2,7 @@
 //! Turns wait while the brain is offline and report completion after memory (ADR 0096).
 
 mod attempt;
+mod follow;
 mod held;
 mod images;
 mod lanes;
@@ -43,6 +44,8 @@ pub(crate) struct Conversation {
     lanes: AtomicUsize,
     /// This conversation's session as its last turn opened it, read without the session's lock.
     session_seen: Mutex<Option<String>>,
+    /// Where each of its going turns runs, for a line that follows one (ADR 0779).
+    places: follow::Places,
 }
 
 /// Where a turn goes when its brain cannot be reached (ADR 0094, amended for FT-01): the brains
@@ -129,6 +132,7 @@ impl Conversation {
             lane_of: OnceLock::new(),
             lanes: AtomicUsize::new(0),
             session_seen: Mutex::new(None),
+            places: follow::Places::default(),
         })
     }
 
@@ -138,8 +142,8 @@ impl Conversation {
     }
 
     /// Start a turn; its events follow as brain.turn with the returned id. `desk` is what the
-    /// person sees (ADR 0109), `attached` what they handed her (ED-12). While the brain cannot be
-    /// reached, a reachable `fallback` answers.
+    /// person sees (ADR 0109), `attached` what they handed her (ED-12), `after` the turn it follows
+    /// (ADR 0779). While the brain cannot be reached, a reachable `fallback` answers.
     pub(crate) fn say(
         self: &Arc<Self>,
         text: &str,
@@ -149,6 +153,11 @@ impl Conversation {
         let turn = format!("t{}", self.turns.fetch_add(1, Ordering::Relaxed) + 1);
         let (this, id, text) = (Arc::clone(self), turn.clone(), text.to_owned());
         let language = said.language;
+        let before = said
+            .after
+            .as_deref()
+            .and_then(|after| self.places.get(after));
+        let place = self.places.open(&turn);
         let spawned = thread::Builder::new()
             .name("desk-brain-turn".to_owned())
             .spawn(move || {
@@ -156,15 +165,17 @@ impl Conversation {
                 let line = Line {
                     text: &text,
                     primer: said.primer.as_deref(),
+                    going: said.going.as_deref(),
                     desk: said.desk.as_ref(),
                     language,
                     attached: &said.attached,
                 };
-                // A short line may run without the brain (ADR 0472).
-                // While another turn holds the session, this one runs beside it (ADR 0727).
-                if !this.tools().is_some_and(|tools| tools.quick(&id, &text)) {
-                    this.run_free(&id, line, fallback.as_ref());
-                }
+                // A short line may run without the brain (ADR 0472). While another turn holds the
+                // session, this one runs beside it (ADR 0727); one that follows a turn waits for it
+                // and runs where it ran (ADR 0779).
+                let quick = || this.tools().is_some_and(|tools| tools.quick(&id, &text));
+                this.run_placed(&id, line, fallback.as_ref(), (before, &place), quick);
+                this.places.close(&id);
                 this.tools().inspect(|tools| tools.ended(&id));
             });
         if spawned.is_err() {
@@ -232,6 +243,7 @@ impl Conversation {
         let mut sink = Sink::new(&self.events, turn);
         sink.prefix = prefix.map(str::to_owned);
         sink.stop = self.tools().and_then(|tools| tools.stop(turn));
+        sink.done = self.tools().and_then(|tools| tools.done(turn));
         let mut held = Held::default();
         let (mut wait, mut again) = (self.options.retry, 0);
         let mut waited = Duration::ZERO;

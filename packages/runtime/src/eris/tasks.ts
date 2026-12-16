@@ -50,6 +50,11 @@ export interface ErisTask {
   urls?: Record<string, string>;
   /** Her answer has begun. */
   answering?: boolean;
+  /**
+   * The line of work it is in (ADR 0779, `task-lines.ts`): the key of the task it follows, for a
+   * task that runs after another in that one's session.
+   */
+  follows?: number;
 }
 
 /** Ended tasks kept in the list. */
@@ -105,15 +110,24 @@ export interface TaskHandle {
   url(row: string, url: string): void;
   /** Her answer began. */
   answering(): void;
+  /** It joined line `line` (ADR 0779): it goes after the tasks in it, with the line's number. */
+  join(line: number, n: number): void;
   end(reply: Pick<BrainReply, "text" | "reason">): void;
 }
 
-/** A new task of `line` in the store, and what its turn tells it. */
+/** The line a new task joins, with that line's number (ADR 0779). */
+export interface Joining {
+  line: number;
+  n: number;
+}
+
+/** A new task of `line` in the store, and what its turn tells it; `joining`, the line it follows. */
 export function trackTask(
   store: Pick<Store, "get" | "set">,
   line: string,
   spoken: boolean,
   now: () => number,
+  joining?: Joining,
 ): TaskHandle {
   const tasks = store.get().erisTasks;
   const key = Math.max(0, ...tasks.map((t) => t.key)) + 1;
@@ -121,12 +135,13 @@ export function trackTask(
   const waits = new Set<string>();
   const task: ErisTask = {
     key,
-    n: freeNumber(tasks),
+    n: joining ? joining.n : freeNumber(tasks),
     line: line.trim(),
     spoken,
     state: "running",
     startedAt: now(),
     calls: 0,
+    ...(joining ? { follows: joining.line } : {}),
   };
   store.set((s) => ({ erisTasks: added(s.erisTasks, task) }));
   const change = (f: (t: ErisTask) => Partial<ErisTask>) =>
@@ -162,6 +177,7 @@ export function trackTask(
       change((t) => (t.batches?.includes(batch) ? {} : { batches: [...(t.batches ?? []), batch] })),
     url: (row, url) => change((t) => ({ urls: { ...t.urls, [row]: url } })),
     answering: () => change((t) => (isOpen(t) && !t.answering ? { answering: true } : {})),
+    join: (line, n) => change((t) => (isOpen(t) && line !== key ? { follows: line, n } : {})),
     end: (reply) => {
       waits.clear();
       model.end(reply, now());

@@ -324,3 +324,39 @@ describe("each task keeps its own runs (ADR 0758)", () => {
     expect(b?.batches).toEqual(["batch-9"]);
   });
 });
+
+describe("her lines of work (ADR 0779)", () => {
+  it("sends a line that says it comes after a task after that task's last turn", () => {
+    const { t, store } = turns();
+    const mail = t.begin("메일 정리해 줘");
+    mail.hooks.started?.("t1");
+    const other = t.begin("창 정리해 줘");
+    other.hooks.started?.("t2");
+    const next = t.begin("1번 끝나면 요약해서 보내 줘");
+    expect(next.hooks.after).toBe("t1");
+    next.hooks.started?.("t3");
+    // The one after it waits for the last turn in the line.
+    const last = t.begin("1번 끝나면 그다음 창도 닫아 줘");
+    expect(last.hooks.after).toBe("t3");
+    expect(store.get().erisTasks.map((x) => [x.n, x.follows])).toEqual([
+      [1, undefined],
+      [2, undefined],
+      [1, 1],
+      [1, 1],
+    ]);
+    // A line that comes after nothing runs as it comes.
+    expect(t.begin("날씨 알려 줘").hooks.after).toBeUndefined();
+  });
+
+  it("joins her task to the line of the request she waits for", () => {
+    const { t, store, start } = turns();
+    const mail = t.begin("메일 정리해 줘");
+    mail.hooks.started?.("t1");
+    const ask = t.begin("중요한 것만 요약해 줘");
+    ask.hooks.started?.("t2");
+    ask.step({ kind: "tool", callId: "a1", command: "desk.eris.after", provider: "desk" });
+    start("desk.eris.after", { turn: "t1" });
+    const joined = store.get().erisTasks.find((x) => x.turnId === "t2");
+    expect(joined).toMatchObject({ n: 1, follows: 1 });
+  });
+});

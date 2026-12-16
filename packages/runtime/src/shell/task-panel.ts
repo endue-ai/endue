@@ -11,16 +11,19 @@
  * and lets hear the pointer. Each group says how many it holds and folds; each task is one line
  * until pressed, then unfolds to how it goes (`task-row.ts`, ADR 0758). Pointing at a task or a step
  * lights its threads on the desk, and a thread pressed there opens here at its step
- * (`task-threads.ts`, ADR 0767).
+ * (`task-threads.ts`, ADR 0767). A line of work is one entry (ADR 0779): its first task, and under
+ * it the tasks that follow, each marked "next", one that waits its turn as an empty ring; the line
+ * is listed where its most pressing task would be.
  */
 
+import { linesIn, queued } from "../eris/task-lines";
 import type { ErisTask } from "../eris/tasks";
 import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
-import { type Group, groupOf, handedOf } from "./task-detail";
+import { type Group, groupOf, handedOf, lineGroupOf } from "./task-detail";
 import { handedRow } from "./task-handed";
 import { ticking } from "./task-marks";
 import { type RowParts, taskRow } from "./task-row";
@@ -137,7 +140,10 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     const open = s.taskPanel;
     const tasks = s.erisTasks;
     const helpers = busy(s);
-    const by = (id: Group) => tasks.filter((t) => groupOf(t, s.helpers) === id);
+    // A line of work is one entry, by its first task (ADR 0779).
+    const lines = linesIn(tasks);
+    const by = (id: Group) =>
+      lines.filter((l) => lineGroupOf(l, s.helpers) === id).flatMap((l) => l[0] ?? []);
     // The handed work of a task listed here is under that task, with what follows it; the rest
     // has rows of its own.
     const listed = new Set(tasks.flatMap((t) => handedOf(t, s.helpers)).map((r) => r.id));
@@ -176,7 +182,13 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     // Put away, it holds nothing: what it lists is drawn as it comes out.
     if (panel.hidden) return render(panel, () => []);
     const p = parts(s);
-    const row = (id: Group) => (t: ErisTask) => taskRow(p, t, id);
+    const own = (t: ErisTask, id: Group) => (id === "ended" ? id : groupOf(t, s.helpers));
+    const row = (id: Group) => (t: ErisTask) => {
+      const head = taskRow(p, t, own(t, id));
+      const next = lines.find((l) => l[0]?.key === t.key)?.slice(1) ?? [];
+      // The tasks that follow stay on the time line, under the first.
+      return [head, ...next.map((f) => taskRow(p, f, own(f, id), { queued: queued(f, tasks) }))];
+    };
     const handed = by("handed").reverse().map(row("handed"));
     const rows = [
       ...group("waiting", by("waiting").map(row("waiting"))),
