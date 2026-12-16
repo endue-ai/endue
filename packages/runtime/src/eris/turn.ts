@@ -19,12 +19,13 @@ import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
 import { ASK_ENDUE } from "../system/endue-commands";
+import { openTalk, type Press } from "../system/endue-open";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
 import { helperFace } from "./faces";
 import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
-import { conversationOf, pressRow } from "./row-press";
+import { pressRow } from "./row-press";
 import type { Avoid, Box } from "./said";
 import { RunMatcher } from "./task-runs";
 import { type TaskHandle, trackTask } from "./tasks";
@@ -99,10 +100,11 @@ export function mountTurns(
     s.helpers.filter((row) => batches.has(row.batch));
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
 
-  const press = (row: Row) => pressRow(ctx, row, urls.get(row.key));
-  const conversation = (row: Row) => {
-    const url = conversationOf(row, urls.get(row.key));
-    if (url) void ctx.bridge.studio?.open(url);
+  const press = (row: Row, e?: Press) => pressRow(ctx, row, urls.get(row.key), e);
+  // An endue agent's conversation opens in its window on the desk; ⌘ opens endue.ai (ADR 0774).
+  const conversation = (row: Row, e?: Press) => {
+    const url = urls.get(row.key);
+    openTalk(ctx, { ...(row.agent ? { agent: row.agent } : {}), ...(url ? { url } : {}) }, e);
   };
   const stop = (): boolean => {
     if (!card.running()) return false;
@@ -127,7 +129,7 @@ export function mountTurns(
         if (run) void ctx.bridge.localAgents?.stop(run.runId);
       },
       conversation,
-      openConversation: (url) => void ctx.bridge.studio?.open(url),
+      openConversation: (url, e) => openTalk(ctx, { url }, e),
     },
     announce,
     (row) => helperFace(ctx.store.get(), row),

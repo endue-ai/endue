@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sampleAgentId } from "../../bridge/studio-fixtures";
-import { loadEndue } from "../../system/endue";
+import { loadEndue, openEndueAgent } from "../../system/endue";
 import { endueAgentBody } from "./agent";
 import { endueSpaceBody } from "./space";
 import { settle, testDesk } from "./test-desk";
@@ -259,7 +259,7 @@ describe("an endue agent's window (ADR 0411)", () => {
     expect(studioRow(el, "live")?.querySelector(".studio-row-body")).toBeNull();
   });
 
-  it("opens its Studio parts in its inspector, Analytics and Relations on endue.ai, and the Agents Studio on asking", async () => {
+  it("opens its Studio parts in its inspector, Analytics and Relations on endue.ai in the desk's Browser, and the Agents Studio on asking", async () => {
     const { el, bridge, ran } = await mounted("agent", MISO);
     tab(el, "studio");
     await settle();
@@ -275,11 +275,35 @@ describe("an endue agent's window (ADR 0411)", () => {
     await settle();
     pressIn(el, '[data-action="open-studio"]');
     await settle();
+    // endue.ai's page shows in the desk's Browser (ADR 0774), not the system browser.
+    const relations = `https://endue.ai/agents/${MISO}/studio/relations`;
     expect(ran).toEqual([
+      { command: "desk.apps.open", args: { app: "endue.browser" } },
+      { command: "endue.browser.go", args: { url: relations } },
       { command: "desk.apps.open", args: { app: "endue.agents" } },
       { command: "endue.agents.studio", args: { agent: MISO, facet: "identity" } },
     ]);
-    expect(bridge.fake.opened).toEqual([`https://endue.ai/agents/${MISO}/studio/relations`]);
+    expect(bridge.fake.opened).toEqual([]);
+  });
+
+  it("opens on the conversation a row of Eris's card asked for (ADR 0774)", async () => {
+    const { el, store, ctx } = await mounted("agent", MISO);
+    await settle();
+    const current = () =>
+      el.querySelector(".thread-side [aria-current=true]")?.getAttribute("data-conversation");
+    expect(current()).toBe("cnv_sample1");
+    const mail = store
+      .get()
+      .endue.conversations.find((c) => c.agentId === MISO && c.title === "Sort this week's mail");
+    if (!mail) throw new Error("the stub has Miso's mail conversation");
+    openEndueAgent(ctx, MISO, mail.id);
+    await settle();
+    expect(current()).toBe(mail.id);
+    // The ask is taken: a later read leaves the person's place alone.
+    expect(store.get().endue.asked).toEqual({});
+    await loadEndue(ctx);
+    await settle();
+    expect(current()).toBe(mail.id);
   });
 
   it("speaks the desk's language", async () => {
