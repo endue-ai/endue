@@ -6,7 +6,8 @@
 // shell's own views, the top chips' edges and the live budget's settings, the words of what the
 // compositor draws itself (placeholders, the spread, the canvas map), whether the map is folded and
 // how wide (#54), each view's icon, which it draws in the map's windows (ADR 0273), the windows
-// Eris is at, which glow (ADR 0271), each agent's links to the windows it looks at (ADR 0460), and
+// Eris is at, which glow (ADR 0271), whether a light may run round the rim of one she uses (ADR
+// 0760), each agent's links to the windows it looks at (ADR 0460), and
 // the window manager's seam (ADR 0153): the last desk desk-wm published that the page took and the
 // window the page lays out where a gesture holds it (`compositor-wm.ts`). The page
 // itself draws only its system layer and its own views; `compositor.css` leaves the rest to the
@@ -16,7 +17,14 @@
 // rest runs no frame loop here.
 import { type Language, messageText } from "@endue-ai/bridge";
 import type { Desk, RemotePages, RemoteSurface } from "@endue-ai/runtime";
-import { spreadCopy, viewIcons, viewTitles } from "@endue-ai/runtime";
+import {
+  intensityOf,
+  movesAt,
+  showsOverApps,
+  spreadCopy,
+  viewIcons,
+  viewTitles,
+} from "@endue-ai/runtime";
 import * as catalogs from "./catalogs";
 import { type PartReport, systemParts, type TalkLinkReport } from "./compositor-system";
 
@@ -86,6 +94,12 @@ export interface DeskReport {
    * window both use is hers (ADR 0775).
    */
   lit: { window: string; level: number; by?: "agent" }[];
+  /**
+   * The light may run round the rim of a window she uses (ADR 0760): only at `rich` (ADR 0767),
+   * never under reduced motion, nor while the screen is shared and her marks are hidden (ADR 0632).
+   * Absent, none runs and the compositor asks no frame for it.
+   */
+  light?: true;
   /**
    * Each agent at work's links to the windows it looks at, from its face (ADR 0460): the compositor
    * draws each to its window where it draws it. None, while no agent looks at a window.
@@ -207,6 +221,13 @@ function litOf(s: ReturnType<Desk["store"]["get"]>): DeskReport["lit"] {
   ];
 }
 
+/** Whether the light may run round a rim she uses: see `DeskReport.light`. */
+export function lightRuns(desk: Pick<Desk, "runtime"> & Partial<Pick<Desk, "attention">>): boolean {
+  const reduced = desk.runtime.theme?.().reducedMotion === true;
+  const sharing = !!desk.attention && !showsOverApps(desk.attention.now());
+  return movesAt(intensityOf(desk.runtime.settings), reduced) && !sharing;
+}
+
 function moving(doc: Document): boolean {
   return (doc.getAnimations?.() ?? []).some(
     ({ playState, effect }) =>
@@ -217,7 +238,7 @@ function moving(doc: Document): boolean {
 /** Send the desk through `send` whenever it changes; returns the function that stops. */
 export function startCompositorDesk(
   win: Window,
-  desk: Pick<Desk, "store" | "runtime">,
+  desk: Pick<Desk, "store" | "runtime"> & Partial<Pick<Desk, "attention">>,
   pages: Pick<RemotePages, "list">,
   send: (report: DeskReport) => void,
   wm: () => WmState = () => ({ applied: 0 }),
@@ -284,6 +305,7 @@ export function startCompositorDesk(
         ...mapAway(doc),
       },
       lit: litOf(s),
+      ...(lightRuns(desk) ? { light: true as const } : {}),
       ...wm(),
     };
     const json = JSON.stringify(body);
@@ -317,6 +339,8 @@ export function startCompositorDesk(
   win.addEventListener("resize", wake);
   // A window's glow changes nothing in the page where the compositor draws the windows.
   const offLit = desk.store.watch((s) => [s.erisWindows, s.agentWindows], wake);
+  // Sharing the screen starts or ends: the light stops, or may run again.
+  const offRoom = desk.attention?.watch(wake);
   const safety = win.setInterval(() => {
     const before = seq;
     report();
@@ -328,6 +352,7 @@ export function startCompositorDesk(
     win.removeEventListener("resize", wake);
     win.clearInterval(safety);
     offLit();
+    offRoom?.();
     doc.documentElement.classList.remove("desk-compositor");
   };
   return Object.assign(stop, { flush: report, wake });

@@ -1,9 +1,10 @@
 /**
  * The brain Eris thinks with, in the avatar's popover (ADR 0710; ADR 0094): a row of the menu that
  * names the brain in force, and the view it opens, the brains to choose from (endue AI, Codex,
- * Claude Code, local, echo) with the chosen one marked and its model under it (brain-model.ts).
- * It left the rail, whose tiles are the computer's and the day's; `desk.eris.model` with nothing
- * named opens it here.
+ * Claude Code, local, echo) with the chosen one marked and its model under it (brain-model.ts),
+ * then the connections the person added (ADR 0712) and "Brain settings…", which opens Settings ›
+ * Brain. It left the rail, whose tiles are the computer's and the day's; `desk.eris.model` with
+ * nothing named opens it here.
  */
 import { productText } from "@endue-ai/ui";
 import type { BrainName } from "../bridge/types";
@@ -67,8 +68,59 @@ export function brainChoice(ctx: ShellCtx, s: DeskState): Child[] {
       ),
     ),
     brainModelRow(ctx, chosen),
+    connectionRow(ctx, s),
+    h(
+      "button",
+      {
+        class: "btn btn-xs btn-quiet brain-settings-link",
+        type: "button",
+        "data-key": "brain-settings",
+        onClick: () => void ctx.runtime.commands.run("desk.brain.open"),
+      },
+      ctx.tr("brainSettings"),
+    ),
     s.brain.mode === "local" && s.brain.fallback
       ? h("p", { class: "pop-muted brain-fallback" }, ctx.tr("brainFallback"))
       : null,
   ];
+}
+
+/** The connections as choices of the talk brain, drawn once the desk lists them; none: nothing. */
+function connectionRow(ctx: ShellCtx, s: DeskState): Child {
+  const row = h("div", {
+    class: "segmented brain-connections",
+    role: "radiogroup",
+    "aria-label": ctx.tr("custom"),
+  });
+  const chosen = s.brain.brain === "custom" ? s.brain.connection : undefined;
+  void Promise.resolve(ctx.runtime.commands.run("desk.brain.list"))
+    .then((listed) => {
+      const connections = (listed as { connections?: { id: string; name: string }[] } | undefined)
+        ?.connections;
+      for (const c of connections ?? []) {
+        const on = c.id === chosen;
+        row.append(
+          h(
+            "button",
+            {
+              class: `segment${on ? " is-selected" : ""}`,
+              type: "button",
+              role: "radio",
+              "aria-checked": String(on),
+              "data-key": `brain-connection-${c.id}`,
+              onClick: async () => {
+                await ctx.runtime.commands.run("desk.brain.role", {
+                  role: "talk",
+                  brain: `connection:${c.id}`,
+                });
+                ctx.store.set({ brain: await ctx.bridge.brain.status() });
+              },
+            },
+            c.name,
+          ),
+        );
+      }
+    })
+    .catch(() => {});
+  return row;
 }

@@ -374,5 +374,6 @@
   "eris.thread.offScreen": "außerhalb des Bildschirms",
   "eris.agentSaid.answered": "hat geantwortet",
   "eris.agentSaid.asks": "fragt nach",
-  "eris.agentSaid.failed": "fehlgeschlagen"
+  "eris.agentSaid.failed": "fehlgeschlagen",
+  "eris.brain.key": "Schlüssel nehme ich nicht im Gespräch an. Trag ihn unter Einstellungen › Gehirn ein, dort kommt er in den Schlüsselbund."
 }

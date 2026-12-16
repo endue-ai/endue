@@ -1,6 +1,7 @@
 export { appLabel, deskAppUrl, surfaceHost } from "./app-origins";
 export { AppHost, type AppHostDeps, type AppHostOptions } from "./apps";
 export { spreadCopy } from "./arrange/copy";
+export { showsOverApps } from "./attention/state";
 export { type BrowserBridge, browserBridge, type Envelope } from "./bridge/browser";
 export {
   type BrowserCore,
@@ -31,6 +32,7 @@ export type { CloudHeard, CloudSpoken, CloudVoiceHost } from "./eris/cloud-voice
 export type { HudAct, HudHost, HudView } from "./eris/hud";
 export type { ErisVoiceHost, VoiceStatus } from "./eris/local-voice";
 export type { OutsideEnd, OutsideHost, OutsideReport, OutsideThread } from "./eris/outside-threads";
+export { intensityOf, movesAt } from "./eris/threads-settings";
 export type { VoiceOutHost, VoicePlayed } from "./eris/voice-out";
 export { type Piece, pipedLine } from "./eris/voice-piped";
 export type { HandsHost } from "./hands/types";

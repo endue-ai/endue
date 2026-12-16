@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.connections.check",
+  "instance": {
+    "id": 45,
+    "method": "brain.connections.check",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "id": "lab"
+    }
+  }
+}

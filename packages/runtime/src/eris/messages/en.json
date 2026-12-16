@@ -374,5 +374,6 @@
   "eris.thread.offScreen": "off screen",
   "eris.agentSaid.answered": "answered",
   "eris.agentSaid.asks": "asks you",
-  "eris.agentSaid.failed": "failed"
+  "eris.agentSaid.failed": "failed",
+  "eris.brain.key": "I don't take keys in words. Put it in Settings › Brain, where it goes to your keychain."
 }

@@ -11,8 +11,18 @@ apps:
 
 # Settings by key, for the core and apps. Examples:
 #   eris.voice: true
-#   desk.brain.use: local      # Eris's brain: endue (default), local (Ollama), echo or claude (Claude Code)
+#   desk.brain.use: local      # Eris's brain: endue (default), local (Ollama), codex, claude, echo or
+#                              # connection:<id>, one of desk.brain.connections (ADR 0712)
 #   desk.brain.model: llama3.2 # the Ollama model of the local brain
+#   desk.brain.work: connection:lab        # the brain of the turns the talk brain cannot run with tools
+#   desk.brain.fallback: [connection:lab, claude]  # tried first when a brain cannot answer; endue,
+#                              # codex, claude and local always follow
+#   desk.brain.local-only: false           # true: only brains on this computer answer
+#   desk.brain.connections:
+#     lab: { kind: openai-compatible, name: LM Studio, url: "http://127.0.0.1:1234/v1",
+#            model: qwen3-30b-a3b, window: 32768 }
+#     router: { kind: openai-compatible, name: OpenRouter, url: "https://openrouter.ai/api/v1",
+#               model: qwen/qwen3-235b-a22b, key: router }  # the key's name in the keychain, never the key
 settings: {}
 
 # What each agent of the brain may be granted here, by agent id. An agent without an entry asks you

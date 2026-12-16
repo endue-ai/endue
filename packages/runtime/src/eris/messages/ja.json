@@ -356,5 +356,6 @@
   "eris.thread.offScreen": "画面の外",
   "eris.agentSaid.answered": "返答あり",
   "eris.agentSaid.asks": "質問あり",
-  "eris.agentSaid.failed": "失敗"
+  "eris.agentSaid.failed": "失敗",
+  "eris.brain.key": "キーは会話では受け取りません。設定 › 頭脳に入れてください。キーチェーンに保管されます。"
 }

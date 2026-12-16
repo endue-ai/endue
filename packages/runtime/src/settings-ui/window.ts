@@ -9,6 +9,8 @@ import type { KeysPolicy } from "../policies/keys";
 import { h, render } from "../shell/dom";
 import { mountAccount } from "./account";
 import { mountAccountIdentity } from "./account-identity";
+import { mountBrainSettings } from "./brain";
+import { defineBrainCommands } from "./brain-commands";
 import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
@@ -221,6 +223,10 @@ export function installSettingsWindow(
         pane = mountErisVoiceSettings({ settings, commands, language, navigate, more });
         return [pane.el];
       }
+      if (selected === "brain") {
+        pane = mountBrainSettings({ bridge: ctx.bridge, language });
+        return [pane.el];
+      }
       if (selected === "phone") {
         pane = mountPhoneSettings({ bridge: ctx.bridge, language });
         return [pane.el];
@@ -393,6 +399,7 @@ export function installSettingsWindow(
       return market.requestInstall(choice);
     }),
     define("desk.shell.open-keys", tr("openKeysCommand"), () => open("keyboard")),
+    defineBrainCommands(ctx.bridge, commands, () => open("brain")),
   ];
   return {
     open,

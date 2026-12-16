@@ -356,5 +356,6 @@
   "eris.thread.offScreen": "화면 밖",
   "eris.agentSaid.answered": "답함",
   "eris.agentSaid.asks": "물어봄",
-  "eris.agentSaid.failed": "실패"
+  "eris.agentSaid.failed": "실패",
+  "eris.brain.key": "키는 말로 받지 않아요. 설정 › 두뇌에 넣어 주세요. 거기서 키체인에 보관돼요."
 }

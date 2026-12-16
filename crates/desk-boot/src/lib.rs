@@ -3,6 +3,7 @@
 //! to its runtime ([`events::payload`]) and answers the runtime's own commands with the rest.
 
 pub mod boot;
+pub mod brain_connections;
 pub mod brains;
 pub mod core_files;
 pub mod crash;

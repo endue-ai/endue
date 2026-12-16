@@ -39,6 +39,38 @@
     "fr": ["garde-la", "enregistre cette carte", "garde-la comme vue"],
     "de": ["behalte sie", "Karte speichern", "als Ansicht behalten"]
   },
+  "desk.brain.list": {
+    "en": ["my brains", "connections", "which brain"],
+    "ko": ["두뇌 목록", "연결 목록", "어떤 두뇌"],
+    "ja": ["頭脳の一覧", "接続の一覧"],
+    "zh": ["大脑列表", "连接列表"],
+    "fr": ["mes cerveaux", "connexions"],
+    "de": ["meine Gehirne", "Verbindungen"]
+  },
+  "desk.brain.role": {
+    "en": ["work brain", "talk brain", "use for tools"],
+    "ko": ["작업 두뇌", "대화 두뇌", "도구 작업"],
+    "ja": ["作業の頭脳", "会話の頭脳"],
+    "zh": ["工作大脑", "对话大脑"],
+    "fr": ["cerveau de travail", "cerveau de conversation"],
+    "de": ["Arbeitsgehirn", "Gesprächsgehirn"]
+  },
+  "desk.brain.local-only": {
+    "en": ["only on this computer", "local only", "keep it local"],
+    "ko": ["이 컴퓨터에서만", "로컬만"],
+    "ja": ["このコンピュータだけ", "ローカルのみ"],
+    "zh": ["只在这台电脑", "仅本地"],
+    "fr": ["seulement sur cet ordinateur", "local uniquement"],
+    "de": ["nur auf diesem Computer", "nur lokal"]
+  },
+  "desk.brain.back": {
+    "en": ["previous brain", "undo brain change", "put the model back"],
+    "ko": ["이전 두뇌", "두뇌 되돌리기", "모델 되돌리기"],
+    "ja": ["前の頭脳", "頭脳を戻す"],
+    "zh": ["上一个大脑", "恢复大脑"],
+    "fr": ["cerveau précédent", "remettre le modèle"],
+    "de": ["vorheriges Gehirn", "Modell zurück"]
+  },
   "desk.eris.run-again": {
     "en": ["run again", "retry task", "try again"],
     "ko": ["다시 실행", "다시 시도", "다시 맡기기"],

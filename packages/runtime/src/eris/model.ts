@@ -5,9 +5,12 @@
  * `desk.eris.model`, which writes the runtime's settings the core reads on every turn
  * (`brain.use`, `brain.model` for the local brain, `brain.claude-model` for Claude Code), so the
  * next turn already uses the new one. `desk.eris.models` says what is in force and what she can use.
+ * The work brain, a connection, only this computer and going back go to the desk.brain.* commands
+ * (Settings › Brain, ADR 0712); a key is never taken in words.
  */
 import type { BrainName, BrainStatus } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
+import { type BrainConnectionName, brainAskOf, keyIn } from "./brains";
 
 export const MODEL = "desk.eris.model";
 export const MODELS = "desk.eris.models";
@@ -117,6 +120,7 @@ const NAMES: Record<BrainName, string> = {
   codex: "Codex",
   local: "the local brain",
   echo: "the echo brain",
+  custom: "a connection",
 };
 
 /** "Claude Code (sonnet)", "the local brain (qwen2.5)", "endue AI". */
@@ -135,6 +139,12 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
       owner: "desk",
       run: async (args, from) => {
         const { model, brain } = (args ?? {}) as { model?: unknown; brain?: unknown };
+        if (typeof model === "string" && keyIn(model)) {
+          void ctx.runtime.commands.run("desk.brain.open");
+          throw new Error("A key never goes in words: Settings › Brain is open for it.");
+        }
+        const asked = await brainAsk(ctx, typeof model === "string" ? model : "", brain);
+        if (asked) return asked;
         const choice = modelChoiceOf(
           typeof model === "string" ? model : "",
           typeof brain === "string" ? brain : undefined,
@@ -155,7 +165,7 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
       },
       agent: {
         description:
-          "Change the model you (Eris) think with, when the person asks for another model or brain. brain: endue (endue AI), codex (the person's Codex), claude (the person's Claude Code), local (Ollama on this computer) or echo. model: for claude an alias (opus, sonnet, haiku) or a claude-* id, or default for Claude Code's own; for local the Ollama model (qwen2.5, llama3.2). Or give model alone as the person said it (sonnet, local:qwen2.5). The next turn uses it; tell the person which one is in force.",
+          "Change the model you (Eris) think with, when the person asks for another model or brain. brain: endue (endue AI), codex (the person's Codex), claude (the person's Claude Code), local (Ollama on this computer) or echo; a connection the person added goes by its name (desk.brain.list), and the work brain, only this computer and going back by desk.brain.role, desk.brain.local-only and desk.brain.back. Never pass a key. model: for claude an alias (opus, sonnet, haiku) or a claude-* id, or default for Claude Code's own; for local the Ollama model (qwen2.5, llama3.2). Or give model alone as the person said it (sonnet, local:qwen2.5). The next turn uses it; tell the person which one is in force.",
         args: {
           type: "object",
           properties: {
@@ -189,4 +199,25 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
   return () => {
     for (const off of offs) off();
   };
+}
+
+/**
+ * What a named model asks of her brains beyond the talk brain's model (ADR 0712): the work brain,
+ * a connection, only this computer, or the previous setting back; done through desk.brain.*.
+ * Undefined leaves the line to the model choice above.
+ */
+async function brainAsk(ctx: ShellCtx, named: string, brain: unknown) {
+  if (!named.trim() || (brain !== undefined && brain !== "custom")) return undefined;
+  const run = (command: string, args?: unknown) => ctx.runtime.commands.run(command, args);
+  const listed = (await Promise.resolve(run("desk.brain.list")).catch(() => undefined)) as
+    | { connections?: BrainConnectionName[] }
+    | undefined;
+  const ask = brainAskOf(named, listed?.connections ?? []);
+  if (!ask || ask.kind === "key") return undefined;
+  if (ask.kind === "back") return run("desk.brain.back");
+  if (ask.kind === "local-only") return run("desk.brain.local-only", { on: ask.on });
+  if (ask.role === "talk" && !ask.brain.startsWith("connection:")) return undefined;
+  const set = await run("desk.brain.role", { role: ask.role, brain: ask.brain });
+  ctx.store.set({ brain: await ctx.bridge.brain.status() });
+  return set;
 }

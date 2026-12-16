@@ -252,3 +252,16 @@
   --settings-line: var(--desk-border); --settings-accent: var(--desk-accent);
   padding: 16px; height: 100%; overflow: auto;
 }
+
+/* Settings › Brain (ADR 0712): a connection off this computer waits for the person's yes. */
+.brain-asking {
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-warning-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-warning-soft);
+  font-size: var(--desk-text-sm);
+}
+.brain-fallback .connection-actions { flex-wrap: wrap; justify-content: flex-end; }
+.brain-check { font-size: var(--desk-text-xs); color: var(--desk-text-muted); }

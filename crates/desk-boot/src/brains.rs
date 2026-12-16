@@ -1,6 +1,7 @@
 //! The brains the desk chooses from for Eris (ADR 0094, amended for FT-01): the person's own Eris
 //! on endue AI with their endue ID, their own Codex and Claude Code (ADR 0109), the local brain on
-//! Ollama and examples/brain-echo. The runtime's setting `brain.use` picks one per turn (desk-core's
+//! Ollama, examples/brain-echo and the connections the person adds (ADR 0712), their keys in
+//! `keychain`. The runtime's setting `brain.use` picks one per turn (desk-core's
 //! brain_choice.rs); a turn it cannot answer goes down endue, Codex, Claude Code, local. Each
 //! address can be moved with an environment variable.
 
@@ -13,10 +14,11 @@ use desk_brain_local::{
     ClaudeCodeOptions, CodexOptions, DEFAULT_BASE_URL, LocalBrain, LocalBrainOptions, find_claude,
     find_codex,
 };
-use desk_core::account::Account;
+use desk_core::account::{Account, Keychain};
 use desk_core::{Brains, studio_tokens};
 use desk_platform::Platform;
 
+use crate::brain_connections::OpenAiConnections;
 use crate::endue_eris::EndueEris;
 use crate::report::Channel;
 
@@ -28,8 +30,17 @@ pub const DEFAULT_ECHO_URL: &str = desk_env::DESK_ECHO_URL.default();
 /// instead); Codex and Claude Code are `DESK_CODEX_PATH` and `DESK_CLAUDE_PATH`, else the program
 /// found on PATH or where its installers put it, with `DESK_CODEX_MODEL` and `DESK_CLAUDE_MODEL`;
 /// Ollama is at `DESK_OLLAMA_URL` (its own default otherwise).
-pub fn brains(data: &Path, home: &Path, account: Arc<Account>) -> Brains {
-    let mut brains = Brains::default().with_folder(data);
+pub fn brains(
+    data: &Path,
+    home: &Path,
+    account: Arc<Account>,
+    keychain: Option<Arc<dyn Keychain>>,
+) -> Brains {
+    let connections = OpenAiConnections::new(data.join("connection-brains"), keychain.clone());
+    let mut brains = Brains::default()
+        .with_folder(data)
+        .with_connections(Arc::new(connections))
+        .with_keychain(keychain);
     match endue(data, account) {
         Ok(brain) => brains = brains.with_endue(brain),
         Err(why) => no_brain("endue AI", &why),

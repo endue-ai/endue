@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.connections.delete",
+  "instance": {
+    "id": 44,
+    "method": "brain.connections.delete",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "id": "lab"
+    }
+  }
+}

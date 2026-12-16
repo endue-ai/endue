@@ -7923,7 +7923,194 @@ pub struct BrainConversationsNewResult {
     pub conversation: BrainConversation,
 }
 
-/// A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can.
+/// The connections Eris's brain can be (#1411): those the person added and those init.yaml names, and the OpenAI-compatible servers found on this computer at their usual ports (Ollama 11434, LM Studio 1234, llama.cpp 8080). The runtime alone may ask.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsListRequest {
+    pub id: RequestId,
+    pub method: BrainConnectionsListRequestMethod,
+    pub params: BrainConnectionsListParams,
+}
+
+/// Parameters of brain.connections.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsListParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.connections.list: the connections, by id, and the servers found that no connection names yet.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsListResult {
+    pub connections: Vec<BrainConnectionInfo>,
+    pub found: Vec<BrainFoundServer>,
+}
+
+/// Add a connection, or change the one with its id (#1411). A key given is kept in the OS keychain (brain/<id>) and never answered, written to settings or logged; forgetKey forgets it; neither keeps what is kept. The change is kept in the brain settings' history, so brain.revert can put it back. The runtime alone may ask.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsSetRequest {
+    pub id: RequestId,
+    pub method: BrainConnectionsSetRequestMethod,
+    pub params: BrainConnectionsSetParams,
+}
+
+/// Parameters of brain.connections.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsSetParams {
+    pub scope: BrainConversePermission,
+    pub connection: BrainConnection,
+    /// The connection's key. Never answered.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    /// Forget the key kept for the connection.
+    #[serde(rename = "forgetKey", default, skip_serializing_if = "Option::is_none")]
+    pub forget_key: Option<True>,
+}
+
+/// Result of brain.connections.set: the connection as brain.connections.list shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsSetResult {
+    pub connection: BrainConnectionInfo,
+}
+
+/// Remove a connection the person added, and forget its key (#1411). A connection a role (brain.use, brain.work) names is refused with invalid_params, naming the role. The runtime alone may ask.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsDeleteRequest {
+    pub id: RequestId,
+    pub method: BrainConnectionsDeleteRequestMethod,
+    pub params: BrainConnectionsDeleteParams,
+}
+
+/// Parameters of brain.connections.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsDeleteParams {
+    pub scope: BrainConversePermission,
+    pub id: BrainConnectionId,
+}
+
+/// Result of brain.connections.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsDeleteResult {}
+
+/// Ask a connection whether it answers, which models it lists and whether its model calls a tool when asked (#1411): one small request that may cost the person's key a few tokens. The runtime alone may ask.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsCheckRequest {
+    pub id: RequestId,
+    pub method: BrainConnectionsCheckRequestMethod,
+    pub params: BrainConnectionsCheckParams,
+}
+
+/// Parameters of brain.connections.check.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsCheckParams {
+    pub scope: BrainConversePermission,
+    pub id: BrainConnectionId,
+}
+
+/// Result of brain.connections.check. ok: the model answered. tools: whether it called the tool it was asked to, absent when that was not learned. error: why it did not answer, or why it answered without tools; never a key.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionsCheckResult {
+    pub ok: bool,
+    pub ms: u64,
+    pub models: Vec<String>,
+    /// The connection's model is among the models the server lists.
+    pub listed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// Put Eris's brain settings back as they were before their last change (#1411): brain.use, brain.work, brain.fallback, brain.local-only, brain.model, brain.claude-model and brain.connections, as the runtime last set them. Keys are not put back. The runtime alone may ask.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRevertRequest {
+    pub id: RequestId,
+    pub method: BrainRevertRequestMethod,
+    pub params: BrainRevertParams,
+}
+
+/// Parameters of brain.revert.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRevertParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.revert: whether there was a change to put back, and the settings it put back (each without the brain. prefix it has in the runtime's settings).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRevertResult {
+    pub reverted: bool,
+    pub keys: Vec<String>,
+}
+
+/// A connection's id: lowercase letters, digits and -, as brain.use names it after connection:.
+pub type BrainConnectionId = String;
+
+/// What a connection speaks: openai-compatible, OpenAI's chat completions (LM Studio, llama.cpp, vLLM, MLX, OpenRouter, OpenAI, Gemini, Groq).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainConnectionKind {
+    #[serde(rename = "openai-compatible")]
+    OpenaiCompatible,
+}
+
+/// A server Eris's brain can be (#1411): its id, kind, the name people see, its address (with its version path, such as /v1), the model, the window when the person sets it (otherwise what the server says), and whether the model reads pictures.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnection {
+    pub id: BrainConnectionId,
+    pub kind: BrainConnectionKind,
+    pub name: String,
+    pub url: String,
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<bool>,
+}
+
+/// A connection as brain.connections.list shows it: what BrainConnection says, whether a key is kept for it (never the key), and whether it is on this computer (localhost or a loopback address), where a turn never falls to a brain off it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConnectionInfo {
+    pub id: BrainConnectionId,
+    pub kind: BrainConnectionKind,
+    pub name: String,
+    pub url: String,
+    pub model: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<bool>,
+    #[serde(rename = "hasKey")]
+    pub has_key: bool,
+    #[serde(rename = "onThisComputer")]
+    pub on_this_computer: bool,
+}
+
+/// An OpenAI-compatible server found on this computer that no connection names: what it is (Ollama, LM Studio, llama.cpp), its address and the models it lists.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainFoundServer {
+    pub name: String,
+    pub url: String,
+    pub models: Vec<String>,
+}
+
+/// A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109), codex (the person's own Codex CLI, asked the same way) or custom (a connection the person added, named beside it, ADR 0712). A chosen brain that cannot answer hands the turn to the work brain, the person's fallback order, then the next of endue, codex, claude and local that can.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BrainName {
     #[serde(rename = "endue")]
@@ -7936,6 +8123,8 @@ pub enum BrainName {
     Claude,
     #[serde(rename = "codex")]
     Codex,
+    #[serde(rename = "custom")]
+    Custom,
 }
 
 /// A brain on this machine, named by the model it runs. fallback is true when it answers in place of the chosen brain, which cannot be reached now (ADR 0094).
@@ -7947,8 +8136,21 @@ pub struct BrainStatusLocal {
     /// The brain the desk chose. Absent from desks that cannot choose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brain: Option<BrainName>,
+    /// The connection the desk chose, when brain is custom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connection: Option<BrainConnectionId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fallback: Option<bool>,
+    /// The brain on this machine that answers in place of the chosen one, when fallback is true and the desk can say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answering: Option<BrainName>,
+    /// The connection that answers in place of the chosen brain, when the brain answering is custom.
+    #[serde(
+        rename = "answeringConnection",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answering_connection: Option<BrainConnectionId>,
 }
 
 /// A brain over the network, such as endue AI. credits is left out while the brain reports none.
@@ -7965,6 +8167,16 @@ pub struct BrainStatusCloud {
     /// The brain that answers in place of the chosen one, which cannot answer now. Absent while the chosen brain answers.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub answering: Option<BrainName>,
+    /// The connection the desk chose, when brain is custom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connection: Option<BrainConnectionId>,
+    /// The connection that answers in place of the chosen brain, when the brain answering is custom.
+    #[serde(
+        rename = "answeringConnection",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub answering_connection: Option<BrainConnectionId>,
 }
 
 /// The brain cannot be reached now, or the desk has none.
@@ -7975,6 +8187,9 @@ pub struct BrainStatusOffline {
     /// The brain the desk chose, which cannot be reached now. Absent from desks that cannot choose.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brain: Option<BrainName>,
+    /// The connection the desk chose, when brain is custom.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub connection: Option<BrainConnectionId>,
 }
 
 /// Progress of a brain.say or brain.ask turn.
@@ -8199,6 +8414,11 @@ pub enum BridgeRequest {
     BrainDelegationsSave(BrainDelegationsSaveRequest),
     BrainDelegationsList(BrainDelegationsListRequest),
     BrainDelegationsClear(BrainDelegationsClearRequest),
+    BrainConnectionsList(BrainConnectionsListRequest),
+    BrainConnectionsSet(BrainConnectionsSetRequest),
+    BrainConnectionsDelete(BrainConnectionsDeleteRequest),
+    BrainConnectionsCheck(BrainConnectionsCheckRequest),
+    BrainRevert(BrainRevertRequest),
     CmdRegister(CmdRegisterRequest),
     CmdUnregister(CmdUnregisterRequest),
     CmdList(CmdListRequest),
@@ -24871,6 +25091,46 @@ pub enum BrainConversationsNewRequestMethod {
     #[default]
     #[serde(rename = "brain.conversations.new")]
     BrainConversationsNew,
+}
+
+/// The `method` of [`BrainConnectionsListRequest`]: always `"brain.connections.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConnectionsListRequestMethod {
+    #[default]
+    #[serde(rename = "brain.connections.list")]
+    BrainConnectionsList,
+}
+
+/// The `method` of [`BrainConnectionsSetRequest`]: always `"brain.connections.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConnectionsSetRequestMethod {
+    #[default]
+    #[serde(rename = "brain.connections.set")]
+    BrainConnectionsSet,
+}
+
+/// The `method` of [`BrainConnectionsDeleteRequest`]: always `"brain.connections.delete"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConnectionsDeleteRequestMethod {
+    #[default]
+    #[serde(rename = "brain.connections.delete")]
+    BrainConnectionsDelete,
+}
+
+/// The `method` of [`BrainConnectionsCheckRequest`]: always `"brain.connections.check"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConnectionsCheckRequestMethod {
+    #[default]
+    #[serde(rename = "brain.connections.check")]
+    BrainConnectionsCheck,
+}
+
+/// The `method` of [`BrainRevertRequest`]: always `"brain.revert"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainRevertRequestMethod {
+    #[default]
+    #[serde(rename = "brain.revert")]
+    BrainRevert,
 }
 
 /// The `mode` of [`BrainStatusLocal`]: always `"local"`.

@@ -7,7 +7,7 @@
 // released is not named.
 import { appIconsFrom, iconPath, type RemoteSurface } from "@endue-ai/runtime";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cardOf, type DeskReport, startCompositorDesk } from "./compositor-desk";
+import { cardOf, type DeskReport, lightRuns, startCompositorDesk } from "./compositor-desk";
 
 const HOST = "main.endue-notes";
 const NOTES = `desk-app-surface://${HOST}/endue.notes/ui/index.html?v=1`;
@@ -287,6 +287,59 @@ describe("the desk the page publishes", () => {
       { window: "local:codex", level: 0.6, by: "agent" },
     ]);
     stop();
+  });
+
+  it("lets the light run round a rim she uses only at rich, with motion, while the screen is not shared (ADR 0760)", () => {
+    let reduced = false;
+    let intensity: string | undefined;
+    let hud = true;
+    const sharing = new Set<() => void>();
+    const desk = {
+      runtime: {
+        theme: () => ({ reducedMotion: reduced }),
+        settings: {
+          get: (key: string) => (key === "desk.eris.threads.intensity" ? intensity : undefined),
+        },
+      },
+      attention: {
+        now: () => ({ hud }),
+        watch: (told: () => void) => {
+          sharing.add(told);
+          return () => sharing.delete(told);
+        },
+      },
+    };
+    const runs = () => lightRuns(desk as never);
+    expect(runs()).toBe(true);
+    intensity = "calm";
+    expect(runs(), "calm: a glow at most half, no light (ADR 0767)").toBe(false);
+    intensity = "rich";
+    reduced = true;
+    expect(runs(), "reduced motion moves nothing").toBe(false);
+    reduced = false;
+    hud = false;
+    expect(runs(), "her marks are hidden while the screen is shared (ADR 0632)").toBe(false);
+    hud = true;
+    // The report says so, and sharing starting or ending makes the page look again.
+    const { win, tick, pending } = frames();
+    const r = runtime([]);
+    const reports: DeskReport[] = [];
+    const both = {
+      ...(r.desk as object),
+      ...desk,
+      runtime: { ...(r.desk as { runtime: object }).runtime, ...desk.runtime },
+    };
+    const stop = startCompositorDesk(win, both as never, pages(), (report) => reports.push(report));
+    for (let i = 0; i < 40; i++) tick();
+    expect(reports.at(-1)?.light).toBe(true);
+    expect(pending(), "the desk is still").toBe(0);
+    hud = false;
+    for (const told of sharing) told();
+    expect(pending()).toBe(1);
+    tick();
+    expect(reports.at(-1)?.light, "absent: none runs").toBeUndefined();
+    stop();
+    expect(sharing.size, "stopped, it no longer listens").toBe(0);
   });
 
   it("places a surface of its own system layer where the page lays it out, in its layer", () => {

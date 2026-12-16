@@ -1244,10 +1244,240 @@
       "required": ["conversation"],
       "additionalProperties": false
     },
-    "BrainName": {
-      "description": "A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can.",
+    "BrainConnectionsListRequest": {
+      "description": "The connections Eris's brain can be (#1411): those the person added and those init.yaml names, and the OpenAI-compatible servers found on this computer at their usual ports (Ollama 11434, LM Studio 1234, llama.cpp 8080). The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.list" },
+        "params": { "$ref": "#/$defs/BrainConnectionsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsListParams": {
+      "description": "Parameters of brain.connections.list.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsListResult": {
+      "description": "Result of brain.connections.list: the connections, by id, and the servers found that no connection names yet.",
+      "type": "object",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainConnectionInfo" },
+          "maxItems": 100
+        },
+        "found": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainFoundServer" },
+          "maxItems": 10
+        }
+      },
+      "required": ["connections", "found"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetRequest": {
+      "description": "Add a connection, or change the one with its id (#1411). A key given is kept in the OS keychain (brain/<id>) and never answered, written to settings or logged; forgetKey forgets it; neither keeps what is kept. The change is kept in the brain settings' history, so brain.revert can put it back. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.set" },
+        "params": { "$ref": "#/$defs/BrainConnectionsSetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetParams": {
+      "description": "Parameters of brain.connections.set.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "connection": { "$ref": "#/$defs/BrainConnection" },
+        "key": {
+          "description": "The connection's key. Never answered.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "forgetKey": { "description": "Forget the key kept for the connection.", "const": true }
+      },
+      "required": ["scope", "connection"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetResult": {
+      "description": "Result of brain.connections.set: the connection as brain.connections.list shows it.",
+      "type": "object",
+      "properties": { "connection": { "$ref": "#/$defs/BrainConnectionInfo" } },
+      "required": ["connection"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteRequest": {
+      "description": "Remove a connection the person added, and forget its key (#1411). A connection a role (brain.use, brain.work) names is refused with invalid_params, naming the role. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.delete" },
+        "params": { "$ref": "#/$defs/BrainConnectionsDeleteParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteParams": {
+      "description": "Parameters of brain.connections.delete.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "id": { "$ref": "#/$defs/BrainConnectionId" }
+      },
+      "required": ["scope", "id"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteResult": {
+      "description": "Result of brain.connections.delete.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckRequest": {
+      "description": "Ask a connection whether it answers, which models it lists and whether its model calls a tool when asked (#1411): one small request that may cost the person's key a few tokens. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.check" },
+        "params": { "$ref": "#/$defs/BrainConnectionsCheckParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckParams": {
+      "description": "Parameters of brain.connections.check.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "id": { "$ref": "#/$defs/BrainConnectionId" }
+      },
+      "required": ["scope", "id"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckResult": {
+      "description": "Result of brain.connections.check. ok: the model answered. tools: whether it called the tool it was asked to, absent when that was not learned. error: why it did not answer, or why it answered without tools; never a key.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" },
+        "ms": { "type": "integer", "minimum": 0 },
+        "models": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 2000
+        },
+        "listed": {
+          "description": "The connection's model is among the models the server lists.",
+          "type": "boolean"
+        },
+        "tools": { "type": "boolean" },
+        "window": { "type": "integer", "minimum": 1 },
+        "error": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["ok", "ms", "models", "listed"],
+      "additionalProperties": false
+    },
+    "BrainRevertRequest": {
+      "description": "Put Eris's brain settings back as they were before their last change (#1411): brain.use, brain.work, brain.fallback, brain.local-only, brain.model, brain.claude-model and brain.connections, as the runtime last set them. Keys are not put back. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.revert" },
+        "params": { "$ref": "#/$defs/BrainRevertParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainRevertParams": {
+      "description": "Parameters of brain.revert.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainRevertResult": {
+      "description": "Result of brain.revert: whether there was a change to put back, and the settings it put back (each without the brain. prefix it has in the runtime's settings).",
+      "type": "object",
+      "properties": {
+        "reverted": { "type": "boolean" },
+        "keys": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 10 }
+      },
+      "required": ["reverted", "keys"],
+      "additionalProperties": false
+    },
+    "BrainConnectionId": {
+      "description": "A connection's id: lowercase letters, digits and -, as brain.use names it after connection:.",
       "type": "string",
-      "enum": ["endue", "local", "echo", "claude", "codex"]
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "BrainConnectionKind": {
+      "description": "What a connection speaks: openai-compatible, OpenAI's chat completions (LM Studio, llama.cpp, vLLM, MLX, OpenRouter, OpenAI, Gemini, Groq).",
+      "type": "string",
+      "enum": ["openai-compatible"]
+    },
+    "BrainConnection": {
+      "description": "A server Eris's brain can be (#1411): its id, kind, the name people see, its address (with its version path, such as /v1), the model, the window when the person sets it (otherwise what the server says), and whether the model reads pictures.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainConnectionId" },
+        "kind": { "$ref": "#/$defs/BrainConnectionKind" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^https?://" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 1024, "maximum": 10000000 },
+        "images": { "type": "boolean" }
+      },
+      "required": ["id", "kind", "name", "url", "model"],
+      "additionalProperties": false
+    },
+    "BrainConnectionInfo": {
+      "description": "A connection as brain.connections.list shows it: what BrainConnection says, whether a key is kept for it (never the key), and whether it is on this computer (localhost or a loopback address), where a turn never falls to a brain off it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainConnectionId" },
+        "kind": { "$ref": "#/$defs/BrainConnectionKind" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 1024, "maximum": 10000000 },
+        "images": { "type": "boolean" },
+        "hasKey": { "type": "boolean" },
+        "onThisComputer": { "type": "boolean" }
+      },
+      "required": ["id", "kind", "name", "url", "model", "hasKey", "onThisComputer"],
+      "additionalProperties": false
+    },
+    "BrainFoundServer": {
+      "description": "An OpenAI-compatible server found on this computer that no connection names: what it is (Ollama, LM Studio, llama.cpp), its address and the models it lists.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "models": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 500
+        }
+      },
+      "required": ["name", "url", "models"],
+      "additionalProperties": false
+    },
+    "BrainName": {
+      "description": "A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109), codex (the person's own Codex CLI, asked the same way) or custom (a connection the person added, named beside it, ADR 0712). A chosen brain that cannot answer hands the turn to the work brain, the person's fallback order, then the next of endue, codex, claude and local that can.",
+      "type": "string",
+      "enum": ["endue", "local", "echo", "claude", "codex", "custom"]
     },
     "BrainStatusLocal": {
       "description": "A brain on this machine, named by the model it runs. fallback is true when it answers in place of the chosen brain, which cannot be reached now (ADR 0094).",
@@ -1259,7 +1489,19 @@
           "description": "The brain the desk chose. Absent from desks that cannot choose.",
           "$ref": "#/$defs/BrainName"
         },
-        "fallback": { "type": "boolean" }
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        },
+        "fallback": { "type": "boolean" },
+        "answering": {
+          "description": "The brain on this machine that answers in place of the chosen one, when fallback is true and the desk can say.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "answeringConnection": {
+          "description": "The connection that answers in place of the chosen brain, when the brain answering is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        }
       },
       "required": ["mode", "model"],
       "additionalProperties": false
@@ -1277,6 +1519,14 @@
         "answering": {
           "description": "The brain that answers in place of the chosen one, which cannot answer now. Absent while the chosen brain answers.",
           "$ref": "#/$defs/BrainName"
+        },
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        },
+        "answeringConnection": {
+          "description": "The connection that answers in place of the chosen brain, when the brain answering is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
         }
       },
       "required": ["mode"],
@@ -1290,6 +1540,10 @@
         "brain": {
           "description": "The brain the desk chose, which cannot be reached now. Absent from desks that cannot choose.",
           "$ref": "#/$defs/BrainName"
+        },
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
         }
       },
       "required": ["mode"],
