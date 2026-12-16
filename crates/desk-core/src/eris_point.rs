@@ -20,7 +20,7 @@ use desk_computer::apps::App;
 use desk_computer::screen::{Window, WindowScope};
 use desk_computer::{Computer, Point, Rect};
 
-use crate::eris_front::{TITLE, app_of, named, one_line, quote};
+use crate::eris_front::{TITLE, app_of, desk_pid, named, one_line, quote};
 use crate::handler::Core;
 
 /// How long after a hand act, and after the start of a spoken line, a line still points.
@@ -171,7 +171,7 @@ impl Look<'_> {
         else {
             return format!("{head}: no window.]\n");
         };
-        if window.pid == std::process::id() as i32 {
+        if window.pid == desk_pid() {
             return format!("{head}: {}.]\n", on_desk(self.desk, window, point));
         }
         let app = app_of(self.apps, window);
@@ -227,12 +227,21 @@ fn frame(rect: Rect) -> String {
     format!("{} {w:.0}×{h:.0}", spot(x, y))
 }
 
+/// A desk window's frame, in points: a double holds every one exactly, a frame's numbers being far
+/// inside 32 bits, and one past them is held at their end.
+fn rect_of(x: i64, y: i64, w: u64, h: u64) -> Rect {
+    let at =
+        |v: i64| f64::from(i32::try_from(v).unwrap_or(if v < 0 { i32::MIN } else { i32::MAX }));
+    let size = |v: u64| f64::from(u32::try_from(v).unwrap_or(u32::MAX));
+    Rect::new(at(x), at(y), size(w), size(h))
+}
+
 /// The desk's window under `point` of the desk's own OS window `own`, by its id in the desk's words.
 fn on_desk(desk: &BrainDesk, own: &Window, point: Point) -> String {
     let popped = desk.windows.iter().find(|w| {
-        w.out.as_ref().is_some_and(|o| {
-            Rect::new(o.x as f64, o.y as f64, o.w as f64, o.h as f64).contains(point)
-        })
+        w.out
+            .as_ref()
+            .is_some_and(|o| rect_of(o.x, o.y, o.w, o.h).contains(point))
     });
     if let Some(window) = popped {
         return format!("the desk's window {} ({})", window.id, titles(window));
@@ -254,7 +263,7 @@ fn desk_window_at(desk: &BrainDesk, x: f64, y: f64) -> Option<&BrainDeskWindow> 
     let desktops = desk.desktops.as_deref().unwrap_or_default();
     let here = desktops.iter().find(|d| d.current == Some(true));
     let here = here.map(|d| d.id.as_str());
-    let rect = |w: &BrainDeskWindow| Rect::new(w.x as f64, w.y as f64, w.w as f64, w.h as f64);
+    let rect = |w: &BrainDeskWindow| rect_of(w.x, w.y, w.w, w.h);
     desk.windows
         .iter()
         .enumerate()

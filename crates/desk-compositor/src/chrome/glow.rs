@@ -38,7 +38,9 @@ pub const LIGHT_FROM: f32 = 0.95;
 
 /// How far round its lap the light is, 0 to 1, `ms` after a fixed moment.
 pub fn light_at(ms: u64) -> f32 {
-    (ms % LAP_MS) as f32 / LAP_MS as f32
+    // A lap is 8,000 ms, so both fit a u16, which a single holds exactly.
+    let exact = |n: u64| u16::try_from(n).map_or(f32::MAX, f32::from);
+    exact(ms % LAP_MS) / exact(LAP_MS)
 }
 
 /// The point `t` of the way round `rect`'s outline, rounded `radius` at each corner, clockwise

@@ -163,12 +163,21 @@ export function lineEnd(heard: string, lang: Language): LineEnd {
   if (!text) return "unsure";
   if (OPEN_MARK.test(text)) return "unfinished";
   if (DONE_MARK.test(text)) return "complete";
-  if (lang === "ja") return joined(text, JA_OPEN, JA_DONE);
-  if (lang === "zh") return joined(text, ZH_OPEN, ZH_DONE);
+  const joins = JOINED[lang];
+  if (joins) return joined(text, joins.open, joins.done);
   const word = (text.split(/\s+/).at(-1) ?? "").toLowerCase().replace(/[^\p{L}\p{N}'’]+/gu, "");
-  if (lang === "ko") return korean(word);
+  const ending = BY_ENDING[lang];
+  if (ending) return ending(word);
   return OPEN_WORDS[lang]?.has(word) ? "unfinished" : "complete";
 }
+
+/** The languages written without spaces, whose line's last characters say how it ends. */
+const JOINED: Partial<Record<Language, { open: string[]; done: string[] }>> = {
+  ja: { open: JA_OPEN, done: JA_DONE },
+  zh: { open: ZH_OPEN, done: ZH_DONE },
+};
+/** The languages whose last word's ending says it. */
+const BY_ENDING: Partial<Record<Language, (word: string) => LineEnd>> = { ko: korean };
 
 /** The pause after the last word that ends a line whose words so far are `heard` (ms). */
 export function endSilence(heard: string, lang: Language): number {

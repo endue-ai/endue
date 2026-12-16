@@ -194,7 +194,7 @@ impl Core {
             self.memory_changed(MemoryChange::Forgotten, ids.unwrap_or_default(), kind);
         }
         json(MemoryForgetResult {
-            forgotten: forgotten as u64,
+            forgotten: u64::try_from(forgotten).unwrap_or(u64::MAX),
         })
     }
 
@@ -230,7 +230,7 @@ impl Core {
             }
         };
         json(MemoryLessonsForgetResult {
-            forgotten: forgotten as u64,
+            forgotten: u64::try_from(forgotten).unwrap_or(u64::MAX),
         })
     }
 

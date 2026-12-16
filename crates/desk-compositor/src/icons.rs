@@ -30,7 +30,8 @@ pub fn rasterize(path: &str, px: u32, color: Color) -> Option<Vec<u8>> {
     if px == 0 || px > MOST || path.trim().is_empty() {
         return None;
     }
-    let k = px as f32 / GRID;
+    // At most `MOST`, which a u16 and so a single hold exactly.
+    let k = f32::from(u16::try_from(px).ok()?) / GRID;
     let mut stroke = Stroke::new(STROKE);
     stroke.cap(Cap::Round).join(Join::Round);
     let mut mask = vec![0u8; (px * px) as usize];

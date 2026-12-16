@@ -142,17 +142,9 @@ body {
   display: none;
 }
 
+/* Each choice is the kit's button (.desk-btn), its number before its words. */
 #hud-choices button {
-  display: inline-flex;
-  align-items: center;
   gap: var(--desk-space-1);
-  padding: var(--desk-space-1) var(--desk-space-2);
-  color: var(--desk-text);
-  background: var(--desk-muted);
-  border: var(--desk-border-width) solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  font: inherit;
-  cursor: default;
 }
 
 #hud-choices .n {

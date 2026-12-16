@@ -49,7 +49,7 @@ import { mountProtocolSettings } from "./eris-protocols";
 import { mountThreadSettings } from "./eris-threads";
 import { mountVoiceCheckSettings } from "./eris-voice-check";
 import { mountWordSettings } from "./eris-words";
-import { settingsIcon } from "./icons";
+import { settingsLink } from "./link";
 import type { SettingsSection } from "./panels";
 
 /** The follow-up lengths offered, in seconds; 0 is off. */
@@ -221,13 +221,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     row(ERIS_ADDRESS, "erisAddress", "erisAddressHint", address),
     row(ERIS_TALK, "erisTalk", "erisTalkHint", talk),
   ];
-  const approvals = h(
-    "button",
-    { class: "settings-link", type: "button", onClick: () => options.navigate("general") },
-    h("span", { class: "settings-category-icon general" }, settingsIcon("general")),
-    h("span", {}, tr("erisApprovalsLink")),
-    settingsIcon("chevron", 14),
-  );
+  const approvals = settingsLink("general", tr("erisApprovalsLink"), (to) => options.navigate(to));
   // What changes elsewhere (the rail's button, the settings file) shows here at once.
   const off = settings.onChange((keys) => {
     if (keys.includes(FOLLOW_UP_SETTING))

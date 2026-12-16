@@ -33,9 +33,12 @@ const display = (voice: string) =>
     .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
     .join(" ");
 
+const SAMPLE_LANGUAGES = ["ko", "en"] as const;
+
 export function voicePick(host: ErisVoiceHost, language: SettingsLanguage) {
   const tr = (key: Key) => erisText(language, key);
-  const sampleLang = language === "ko" ? "ko" : "en";
+  // The languages the sample line is recorded in; English for the rest.
+  const sampleLang = SAMPLE_LANGUAGES.find((lang) => lang === language) ?? "en";
   const list = h("div", { role: "radiogroup", "aria-label": tr("voice.pick") });
   const wait = h("p", { hidden: true }, tr("voice.listenWait"));
   const el = h(
@@ -53,7 +56,7 @@ export function voicePick(host: ErisVoiceHost, language: SettingsLanguage) {
 
   const row = (voice: string) => {
     const radio = h("input", {
-      class: "desk-radio",
+      class: "desk-check",
       type: "radio",
       name: "eris-voice-name",
       value: voice,

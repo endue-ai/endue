@@ -21,9 +21,10 @@ pub(crate) fn pick(line: &str, question: &Question, lang: Lang) -> Option<Pick> 
     let count = question.choices.len();
     let bare = trim_ending(&line, lang);
     if let Some(at) = ordinal(bare, lang).or_else(|| numbers::number(bare, lang))
-        && (1..=count as u32).contains(&at)
+        && let Ok(at) = usize::try_from(at)
+        && (1..=count).contains(&at)
     {
-        return Some(Pick::Choice(at as usize - 1));
+        return Some(Pick::Choice(at - 1));
     }
     let labels: Vec<String> = question.choices.iter().map(|c| c.label.clone()).collect();
     if let Some(at) = labels

@@ -221,7 +221,10 @@ pub fn mac_code(key: Key) -> Option<u16> {
             if c == '\0' {
                 return None;
             }
-            return ANSI.chars().position(|a| a == c).map(|i| i as u16);
+            return ANSI
+                .chars()
+                .position(|a| a == c)
+                .and_then(|i| u16::try_from(i).ok());
         }
         Key::Return => 0x24,
         Key::Tab => 0x30,

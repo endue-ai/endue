@@ -17,19 +17,29 @@ use sonora_aec3::config::EchoCanceller3Config;
 
 /// The rate the reference is kept at and the only capture rate a canceller serves.
 pub const ECHO_RATE: u32 = 16_000;
-/// 10 ms at `ECHO_RATE`: what AEC3 takes at once.
-const BLOCK: usize = (ECHO_RATE / 100) as usize;
+/// 10 ms at `ECHO_RATE`: what AEC3 takes at once (a test holds the two together).
+const BLOCK: usize = 160;
 /// How strong AEC3 takes the echo to be before it has measured it. WebRTC's default, 1, lets her
 /// voice through for about half a second while the filter first converges; 10 holds it under until
 /// then, measured on the recorded voices of `tests/echo.rs`.
 const FIRST_ECHO_GAIN: f32 = 10.0;
 /// Two seconds of reference.
-const KEPT: usize = 2 * ECHO_RATE as usize;
+const KEPT: usize = 200 * BLOCK;
 /// A reader more than this behind the newest reference skips ahead to `LEAD` behind it. The far end
 /// must never trail the echo it explains: a device's pull leaves the reader one pull behind, which
 /// the output's own latency covers, and anything more is clock drift or a stall.
 const CATCH_UP: usize = 4 * BLOCK;
 const LEAD: usize = BLOCK;
+
+/// `n` samples in the count `written` keeps: a length always fits in 64 bits.
+fn wide(n: usize) -> u64 {
+    u64::try_from(n).unwrap_or(u64::MAX)
+}
+
+/// Where sample number `n` sits in the ring, which is under `KEPT` and so a length.
+fn slot(n: u64) -> usize {
+    usize::try_from(n % wide(KEPT)).unwrap_or(0)
+}
 
 /// What the desk's own output played, newest last, shared by the output and every canceller.
 #[derive(Clone, Default)]
@@ -52,7 +62,7 @@ impl Reference {
             ring.samples.resize(KEPT, 0.0);
         }
         for &sample in samples {
-            let at = (ring.written % KEPT as u64) as usize;
+            let at = slot(ring.written);
             ring.samples[at] = sample;
             ring.written += 1;
         }
@@ -72,12 +82,12 @@ impl Reference {
     /// was written yet (the output is quiet).
     fn read(&self, at: &mut u64, out: &mut [f32]) {
         let ring = self.lock();
-        if ring.written.saturating_sub(*at) > CATCH_UP as u64 {
-            *at = ring.written - LEAD as u64;
+        if ring.written.saturating_sub(*at) > wide(CATCH_UP) {
+            *at = ring.written - wide(LEAD);
         }
         for sample in out.iter_mut() {
             *sample = if *at < ring.written && !ring.samples.is_empty() {
-                let value = ring.samples[(*at % KEPT as u64) as usize];
+                let value = ring.samples[slot(*at)];
                 *at += 1;
                 value
             } else {
@@ -151,7 +161,7 @@ impl Canceller {
                 continue;
             }
             for (sample, &clean) in block.iter_mut().zip(self.clean.iter()) {
-                *sample = (clean * 32768.0).round().clamp(-32768.0, 32767.0) as i16;
+                *sample = super::pipeline::pcm(clean);
             }
         }
     }
@@ -160,6 +170,12 @@ impl Canceller {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_block_is_ten_milliseconds_and_the_ring_two_seconds() {
+        assert_eq!(u32::try_from(BLOCK * 100), Ok(ECHO_RATE));
+        assert_eq!(u32::try_from(KEPT), Ok(2 * ECHO_RATE));
+    }
 
     #[test]
     fn a_reader_hears_only_what_comes_after_it_and_never_falls_far_behind() {

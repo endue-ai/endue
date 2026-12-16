@@ -129,7 +129,7 @@ pub fn write(path: &Path, content: &[u8], create_dirs: bool) -> io::Result<u64> 
         return Err(with_path(err, path));
     }
     sync_dir(parent);
-    Ok(content.len() as u64)
+    Ok(u64::try_from(content.len()).unwrap_or(u64::MAX))
 }
 
 /// Publish a complete new file without replacing any entry that appeared at `path`.
@@ -155,7 +155,7 @@ pub fn write_new(path: &Path, content: &[u8]) -> io::Result<u64> {
     let _ = std::fs::remove_file(temp);
     result.map_err(|err| with_path(err, path))?;
     sync_dir(parent);
-    Ok(content.len() as u64)
+    Ok(u64::try_from(content.len()).unwrap_or(u64::MAX))
 }
 
 fn write_temp(temp: &Path, content: &[u8], permissions: Option<Permissions>) -> io::Result<()> {
