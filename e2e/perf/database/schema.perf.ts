@@ -16,7 +16,9 @@ import { live, liveConnection, PREFIX, server, URI } from "./live";
 import { liveCache } from "./live-cache";
 import { dropTables, seedTables, TABLES, tableName } from "./seed";
 
-const CONN = liveConnection("c-perf-schema");
+// Made only with a server named: without one the file is skipped, and a connection with no engine
+// is refused at once.
+const CONN = URI ? liveConnection("c-perf-schema") : (undefined as never);
 const tree = (m: Mounted) => m.view.trees.at(-1) ?? [];
 const row = (m: Mounted, label: string, under?: Node) =>
   tree(m).find((r) => r.label === label && (!under || r.key.startsWith(`${under.key}\u0000`)));
