@@ -1088,7 +1088,7 @@ export interface ThemeOrigin {
   base?: AppId;
 }
 
-/** One scheme's values: its palette (and high-contrast palette), material, backdrop and terminal colours. */
+/** One scheme's values: its palette (and high-contrast palette), material, backdrop, terminal colours and document paper. */
 export interface ThemeVariant {
   colors?: ThemeColors;
   /** The palette's changes under high contrast. When absent the desk derives them from the palette, so the theme keeps its character at 7:1. */
@@ -1096,6 +1096,15 @@ export interface ThemeVariant {
   material?: ThemeMaterial;
   backdrop?: ThemeBackdrop;
   terminal?: ThemeTerminal;
+  paper?: ThemePaper;
+}
+
+/** The paper a person's document sits on (documents, slides, sheets, the reader): its surface, its text and muted text and its hairline. Left out, a value is Ink's, endue.ai/design's light theme, in either scheme, so a page stays paper when the desk turns dark. Text on paper is held at 4.5:1. */
+export interface ThemePaper {
+  surface?: ThemeColor;
+  text?: ThemeColor;
+  textMuted?: ThemeColor;
+  border?: ThemeColor;
 }
 
 /** Token name (camelCase, as in @endue-ai/ui: background, text, primary, chart1, the shell's and Eris's tokens) to a value. Missing roles keep the desk's. */

@@ -45,6 +45,10 @@ export const LIGHT: Palette = {
   infoText: "#005fa3",
   infoSoft: "rgba(0, 95, 163, 0.1)",
   infoBorder: "rgba(0, 95, 163, 0.35)",
+  // Needs the person: a dot or border, its soft surface and its text.
+  statusAttention: "#c4536e",
+  statusAttentionSoft: "rgba(224, 115, 138, 0.16)",
+  statusAttentionText: "#a13a54",
   // Structure: dividers, the border of an input or an idle control, the focus ring.
   border: "#d7dfdd",
   input: "#7a8885",
@@ -118,6 +122,9 @@ export const DARK: Palette = {
   infoText: "#6cadff",
   infoSoft: "rgba(108, 173, 255, 0.16)",
   infoBorder: "rgba(108, 173, 255, 0.4)",
+  statusAttention: "#e0738a",
+  statusAttentionSoft: "rgba(224, 115, 138, 0.14)",
+  statusAttentionText: "#fa8aa1",
   border: "#2e3836",
   input: "#7a8b88",
   ring: "#5fd0be",

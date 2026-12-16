@@ -24,8 +24,9 @@ describe("paletteFrom", () => {
   for (const scheme of ["light", "dark"] as const) {
     it(`builds a ${scheme} palette that passes the gate as it is`, () => {
       const { colors } = paletteFrom(LOGO, scheme);
-      // Every token the gate measures is the palette's own, so the desk's values never decide.
-      for (const [fg, bg, layer] of TEXT_PAIRS) {
+      // Every token the gate measures is the palette's own, so the desk's values never decide; but
+      // a document's paper, which stays Ink's unless a theme sets its own.
+      for (const [fg, bg, layer] of TEXT_PAIRS.filter(([, ground]) => ground !== "paper")) {
         expect(colors[fg], fg).toBeDefined();
         expect(colors[bg], bg).toBeDefined();
         if (layer) expect(colors[layer], layer).toBeDefined();

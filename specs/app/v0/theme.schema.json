@@ -92,7 +92,7 @@
       "additionalProperties": false
     },
     "ThemeVariant": {
-      "description": "One scheme's values: its palette (and high-contrast palette), material, backdrop and terminal colours.",
+      "description": "One scheme's values: its palette (and high-contrast palette), material, backdrop, terminal colours and document paper.",
       "type": "object",
       "properties": {
         "colors": { "$ref": "#/$defs/ThemeColors" },
@@ -102,7 +102,19 @@
         },
         "material": { "$ref": "#/$defs/ThemeMaterial" },
         "backdrop": { "$ref": "#/$defs/ThemeBackdrop" },
-        "terminal": { "$ref": "#/$defs/ThemeTerminal" }
+        "terminal": { "$ref": "#/$defs/ThemeTerminal" },
+        "paper": { "$ref": "#/$defs/ThemePaper" }
+      },
+      "additionalProperties": false
+    },
+    "ThemePaper": {
+      "description": "The paper a person's document sits on (documents, slides, sheets, the reader): its surface, its text and muted text and its hairline. Left out, a value is Ink's, endue.ai/design's light theme, in either scheme, so a page stays paper when the desk turns dark. Text on paper is held at 4.5:1.",
+      "type": "object",
+      "properties": {
+        "surface": { "$ref": "#/$defs/ThemeColor" },
+        "text": { "$ref": "#/$defs/ThemeColor" },
+        "textMuted": { "$ref": "#/$defs/ThemeColor" },
+        "border": { "$ref": "#/$defs/ThemeColor" }
       },
       "additionalProperties": false
     },

@@ -64,6 +64,11 @@ export const colors = {
   infoText: "#6cadff",
   infoSoft: "rgba(91, 155, 245, 0.12)",
   infoBorder: "rgba(91, 155, 245, 0.34)",
+  // Needs the person: a status of its own, apart from a failure (`danger`), as endue.ai/design's
+  // `status-attention`: a dot or border, a soft surface, and its text on that surface or a card.
+  statusAttention: "#e0738a",
+  statusAttentionSoft: "rgba(224, 115, 138, 0.14)",
+  statusAttentionText: "#fa8aa1",
   // Structure: dividers, the border of an input or an idle control, the focus and selection ring.
   border: "#32302b",
   input: "#858177",
@@ -114,6 +119,8 @@ export const scale = {
   text2xl: "24px",
   text3xl: "32px",
   text4xl: "40px",
+  // The briefing title: the one sentence in which an agent sums things up (`.desk-brief`, 700).
+  textBrief: "32px",
   // Letter spacing of body text.
   tracking: "0em",
   // Space: a 4px grid.
@@ -132,10 +139,12 @@ export const scale = {
   controlSm: "32px",
   controlMd: "40px",
   controlLg: "48px",
-  // Radius: sm for badges and menu items, md for buttons, inputs and menus, lg for cards and dialogs.
+  // Radius: sm for badges and menu items, md for buttons, inputs and menus, lg for cards and dialogs,
+  // xl for the composer, a person's own message and large panels.
   radiusSm: "4px",
   radiusMd: "8px",
   radiusLg: "12px",
+  radiusXl: "16px",
   radiusFull: "9999px",
   // Motion: 0ms under reduced motion (the runtime sets that, see resolveTheme).
   motionFast: "150ms",
@@ -158,6 +167,19 @@ export const material = {
   backdrop: "none",
   backdropSize: "cover",
   backdropRepeat: "no-repeat",
+} as const;
+
+/**
+ * The paper a person's document sits on (documents, slides, sheets, the reader): Ink, endue.ai/design's
+ * light theme, in every theme and scheme, so a page stays paper when the desk turns dark. A theme's
+ * `paper` layer sets it; `.desk-paper` draws a page on it. Not a role colour: the endue theme sets
+ * none of it.
+ */
+export const paper = {
+  paper: "#ffffff",
+  paperText: "#18171a",
+  paperTextMuted: "#6a6668",
+  paperBorder: "#e8e6e5",
 } as const;
 
 /**
@@ -207,11 +229,19 @@ export const terminal = {
 export const components: Readonly<Record<string, string>> = componentTokens;
 
 /** Every token: what `tokens.css` declares and what the runtime applies to each frame as `--desk-*`. */
-export const tokens = { ...scale, ...colors, ...material, ...terminal, ...components } as const;
+export const tokens = {
+  ...scale,
+  ...colors,
+  ...paper,
+  ...material,
+  ...terminal,
+  ...components,
+} as const;
 
 export type ColorTokens = { readonly [K in keyof typeof colors]: string };
 export type ScaleTokens = { readonly [K in keyof typeof scale]: string };
 export type MaterialTokens = { readonly [K in keyof typeof material]: string };
+export type PaperTokens = { readonly [K in keyof typeof paper]: string };
 export type TerminalTokens = { readonly [K in keyof typeof terminal]: string };
 export type ThemeTokens = { readonly [K in keyof typeof tokens]: string } & Readonly<
   Record<string, string>

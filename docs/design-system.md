@@ -96,6 +96,7 @@ using the same sheets. A standalone page can use the built `tokens.css`, `base.c
 | Agent at work | `star` | The star (`.desk-star`), the glow of a window Eris uses, her errand's thread and answer, and her ring while she reads (ADR 0271, ADR 0275); 3:1 on every surface |
 | endue's products | `product-mark` | The hand-written word of a product's name ("endue ID"), lavender in Stone and a step deeper in Ink, as endue.ai draws it (ADR 0778); 3:1 on the background, card and popover; nothing else |
 | Status | `success`, `warning`, `danger`, `info` | Each has `-foreground`, `-text`, `-soft`, `-border` companions |
+| Needs the person | `status-attention`, `status-attention-soft`, `status-attention-text` | A dot or border, its soft surface and its text, for work that waits on the person; a status of its own, never a failure (`danger`) |
 | Structure | `border`, `input`, `ring` | Dividers, control borders, keyboard focus |
 | Floating layers | `tooltip`, `tooltip-text`, `scrim`, `shadow-sm`, `shadow-md`, `shadow-lg` | Overlays and their text |
 | Categories | `chart-1` through `chart-10` | Assign a stable color per subject, in order; areas and bars, not thin lines in light (chart-2 and chart-3 stand under 3:1 on white) |
@@ -120,11 +121,16 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 ## Shared scale
 
 - Type: `--desk-font-sans`, `--desk-font-mono`; sizes `--desk-text-2xs` through `--desk-text-4xl`.
-  Use `text-sm` (14px) for UI, `text-base` (16px) for documents; reserve 11px for compact labels.
+  Use `text-sm` (14px) for UI, `text-xs` (12px) for secondary text, `text-base` (16px) for documents;
+  11px only for count badges, rail labels and axes (Text and icons).
+  `--desk-text-brief` (32px) is the briefing title: `.desk-brief` sets it at weight 700, for the one
+  sentence in which an agent sums things up, such as the first line of the daily page, and nothing
+  else.
 - Spacing: `--desk-space-1`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `16`, on a 4px grid.
 - Control heights: `--desk-control-xs` (28px), `sm` (32px), `md` (40px), `lg` (48px).
 - Radius: `--desk-radius-sm` (tags, keycaps, menu items), `md` (buttons, fields, menus, tooltips), `lg`
-  (cards, panels, dialogs), `full` (filter chips and status badges only: buttons are not pills).
+  (cards, panels, dialogs), `xl` (16px: the composer, a person's own message and large panels), `full`
+  (filter chips and status badges only: buttons are not pills).
 - Elevation: none for cards (a 1px border); `shadow-sm` for the raised segment and a card on hover;
   `shadow-md` for menus, popovers and tooltips; `shadow-lg` for dialogs. Every window keeps
   `shadow-md`, in use or not: the window in use keeps its title in `text` while the others mute
@@ -138,6 +144,39 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 The shell's existing unprefixed scale names alias these tokens. App frames use the prefixed names.
 A theme app's type, shape and motion layers retune the scale through presets (below), so a page that
 reads the tokens follows a theme's typeface, corners, density and motion without knowing it.
+
+## Text and icons
+
+Which size and which colour a piece of text takes, by what it is. A page reads the roles, never a size
+worked out in its CSS.
+
+| Text | Size | Weight | Colour |
+| --- | --- | --- | --- |
+| The briefing title (`.desk-brief`): the one sentence an agent sums up in | `text-brief` (32px) | 700 | `text` |
+| A page header's title (`.desk-header-title`) | `text-lg` (18px) | 600 | `text` |
+| UI text: names, titles, values, a row's first line, a button, a field | `text-sm` (14px) | 400 to 600 | `text` |
+| A document's body (notes, a reader's page) | `text-base` (16px) | 400 | `text` |
+| Secondary text: a row's second line, a hint, a time, a header's sentence | `text-xs` (12px) | 400 | `text-muted` |
+| A count badge, a rail label, a calendar or chart axis | `text-2xs` (11px) | 500 | `text-muted` or the badge's ink |
+
+- Names, titles and values are `text`; `text-muted` is for secondary text only, never for what the
+  person came to read.
+- 11px is for the three places above and nothing else.
+- A **dense view** is a table, the terminal or a code editor: it keeps its sizes (12px rows, the
+  editor's own), and the chrome around it follows the roles. Mark it in its stylesheet with a
+  `type: dense` comment: in the file's first comment for the whole file, else on the rule's line, the
+  line before it or inside the rule. A badge, a count, a rail label or an axis by another name carries
+  `type: label`.
+- Icons come from the set (below) at 12, 14, 16 or 20; the control sets the size.
+
+`node scripts/type-lint.mjs` counts, per app (and `_runtime`, `_examples`), a text size derived in page
+CSS (`calc(var(--desk-text-sm) - 1px)`), 11px outside a badge, a count, a rail or an axis, and 12px or
+less on body text (a rule that sets it and leaves the colour the text's), outside a dense view.
+`node scripts/icon-lint.mjs` counts every SVG a page or a script makes: an inline `<svg>` or one made
+with `createElementNS`. A file's own drawing (a chart, a diagram, a logo as supplied) carries an
+`icon: own` comment on its line or the line before, or in the file's first comment. Both are ratchets
+in `just check`: `scripts/type-lint-baseline/<target>.json` and `scripts/icon-lint-baseline/<target>.json`
+hold what a target may still have, only ever lowered (`--update`), and `--list` names each.
 
 ## Product names
 
@@ -176,7 +215,7 @@ draws from it, the compositor strokes the same paths, and an app page draws one 
   in another set or uses an emoji for one. A service's logo, as supplied, and a drawing of the
   page's own content are not icons of the set.
 
-## Material, backdrop and terminal
+## Material, backdrop, terminal and paper
 
 - Material, per scheme: `--desk-surface-opacity` (`1`), `--desk-blur` (`0px`), `--desk-noise` (`0`) and
   `--desk-border-width` (`1px`). A translucent theme also sets `--desk-surface` (the card mixed with
@@ -188,6 +227,13 @@ draws from it, the compositor strokes the same paths, and an app page draws one 
 - Backdrop: `--desk-backdrop` (a background image: `none`, a gradient or a theme image's `url()`),
   `--desk-backdrop-size` and `--desk-backdrop-repeat`, drawn by the shell behind its windows.
 - Terminal: `--desk-ansi-0` through `--desk-ansi-15`, black to bright white, per scheme.
+- Paper, per scheme: `--desk-paper`, `--desk-paper-text`, `--desk-paper-text-muted` and
+  `--desk-paper-border`, the page a person's document sits on (documents, slides, sheets and the
+  reader). It is Ink, endue.ai/design's light theme, in every scheme and every theme that leaves it out,
+  so a document stays paper when the desk turns dark; a theme's `paper` layer gives its own, and the
+  gate holds its text and muted text at 4.5:1 on it. `.desk-paper` draws a page on it, and inside it
+  `text`, `text-muted` and `border` read the paper's, so the kit's parts on a page read right. Notes and
+  code editors follow the theme instead.
 
 At their defaults these tokens change nothing on screen.
 
@@ -226,7 +272,7 @@ contrast is derived from its own colours. The presets:
 
 | Layer | Preset | Tokens |
 | --- | --- | --- |
-| `shape.radius` | none, subtle, soft (today), round | `radius-sm/md/lg`: 0, 2/4/6, 4/8/12, 6/12/18 px |
+| `shape.radius` | none, subtle, soft (today), round | `radius-sm/md/lg/xl`: 0, 2/4/6/8, 4/8/12/16, 6/12/18/24 px |
 | `shape.density` | compact, comfortable (today), spacious | `control-xs` to `lg`: 24–44, 28–48, 32–52 px |
 | `motion.personality` | snappy, smooth (today), calm | `motion-fast` 100, 150, 220 ms and the rest in step |
 | `type.scale` | 0.85 to 1.25 | every `text-*`, rounded to whole px |
@@ -279,9 +325,9 @@ and duration from `--desk-*` tokens only: the shell, `@endue-ai/ui`, the example
 in stylesheets, `<style>` blocks, `style=""` attributes and the strings scripts paint with (canvas too;
 read a token with `getComputedStyle(document.documentElement).getPropertyValue("--desk-chart-1")`).
 Derived values stay token-based: `color-mix(in srgb, var(--desk-text) 8%, transparent)`,
-`calc(var(--desk-radius-md) - 2px)`, `calc(var(--desk-text-sm) - 1px)`. A file's own colours (a
-document's text, a highlight, an image's checkerboard) are not the theme's: mark them with a
-`theme: content` comment on the line, or on the line that opens the rule.
+`calc(var(--desk-radius-md) - 2px)`; a text size is a role, never derived (Text and icons). A file's
+own colours (a document's text, a highlight, an image's checkerboard) are not the theme's: mark them
+with a `theme: content` comment on the line, or on the line that opens the rule.
 
 The engine's own parts follow the theme too: `/_desk/tokens.css`, which every page links, sets
 `color-scheme` from the theme's `data-scheme`, thin scrollbars with a `--desk-input` thumb on a clear
