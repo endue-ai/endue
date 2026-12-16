@@ -275,7 +275,7 @@
   "shell.taskPanel": "Eris 작업",
   "shell.taskPanelOpen": "Eris 작업 보기",
   "shell.taskPanelClose": "Eris 작업 닫기",
-  "shell.taskWaitingGroup": "나를 기다림",
+  "shell.taskWaitingGroup": "내 판단 필요",
   "shell.taskRunningGroup": "진행 중",
   "shell.taskHelpersGroup": "다른 에이전트에게 맡김",
   "shell.taskEndedGroup": "끝남",
@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "세션 열기",
   "shell.taskWhenYesterday": "어제 {time}",
   "shell.taskFollowUp": "이어서 시킨 일",
-  "shell.taskHandedFrom": "{name}에게서 받은 바통"
+  "shell.taskHandedFrom": "{name}에게서 받은 바통",
+  "shell.taskNumber": "{n}번",
+  "shell.taskWaitingFor": "기다리는 중",
+  "shell.taskWorkingFor": "하는 중",
+  "shell.taskHandedFor": "맡긴 뒤",
+  "shell.taskTook": "걸림",
+  "shell.taskStartedAt": "{time}에 시작",
+  "shell.taskHeadWaiting": "판단 {n}"
 }

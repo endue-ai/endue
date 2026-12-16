@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "打开会话",
   "shell.taskWhenYesterday": "昨天 {time}",
   "shell.taskFollowUp": "后续任务",
-  "shell.taskHandedFrom": "来自 {name} 的交接棒"
+  "shell.taskHandedFrom": "来自 {name} 的交接棒",
+  "shell.taskNumber": "{n}号",
+  "shell.taskWaitingFor": "等待中",
+  "shell.taskWorkingFor": "进行中",
+  "shell.taskHandedFor": "交出后",
+  "shell.taskTook": "用时",
+  "shell.taskStartedAt": "{time} 开始",
+  "shell.taskHeadWaiting": "待你决定 {n}"
 }

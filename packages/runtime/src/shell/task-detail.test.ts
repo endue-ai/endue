@@ -3,6 +3,7 @@ import type { Helper } from "../eris/delegation";
 import type { ErisTask } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
 import {
+  clockOf,
   groupOf,
   handedOf,
   metaOf,
@@ -13,6 +14,7 @@ import {
   stepSentence,
   summaryOf,
   type Tr,
+  timeOf,
 } from "./task-detail";
 
 const tr: Tr = (key, vars) => (vars ? `${key} ${JSON.stringify(vars)}` : key);
@@ -93,6 +95,33 @@ describe("what the task panel says of a task (ADR 0758)", () => {
       text: "Codex · Waiting for your approval to change files",
       tone: "warning",
     });
+  });
+
+  it("lists a task with what waits for the person when its handed work does (ADR 0769)", () => {
+    const yes = { ...helper("Codex", "queued"), waiting: "baton" } as Helper;
+    const turn = { ...helper("Claude", "queued"), waiting: "turn" } as Helper;
+    const open = task({ batches: ["b1"] });
+    expect(groupOf(open, [yes])).toBe("waiting");
+    expect(groupOf(open, [turn])).toBe("running");
+    // After her turn ended too, and an agent that waits for an answer in its conversation.
+    const ended = task({ state: "done", batches: ["b1"], endedAt: 9000 });
+    expect(groupOf(ended, [yes])).toBe("waiting");
+    const asks = helper("Reviewer", "needs_input");
+    expect(groupOf(ended, [asks])).toBe("waiting");
+    expect(summaryOf("en", tr, ended, [asks], 0).tone).toBe("warning");
+    expect(groupOf(ended, [turn])).toBe("handed");
+  });
+
+  it("counts a task's time by where it is listed, with the word under it (ADR 0769)", () => {
+    const open = task({ startedAt: 1000 });
+    expect(timeOf(open, "running", 61_000)).toEqual({ ms: 60_000, word: "taskWorkingFor" });
+    expect(timeOf(open, "waiting", 61_000)).toEqual({ ms: 60_000, word: "taskWaitingFor" });
+    const ended = task({ state: "done", startedAt: 1000, endedAt: 8000 });
+    expect(timeOf(ended, "ended", 61_000)).toEqual({ ms: 7000, word: "taskTook" });
+    expect(timeOf(ended, "handed", 61_000)).toEqual({ ms: 53_000, word: "taskHandedFor" });
+    expect(timeOf(ended, "waiting", 61_000)).toEqual({ ms: 53_000, word: "taskWaitingFor" });
+    expect(clockOf("ko", new Date(2026, 11, 16, 9, 5).getTime())).toBe("09:05");
+    expect(clockOf("en", new Date(2026, 11, 16, 15, 9).getTime())).toBe("15:09");
   });
 
   it("words each place it went as her card does, and how it was asked", () => {

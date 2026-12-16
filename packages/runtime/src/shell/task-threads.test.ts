@@ -88,6 +88,7 @@ describe("the task panel and her threads (ADR 0767)", () => {
       rig.q(selector)?.dispatchEvent(new MouseEvent("pointerover", { bubbles: true }));
     over('[data-task="1"] .task-head');
     expect(lit()).toEqual({ task: 1 });
+    rig.q<HTMLButtonElement>('[data-key="task-toggle-1"]')?.click();
     over('[data-task="1"] [data-row="app:example.mail"] .task-step-main');
     expect(lit()).toEqual({ task: 1, place: "app:example.mail" });
     over('[data-helper="b1-1"]');

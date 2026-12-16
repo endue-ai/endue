@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "Ouvrir la session",
   "shell.taskWhenYesterday": "hier {time}",
   "shell.taskFollowUp": "Suite",
-  "shell.taskHandedFrom": "Relais de {name}"
+  "shell.taskHandedFrom": "Relais de {name}",
+  "shell.taskNumber": "n° {n}",
+  "shell.taskWaitingFor": "en attente",
+  "shell.taskWorkingFor": "en cours",
+  "shell.taskHandedFor": "depuis le relais",
+  "shell.taskTook": "durée",
+  "shell.taskStartedAt": "Commencée à {time}",
+  "shell.taskHeadWaiting": "{n} à décider"
 }
