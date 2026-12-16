@@ -19,10 +19,7 @@ pub(crate) struct Scene {
 impl Scene {
     /// Read `computer`; what fails to read stays empty.
     pub(crate) fn read(computer: &dyn Computer) -> Self {
-        let front = computer
-            .apps()
-            .ok()
-            .and_then(|apps| apps.into_iter().find(|app| app.active));
+        let front = computer.front_app().ok().flatten();
         Self {
             front,
             windows: computer.windows(WindowScope::OnScreen).unwrap_or_default(),
@@ -166,6 +163,33 @@ pub(crate) fn sharing_title(title: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use desk_computer::fake::{Call, FakeComputer};
+
+    #[test]
+    fn a_look_reads_the_app_in_front_and_no_other() {
+        // Every running app read every 1.9 s cost a desk with no window 2.2 % of a core (#1583):
+        // 137 apps, each a question to LaunchServices.
+        let front = App {
+            pid: 7,
+            name: "Notes".into(),
+            bundle_id: None,
+            path: None,
+            active: true,
+            hidden: false,
+            regular: true,
+        };
+        let other = App {
+            pid: 8,
+            name: "Safari".into(),
+            active: false,
+            ..front.clone()
+        };
+        let fake = FakeComputer::new().with_apps(vec![other, front]);
+        let scene = Scene::read(&fake);
+        assert_eq!(scene.front.map(|app| app.pid), Some(7));
+        assert!(fake.calls().contains(&Call::FrontApp));
+        assert!(!fake.calls().contains(&Call::Apps));
+    }
 
     #[test]
     fn titles_say_meetings_and_sharing() {

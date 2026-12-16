@@ -270,6 +270,11 @@ impl Computer for FakeComputer {
         Ok(last.map_or(std::time::Duration::from_secs(3600), |at| now - at))
     }
 
+    fn front_app(&self) -> Result<Option<App>, Error> {
+        let state = self.record(Call::FrontApp);
+        Ok(state.apps.iter().find(|app| app.active).cloned())
+    }
+
     fn post(&self, event: &Event, _: &Permit) -> Result<(), Error> {
         let mut state = self.record(Call::Post(event.clone()));
         need(&state, Permission::Accessibility, "synthesized input")?;

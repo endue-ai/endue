@@ -32,6 +32,7 @@ pub enum Call {
     Tree(ElementRef, Budget),
     Find(ElementRef, Query, Budget),
     Apps,
+    FrontApp,
     Front(i32),
     ElementAt(Point),
     Post(Event),

@@ -124,6 +124,10 @@ impl Computer for MacOs {
         Ok(apps::running())
     }
 
+    fn front_app(&self) -> Result<Option<App>, Error> {
+        Ok(apps::front())
+    }
+
     fn element_at(&self, point: crate::Point) -> Result<Element, Error> {
         require(Permission::Accessibility, "hit-testing the screen")?;
         point::element_at(point)

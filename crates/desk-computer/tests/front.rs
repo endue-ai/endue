@@ -150,3 +150,28 @@ fn unsupported_platforms_answer_unsupported() {
         }
     );
 }
+
+fn app(pid: i32, name: &str) -> App {
+    App {
+        pid,
+        name: name.into(),
+        bundle_id: None,
+        path: None,
+        active: false,
+        hidden: false,
+        regular: true,
+    }
+}
+
+#[test]
+fn the_front_app_is_the_active_one_read_alone() {
+    let fake = FakeComputer::new().with_apps(vec![app(SAFARI, "Safari"), app(502, "Notes")]);
+    assert_eq!(fake.front_app().unwrap(), None);
+    fake.bring_to_front(502);
+    assert_eq!(
+        fake.front_app().unwrap().map(|a| a.name),
+        Some("Notes".into())
+    );
+    // A look at the app in front never lists every running app (a hundred and more on a Mac).
+    assert!(!fake.calls().contains(&Call::Apps));
+}
