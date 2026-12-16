@@ -6573,8 +6573,14 @@ export interface ComputerStopResult {
   stopped: boolean;
 }
 
-/** acting: an act is about to reach the computer. done and failed: it ended. stopped and resumed: the stop was raised or lowered. */
-export type ComputerActivityState = "acting" | "done" | "failed" | "stopped" | "resumed";
+/** acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered. */
+export type ComputerActivityState =
+  | "acting"
+  | "waiting"
+  | "done"
+  | "failed"
+  | "stopped"
+  | "resumed";
 
 /** Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. */
 export interface ComputerActivityData {

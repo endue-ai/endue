@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "Eris's click in Safari waits: the person moved the mouse while it ran",
+  "instance": {
+    "event": "computer.activity",
+    "data": {
+      "state": "waiting",
+      "caller": "endue.computer",
+      "agent": "eris",
+      "action": "click left at (120, 340)",
+      "app": "Safari",
+      "runId": "run-3"
+    }
+  }
+}

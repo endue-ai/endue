@@ -10297,11 +10297,13 @@ pub struct ComputerStopResult {
     pub stopped: bool,
 }
 
-/// acting: an act is about to reach the computer. done and failed: it ended. stopped and resumed: the stop was raised or lowered.
+/// acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ComputerActivityState {
     #[serde(rename = "acting")]
     Acting,
+    #[serde(rename = "waiting")]
+    Waiting,
     #[serde(rename = "done")]
     Done,
     #[serde(rename = "failed")]
