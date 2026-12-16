@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { colors } from "../tokens";
+import { colors, paper } from "../tokens";
 import { contrast, gate, NON_TEXT_PAIRS, parseColor, TEXT_PAIRS, toOklch } from "./index";
 
 const SURFACES = ["background", "card", "muted", "popover", "hover"];
@@ -64,6 +64,7 @@ describe("the theme gate", () => {
   it("never changes a ground", () => {
     const light = {
       ...colors,
+      ...paper,
       background: "#f6f1e7",
       card: "#fbf8f1",
       muted: "#efe7d8",

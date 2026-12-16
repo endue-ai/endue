@@ -20,6 +20,8 @@ export {
   type MaterialTokens,
   MOTION_TOKENS,
   material,
+  type PaperTokens,
+  paper,
   propertyOf,
   type ScaleTokens,
   scale,

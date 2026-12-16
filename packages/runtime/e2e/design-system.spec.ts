@@ -57,6 +57,42 @@ test("Notes shares the design scale and follows live theme and reduced-motion ch
   expect(failures).toEqual([]);
 });
 
+test("paper stays Ink when the scheme turns dark", async ({ page }) => {
+  await page.goto("/design-system.html");
+  await page.waitForFunction(() => window.__desk !== undefined);
+  await page.evaluate(() => window.__desk.runtime.apps?.ready);
+  const frame = page.frameLocator('[data-surface="endue.notes"] iframe');
+  await expect(frame.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await frame.locator("body").evaluate((body) => {
+    const sheet = body.ownerDocument.createElement("div");
+    sheet.className = "desk-paper";
+    sheet.id = "paper-probe";
+    sheet.innerHTML = '<p class="desk-muted">A muted line</p>';
+    body.append(sheet);
+  });
+  const paper = frame.locator("#paper-probe");
+  const ink = {
+    background: "rgb(255, 255, 255)",
+    text: "rgb(24, 23, 26)",
+    muted: "rgb(106, 102, 104)",
+  };
+  const read = () =>
+    paper.evaluate((el) => ({
+      background: getComputedStyle(el).backgroundColor,
+      text: getComputedStyle(el).color,
+      muted: getComputedStyle(el.querySelector("p") as Element).color,
+    }));
+  // On Stone the page around it is dark, and the paper is still Ink.
+  await expect(frame.locator("body")).toHaveCSS("background-color", "rgb(29, 28, 25)");
+  await expect.poll(read).toEqual(ink);
+  await page.evaluate(() => window.__desk.runtime.commands.run("desk.theme.light"));
+  await expect(frame.locator("html")).toHaveAttribute("data-scheme", "light");
+  await expect.poll(read).toEqual(ink);
+  await page.evaluate(() => window.__desk.runtime.commands.run("desk.theme.dark"));
+  await expect(frame.locator("html")).toHaveAttribute("data-scheme", "dark");
+  await expect.poll(read).toEqual(ink);
+});
+
 /** A page with one kit tab in its group, under the kit's sheets and `sheets`. */
 async function openTabs(page: Page, className: string, sheets: string[] = []) {
   await page.route("**/tabs-fixture.html", (route) =>

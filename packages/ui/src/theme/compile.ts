@@ -1,7 +1,7 @@
 /**
  * Compile a theme block (specs/app/v0/theme.schema.json, ADR 0057) for one scheme into the desk's
- * tokens: the shared type, shape and motion layers always, the scheme's palette, material, backdrop
- * and terminal colours when the theme has that scheme. Values outside the schema's bounds (a theme
+ * tokens: the shared type, shape and motion layers always, the scheme's palette, material, backdrop,
+ * terminal colours and document paper when the theme has that scheme. Values outside the schema's bounds (a theme
  * the brain wrote, say) are clamped or dropped here, so nothing unsafe reaches a stylesheet.
  */
 import type { ThemePackage, ThemeVariant } from "@endue-ai/bridge";
@@ -113,6 +113,16 @@ function variant(v: ThemeVariant, out: Record<string, string>, url: (path: strin
   }
   const glow = color(b?.glow);
   if (glow) out.glow = glow;
+
+  // A document's paper; left out, a value stays Ink's (the package's `paper`).
+  const sheet = v.paper;
+  const paper = {
+    paper: color(sheet?.surface),
+    paperText: color(sheet?.text),
+    paperTextMuted: color(sheet?.textMuted),
+    paperBorder: color(sheet?.border),
+  };
+  for (const [name, value] of Object.entries(paper)) if (value) out[name] = value;
 
   const ansi = v.terminal?.ansi ?? [];
   if (ansi.length === 16) {

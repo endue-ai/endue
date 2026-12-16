@@ -96,6 +96,7 @@ using the same sheets. A standalone page can use the built `tokens.css`, `base.c
 | Agent at work | `star` | The star (`.desk-star`), the glow of a window Eris uses, her errand's thread and answer, and her ring while she reads (ADR 0271, ADR 0275); 3:1 on every surface |
 | endue's products | `product-mark` | The hand-written word of a product's name ("endue ID"), lavender in Stone and a step deeper in Ink, as endue.ai draws it (ADR 0778); 3:1 on the background, card and popover; nothing else |
 | Status | `success`, `warning`, `danger`, `info` | Each has `-foreground`, `-text`, `-soft`, `-border` companions |
+| Needs the person | `status-attention`, `status-attention-soft`, `status-attention-text` | A dot or border, its soft surface and its text, for work that waits on the person; a status of its own, never a failure (`danger`) |
 | Structure | `border`, `input`, `ring` | Dividers, control borders, keyboard focus |
 | Floating layers | `tooltip`, `tooltip-text`, `scrim`, `shadow-sm`, `shadow-md`, `shadow-lg` | Overlays and their text |
 | Categories | `chart-1` through `chart-10` | Assign a stable color per subject, in order; areas and bars, not thin lines in light (chart-2 and chart-3 stand under 3:1 on white) |
@@ -121,10 +122,14 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 
 - Type: `--desk-font-sans`, `--desk-font-mono`; sizes `--desk-text-2xs` through `--desk-text-4xl`.
   Use `text-sm` (14px) for UI, `text-base` (16px) for documents; reserve 11px for compact labels.
+  `--desk-text-brief` (32px) is the briefing title: `.desk-brief` sets it at weight 700, for the one
+  sentence in which an agent sums things up, such as the first line of the daily page, and nothing
+  else.
 - Spacing: `--desk-space-1`, `2`, `3`, `4`, `5`, `6`, `8`, `10`, `12`, `16`, on a 4px grid.
 - Control heights: `--desk-control-xs` (28px), `sm` (32px), `md` (40px), `lg` (48px).
 - Radius: `--desk-radius-sm` (tags, keycaps, menu items), `md` (buttons, fields, menus, tooltips), `lg`
-  (cards, panels, dialogs), `full` (filter chips and status badges only: buttons are not pills).
+  (cards, panels, dialogs), `xl` (16px: the composer, a person's own message and large panels), `full`
+  (filter chips and status badges only: buttons are not pills).
 - Elevation: none for cards (a 1px border); `shadow-sm` for the raised segment and a card on hover;
   `shadow-md` for menus, popovers and tooltips; `shadow-lg` for dialogs. Every window keeps
   `shadow-md`, in use or not: the window in use keeps its title in `text` while the others mute
@@ -176,7 +181,7 @@ draws from it, the compositor strokes the same paths, and an app page draws one 
   in another set or uses an emoji for one. A service's logo, as supplied, and a drawing of the
   page's own content are not icons of the set.
 
-## Material, backdrop and terminal
+## Material, backdrop, terminal and paper
 
 - Material, per scheme: `--desk-surface-opacity` (`1`), `--desk-blur` (`0px`), `--desk-noise` (`0`) and
   `--desk-border-width` (`1px`). A translucent theme also sets `--desk-surface` (the card mixed with
@@ -188,6 +193,13 @@ draws from it, the compositor strokes the same paths, and an app page draws one 
 - Backdrop: `--desk-backdrop` (a background image: `none`, a gradient or a theme image's `url()`),
   `--desk-backdrop-size` and `--desk-backdrop-repeat`, drawn by the shell behind its windows.
 - Terminal: `--desk-ansi-0` through `--desk-ansi-15`, black to bright white, per scheme.
+- Paper, per scheme: `--desk-paper`, `--desk-paper-text`, `--desk-paper-text-muted` and
+  `--desk-paper-border`, the page a person's document sits on (documents, slides, sheets and the
+  reader). It is Ink, endue.ai/design's light theme, in every scheme and every theme that leaves it out,
+  so a document stays paper when the desk turns dark; a theme's `paper` layer gives its own, and the
+  gate holds its text and muted text at 4.5:1 on it. `.desk-paper` draws a page on it, and inside it
+  `text`, `text-muted` and `border` read the paper's, so the kit's parts on a page read right. Notes and
+  code editors follow the theme instead.
 
 At their defaults these tokens change nothing on screen.
 
@@ -226,7 +238,7 @@ contrast is derived from its own colours. The presets:
 
 | Layer | Preset | Tokens |
 | --- | --- | --- |
-| `shape.radius` | none, subtle, soft (today), round | `radius-sm/md/lg`: 0, 2/4/6, 4/8/12, 6/12/18 px |
+| `shape.radius` | none, subtle, soft (today), round | `radius-sm/md/lg/xl`: 0, 2/4/6/8, 4/8/12/16, 6/12/18/24 px |
 | `shape.density` | compact, comfortable (today), spacious | `control-xs` to `lg`: 24–44, 28–48, 32–52 px |
 | `motion.personality` | snappy, smooth (today), calm | `motion-fast` 100, 150, 220 ms and the rest in step |
 | `type.scale` | 0.85 to 1.25 | every `text-*`, rounded to whole px |

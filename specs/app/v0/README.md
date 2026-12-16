@@ -74,7 +74,8 @@ shares (`type`: font stacks, `scale`, `tracking`, `fonts`; `shape`: `radius` and
 `motion`: a `personality`) and a `light` and/or `dark` variant (`colors`: token name to value, the
 shell's and Eris's tokens too; `contrast`: its high-contrast changes; `material`: `opacity`, `blur`,
 `noise`, `border`, `shadow`; `backdrop`: `color`, `gradient`, `angle`, `image`, `fit`, `glow`;
-`terminal`: sixteen `ansi` colours). Every layer has a default and a missing scheme falls back to the
+`terminal`: sixteen `ansi` colours; `paper`: the `surface`, `text`, `textMuted` and `border` of the page a
+person's document sits on, Ink's when left out). Every layer has a default and a missing scheme falls back to the
 desk's own theme, so a palette alone is a theme. Numbers are bounded and presets are names, so any
 valid theme stays usable. Assets are `.woff2` fonts and `.png`, `.jpg` or `.webp` images (no SVG,
 which can carry script) inside the folder, at most 2 MiB each and 8 MiB together; `desk app

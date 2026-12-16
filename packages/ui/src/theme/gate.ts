@@ -27,6 +27,14 @@ export const TEXT_PAIRS: ReadonlyArray<readonly [string, string, string?]> = [
     [`${s}Text`, "card", `${s}Soft`] as const,
     ["text", "card", `${s}Soft`] as const,
   ]),
+  // Needs the person (LK-03): its text on a card, the page and its soft surface, like a status's.
+  ["statusAttentionText", "card"],
+  ["statusAttentionText", "background"],
+  ["statusAttentionText", "card", "statusAttentionSoft"],
+  ["text", "card", "statusAttentionSoft"],
+  // A document's paper: its text and muted text on it (LK-03).
+  ["paperText", "paper"],
+  ["paperTextMuted", "paper"],
 ];
 
 /** [border or fill token, ground token]: 3:1, 4.5:1 in high contrast. */
@@ -46,6 +54,7 @@ export const NON_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   ["primary", "background"],
   ["primary", "card"],
   ...STATUSES.map((s) => [s, "card"] as const),
+  ["statusAttention", "card"],
 ];
 
 /** Text that must reach 7:1 under high contrast (on the surfaces), and its pair on the brand fill. */
