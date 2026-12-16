@@ -275,6 +275,16 @@ impl Computer for Linux {
         }
     }
 
+    fn input_age(&self) -> Result<std::time::Duration, Error> {
+        match self.graphical()? {
+            Session::X11 => self.x11()?.input_age(),
+            _ => Err(Error::new(
+                ErrorCode::Unsupported,
+                "Wayland does not tell an app when input last came",
+            )),
+        }
+    }
+
     fn post(&self, event: &Event, _: &Permit) -> Result<(), Error> {
         match self.graphical()? {
             Session::X11 => {

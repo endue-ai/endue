@@ -292,6 +292,21 @@ impl X11 {
         Ok(Point::new(reply.root_x.into(), reply.root_y.into()))
     }
 
+    /// How long ago the last input reached the X server (MIT-SCREEN-SAVER), XTest's included
+    /// (ADR 0784).
+    pub(crate) fn input_age(&self) -> Result<std::time::Duration, Error> {
+        use x11rb::protocol::screensaver::ConnectionExt as _;
+        let reply = self
+            .conn
+            .screensaver_query_info(self.root)
+            .map_err(|e| failed("reading when input last came", e))?
+            .reply()
+            .map_err(|e| failed("reading when input last came", e))?;
+        Ok(std::time::Duration::from_millis(u64::from(
+            reply.ms_since_user_input,
+        )))
+    }
+
     /// The root window's pixels in `area`.
     fn grab(&self, area: Rect) -> Result<Image, Error> {
         let what = "a screenshot";

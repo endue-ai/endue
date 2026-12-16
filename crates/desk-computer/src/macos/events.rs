@@ -83,6 +83,22 @@ pub(super) fn pointer_position() -> Result<Point, Error> {
     Ok(Point::new(location.x, location.y))
 }
 
+/// How long ago the last keyboard, pointer or wheel input reached the window server, the desk's
+/// own posted input included (ADR 0784). Needs no permission.
+pub(super) fn input_age() -> Result<std::time::Duration, Error> {
+    // kCGAnyInputEventType is ~0.
+    let any = CGEventType(u32::MAX);
+    let seconds =
+        CGEventSource::seconds_since_last_event_type(CGEventSourceStateID::HIDSystemState, any);
+    if !seconds.is_finite() || seconds < 0.0 {
+        return Err(Error::new(
+            ErrorCode::IoError,
+            "macOS did not say when input last came",
+        ));
+    }
+    Ok(std::time::Duration::from_secs_f64(seconds))
+}
+
 /// The CGEvents of one event: one for the mouse and keys, a press and a release for text.
 fn build(event: &Event, source: Option<&CGEventSource>) -> Result<Vec<CFRetained<CGEvent>>, Error> {
     let mouse = |kind: CGEventType, at: Point, button: CGMouseButton| {

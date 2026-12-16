@@ -26,7 +26,9 @@ use std::sync::{Arc, RwLock};
 use desk_bridge::{BridgeError, ErrorCode};
 use desk_computer::apps::App;
 use desk_computer::screen::WindowScope;
-use desk_computer::{Action, Computer, Control, Done, Guard, Point, StopFlag, Verdict};
+use desk_computer::{
+    Action, Computer, Control, Done, Guard, Hands, HandsState, Point, StopFlag, Verdict,
+};
 
 pub(crate) use act::{Act, Reach};
 pub(crate) use allowances::AppApprovals;
@@ -64,7 +66,10 @@ pub(crate) struct Seat {
 
 impl Seat {
     pub(crate) fn serve(&self, computer: Arc<dyn Computer>) {
-        let control = Control::new(computer, CoreGuard).with_stop(self.stop.clone());
+        // The person's hands win: an act's next input waits while they use the computer.
+        let control = Control::new(computer, CoreGuard)
+            .with_stop(self.stop.clone())
+            .with_hands(Hands::default());
         *self.control.write().unwrap_or_else(|e| e.into_inner()) = Some(Arc::new(control));
     }
 
@@ -101,9 +106,14 @@ impl Seat {
 }
 
 /// Run `action` through `control`, cleared by the core: the guard lets exactly this one through.
-pub(crate) fn run(control: &Control, action: Action) -> Result<Done, BridgeError> {
+/// `watch` hears when an event waits for the person's hands and when it goes on (ADR 0784).
+pub(crate) fn run(
+    control: &Control,
+    action: Action,
+    watch: &dyn Fn(HandsState) -> Result<(), desk_computer::Error>,
+) -> Result<Done, BridgeError> {
     CLEARED.with(|cleared| *cleared.borrow_mut() = Some(action.clone()));
-    let done = control.act(action);
+    let done = control.act_watching(action, watch);
     CLEARED.with(|cleared| cleared.borrow_mut().take());
     done.map_err(sys_error)
 }

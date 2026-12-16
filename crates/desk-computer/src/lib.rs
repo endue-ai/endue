@@ -43,7 +43,7 @@ mod unsupported;
 mod windows;
 
 pub use computer::{Computer, Focus, Permit, os};
-pub use control::{Action, Control, Done, Guard, Verdict};
+pub use control::{Action, Control, Done, Guard, Hands, HandsState, Verdict};
 pub use geometry::{Point, Rect};
 pub use pace::{Clock, RateLimit, StopFlag, SystemClock};
 

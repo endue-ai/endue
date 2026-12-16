@@ -251,6 +251,25 @@ impl Computer for FakeComputer {
         Ok(self.record(Call::Apps).apps.clone())
     }
 
+    fn input_age(&self) -> Result<std::time::Duration, Error> {
+        let Some(clock) = &self.clock else {
+            return Err(Error::new(
+                ErrorCode::Unsupported,
+                "the fake tells input's age only with a clock",
+            ));
+        };
+        let now = clock.now();
+        let state = self.state();
+        let own = state
+            .calls
+            .iter()
+            .filter(|(at, call)| state.counts_own && matches!(call, Call::Post(_)) && *at <= now);
+        let last = (state.touches.iter().copied().filter(|at| *at <= now))
+            .chain(own.map(|(at, _)| *at))
+            .max();
+        Ok(last.map_or(std::time::Duration::from_secs(3600), |at| now - at))
+    }
+
     fn post(&self, event: &Event, _: &Permit) -> Result<(), Error> {
         let mut state = self.record(Call::Post(event.clone()));
         need(&state, Permission::Accessibility, "synthesized input")?;

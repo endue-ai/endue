@@ -64,6 +64,10 @@ impl Computer for MacOs {
         events::pointer_position()
     }
 
+    fn input_age(&self) -> Result<std::time::Duration, Error> {
+        events::input_age()
+    }
+
     fn permissions(&self) -> Result<Permissions, Error> {
         Ok(Permissions {
             accessibility: tcc::accessibility(false),

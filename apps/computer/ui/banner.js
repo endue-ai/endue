@@ -18,7 +18,8 @@ export const HIDDEN = { visible: false, stopped: false, title: "", detail: "" };
 
 /**
  * The banner after `data`: shown for an agent's acts, kept up after one ends (the desk hides it
- * once the agent is idle), "Stopped" after the stop until it is resumed. The person's own acts
+ * once the agent is idle) and while one waits for the person to let go of the mouse and keys,
+ * "Stopped" after the stop until it is resumed. The person's own acts
  * and an app's own leave it as it is.
  * @param {Banner} before
  * @param {Activity} data
@@ -39,12 +40,15 @@ export function bannerModel(before, data, t) {
   const who = agentName(data.agent, t);
   const [plain, inApp] = ACTS[data.state] ?? [];
   const what = actText(data.action ?? "", t);
+  // The person's own input came: the act waits until they let go (ADR 0784).
   const detail =
-    what && plain && inApp
-      ? data.app
-        ? t(inApp, { what, app: data.app })
-        : t(plain, { what })
-      : "";
+    data.state === "waiting"
+      ? t("banner.waiting")
+      : what && plain && inApp
+        ? data.app
+          ? t(inApp, { what, app: data.app })
+          : t(plain, { what })
+        : "";
   return {
     visible: true,
     stopped: false,

@@ -122,6 +122,7 @@
   "banner.didIn": "Erledigt: {what} in {app}",
   "banner.failed": "Fehlgeschlagen: {what}",
   "banner.failedIn": "Fehlgeschlagen: {what} in {app}",
+  "banner.waiting": "Wartet auf Sie: macht weiter, sobald Sie Maus und Tastatur loslassen",
   "banner.hold": "Zum Stoppen Esc halten",
   "banner.key": "Stoppen mit {key}"
 }

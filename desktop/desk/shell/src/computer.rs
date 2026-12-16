@@ -162,6 +162,13 @@ fn heard(
             show(pump);
             hold_key(pump, core, watch);
         }
+        // An act waiting for the person's hands keeps the banner up until it goes on or ends
+        // (ADR 0784): no idle time runs out while it waits.
+        S::Waiting if data.agent.is_some() => {
+            *last = None;
+            show(pump);
+            hold_key(pump, core, watch);
+        }
         _ => {}
     }
 }

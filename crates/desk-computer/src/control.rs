@@ -15,6 +15,10 @@ use crate::screen::{Window, WindowAct};
 use crate::{Clock, Computer, Error, ErrorCode, Permit, RateLimit, StopFlag, SystemClock};
 
 mod describe;
+mod hands;
+
+use hands::At;
+pub use hands::{Hands, HandsState};
 
 /// Something `Control` may do to the computer.
 #[derive(Debug, Clone, PartialEq)]
@@ -108,6 +112,9 @@ pub struct Control {
     clock: Arc<dyn Clock>,
     /// The queue: one action holds it at a time.
     bucket: Mutex<Bucket>,
+    /// Whether input waits for the person's hands (ADR 0784), and when the last event went out.
+    hands: Option<Hands>,
+    out: Mutex<Option<std::time::Duration>>,
 }
 
 impl Control {
@@ -120,7 +127,16 @@ impl Control {
             stop: StopFlag::new(),
             clock: Arc::new(SystemClock::new()),
             bucket: Mutex::new(Bucket::new(RateLimit::default())),
+            hands: None,
+            out: Mutex::new(None),
         }
+    }
+
+    /// Let the person's hands win (ADR 0784): an input event waits while their own keyboard or
+    /// pointer input is newer than `hands.still`, and goes on once they let go.
+    pub fn with_hands(mut self, hands: Hands) -> Self {
+        self.hands = Some(hands);
+        self
     }
 
     pub fn with_rate(self, limit: RateLimit) -> Self {
@@ -165,6 +181,16 @@ impl Control {
     /// (before it, or at any event of it), `permission_denied` when the guard refuses, else the
     /// computer's own errors. A failure part-way says how many events went out first.
     pub fn act(&self, action: Action) -> Result<Done, Error> {
+        self.act_watching(action, &|_| Ok(()))
+    }
+
+    /// `act`, telling `watch` when an event waits for the person's hands and when it goes on; an
+    /// error from `watch` ends the act there (ADR 0784).
+    pub fn act_watching(
+        &self,
+        action: Action,
+        watch: &dyn Fn(HandsState) -> Result<(), Error>,
+    ) -> Result<Done, Error> {
         let steps = plan(&action)?;
         let total = steps.len();
         let what = describe::action(&action);
@@ -180,14 +206,29 @@ impl Control {
         let (mut element, mut app, mut window) = (None, None, None);
         let mut held: Vec<Event> = Vec::new();
         for (index, step) in steps.into_iter().enumerate() {
-            let result = self.check_stop(&what, index, total).and_then(|()| {
-                bucket
-                    .take(self.clock.as_ref(), &self.stop)
-                    .map_err(|_| stopped(&what, index, total))
-            });
+            let at = At {
+                what: &what,
+                index,
+                total,
+                holding: !held.is_empty(),
+            };
+            // The hands come last, so the person's input during the rate limit's wait counts.
+            let result = self
+                .check_stop(&what, index, total)
+                .and_then(|()| {
+                    bucket
+                        .take(self.clock.as_ref(), &self.stop)
+                        .map_err(|_| stopped(&what, index, total))
+                })
+                .and_then(|()| match step {
+                    Step::Post(_) => self.yield_to_hands(&at, watch),
+                    _ => Ok(()),
+                });
             let result = result.and_then(|()| match step {
                 Step::Post(event) => {
-                    self.computer.post(&event, &permit)?;
+                    let posted = self.computer.post(&event, &permit);
+                    self.sent();
+                    posted?;
                     track(&mut held, event);
                     Ok(())
                 }
