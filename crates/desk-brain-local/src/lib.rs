@@ -1,6 +1,6 @@
 //! Local brain adapter: `LocalBrain` implements `desk_brain::Brain` on Ollama's `/api/chat`, so a
-//! desk works without endue AI, or on the person's own Claude Code asked without its tools (ADR
-//! 0109). Sessions and leases live here, kept in one JSON file in a folder the caller chooses;
+//! desk works without endue AI, on the person's own Claude Code asked without its tools (ADR
+//! 0109), or on an OpenAI-compatible server (`OpenAiCompatible`, #1410). Sessions and leases live here, kept in one JSON file in a folder the caller chooses;
 //! every turn streams the events of `specs/brain/v0`.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
@@ -14,6 +14,8 @@ mod find;
 mod http;
 mod model;
 mod ollama;
+mod openai;
+mod openai_wire;
 mod options;
 mod pictures;
 mod program;
@@ -26,6 +28,7 @@ pub use claude::{ClaudeCodeOptions, find_claude};
 pub use codex::{CodexOptions, find_codex};
 pub use model::{Answer, Call, Model, Piece};
 pub use ollama::ANY_MODEL;
+pub use openai::{Checked, KeySource, OpenAiCompatible, OpenAiOptions};
 pub use options::{DEFAULT_BASE_URL, DEFAULT_WINDOW, LocalBrainOptions};
 pub use store::STATE_FILE;
 
