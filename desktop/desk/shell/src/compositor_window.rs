@@ -26,6 +26,7 @@ pub mod composed;
 pub mod cursor;
 mod display;
 pub mod draw;
+mod draw_glow;
 mod draw_map;
 mod draw_pane;
 mod draw_popup;
@@ -365,8 +366,9 @@ impl CompositorWindow {
             self.shared.lock().dirty = true;
         }
         self.spread_tick(now);
-        if self.hosted.moving() {
-            // A window glides, or the snap preview: a frame after another until it arrives.
+        if self.hosted.moving() || self.hosted.report().is_some_and(DeskReport::light_runs) {
+            // A window glides, the snap preview, or a light runs round a rim she uses (ADR 0760):
+            // a frame after another until it arrives, or stops.
             self.shared.lock().dirty = true;
         }
         self.input_tick(event_loop);

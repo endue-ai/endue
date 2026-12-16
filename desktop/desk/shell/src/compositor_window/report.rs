@@ -4,7 +4,8 @@
 //! a window without a live frame says (the page's copy, in the desk's language, with the spread's and
 //! the canvas map's), the last desk it took and laid out, where it lays a held window out, whether
 //! the canvas map is folded and how wide the person made it, each view's icon, which the map
-//! draws in its window (ADR 0273), and the windows Eris is at, which glow (ADR 0271).
+//! draws in its window (ADR 0273), the windows Eris is at, which glow (ADR 0271), and whether a
+//! light may run round the rim of one she uses (ADR 0760).
 
 use std::collections::BTreeMap;
 
@@ -203,6 +204,10 @@ pub struct DeskReport {
     /// The windows Eris looks at or uses now (ADR 0271).
     #[serde(default)]
     pub lit: Vec<Lit>,
+    /// Whether the light may run round the rim of a window she uses (ADR 0760): the page says no
+    /// under reduced motion, below `rich` (ADR 0767) and while the screen is shared (ADR 0632).
+    #[serde(default)]
+    pub light: bool,
     /// Each agent at work's links to the windows it looks at (ADR 0460).
     #[serde(default, rename = "talkLinks")]
     pub talk_links: Vec<TalkLink>,
@@ -257,6 +262,13 @@ impl DeskReport {
         };
         (level, by)
     }
+
+    /// Whether a light runs round a rim now, so the shell draws frame after frame: one may, and
+    /// she uses a window, lit at [`desk_compositor::LIGHT_FROM`] or more (ADR 0760).
+    pub fn light_runs(&self) -> bool {
+        let used = |l: &Lit| l.by == LitWho::Eris && l.level >= desk_compositor::LIGHT_FROM;
+        self.light && self.lit.iter().any(used)
+    }
 }
 
 /// Where the page lays a held window out, in CSS pixels.
@@ -282,7 +294,6 @@ mod lit_tests;
 #[cfg(test)]
 mod tests {
     use super::{DeskReport, Layer};
-    use desk_compositor::LitBy;
     use desk_wm::{FrameState, Seen};
     use serde_json::json;
 
@@ -307,30 +318,6 @@ mod tests {
         assert_eq!(report.frames[0].card.as_ref().unwrap().actions.len(), 2);
         assert_eq!(report.title("launcher").as_deref(), Some("Launcher"));
         assert_eq!((report.budget.live, report.top.left), (4, Some(300.0)));
-    }
-
-    #[test]
-    fn a_report_names_the_windows_eris_is_at_and_how_brightly_each_glows() {
-        let report: DeskReport = serde_json::from_value(json!({
-            "seq": 1, "width": 1280, "height": 800,
-            "lit": [{ "window": "endue.mail", "level": 0.6 }, { "window": "window-1", "level": 1 },
-                { "window": "window-2", "level": 4 }, { "window": "window-3" },
-                { "window": "local:codex", "level": 0.6, "by": "agent" }]
-        }))
-        .unwrap();
-        let level = |id: &str| report.glow_of(id).0;
-        assert_eq!(level("endue.mail"), 0.6);
-        assert_eq!(level("window-1"), 1.0);
-        assert_eq!(level("window-2"), 1.0, "never past full");
-        assert_eq!(level("window-3"), 0.0, "no level: dark");
-        assert_eq!(level("endue.notes"), 0.0, "she is not at it");
-        // Hers unless the page says an agent's (ADR 0775).
-        assert_eq!(report.glow_of("endue.mail").1, LitBy::Eris);
-        assert_eq!(report.glow_of("local:codex"), (0.6, LitBy::Agent));
-        // A page that says nothing of it lights nothing.
-        let quiet: DeskReport =
-            serde_json::from_value(json!({ "seq": 1, "width": 1280, "height": 800 })).unwrap();
-        assert_eq!(quiet.glow_of("endue.mail"), (0.0, LitBy::Eris));
     }
 
     #[test]
