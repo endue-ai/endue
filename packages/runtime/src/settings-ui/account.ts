@@ -13,6 +13,7 @@ import {
   BridgeCallError,
   type BridgeClient,
 } from "@endue-ai/bridge";
+import { productText } from "@endue-ai/ui";
 import { type Child, h, render } from "../shell/dom";
 import { problemText } from "../system/account-copy";
 import { type AccountCopy, accountText } from "./account-copy";
@@ -79,7 +80,7 @@ export function mountAccount({ bridge, language, now }: AccountPanelOptions): Ac
         "data-key": key,
         onClick: () => void run(),
       },
-      tr(label),
+      productText(tr(label)),
     );
 
   const signedOut = (): Child[] => {
@@ -94,14 +95,14 @@ export function mountAccount({ bridge, language, now }: AccountPanelOptions): Ac
           { class: "settings-app-icon", "aria-hidden": "true" },
           settingsIcon("account", 40),
         ),
-        h("h2", {}, tr("signedOutTitle")),
+        h("h2", {}, productText(tr("signedOutTitle"))),
         h("p", {}, tr("signedOutHint")),
       ),
       code
         ? h(
             "div",
             { class: "settings-account-code" },
-            h("p", {}, tr("confirmCode")),
+            h("p", {}, productText(tr("confirmCode"))),
             h("strong", { "data-key": "account-code" }, code.userCode),
             h("small", {}, pageOf(code.verificationUri)),
           )

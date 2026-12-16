@@ -64,6 +64,8 @@
   border-color: var(--desk-button-primary-border);
   background: var(--desk-button-primary-bg);
   color: var(--desk-button-primary-fg);
+  /* A product's mark on a fill takes the fill's ink (ADR 0777). */
+  --desk-product-ink: currentColor;
 }
 .btn-primary:hover:not(:disabled) {
   border-color: var(--desk-button-primary-hover-border);
@@ -74,6 +76,7 @@
   border-color: var(--desk-button-danger-border);
   background: var(--desk-button-danger-bg);
   color: var(--desk-button-danger-fg);
+  --desk-product-ink: currentColor;
 }
 .btn-danger:hover:not(:disabled) {
   border-color: var(--desk-button-danger-hover-border);

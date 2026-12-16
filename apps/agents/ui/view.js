@@ -2,6 +2,7 @@
 // nothing to show (signed out, offline, …), the Home's two tabs, and the three pages (Home,
 // Studio, New agent), each drawn by its own view. Escape steps back one level; / searches.
 
+import { productText } from "@endue-ai/ui";
 import { el } from "./dom.js";
 import { language, t } from "./say.js";
 import { createChatView } from "./view-chat.js";
@@ -131,7 +132,7 @@ export function createView(doc, actions) {
         "data-state": said.state,
         ...(kind === "desk-error" ? { role: "alert" } : {}),
       },
-      el(doc, "p", { text: said.text }),
+      el(doc, "p", {}, productText(said.text, doc)),
       action,
     );
   };

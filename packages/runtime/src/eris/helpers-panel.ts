@@ -1,3 +1,4 @@
+import { productText } from "@endue-ai/ui";
 import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
 import { erisText } from "./copy";
@@ -12,6 +13,11 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
   const note = (row: Helper) => {
     const said = helperNote(row);
     return !said ? "" : "key" in said ? tr(said.key) : row.text;
+  };
+  // The desk's own words name endue AI with its mark; an agent's answer stays as it said it.
+  const helperAnswer = (row: Helper) => {
+    const said = helperNote(row);
+    return said && "key" in said ? productText(tr(said.key)) : note(row);
   };
   const title = h("h2", { id: "eris-helpers-heading", class: "dialog-title" });
   const rows = h("ul", { class: "eris-helper-list" });
@@ -79,10 +85,12 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
           h(
             "span",
             { class: "dialog-hint" },
-            `${tr(row.source === "local" ? "helpers.local" : "helpers.cloud")} · ${tr(helperStateLabel(row.state))}`,
+            productText(
+              `${tr(row.source === "local" ? "helpers.local" : "helpers.cloud")} · ${tr(helperStateLabel(row.state))}`,
+            ),
           ),
           h("p", {}, row.task),
-          note(row) ? h("p", { class: "eris-helper-answer" }, note(row)) : null,
+          note(row) ? h("p", { class: "eris-helper-answer" }, helperAnswer(row)) : null,
           link,
           row.batch && ["interrupted", "failed", "stopped"].includes(row.state)
             ? h(

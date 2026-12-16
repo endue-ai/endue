@@ -2,6 +2,7 @@
 // Active · Failed · Done) with its agent chips. The search field is the page's own, so typing
 // survives every redraw; the grid, chips and board are drawn again from the model.
 
+import { productText } from "@endue-ai/ui";
 import { ago } from "./cards.js";
 import { arrows, avatar, button, el, presence, sourceBadge } from "./dom.js";
 import { t } from "./say.js";
@@ -95,10 +96,12 @@ export function createHomeView(doc, actions) {
           ),
           sourceBadge(doc, c),
         ),
-        el(doc, "p", {
-          class: "role",
-          text: c.role || (c.source === "endue" ? t("card.endueRole") : ""),
-        }),
+        el(
+          doc,
+          "p",
+          { class: "role" },
+          c.role || (c.source === "endue" ? productText(t("card.endueRole"), doc) : ""),
+        ),
         el(
           doc,
           "p",

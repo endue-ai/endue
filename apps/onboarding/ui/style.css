@@ -240,23 +240,10 @@ input {
   text-align: center;
 }
 
-/* endue ID: its "ID" is the purple ID logo, here and in the buttons and words that name it. */
+/* endue ID: its "ID" is endue.ai's hand-written mark (@endue-ai/ui productName, ADR 0777), here and
+   in the buttons and words that name it. */
 .endue-id {
   white-space: nowrap;
-}
-
-.endue-id .id-mark {
-  display: inline-block;
-  margin-left: 0.1em;
-  padding: 0.05em 0.32em;
-  border-radius: var(--desk-radius-sm);
-  background: var(--desk-chart-4);
-  color: var(--desk-primary-foreground);
-  font-weight: 700;
-  font-size: 0.86em;
-  letter-spacing: 0.02em;
-  line-height: 1;
-  vertical-align: 0.04em;
 }
 
 #formslot .entry-brand {

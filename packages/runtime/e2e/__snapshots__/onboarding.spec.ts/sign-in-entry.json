@@ -1273,7 +1273,7 @@
               "children": [
                 {
                   "tag": "span",
-                  "class": "endue-id entry-brand",
+                  "class": "desk-product endue-id entry-brand",
                   "style": {
                     "display": "block",
                     "visibility": "visible",
@@ -1285,15 +1285,41 @@
                   "text": "endue ",
                   "children": [
                     {
-                      "tag": "b",
-                      "class": "id-mark",
+                      "tag": "svg",
+                      "class": "desk-product-mark",
+                      "aria-hidden": "true",
                       "style": {
-                        "display": "inline-block",
+                        "display": "inline",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "matrix(0.998, -0.07, 0.07, 0.998, 0, 1)",
+                        "filter": "none",
+                        "color": "rgb(182, 163, 245)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(182, 163, 245)"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "desk-product-word",
+                      "style": {
+                        "display": "inline",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
-                        "color": "rgb(28, 26, 23)"
+                        "color": "rgb(243, 241, 236)"
                       },
                       "text": "ID"
                     }
@@ -1377,11 +1403,9 @@
                         "filter": "none",
                         "color": "rgb(28, 26, 23)"
                       },
-                      "text": "Sign in with ",
                       "children": [
                         {
                           "tag": "span",
-                          "class": "endue-id",
                           "style": {
                             "display": "block",
                             "visibility": "visible",
@@ -1390,20 +1414,61 @@
                             "filter": "none",
                             "color": "rgb(28, 26, 23)"
                           },
-                          "text": "endue ",
+                          "text": "Sign in with ",
                           "children": [
                             {
-                              "tag": "b",
-                              "class": "id-mark",
+                              "tag": "span",
+                              "class": "desk-product endue-id",
                               "style": {
-                                "display": "inline-block",
+                                "display": "inline",
                                 "visibility": "visible",
                                 "opacity": "1",
                                 "transform": "none",
                                 "filter": "none",
                                 "color": "rgb(28, 26, 23)"
                               },
-                              "text": "ID"
+                              "text": "endue ",
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "class": "desk-product-mark",
+                                  "aria-hidden": "true",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "matrix(0.998, -0.07, 0.07, 0.998, 0, 1)",
+                                    "filter": "none",
+                                    "color": "rgb(28, 26, 23)"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "style": {
+                                        "display": "inline",
+                                        "visibility": "visible",
+                                        "opacity": "1",
+                                        "transform": "none",
+                                        "filter": "none",
+                                        "color": "rgb(28, 26, 23)"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-product-word",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(28, 26, 23)"
+                                  },
+                                  "text": "ID"
+                                }
+                              ]
                             }
                           ]
                         }

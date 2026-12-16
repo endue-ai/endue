@@ -1,4 +1,5 @@
 import type { StudioChatAskResult } from "@endue-ai/bridge";
+import { productText } from "@endue-ai/ui";
 import type { StudioQuestion } from "../../bridge/types";
 import type { ShellCtx } from "../../shell/context";
 import { h } from "../../shell/dom";
@@ -82,10 +83,10 @@ export function cardQuestion(
       question.value = draft;
       const answer = reply;
       const status = pending
-        ? text(ctx, "asking")
+        ? productText(text(ctx, "asking"))
         : answer?.state === "done"
           ? answer.text
-          : answer && text(ctx, unfinished[answer.state]);
+          : answer && productText(text(ctx, unfinished[answer.state]));
       return h(
         "form",
         {

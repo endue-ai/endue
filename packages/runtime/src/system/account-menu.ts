@@ -4,6 +4,7 @@
  * account popover always held: the person, endue ID, the profile and the space. Once Inbox or the
  * brain is chosen, its view stands in the same place. The arrows, Home and End walk the buttons.
  */
+import { productText } from "@endue-ai/ui";
 import type { ShellCtx } from "../shell/context";
 import { type Child, h } from "../shell/dom";
 import { icon } from "../shell/icons";
@@ -102,7 +103,7 @@ function menu(view: AccountMenu, s: DeskState): Child[] {
       "div",
       { class: "account-identity" },
       view.face(),
-      h("div", {}, h("strong", {}, view.userName), h("small", {}, view.endue.where())),
+      h("div", {}, h("strong", {}, view.userName), h("small", {}, productText(view.endue.where()))),
     ),
     ...view.endue.rows(),
     line(tr("profile"), s.modes.find((mode) => mode.manifest.id === s.modeId)?.manifest.name),

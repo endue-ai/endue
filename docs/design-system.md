@@ -25,7 +25,9 @@ Before a UI change, people read this page and agents follow `.claude/skills/desi
    her turn the star marks only the rows of components at work and the working line under them,
    which shows only while the turn runs; a done row has a check, one that needs the person a warning
    dot after its words, one that failed its words in danger text (ADR 0409; working line 2026-12-06,
-   #1010).
+   #1010). The one other colour is endue's own: the hand-written word of a product's name ("endue
+   ID", "endue AI") is drawn in `--desk-product-mark`, as endue.ai draws it (ADR 0777; see Product
+   names below).
 3. **Status is a sentence.** Say who is doing what ("Eris is reading the file."); a badge or dot comes
    after the words, never alone. A coloured surface only for a warning, a failure or what needs the
    person (`.desk-callout[data-tone="warning"|"danger"]`, `.desk-error`).
@@ -36,7 +38,7 @@ Before a UI change, people read this page and agents follow `.claude/skills/desi
    hairlines (`.desk-list-row`), not a card per row.
 
 **Screen check**, for every screen in both schemes: one filled button per group; the star is the only
-coloured mark; every status is a sentence; selection is the hover surface; lists are hairline rows;
+coloured mark, beside a product name's hand-written word; every status is a sentence; selection is the hover surface; lists are hairline rows;
 only the star moves on its own (a spinner or skeleton while data loads); links are underlined; every
 value is a token (`node scripts/ui-lint.mjs`), every control a component (`node scripts/ds-lint.mjs`);
 text reaches 4.5:1 and borders, rings, icons and the star 3:1; the page holds at 360px wide.
@@ -92,6 +94,7 @@ using the same sheets. A standalone page can use the built `tokens.css`, `base.c
 | Main action | `primary`, `primary-foreground`, `primary-hover` | The ink fill (paper in Stone), its ink, hover fill |
 | Brand on neutral surfaces | `primary-text`, `primary-subtle`, `primary-soft`, `primary-border` | Link text, the sunken, selected and border surfaces |
 | Agent at work | `star` | The star (`.desk-star`), the glow of a window Eris uses, her errand's thread and answer, and her ring while she reads (ADR 0271, ADR 0275); 3:1 on every surface |
+| endue's products | `product-mark` | The hand-written word of a product's name ("endue ID"), lavender in Stone and a step deeper in Ink, as endue.ai draws it (ADR 0777); 3:1 on the background, card and popover; nothing else |
 | Status | `success`, `warning`, `danger`, `info` | Each has `-foreground`, `-text`, `-soft`, `-border` companions |
 | Structure | `border`, `input`, `ring` | Dividers, control borders, keyboard focus |
 | Floating layers | `tooltip`, `tooltip-text`, `scrim`, `shadow-sm`, `shadow-md`, `shadow-lg` | Overlays and their text |
@@ -135,6 +138,23 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 The shell's existing unprefixed scale names alias these tokens. App frames use the prefixed names.
 A theme app's type, shape and motion layers retune the scale through presets (below), so a page that
 reads the tokens follows a theme's typeface, corners, density and motion without knowing it.
+
+## Product names
+
+endue's products are named as endue.ai names them: "endue", then the product's word (AI, Space, Live,
+OS, ID) as a hand-written mark, Caveat Bold's outline tilted 4 degrees, in `--desk-product-mark`
+(ADR 0777). `@endue-ai/ui` draws it, in the shell and on every page alike:
+
+- `productText(text)` returns the words with every "endue ID", "endue AI", "endue Space", "endue Live"
+  and "endue OS" in them drawn as the name, in one span; words without a name stay the string they
+  were. Use it where the desk's own words reach the screen: a label, a button, a status line.
+- `productName("id")` is one name. The word stays in the page out of sight, so the name is read aloud,
+  found and copied as "endue ID"; the mark itself is hidden from assistive technology.
+- What a person or an agent wrote stays as written, and so do words outside the page: a window's
+  title, a notification, an `aria-label`, what Eris says aloud.
+- On a fill (a primary or danger button) the mark takes the fill's ink, as the logo goes mono on a
+  colour: the fill sets `--desk-product-ink` to its text colour.
+- Only the five words have a mark; "endue" stays in the text's own type and colour.
 
 ## Icons
 

@@ -5,6 +5,7 @@
  * Delete Agent after asking.
  */
 import type { StudioAgentsFacetsResult } from "@endue-ai/bridge";
+import { productText } from "@endue-ai/ui";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
 import { boardText } from "../board-copy";
@@ -152,7 +153,7 @@ export function settingsPart(
       s.deleting
         ? [
             h("span", { class: "studio-insp-label" }, t("inspDeleteAsk", { name: o.name })),
-            h("span", { class: "studio-insp-hint" }, t("inspDeleteWarn")),
+            h("span", { class: "studio-insp-hint" }, productText(t("inspDeleteWarn"))),
             h(
               "div",
               { class: "studio-insp-actions" },
