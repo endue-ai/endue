@@ -20,7 +20,9 @@ const CONTROL =
 export function listenForShortcuts(win: Window, shortcuts: ShortcutRouter): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-    const target = event.target as Element | null;
+    // The element with the focus, also inside a component's shadow root, where the window sees
+    // only the component (a session group's button in a local agent's view).
+    const target = (event.composedPath()[0] ?? event.target) as Element | null;
     const editable = target?.closest?.(
       "input, textarea, select, [contenteditable]:not([contenteditable=false])",
     );
