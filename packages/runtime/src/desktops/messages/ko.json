@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "왼쪽 아래 사분면",
   "desktops.placeBottomRight": "오른쪽 아래 사분면",
   "desktops.putInDrawer": "서랍에 넣기",
+  "desktops.changeKeys": "단축키 바꾸기…",
   "desktops.pinned": "고정됨",
   "desktops.floating": "플로팅",
   "desktops.full": "데스크톱은 {n}개까지 만들 수 있습니다.",

@@ -6,15 +6,15 @@
   "description": "The desk shell's own policy: a profile's named desktops and what it lays out on each, the keys that switch desktops and move windows between them, Eris's mesh and soul text, the shell's colours on top of desk.theme, and the sample profiles.",
   "contributes": {
     "keys": [
-      { "key": "Mod+1", "command": "desk.shell.desktop-1" },
-      { "key": "Mod+2", "command": "desk.shell.desktop-2" },
-      { "key": "Mod+3", "command": "desk.shell.desktop-3" },
-      { "key": "Mod+4", "command": "desk.shell.desktop-4" },
-      { "key": "Mod+5", "command": "desk.shell.desktop-5" },
-      { "key": "Mod+6", "command": "desk.shell.desktop-6" },
-      { "key": "Mod+7", "command": "desk.shell.desktop-7" },
-      { "key": "Mod+8", "command": "desk.shell.desktop-8" },
-      { "key": "Mod+9", "command": "desk.shell.desktop-9" },
+      { "key": "Mod+1", "mac": "Control+1", "command": "desk.shell.desktop-1" },
+      { "key": "Mod+2", "mac": "Control+2", "command": "desk.shell.desktop-2" },
+      { "key": "Mod+3", "mac": "Control+3", "command": "desk.shell.desktop-3" },
+      { "key": "Mod+4", "mac": "Control+4", "command": "desk.shell.desktop-4" },
+      { "key": "Mod+5", "mac": "Control+5", "command": "desk.shell.desktop-5" },
+      { "key": "Mod+6", "mac": "Control+6", "command": "desk.shell.desktop-6" },
+      { "key": "Mod+7", "mac": "Control+7", "command": "desk.shell.desktop-7" },
+      { "key": "Mod+8", "mac": "Control+8", "command": "desk.shell.desktop-8" },
+      { "key": "Mod+9", "mac": "Control+9", "command": "desk.shell.desktop-9" },
       {
         "key": "Mod+Shift+1",
         "mac": "Control+Shift+1",
@@ -60,8 +60,16 @@
         "mac": "Control+Shift+9",
         "command": "desk.shell.move-to-desktop-9"
       },
-      { "key": "Mod+Shift+]", "command": "desk.shell.desktop-next" },
-      { "key": "Mod+Shift+[", "command": "desk.shell.desktop-previous" },
+      {
+        "key": "Mod+Shift+]",
+        "mac": "Control+Meta+ArrowRight",
+        "command": "desk.shell.desktop-next"
+      },
+      {
+        "key": "Mod+Shift+[",
+        "mac": "Control+Meta+ArrowLeft",
+        "command": "desk.shell.desktop-previous"
+      },
       { "key": "Mod+Shift+\\", "command": "desk.shell.desktops-overview" }
     ],
     "settings": {

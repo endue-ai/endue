@@ -69,13 +69,16 @@ test.describe("desktops are a named, open-ended list", () => {
     await expect(desktop(page, 2)).toHaveAttribute("aria-pressed", "true");
     await expect(desktop(page, 2)).toHaveAttribute("aria-label", "Desktop 2 · Plan (⌃2)");
     await expect(page.locator(".mode-chip.is-current .mode-dirty")).toBeVisible();
-    // ⌘5 and ⌘6 reach the new ones; ⌘⇧] and ⌘⇧[ go round the list.
-    await page.keyboard.press("Meta+5");
+    // ⌃5 and ⌃6 reach the new ones; ⌃⌘→ and ⌃⌘← go round the list (⌘5 and ⇧⌘] are a window's
+    // tabs, ADR 0777).
+    await page.keyboard.press("Control+5");
     await expect(desktop(page, 5)).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Meta+Shift+BracketRight");
+    await page.keyboard.press("Control+Meta+ArrowRight");
     await expect(desktop(page, 6)).toHaveAttribute("aria-pressed", "true");
-    await page.keyboard.press("Meta+Shift+BracketRight");
+    await page.keyboard.press("Control+Meta+ArrowRight");
     await expect(desktop(page, 1)).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Control+Meta+ArrowLeft");
+    await expect(desktop(page, 6)).toHaveAttribute("aria-pressed", "true");
     await run(page, "desk.shell.desktop-2");
     expect(await shellTree(page, ".desktops")).toMatchSnapshot("switcher-six-named.json");
   });
@@ -214,7 +217,7 @@ test.describe("desktops are a named, open-ended list", () => {
     await calendar.locator(".surface-name").click({ button: "right" });
     await page.getByRole("menuitem", { name: "Move to “Research”" }).click();
     await expect(calendar).toHaveCount(0);
-    await expect(desktop(page, 5)).toHaveAttribute("aria-label", "Desktop 5 · Research (⌘5)");
+    await expect(desktop(page, 5)).toHaveAttribute("aria-label", "Desktop 5 · Research (⌃5)");
     expect(await shellTree(page, ".desktops")).toMatchSnapshot("window-moved.json");
     await desktop(page, 5).click();
     await expect(calendar).toBeVisible();

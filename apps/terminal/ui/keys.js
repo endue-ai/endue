@@ -34,7 +34,9 @@ export const DESK_KEYS = Object.freeze([
   "Mod+Alt+ArrowRight",
   "Mod+Alt+ArrowLeft",
   "Mod+N",
-  "Mod+D",
+  // A window's New tab and Close window (ADR 0777). Ctrl+D is the shell's end of input again.
+  "Mod+T",
+  "Mod+Shift+W",
   "Mod+Alt+D",
   // Arranging windows (ADR 0116): tile, cascade, spread, restore.
   "Mod+Alt+G",
@@ -59,10 +61,17 @@ export const DESK_KEYS = Object.freeze([
   // A window's tabs (ADR 0270): the next and the previous one.
   "Control+PageDown",
   "Control+PageUp",
+  // The desktops: ⌃1…⌃9 on macOS, Ctrl+1…9 elsewhere (ADR 0777). On macOS ⌘1…⌘9 and ⇧⌘] [, a
+  // window's tabs, are Command chords, which all go to the desk.
   "Control+1",
   "Control+2",
   "Control+3",
   "Control+4",
+  "Control+5",
+  "Control+6",
+  "Control+7",
+  "Control+8",
+  "Control+9",
   // Split panes (issue 315): split right and down, and the focus to the pane beside. On macOS
   // ⌘⇧\ is the desktops overview, so split down is ⌃⌘\ (⌘⇧↩ is the Database editor's run-script
   // key, which a desk-wide key would take from it). Elsewhere Control+\ is the shell's quit, so
@@ -76,6 +85,24 @@ export const DESK_KEYS = Object.freeze([
   "Mod+Shift+ArrowRight",
   "Mod+Shift+ArrowUp",
   "Mod+Shift+ArrowDown",
+  // A window's Maximize or restore (ADR 0777).
+  "Control+Alt+Enter",
+]);
+
+/**
+ * The desk's chords outside macOS only: a window's tabs by place, Alt+1…9 (ADR 0777). On macOS
+ * those are ⌘1…⌘9, and Option and a digit stays the shell's typed character.
+ */
+export const DESK_KEYS_ELSEWHERE = Object.freeze([
+  "Alt+1",
+  "Alt+2",
+  "Alt+3",
+  "Alt+4",
+  "Alt+5",
+  "Alt+6",
+  "Alt+7",
+  "Alt+8",
+  "Alt+9",
 ]);
 
 const MODIFIERS = ["Meta", "Control", "Alt", "Shift"];
@@ -128,7 +155,10 @@ export function canonical(combo, platform) {
  */
 export function decide(press, { platform, deskKeys = [], hasSelection = false }) {
   const combo = comboOf(press);
-  const toDesk = [...DESK_KEYS, ...deskKeys].some((chord) => canonical(chord, platform) === combo);
+  const elsewhere = platform === "mac" ? [] : DESK_KEYS_ELSEWHERE;
+  const toDesk = [...DESK_KEYS, ...elsewhere, ...deskKeys].some(
+    (chord) => canonical(chord, platform) === combo,
+  );
   if (toDesk) return "desk";
   const letter = press.key.length === 1 ? press.key.toLowerCase() : "";
   if (platform === "mac") {

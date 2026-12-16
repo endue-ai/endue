@@ -1,6 +1,6 @@
 // Windows and what they show (#82), the twin of packages/runtime/e2e/shell-windows.spec.ts "surfaces as
 // windows" on the CEF desk: read only through desk.windows.list over desk.sock, driven by desk.*
-// commands (⌘N is desk.display.new-surface, ⌘D desk.display.new-tab, ⌘] focus-next) and the
+// commands (⌘N is desk.display.new-surface, ⌘T desk.display.new-tab, ⌘] focus-next) and the
 // person's pointer and keys (support/gestures.ts). The profile's app windows are turned off first
 // and each case starts on a desktop of its own and closes its windows, as the runtime e2e starts on
 // an empty fixture.
