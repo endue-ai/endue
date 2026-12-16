@@ -7,7 +7,7 @@
  * without web views, the app disabled) the page opens in the system browser, as it did.
  */
 import type { ShellCtx } from "../shell/context";
-import { openOnWeb, WEB } from "./endue";
+import { LIVE, openOnWeb, WEB } from "./endue";
 
 const BROWSER = "endue.browser";
 /** How often, and how long apart, the Browser is asked while its window is still loading. */
@@ -35,11 +35,12 @@ async function go(run: Run, url: string): Promise<void> {
 }
 
 /**
- * Show one of endue.ai's pages in a desk window; in the system browser when the desk cannot.
- * Nothing but endue.ai's own origin is ever shown.
+ * Show one of endue.ai's or endue.live's pages in a desk window; in the system browser when the
+ * desk cannot. Nothing but their own origins is ever shown.
  */
 export async function showOnDesk(ctx: ShellCtx, url: string): Promise<Shown> {
-  if (!url.startsWith(`${WEB}/`)) throw new Error(`not an endue.ai page: ${url}`);
+  if (!url.startsWith(`${WEB}/`) && !url.startsWith(`${LIVE}/`))
+    throw new Error(`not an endue.ai or endue.live page: ${url}`);
   const commands = ctx.runtime?.commands;
   if (commands) {
     const run: Run = (command, args) => commands.run(command, args);

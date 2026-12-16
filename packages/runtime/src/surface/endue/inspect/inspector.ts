@@ -8,7 +8,8 @@
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h, render } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
-import { agentHome, dropAgent, keepAgent, openOnWeb } from "../../../system/endue";
+import { agentHome, dropAgent, keepAgent } from "../../../system/endue";
+import { openPage } from "../../../system/endue-open";
 import { text } from "../parts";
 import { type AbilitiesControl, abilitiesControl } from "./abilities-control";
 import { skillsPart, toolsPart, traitPart } from "./abilities-view";
@@ -340,9 +341,9 @@ export function studioInspector(
     open(section) {
       if (!control) return false;
       if (section && ON_WEB.includes(section) && edit?.sheet) {
-        // endue.ai shows it, in the browser: an open part closes, as for the Agents app.
+        // endue.ai shows it, in the desk's Browser (ADR 0774): an open part closes, as for the Agents app.
         if (control.state().part) control.close();
-        void openOnWeb(ctx, `${agentHome(agentId)}/studio/${section}`).catch(() => undefined);
+        void openPage(ctx, `${agentHome(agentId)}/studio/${section}`).catch(() => undefined);
         return true;
       }
       const was = control.state().part;

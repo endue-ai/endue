@@ -11,6 +11,7 @@ import { erisText } from "../eris/copy";
 import type { ErisThread } from "../eris/threads";
 import type { Row } from "../eris/turn-model";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
+import { openTalk } from "../system/endue-open";
 import { selectLocalAgent } from "../system/local-agents";
 import { isLocalAgent, LOCAL_VIEW } from "../system/local-ids";
 import { agentOfView, openAgent } from "./agent-ref";
@@ -69,11 +70,12 @@ function sessionOf(s: DeskState, id: string): string | undefined {
 /** Keep each floating profile's bubble in `layer` (the profiles' own); returns its end. */
 export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
   const bubbles = new Map<HTMLElement, HTMLElement>();
-  const press = (view: string) => {
+  const press = (view: string, e: MouseEvent) => {
     const s = ctx.store.get();
     const said = agentSaid(s, view);
     if (said?.url) {
-      void ctx.bridge.studio?.open(said.url);
+      // Its conversation in its window on the desk; ⌘ opens endue.ai (ADR 0774).
+      openTalk(ctx, { url: said.url }, e);
       return;
     }
     const local = view.startsWith(LOCAL_VIEW) ? view.slice(LOCAL_VIEW.length) : "";
@@ -110,7 +112,7 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
         );
         listen(made, "click", (e) => {
           e.stopPropagation();
-          press(float.dataset.view ?? "");
+          press(float.dataset.view ?? "", e as MouseEvent);
         });
         float.append(made);
         bubbles.set(float, made);

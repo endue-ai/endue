@@ -6,12 +6,14 @@
  * routine's name opens its page on endue.ai, and New routine opens the page that makes one: its
  * prompt, schedule and webhook are written there. On a host without the changes the rows only read.
  */
+
 import type { StudioRoutine } from "@endue-ai/bridge";
 import type { StudioSideBridge } from "../../../bridge/types";
 import type { ShellCtx } from "../../../shell/context";
 import type { Lang } from "../../../shell/copy";
 import { type Child, h } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
+import type { Press } from "../../../system/endue-open";
 import type { EndueKey } from "../copy";
 import { endueText } from "../copy";
 import { text } from "../parts";
@@ -148,7 +150,7 @@ export interface RoutinesPanel {
   routines: List<StudioRoutine>;
   changes: RoutineChanges;
   /** Open a routine's page on endue.ai, or the routines page where one is made. */
-  open?(routineId?: string): void;
+  open?(routineId?: string, press?: Press): void;
 }
 
 function routineRow(ctx: ShellCtx, r: StudioRoutine, o: RoutinesPanel): HTMLElement {
@@ -178,7 +180,7 @@ function routineRow(ctx: ShellCtx, r: StudioRoutine, o: RoutinesPanel): HTMLElem
           type: "button",
           title: t("sideRoutineOpen"),
           "data-action": "routine-open",
-          onClick: () => o.open?.(r.id),
+          onClick: (e: MouseEvent) => o.open?.(r.id, e),
         },
         r.name,
         icon("pop-out", 12),
@@ -275,7 +277,7 @@ export function routinesPanel(ctx: ShellCtx, o: RoutinesPanel): Child[] {
               class: "btn btn-xs",
               type: "button",
               "data-action": "routine-new",
-              onClick: () => o.open?.(),
+              onClick: (e: MouseEvent) => o.open?.(undefined, e),
             },
             icon("plus", 12),
             text(ctx, "sideRoutineNew"),

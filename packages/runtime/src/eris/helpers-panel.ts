@@ -1,5 +1,6 @@
 import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
+import { openTalk } from "../system/endue-open";
 import { erisText } from "./copy";
 import { tellCutTurn } from "./cut-turn";
 import { defineDelegation, HELPERS, type Helper, helperRows, helperStateLabel } from "./delegation";
@@ -67,7 +68,8 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
                   type: "button",
                   "data-key": row.id,
                   class: "btn btn-xs",
-                  onClick: () => void ctx.bridge.studio?.open(href),
+                  onClick: (e: MouseEvent) =>
+                    openTalk(ctx, { url: href, ...(row.agent ? { agent: row.agent } : {}) }, e),
                 },
                 tr("turn.conversation"),
               )

@@ -16,9 +16,9 @@ import {
   ENDUE_AGENT_VIEW,
   flipCard,
   loadEndue,
-  openOnWeb,
   readFacets,
 } from "../../system/endue";
+import { openPage, type Press } from "../../system/endue-open";
 import { openAgentStudio } from "../../system/endue-studio";
 import type { Mounted } from "../views";
 import { lineSpecs, studioBoardView } from "./board";
@@ -33,9 +33,10 @@ import { composer } from "./thread/composer";
 import { threadConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
 import { threadHead, threadIntro } from "./thread/head";
+import { nextConversation, taken } from "./thread/opening";
 import { threadPalette } from "./thread/palette";
 import { rewindAsk } from "./thread/rewind";
-import { agentConversations, seenOf, sideRows } from "./thread/side";
+import { seenOf, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
 import { sidePanel } from "./thread/side-view";
 import { threadTools } from "./thread/tools";
@@ -89,8 +90,8 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     const conversation = control?.thread().conversationId;
     return conversation ? agentConversationPage(id, conversation) : undefined;
   };
-  const open = (page: string) => void openOnWeb(ctx, page).catch(() => undefined);
-  const openAgent = () => open(agentHome(id));
+  const open = (page: string, press?: Press) => void openPage(ctx, page, press).catch(() => {});
+  const openAgent = (press?: Press) => open(agentHome(id), press);
   // The files the agent made, listed in the Outputs panel as the inspector lists them (ADR 0753).
   const sheet = ctx.bridge.studio?.edit?.sheet;
   const files =
@@ -111,9 +112,9 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
         pin();
       },
       stop: () => void control?.stop(),
-      openWeb: () => {
+      openWeb: (press) => {
         const page = webPage();
-        if (page) void openOnWeb(ctx, page).catch(() => undefined);
+        if (page) open(page, press);
       },
       copyLink: () => {
         const page = webPage();
@@ -218,7 +219,8 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
         newThread: (topicId: string) => choose(undefined, topicId),
         openWeb: openAgent,
         openStudio: () => flipCard(ctx, view, true),
-        openRoutines: (routineId?: string) => open(agentRoutinesPage(id, routineId)),
+        openRoutines: (routineId?: string, press?: Press) =>
+          open(agentRoutinesPage(id, routineId), press),
         ...(files ? { filesPart: () => outputsPart(ctx, id, files) } : {}),
       }
     );
@@ -243,9 +245,9 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
       drawThread(true);
     },
     retry: () => void control?.retry(),
-    openWeb: () => {
+    openWeb: (press?: Press) => {
       const page = webPage();
-      if (page) void openOnWeb(ctx, page).catch(() => undefined);
+      if (page) open(page, press);
     },
     failure: control?.failure() ?? "",
     ...(control ? { ask: control.ask } : {}),
@@ -352,13 +354,10 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     const onStudio = s.endue.flipped.includes(view);
     el.dataset.tab = onStudio ? "studio" : "home";
     studio.hidden = !onStudio;
-    if (!chosen && control && !control.thread().conversationId) {
-      const { pinned, recent } = agentConversations(s.endue.conversations, id);
-      const newest = [...pinned, ...recent].sort((a, b) =>
-        (b.lastMessageAt ?? b.updatedAt).localeCompare(a.lastMessageAt ?? a.updatedAt),
-      )[0];
-      if (newest) control.select(newest.id);
-    }
+    const next = nextConversation(s.endue, id, chosen, control?.thread().conversationId);
+    if (next?.asked && control) choose(next.id);
+    else if (next && control) control.select(next.id);
+    if (next?.asked) taken(ctx, id);
     drawHead();
     drawSide();
     drawThread(true);
@@ -379,6 +378,7 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
       s.endue.pictures[id],
       s.endue.conversations,
       s.endue.flipped.includes(view),
+      s.endue.asked[id],
       s.lang,
     ],
     draw,
