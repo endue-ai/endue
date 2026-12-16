@@ -542,7 +542,7 @@
       "additionalProperties": false
     },
     "ComputerPointRequest": {
-      "description": "Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.",
+      "description": "Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. With stay it is a teaching mark instead (ADR 0787): it stays, beside the others that stay, until computer.point.clear or Stop takes them away, and step numbers it, with an arrow from the step before. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -553,24 +553,52 @@
       "additionalProperties": false
     },
     "ComputerPointParams": {
-      "description": "Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default.",
+      "description": "Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. stay keeps it until it is cleared, and seconds is then ignored; at most 9 stay, and the oldest goes first. step is its place in steps the person follows, 1 to 9: a mark with the same step replaces the one there.",
       "type": "object",
       "properties": {
         "frame": { "$ref": "#/$defs/ComputerRect" },
         "caption": { "type": "string", "maxLength": 80 },
         "seconds": { "type": "integer", "minimum": 1, "maximum": 15 },
+        "stay": { "type": "boolean" },
+        "step": { "type": "integer", "minimum": 1, "maximum": 9 },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
       },
       "required": ["frame", "scope"],
       "additionalProperties": false
     },
     "ComputerPointResult": {
-      "description": "Result of computer.point: how long the ring stays.",
+      "description": "Result of computer.point: how long the ring stays, 0 when it stays until it is cleared.",
       "type": "object",
       "properties": {
-        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 }
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 15 }
       },
       "required": ["seconds"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearRequest": {
+      "description": "Take away every teaching mark that stays (computer.point with stay, ADR 0787): the person said to clear them, or pressed the HUD's Clear. Clearing when none stay does nothing. Only callers holding computer:see may ask; the runtime is told with the event computer.point.clear.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.point.clear" },
+        "params": { "$ref": "#/$defs/ComputerPointClearParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearParams": {
+      "description": "Parameters of computer.point.clear.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearResult": {
+      "description": "Result of computer.point.clear: nothing; the marks go.",
+      "type": "object",
+      "properties": {},
       "additionalProperties": false
     },
     "ComputerAxPerformRequest": {
@@ -985,12 +1013,14 @@
       "additionalProperties": false
     },
     "ComputerPointData": {
-      "description": "Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds.",
+      "description": "Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787).",
       "type": "object",
       "properties": {
         "frame": { "$ref": "#/$defs/ComputerRect" },
         "caption": { "type": "string", "maxLength": 80 },
-        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 }
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "stay": { "type": "boolean" },
+        "step": { "type": "integer", "minimum": 1, "maximum": 9 }
       },
       "required": ["frame", "seconds"],
       "additionalProperties": false
@@ -1001,6 +1031,22 @@
       "properties": {
         "event": { "const": "computer.point" },
         "data": { "$ref": "#/$defs/ComputerPointData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearData": {
+      "description": "Payload of computer.point.clear: nothing; every teaching mark that stays goes.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerPointClearEvent": {
+      "description": "The teaching marks that stay are taken away (computer.point.clear), for the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.point.clear" },
+        "data": { "$ref": "#/$defs/ComputerPointClearData" }
       },
       "required": ["event", "data"],
       "additionalProperties": false

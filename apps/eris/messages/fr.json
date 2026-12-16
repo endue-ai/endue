@@ -78,5 +78,8 @@
   "hud.timer": "Minuteur",
   "hud.due": "Comme demandé",
   "hud.timers": "Minuteurs en cours",
-  "hud.progress": "Avancement"
+  "hud.progress": "Avancement",
+  "hud.marks": "Marques à l’écran",
+  "hud.marksCount": "{count} marques à l’écran",
+  "hud.unmark": "Effacer"
 }

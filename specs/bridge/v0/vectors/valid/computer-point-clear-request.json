@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person said to clear the marks",
+  "instance": {
+    "id": 25,
+    "method": "computer.point.clear",
+    "params": {
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

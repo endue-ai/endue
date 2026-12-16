@@ -1,14 +1,16 @@
 //! Eris's marks over other apps (ADR 0635): hands-free numbers over what can be pressed and over
 //! the grid's cells (`voice.numbers`), a ring with a caption round what she points at
-//! (`computer.point`), and her hand on the pointer while an agent operates the computer (`hand`,
-//! ADR 0785), drawn over every app and Space in a see-through window per display. The
+//! (`computer.point`), the teaching marks that stay until `computer.point.clear` (ADR 0787), and
+//! her hand on the pointer while an agent operates the computer (`hand`, ADR 0785), drawn over every
+//! app and Space in a see-through window per display. The
 //! windows take no clicks and never the focus, are left out of screen captures where the OS allows,
 //! and are made when first needed and hidden while their display has nothing on it.
 //!
 //! The shell hears the core's events itself, so the runtime and the HUD are not involved. What goes
 //! where is desk-overlay's; the windows are drawn by desk-compositor on a device of their own, on a
-//! thread of their own (`paint`). A ring goes after its seconds; Stop takes the ring, the numbers and
-//! the hand away; the numbers otherwise stay until hands-free use takes them away.
+//! thread of their own (`paint`). A ring goes after its seconds; Stop takes the ring, the teaching
+//! marks, the numbers and the hand away; the numbers otherwise stay until hands-free use takes them
+//! away, the teaching marks until they are cleared.
 //!
 //! While the screen is shared or recorded nothing shows (ADR 0632): the attention state's `hud` is
 //! the one rule for every surface she draws over other apps, and macOS 15.4 and later capture
@@ -16,6 +18,8 @@
 //! held comes back once sharing ends, unless the person keeps them showing while sharing.
 
 mod hand;
+#[cfg(test)]
+mod heard_tests;
 mod paint;
 
 use std::collections::{HashMap, HashSet};
@@ -68,6 +72,7 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
             event,
             BridgeEvent::VoiceNumbers(_)
                 | BridgeEvent::ComputerPoint(_)
+                | BridgeEvent::ComputerPointClear(_)
                 | BridgeEvent::ComputerActivity(_)
                 | BridgeEvent::AttentionChanged(_)
         )
@@ -160,12 +165,23 @@ pub fn heard(
                 data.frame.width,
                 data.frame.height,
             );
-            marks.ring = Some(Ring {
+            let ring = Ring {
                 frame,
                 caption: data.caption,
-            });
+                step: data.step.and_then(|step| u32::try_from(step).ok()),
+            };
+            if data.stay == Some(true) {
+                marks.keep(ring);
+                return true;
+            }
+            marks.ring = Some(ring);
             *until = Some(now + Duration::from_secs(data.seconds));
             true
+        }
+        BridgeEvent::ComputerPointClear(_) => {
+            let had = !marks.kept.is_empty();
+            marks.kept.clear();
+            had
         }
         BridgeEvent::ComputerActivity(activity)
             if activity.data.state == ComputerActivityState::Stopped =>

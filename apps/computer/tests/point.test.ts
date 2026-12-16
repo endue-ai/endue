@@ -1,7 +1,8 @@
 // endue.computer.point (ADR 0635): "where is the Save button?" Eris finds the control in the
 // accessibility tree of the app in front (or the app named) and rings its frame over any app for a
 // few seconds; with a frame she saw on the screen she rings that. Nothing found rings nothing and
-// tells her to look at the screen. It only shows: no act, no approval.
+// tells her to look at the screen. It only shows: no act, no approval. A teaching mark (ADR 0787)
+// stays, numbered by its step, until endue.computer.clear-marks takes the marks away.
 import { describe, expect, it } from "vitest";
 import { READS, TOOLS } from "../ui/tools.js";
 import { mount } from "./harness";
@@ -110,5 +111,38 @@ describe("endue.computer.point", () => {
   it("point needs a title, a role or a frame", async () => {
     const { host } = await mount();
     await expect(host.invoke("endue.computer.point", {})).rejects.toThrow(/title|frame/);
+  });
+
+  it("a teaching mark stays with its step and its note, without seconds", async () => {
+    const { host } = await mount({
+      handlers: { "computer.point": () => ({ seconds: 0 }) },
+    });
+    const frame = { x: 412, y: 220, width: 160, height: 32 };
+    const answer = (await host.invoke("endue.computer.point", {
+      frame,
+      caption: "두 번째: 형식을 고르세요",
+      stay: true,
+      step: 2,
+      seconds: 9,
+    })) as Record<string, unknown>;
+    expect(sent(host, "computer.point")).toEqual([
+      {
+        frame,
+        caption: "두 번째: 형식을 고르세요",
+        stay: true,
+        step: 2,
+        scope: { permission: "computer:see" },
+      },
+    ]);
+    expect(answer).toEqual({ found: true, frame, stays: true });
+  });
+
+  it("clear-marks takes every mark that stays away, and only reads", async () => {
+    const { host } = await mount({ handlers: { "computer.point.clear": () => ({}) } });
+    expect(TOOLS).toContain("endue.computer.clear-marks");
+    expect(READS.has("endue.computer.clear-marks")).toBe(true);
+    const answer = await host.invoke("endue.computer.clear-marks", {});
+    expect(sent(host, "computer.point.clear")).toEqual([{ scope: { permission: "computer:see" } }]);
+    expect(answer).toEqual({ cleared: true });
   });
 });

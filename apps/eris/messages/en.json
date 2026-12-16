@@ -78,5 +78,8 @@
   "hud.timer": "Timer",
   "hud.due": "As you asked",
   "hud.timers": "Timers running",
-  "hud.progress": "How far along"
+  "hud.progress": "How far along",
+  "hud.marks": "Marks on the screen",
+  "hud.marksCount": "{count} marks on the screen",
+  "hud.unmark": "Clear"
 }

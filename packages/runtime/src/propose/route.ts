@@ -1,7 +1,8 @@
 /**
  * Where a sentence said on the talk line goes: to the desk's stop or resume when it says "stop
  * everything" or "resume" (halt-intent.ts), to her undo, redo or what she did when it asks for one
- * (undo-intent.ts), to what she can do here when it asks only that (eris/abilities.ts), to her walk
+ * (undo-intent.ts), to clearing her teaching marks on "표시 지워", or "지워" while some stay
+ * (eris/marks.ts, ADR 0787), to what she can do here when it asks only that (eris/abilities.ts), to her walk
  * through the permissions on "Eris 설정" (eris/setup-walk.ts), to the work list when it asks for her
  * workers, to a pack
  * when it asks to set a service up (pack.ts),
@@ -16,6 +17,7 @@ import { ABILITIES, abilitiesIntent } from "../eris/abilities";
 import { haltIntent, RESUME_ALL, STOP_ALL } from "../eris/halt-intent";
 import { wantsHelpers } from "../eris/helper-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
+import { UNMARK, unmarkIntent } from "../eris/marks";
 import { SETUP, setupIntent } from "../eris/setup-walk";
 import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "../eris/undo-intent";
 import { serviceOf } from "./pack";
@@ -34,6 +36,7 @@ export type Route =
   | { to: "undo" }
   | { to: "redo" }
   | { to: "acts" }
+  | { to: "unmark" }
   | { to: "talk" };
 
 /** The desk command a route runs at once, with or without a brain. */
@@ -44,6 +47,7 @@ export const GESTURES: Partial<Record<Route["to"], string>> = {
   undo: UNDO_HERS,
   redo: REDO_HERS,
   acts: HER_ACTS,
+  unmark: UNMARK,
   abilities: ABILITIES,
   setup: SETUP,
 };
@@ -53,14 +57,19 @@ const THEME = /\bthemes?\b|테마/i;
 const MADE =
   /\b(views?|dashboards?|boards?|lists?|tables?|agendas?|kanban|charts?|graphs?|timelines?|calendars?|documents?|chats?|profiles?|shortcuts?)\b/i;
 
-/** The route for `text`; `proposing` says whether desk.propose is there to take it. */
-export function routeOf(text: string, proposing = true): Route {
+/**
+ * The route for `text`; `proposing` says whether desk.propose is there to take it, `marked` whether
+ * her teaching marks stay on the screen.
+ */
+export function routeOf(text: string, proposing = true, marked = false): Route {
   // "전부 멈춰", "stop everything": the desk stops it all, brain or not (JV-10).
   const halt = haltIntent(text);
   if (halt) return { to: halt === STOP_ALL ? "stop-all" : "resume-all" };
   // "되돌려", "다시 해", "방금 뭐 했어?": her last request, brain or not (JV-19).
   const undo = undoIntent(text);
   if (undo) return { to: undo === UNDO_HERS ? "undo" : undo === REDO_HERS ? "redo" : "acts" };
+  // "표시 지워", or "지워" while her marks stay: they go, brain or not (ADR 0787).
+  if (unmarkIntent(text, marked)) return { to: "unmark" };
   // "뭐 할 수 있어?": what works on this computer and what a permission would add (#1317).
   if (abilitiesIntent(text)) return { to: "abilities" };
   // "Eris 설정": a walk through the permissions that are off (#1347).

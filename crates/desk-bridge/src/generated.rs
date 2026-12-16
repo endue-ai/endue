@@ -8405,6 +8405,7 @@ pub enum BridgeRequest {
     ComputerAxTree(ComputerAxTreeRequest),
     ComputerAxFind(ComputerAxFindRequest),
     ComputerPoint(ComputerPointRequest),
+    ComputerPointClear(ComputerPointClearRequest),
     ComputerAxPerform(ComputerAxPerformRequest),
     ComputerInputClick(ComputerInputClickRequest),
     ComputerInputMove(ComputerInputMoveRequest),
@@ -8598,6 +8599,7 @@ pub enum BridgeEvent {
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
     ComputerPoint(ComputerPointEvent),
+    ComputerPointClear(ComputerPointClearEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
@@ -9853,7 +9855,7 @@ pub struct ComputerAxFindResult {
     pub elements: Vec<ComputerElement>,
 }
 
-/// Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.
+/// Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. With stay it is a teaching mark instead (ADR 0787): it stays, beside the others that stay, until computer.point.clear or Stop takes them away, and step numbers it, with an arrow from the step before. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerPointRequest {
@@ -9862,7 +9864,7 @@ pub struct ComputerPointRequest {
     pub params: ComputerPointParams,
 }
 
-/// Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default.
+/// Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. stay keeps it until it is cleared, and seconds is then ignored; at most 9 stay, and the oldest goes first. step is its place in steps the person follows, 1 to 9: a mark with the same step replaces the one there.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerPointParams {
@@ -9871,15 +9873,40 @@ pub struct ComputerPointParams {
     pub caption: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub seconds: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stay: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<u64>,
     pub scope: ComputerSeePermission,
 }
 
-/// Result of computer.point: how long the ring stays.
+/// Result of computer.point: how long the ring stays, 0 when it stays until it is cleared.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerPointResult {
     pub seconds: u64,
 }
+
+/// Take away every teaching mark that stays (computer.point with stay, ADR 0787): the person said to clear them, or pressed the HUD's Clear. Clearing when none stay does nothing. Only callers holding computer:see may ask; the runtime is told with the event computer.point.clear.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointClearRequest {
+    pub id: RequestId,
+    pub method: ComputerPointClearRequestMethod,
+    pub params: ComputerPointClearParams,
+}
+
+/// Parameters of computer.point.clear.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointClearParams {
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.point.clear: nothing; the marks go.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointClearResult {}
 
 /// Perform an accessibility action on an element: invalid_params when it does not offer it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -10330,7 +10357,7 @@ pub struct ComputerActivityData {
     pub run_id: Option<String>,
 }
 
-/// Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds.
+/// Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerPointData {
@@ -10338,6 +10365,10 @@ pub struct ComputerPointData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub caption: Option<String>,
     pub seconds: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stay: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub step: Option<u64>,
 }
 
 /// A ring for the desk to draw over other apps (computer.point), for the runtime alone.
@@ -10346,6 +10377,19 @@ pub struct ComputerPointData {
 pub struct ComputerPointEvent {
     pub event: ComputerPointEventEvent,
     pub data: ComputerPointData,
+}
+
+/// Payload of computer.point.clear: nothing; every teaching mark that stays goes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointClearData {}
+
+/// The teaching marks that stay are taken away (computer.point.clear), for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointClearEvent {
+    pub event: ComputerPointClearEventEvent,
+    pub data: ComputerPointClearData,
 }
 
 /// A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted.
@@ -25114,6 +25158,14 @@ pub enum ComputerPointRequestMethod {
     ComputerPoint,
 }
 
+/// The `method` of [`ComputerPointClearRequest`]: always `"computer.point.clear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointClearRequestMethod {
+    #[default]
+    #[serde(rename = "computer.point.clear")]
+    ComputerPointClear,
+}
+
 /// The `method` of [`ComputerAxPerformRequest`]: always `"computer.ax.perform"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerAxPerformRequestMethod {
@@ -25208,6 +25260,14 @@ pub enum ComputerPointEventEvent {
     #[default]
     #[serde(rename = "computer.point")]
     ComputerPoint,
+}
+
+/// The `event` of [`ComputerPointClearEvent`]: always `"computer.point.clear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointClearEventEvent {
+    #[default]
+    #[serde(rename = "computer.point.clear")]
+    ComputerPointClear,
 }
 
 /// The `method` of [`ComputerVolumesListRequest`]: always `"computer.volumes.list"`.

@@ -19,6 +19,7 @@ import { mountKeep } from "./keep";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { warmVoice } from "./local-voice";
+import { marksFirst } from "./marks";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { Flows } from "./moon-flow";
@@ -181,7 +182,7 @@ export function mountEris(
     }),
     // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
     // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
-    answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
+    answer: marksFirst(ctx, undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands }))),
     hearing: (words) => {
       said.hearing(words);
       turnSounds.words(words);

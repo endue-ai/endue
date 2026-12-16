@@ -956,7 +956,8 @@ characters of assistant text. The question body is the text the caller supplied 
 **computer.windows**, **computer.apps.list**, **computer.ax.tree**, **computer.ax.find** and **computer.verbs** see the
 computer under `computer:see`, and **computer.point** shows the person where something is under it: a ring round a
 frame with a one-line caption, over any app for a few seconds, sent to the runtime as the event `computer.point`
-(ADR 0635); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
+(ADR 0635); with `stay` it is a teaching mark that stays, numbered by its `step`, until
+**computer.point.clear** (event `computer.point.clear`) or the stop takes the marks away (ADR 0787); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
 **.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate**, **.hide** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything

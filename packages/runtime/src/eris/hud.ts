@@ -8,8 +8,9 @@
  * picked on the HUD is heard as its number. Her promises (ADR 0650) show on it too, with Listening
  * off as well, unless `desk.eris.hud` is off: the timers that run, counted down by the page, and the
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
- * under her line (JV-25, ADR 0670). The shell draws it, keeps it out of the desk's way (hidden while
- * the desk has the focus) and remembers where the person put it.
+ * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
+ * with Clear (ADR 0787), as her promises do. The shell draws it, keeps it out of the desk's way
+ * (hidden while the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
@@ -26,7 +27,7 @@ export const ASKING_MS = 20_000;
 const MAX_CHOICES = 6;
 const MAX_LINE = 140;
 
-export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due";
+export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due" | "marks";
 
 /** A timer the page counts down: its name, when it ends and its length (ms). */
 export interface HudTimerView {
@@ -38,7 +39,7 @@ export interface HudTimerView {
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
  * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
- * percentage when known.
+ * percentage when known; `marks`, how many of her teaching marks stay on the screen.
  */
 export interface HudView {
   ring: HudRing;
@@ -49,6 +50,7 @@ export interface HudView {
   lang: string;
   progress?: { text: string; percent?: number };
   timers?: HudTimerView[];
+  marks?: number;
 }
 
 /** Her promises, as the HUD reads them (`promise/hub.ts`). */
@@ -57,8 +59,8 @@ export interface HudPromises {
   card(now: number): { line: string; until: number } | undefined;
 }
 
-/** What the person did on the HUD: picked choice `n` (from 1), or closed it. */
-export type HudAct = { act: "pick"; n: number } | { act: "close" };
+/** What the person did on the HUD: picked choice `n` (from 1), closed it, or cleared the marks. */
+export type HudAct = { act: "pick"; n: number } | { act: "close" } | { act: "unmark" };
 
 /** The shell's HUD; hosts without windows over other apps leave it out. */
 export interface HudHost {
@@ -85,6 +87,9 @@ export interface HudDeps {
   promises?: HudPromises;
   /** `desk.eris.hud` is not off: her promises show with Listening off too. */
   allowed?(): boolean;
+  /** How many teaching marks stay on the screen, and clearing them (ADR 0787). */
+  marks?(): number;
+  unmark?(): void;
 }
 
 const ACTIVE = new Set<TalkPhase>(["thinking", "speaking"]);
@@ -192,6 +197,10 @@ export class Hud {
   }
 
   act(act: HudAct): void {
+    if (act.act === "unmark") {
+      this.#deps.unmark?.();
+      return;
+    }
     if (act.act === "close") {
       this.#closed = true;
       this.#push();
@@ -206,7 +215,7 @@ export class Hud {
     );
   }
 
-  /** Listening or the setting changed. */
+  /** Listening, the setting or the marks on the screen changed. */
   refresh(): void {
     this.#push();
   }
@@ -236,17 +245,22 @@ export class Hud {
       ? promises.timers().map(({ label, at, length }) => ({ label, at, length }))
       : [];
     const card = shown ? promises.card(clock.now()) : undefined;
+    const marks = this.#deps.allowed?.() === true ? (this.#deps.marks?.() ?? 0) : 0;
+    const extra = {
+      ...(timers.length > 0 ? { timers } : {}),
+      ...(marks > 0 ? { marks } : {}),
+    };
     const turn = this.#turn();
-    if (turn) return timers.length > 0 ? { ...turn, timers } : turn;
-    if (timers.length === 0 && !card) return null;
+    if (turn) return { ...turn, ...extra };
+    if (timers.length === 0 && !card && marks === 0) return null;
     return {
-      ring: card ? "due" : "timer",
+      ring: card ? "due" : timers.length > 0 ? "timer" : "marks",
       heard: "",
       line: card ? oneLine(card.line) : "",
       follow: 0,
       choices: [],
       lang: lang(),
-      ...(timers.length > 0 ? { timers } : {}),
+      ...extra,
     };
   }
 

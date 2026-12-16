@@ -5315,6 +5315,7 @@ export type BridgeRequest =
   | ComputerAxTreeRequest
   | ComputerAxFindRequest
   | ComputerPointRequest
+  | ComputerPointClearRequest
   | ComputerAxPerformRequest
   | ComputerInputClickRequest
   | ComputerInputMoveRequest
@@ -5478,6 +5479,7 @@ export type BridgeEvent =
   | AgentChangedEvent
   | ComputerActivityEvent
   | ComputerPointEvent
+  | ComputerPointClearEvent
   | WebChangedEvent
   | RoutinesChangedEvent
   | McpChangedEvent
@@ -6300,25 +6302,42 @@ export interface ComputerAxFindResult {
   elements: ComputerElement[];
 }
 
-/** Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows. */
+/** Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. With stay it is a teaching mark instead (ADR 0787): it stays, beside the others that stay, until computer.point.clear or Stop takes them away, and step numbers it, with an arrow from the step before. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows. */
 export interface ComputerPointRequest {
   id: RequestId;
   method: "computer.point";
   params: ComputerPointParams;
 }
 
-/** Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. */
+/** Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. stay keeps it until it is cleared, and seconds is then ignored; at most 9 stay, and the oldest goes first. step is its place in steps the person follows, 1 to 9: a mark with the same step replaces the one there. */
 export interface ComputerPointParams {
   frame: ComputerRect;
   caption?: string;
   seconds?: number;
+  stay?: boolean;
+  step?: number;
   scope: ComputerSeePermission;
 }
 
-/** Result of computer.point: how long the ring stays. */
+/** Result of computer.point: how long the ring stays, 0 when it stays until it is cleared. */
 export interface ComputerPointResult {
   seconds: number;
 }
+
+/** Take away every teaching mark that stays (computer.point with stay, ADR 0787): the person said to clear them, or pressed the HUD's Clear. Clearing when none stay does nothing. Only callers holding computer:see may ask; the runtime is told with the event computer.point.clear. */
+export interface ComputerPointClearRequest {
+  id: RequestId;
+  method: "computer.point.clear";
+  params: ComputerPointClearParams;
+}
+
+/** Parameters of computer.point.clear. */
+export interface ComputerPointClearParams {
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.point.clear: nothing; the marks go. */
+export type ComputerPointClearResult = Record<string, never>;
 
 /** Perform an accessibility action on an element: invalid_params when it does not offer it. */
 export interface ComputerAxPerformRequest {
@@ -6592,17 +6611,28 @@ export interface ComputerActivityData {
   runId?: string;
 }
 
-/** Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds. */
+/** Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787). */
 export interface ComputerPointData {
   frame: ComputerRect;
   caption?: string;
   seconds: number;
+  stay?: boolean;
+  step?: number;
 }
 
 /** A ring for the desk to draw over other apps (computer.point), for the runtime alone. */
 export interface ComputerPointEvent {
   event: "computer.point";
   data: ComputerPointData;
+}
+
+/** Payload of computer.point.clear: nothing; every teaching mark that stays goes. */
+export type ComputerPointClearData = Record<string, never>;
+
+/** The teaching marks that stay are taken away (computer.point.clear), for the runtime alone. */
+export interface ComputerPointClearEvent {
+  event: "computer.point.clear";
+  data: ComputerPointClearData;
 }
 
 /** A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted. */
@@ -15624,6 +15654,7 @@ export interface BridgeMethodMap {
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
   "computer.ax.find": { params: ComputerAxFindParams; result: ComputerAxFindResult };
   "computer.point": { params: ComputerPointParams; result: ComputerPointResult };
+  "computer.point.clear": { params: ComputerPointClearParams; result: ComputerPointClearResult };
   "computer.ax.perform": { params: ComputerAxPerformParams; result: ComputerAxPerformResult };
   "computer.input.click": { params: ComputerInputClickParams; result: ComputerInputClickResult };
   "computer.input.move": { params: ComputerInputMoveParams; result: ComputerInputMoveResult };
@@ -16008,6 +16039,7 @@ export const BRIDGE_METHODS = [
   "computer.ax.tree",
   "computer.ax.find",
   "computer.point",
+  "computer.point.clear",
   "computer.ax.perform",
   "computer.input.click",
   "computer.input.move",
