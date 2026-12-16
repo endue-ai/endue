@@ -83,14 +83,16 @@ fn a_window_eris_is_at_glows_around_its_frame_and_the_others_do_not() {
     let theme = ChromeTheme::default();
     let (_, mail) = windows.iter().find(|(w, _)| w == "endue.mail").unwrap();
     let (node, glow) = under(&scene, &windows, "endue.mail");
-    // In the window's own units, the 2 px around its frame: nothing of it lies over the window.
+    // In the window's own units, a rim 3 px out round its frame (ADR 0760): nothing of it lies
+    // over the window.
     assert_eq!(
         glow.rect,
-        Rect::new(-2.0, -2.0, mail.width + 4.0, mail.height + 4.0)
+        Rect::new(-3.0, -3.0, mail.width + 6.0, mail.height + 6.0)
     );
     assert_eq!(glow.fill, Color::TRANSPARENT.into());
+    assert_eq!(glow.stroke.unwrap().width, 1.5);
     assert_eq!(glow.stroke.unwrap().color, theme.window.glow.fade(0.75));
-    assert_eq!(glow.shadow.unwrap().color, theme.window.glow.fade(0.42));
+    assert_eq!(glow.shadow.unwrap().color, theme.window.glow.fade(0.32));
     assert!(!scene.node(node).unwrap().hit, "the pointer goes through");
     let (_, frame) = under(&scene, &windows, "endue.notes");
     assert_eq!(
