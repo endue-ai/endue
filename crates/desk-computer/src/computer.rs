@@ -68,6 +68,12 @@ pub trait Computer: Send + Sync {
     -> Result<Vec<Element>, Error>;
     /// The running apps.
     fn apps(&self) -> Result<Vec<App>, Error>;
+    /// The app in front (the active one), read alone: `apps` reads every running app, a hundred
+    /// and more on a Mac, each a question to the system, and a look made every two seconds needs
+    /// this one. The default finds it among `apps`.
+    fn front_app(&self) -> Result<Option<App>, Error> {
+        Ok(self.apps()?.into_iter().find(|app| app.active))
+    }
     /// What the app `pid` shows in front (ADR 0615): its window's title, the selected text (never
     /// from a secure field), a browser's page and an editor's document. The default reads the
     /// window list, which gives the title only.

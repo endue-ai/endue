@@ -46,6 +46,16 @@ pub(super) fn running() -> Vec<App> {
     })
 }
 
+/// The app that has the keys, as `running` would describe it, with no other app read.
+pub(super) fn front() -> Option<App> {
+    autoreleasepool(|_| {
+        NSWorkspace::sharedWorkspace()
+            .frontmostApplication()
+            .filter(|app| !app.isTerminated() && app.processIdentifier() > 0)
+            .map(|app| describe(&app))
+    })
+}
+
 /// The app's bundle URL, or `not_found`. Whether named by path or resolved from its bundle id, the
 /// bundle must lie in the system's application folders once its links are followed (ADR 0694): a
 /// link in `/Applications` to a bundle elsewhere, or a bundle id Launch Services found in a
