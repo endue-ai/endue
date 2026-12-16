@@ -311,6 +311,9 @@
   "shell.taskWorkingFor": "en cours",
   "shell.taskHandedFor": "depuis le relais",
   "shell.taskTook": "durée",
+  "shell.taskFollows": "ensuite",
+  "shell.taskQueuedFor": "en attente",
+  "shell.taskQueuedText": "Commence quand la précédente se termine",
   "shell.taskStartedAt": "Commencée à {time}",
   "shell.taskHeadWaiting": "{n} à décider"
 }

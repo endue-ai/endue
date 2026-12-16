@@ -31,6 +31,9 @@ pub(crate) struct Line<'a> {
     /// What was said before it, for a turn that runs beside one that holds the conversation's
     /// session (ADR 0727): the brain reads it first.
     pub primer: Option<&'a str>,
+    /// The person's requests still going in other sessions, which this line may follow (ADR
+    /// 0779): read wherever the line runs.
+    pub going: Option<&'a str>,
     pub language: Option<crate::language::Language>,
     pub desk: Option<&'a BrainDesk>,
     /// What the person handed her with it (ED-12), read.
@@ -46,6 +49,10 @@ pub(crate) struct Said {
     pub language: Option<crate::language::Language>,
     /// What was said before it, for when the turn has to run beside another (ADR 0727).
     pub primer: Option<String>,
+    /// The person's requests still going, by turn, for the brain to follow one (ADR 0779).
+    pub going: Option<String>,
+    /// The turn it follows (ADR 0779).
+    pub after: Option<String>,
 }
 
 /// A turn's message: the desk in words (`desk`, when the line came with it), then the line, then

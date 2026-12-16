@@ -179,6 +179,11 @@ export interface BrainStep {
 
 /** What a turn tells as it goes, besides its steps (FT-06, ADR 0409). */
 export interface BrainTurnHooks {
+  /**
+   * The turn this line follows (ADR 0779): it waits for that turn to end and goes on in its brain
+   * session. Hosts without a core run it at once.
+   */
+  after?: string;
   /** The turn has its id: the one brain.stop takes. */
   started?(turnId: string): void;
   /** Her answer so far, each time more of it arrives. */

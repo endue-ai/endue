@@ -122,7 +122,7 @@ function stepOf(data: BrainTurnData): BrainStep | undefined {
  * brain.say, with the desk the person sees when the runtime gives it (ADR 0109), then that turn's
  * brain.turn events until it completes or fails: one reply. On the way `turn` hears the turn's id,
  * her answer so far at each delta, and each approval of the turn's that waits for the person
- * (FT-06).
+ * (FT-06); `turn.after` names the turn the line follows (ADR 0779).
  */
 function say(
   core: BridgeClient,
@@ -177,7 +177,10 @@ function say(
       else on(event.data);
     });
     const attached = attachments?.length ? { attachments: [...attachments] } : {};
-    core.call("brain.say", { text, ...(desk ? { desk } : {}), ...attached, scope: SCOPE }).then(
+    // A line said after a turn of hers waits for it and goes on in its session (ADR 0779).
+    const after = turn?.after ? { after: turn.after } : {};
+    const params = { text, ...(desk ? { desk } : {}), ...attached, ...after, scope: SCOPE };
+    core.call("brain.say", params).then(
       (result) => {
         turnId = result.turnId;
         turn?.started?.(result.turnId);

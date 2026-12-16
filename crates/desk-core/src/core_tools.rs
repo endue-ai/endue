@@ -31,6 +31,9 @@ const TURN_TOOLS: usize = 32;
 /// The desk's commands every turn names when not all fit, which no line's words call for: her word
 /// on how far along she is (ADR 0670) and her check before she says a task is done (ADR 0671).
 const PINNED: &[&str] = &["desk.eris.progress", crate::eris_lines::CHECK_COMMAND];
+/// The desk's command a line follows a running request with (ADR 0779): pinned too while another
+/// of the person's requests goes on.
+const AFTER: &str = "desk.eris.after";
 /// The longest tool name a brain turn takes.
 const NAME_MAX: usize = 64;
 /// How many tools cmd.tools answers when the call names no limit.
@@ -197,8 +200,11 @@ impl Core {
             tools.extend(named);
             return Some(tools);
         }
-        let pinned =
-            |info: &CommandInfo| info.provider == DESK && PINNED.contains(&info.id.as_str());
+        let others = self.turn_stops.going().iter().any(|(id, _)| id != turn);
+        let pinned = |info: &CommandInfo| {
+            info.provider == DESK
+                && (PINNED.contains(&info.id.as_str()) || (others && info.id == AFTER))
+        };
         tools.extend(commands.iter().filter(|c| pinned(c)).filter_map(tool));
         // The decision model's likeliest commands come next, so they are in the turn (ADR 0730).
         let hinted = |info: &CommandInfo| hint.commands.contains(&info.id) && !pinned(info);

@@ -11,7 +11,9 @@
  * the work it handed off. What she checked before saying it is done (`desk.eris.check`, ADR 0671)
  * shows on the card, and each turn's check is counted. Every turn is a task of hers (ADR 0728), and
  * what a run of hers names, her plan, her check and the work she hands off go to the task whose call
- * it is, whichever turn the card follows (`task-runs.ts`, ADR 0758).
+ * it is, whichever turn the card follows (`task-runs.ts`, ADR 0758). A line that says it comes
+ * after a task of hers, or one she follows herself (`desk.eris.after`), joins that task's line of
+ * work and waits for it in the core (ADR 0779).
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { countMetric } from "../metrics/count";
@@ -27,6 +29,9 @@ import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
 import { pressRow } from "./row-press";
 import type { Avoid, Box } from "./said";
+import { AFTER_COMMAND, mountAfter, turnOf } from "./task-after";
+import { followOf } from "./task-follow";
+import { joinOf, lineOf } from "./task-lines";
 import { RunMatcher } from "./task-runs";
 import { type TaskHandle, trackTask } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
@@ -181,6 +186,13 @@ export function mountTurns(
       more: hintOf(result),
     };
   };
+  // Her tool to wait for a request still running (ADR 0779).
+  const offAfter = mountAfter(ctx);
+  /** Her task joins the line of the request of turn `turn` she waits for (ADR 0779). */
+  const joinTurn = (t: TaskHandle, turn: string) => {
+    const target = ctx.store.get().erisTasks.find((x) => x.turnId === turn);
+    if (target) t.join(lineOf(target), target.n);
+  };
   /** Which task a run of hers belongs to: her turns run side by side (ADR 0758). */
   const runs = new RunMatcher<TaskHandle>();
   /** The task's side of a run: what it names, her plan and check, what its answer tells. */
@@ -188,6 +200,7 @@ export function mountTurns(
     const mine = runs.run(id);
     if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
     if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
+    if (id === AFTER_COMMAND) mine.do((t) => joinTurn(t, turnOf(args)));
     if (hint.window || hint.agent) mine.do((t, call) => t.hint(id, hint, call));
     return ({ batch, url, failed, more }: Said) =>
       mine.do((t, call) => {
@@ -245,8 +258,11 @@ export function mountTurns(
         }));
       card.begin(line, waiting.length > 1 ? waiting : [], spoken);
       watch?.()?.begin(spoken);
-      // Every turn is a task of hers, whichever the card follows (ADR 0728).
-      const task = trackTask(ctx.store, line, spoken, () => ctx.ticker.now());
+      // Every turn is a task of hers, whichever the card follows (ADR 0728); one that says it
+      // comes after a running task joins its line and waits for it (ADR 0779).
+      const follow = followOf(line);
+      const joined = follow ? joinOf(ctx.store.get().erisTasks, follow) : undefined;
+      const task = trackTask(ctx.store, line, spoken, () => ctx.ticker.now(), joined);
       return {
         step: (step) => {
           task.step(step);
@@ -258,6 +274,7 @@ export function mountTurns(
           if (live() && !own) card.step(step);
         },
         hooks: {
+          ...(joined ? { after: joined.after } : {}),
           started: (id) => {
             task.named(id);
             if (!live()) return;
@@ -310,6 +327,7 @@ export function mountTurns(
     dispose() {
       offRuns?.();
       offWork();
+      offAfter();
     },
   };
 }

@@ -311,6 +311,9 @@
   "shell.taskWorkingFor": "进行中",
   "shell.taskHandedFor": "交出后",
   "shell.taskTook": "用时",
+  "shell.taskFollows": "接着",
+  "shell.taskQueuedFor": "排队",
+  "shell.taskQueuedText": "前一项结束后开始",
   "shell.taskStartedAt": "{time} 开始",
   "shell.taskHeadWaiting": "待你决定 {n}"
 }

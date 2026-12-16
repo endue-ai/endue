@@ -194,6 +194,17 @@ describe("the shell bridge over the core", () => {
     ]);
   });
 
+  test("brain.say names the turn a line follows (ADR 0779)", async () => {
+    const { stub, bridge, calls } = setup({ "brain.say": () => ({ turnId: "t8" }) });
+    const reply = bridge.brain.say("then send it", undefined, undefined, { after: "t7" });
+    await tick();
+    stub.emit(turn("t8", "completed"));
+    await reply;
+    expect(calls()).toEqual([
+      { method: "brain.say", params: { text: "then send it", after: "t7", scope: SCOPE } },
+    ]);
+  });
+
   test("brain.say keeps its turn's events that arrive before the call answers", async () => {
     let emit: (event: BridgeEvent) => void = () => undefined;
     const { stub, bridge } = setup({

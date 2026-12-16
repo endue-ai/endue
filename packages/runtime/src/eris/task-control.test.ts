@@ -73,4 +73,29 @@ describe("the person's word on one of her tasks (ADR 0728)", () => {
     expect(await stopTask(d.ctx, 2)).toBe(false);
     expect(d.stop).not.toHaveBeenCalled();
   });
+
+  it("names a line of work by its number, stops it all, and tells how its running task stands", async () => {
+    // Line 1: the mail runs, the summary follows it and waits its turn.
+    const d = desk([
+      task(1, 1, "메일 정리해줘", { now: "메일 · 받은편지함" }),
+      task(2, 2, "블로그 초안 써줘"),
+      task(3, 1, "끝나면 요약해서 보내줘", { follows: 1 }),
+    ]);
+    expect(named(d.store.get().erisTasks, { n: 1 }).map((t) => t.key)).toEqual([1]);
+    expect(await controlTask(d.ctx, "1번 어디까지 했어?")).toBe(
+      "1번 작업을 하고 있어요: 메일 · 받은편지함",
+    );
+    expect(await controlTask(d.ctx, "1번 멈춰")).toBe("1번 작업을 멈췄어요: 메일 정리해줘");
+    expect(d.stop.mock.calls.map(([turn]) => turn)).toEqual(["t1", "t3"]);
+  });
+
+  it("stops a task that follows, and those after it, not the one before it", async () => {
+    const d = desk([
+      task(1, 1, "메일 정리해줘"),
+      task(2, 1, "끝나면 요약해줘", { follows: 1 }),
+      task(3, 1, "그다음 보내줘", { follows: 1 }),
+    ]);
+    expect(await stopTask(d.ctx, 2)).toBe(true);
+    expect(d.stop.mock.calls.map(([turn]) => turn)).toEqual(["t2", "t3"]);
+  });
 });

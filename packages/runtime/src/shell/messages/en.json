@@ -311,6 +311,9 @@
   "shell.taskWorkingFor": "working",
   "shell.taskHandedFor": "since handed",
   "shell.taskTook": "took",
+  "shell.taskFollows": "next",
+  "shell.taskQueuedFor": "queued",
+  "shell.taskQueuedText": "Starts when the one before it ends",
   "shell.taskStartedAt": "Started at {time}",
   "shell.taskHeadWaiting": "{n} need you"
 }

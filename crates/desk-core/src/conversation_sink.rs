@@ -29,6 +29,8 @@ pub(crate) struct Sink<'a> {
     pub(crate) steps: Vec<MemoryStep>,
     /// Raised by brain.stop (ADR 0409): the sink says nothing more and takes no further call.
     pub(crate) stop: Option<Arc<AtomicBool>>,
+    /// Raised once the turn says completed or failed: it no longer counts as going (ADR 0779).
+    pub(crate) done: Option<Arc<AtomicBool>>,
     /// Her words since the turn changed something, held until she checks it (ADR 0671).
     kept: Option<String>,
 }
@@ -46,6 +48,7 @@ impl<'a> Sink<'a> {
             prefix: None,
             steps: Vec::new(),
             stop: None,
+            done: None,
             kept: None,
         }
     }
@@ -91,6 +94,7 @@ impl<'a> Sink<'a> {
         if self.stopped() {
             return;
         }
+        let ends = matches!(kind, BrainTurnKind::Completed | BrainTurnKind::Error);
         self.events.publish(BridgeEvent::BrainTurn(BrainTurnEvent {
             event: Default::default(),
             data: BrainTurnData {
@@ -102,6 +106,9 @@ impl<'a> Sink<'a> {
                 reason,
             },
         }));
+        if let Some(done) = self.done.as_ref().filter(|_| ends) {
+            done.store(true, Ordering::SeqCst);
+        }
     }
 
     /// A tool step: Eris hands work to a command (`Tool`), or its answer went back (`ToolResult`).

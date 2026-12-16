@@ -24,6 +24,8 @@ struct Turn {
     /// Who said the line; only they may stop it.
     caller: Option<String>,
     stop: Arc<AtomicBool>,
+    /// Raised once it said completed or failed (ADR 0779).
+    done: Arc<AtomicBool>,
     /// The local agent runs its calls started.
     runs: Vec<String>,
     /// The person's line, when the person said it: what their words asked for (ADR 0470).
@@ -46,6 +48,11 @@ impl TurnStops {
         Arc::clone(&self.lock().entry(turn.to_owned()).or_default().stop)
     }
 
+    /// Turn `turn`'s end: raised once it said completed or failed.
+    pub(crate) fn done_flag(&self, turn: &str) -> Arc<AtomicBool> {
+        Arc::clone(&self.lock().entry(turn.to_owned()).or_default().done)
+    }
+
     /// `caller` said turn `turn`'s line; `line` is its text when the person said it.
     pub(crate) fn said(&self, turn: &str, caller: &str, line: Option<&str>) {
         let mut turns = self.lock();
@@ -57,6 +64,28 @@ impl TurnStops {
     /// The person's line of turn `turn` while it goes on, when the person said it.
     pub(crate) fn line(&self, turn: &str) -> Option<String> {
         self.lock().get(turn).and_then(|t| t.line.clone())
+    }
+
+    /// Who said turn `turn`'s line, while it goes on.
+    pub(crate) fn caller_of(&self, turn: &str) -> Option<String> {
+        self.lock().get(turn).and_then(|t| t.caller.clone())
+    }
+
+    /// The person's lines still going and not stopped, oldest first, each with its turn.
+    pub(crate) fn going(&self) -> Vec<(String, String)> {
+        let turns = self.lock();
+        let mut going: Vec<(String, String)> = turns
+            .iter()
+            .filter(|(_, t)| !t.stop.load(Ordering::SeqCst) && !t.done.load(Ordering::SeqCst))
+            .filter_map(|(id, t)| Some((id.clone(), t.line.clone()?)))
+            .collect();
+        let number = |id: &str| {
+            id.trim_start_matches('t')
+                .parse::<u64>()
+                .unwrap_or(u64::MAX)
+        };
+        going.sort_by_key(|(id, _)| number(id));
+        going
     }
 
     /// A call of turn `turn` started local agent run `run`.

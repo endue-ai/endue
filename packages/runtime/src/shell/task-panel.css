@@ -159,6 +159,8 @@
 .task-status[data-status="done"] { background: var(--desk-text-muted); color: var(--desk-popover); }
 .task-status[data-status="failed"] { background: var(--desk-danger); color: var(--desk-danger-foreground); }
 .task-status[data-status="stopped"] { border-color: var(--desk-text-muted); color: var(--desk-text-muted); }
+/* A task that waits its turn in its line of work (ADR 0779): an empty ring. */
+.task-status[data-status="queued"] { border-color: var(--desk-text-muted); }
 .task-status > svg { stroke-width: 3; }
 .task-main { display: grid; gap: 2px; min-width: 0; }
 .task-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
@@ -169,6 +171,16 @@
   white-space: nowrap;
 }
 .task-row[data-listed="ended"] .task-line { color: var(--desk-text-muted); }
+/* A task that follows another in its line (ADR 0779): "next" before its request. */
+.task-next-chip {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-warning);
+  border-radius: var(--radius-sm);
+  color: var(--desk-warning-text);
+  font-size: var(--text-xs);
+  line-height: var(--space-4);
+}
 .task-row[data-open="true"] .task-line { white-space: normal; overflow-wrap: anywhere; }
 /* Where it went: the set's icons in the muted text colour; one that waits or failed, its status dot. */
 .task-icons { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--desk-text-muted); }
