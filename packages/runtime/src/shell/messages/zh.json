@@ -54,6 +54,7 @@
   "shell.codex": "Codex",
   "shell.custom": "自定义连接",
   "shell.brainFallback": "无法连接你选择的大脑，现由这台电脑上的大脑回答。",
+  "shell.brainSettings": "大脑设置…",
   "shell.change": "更改",
   "shell.calendar": "日历",
   "shell.mail": "邮件",

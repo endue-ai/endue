@@ -380,5 +380,6 @@
   "eris.thread.offScreen": "hors de l’écran",
   "eris.agentSaid.answered": "a répondu",
   "eris.agentSaid.asks": "vous demande",
-  "eris.agentSaid.failed": "échec"
+  "eris.agentSaid.failed": "échec",
+  "eris.brain.key": "Je ne prends pas de clé dans la conversation. Mettez-la dans Réglages › Cerveau, qui la range dans le trousseau."
 }

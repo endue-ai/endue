@@ -9,6 +9,7 @@ import { systemNoticesRow } from "./system-notices-row";
 export const SECTIONS = [
   "account",
   "general",
+  "brain",
   "voice",
   "phone",
   "appearance",
@@ -27,6 +28,8 @@ const TERMS: Record<SettingsSection, string> = {
     "account endue id profile name avatar picture email user language region time zone timezone notifications inbox sign in sign out login logout 계정 프로필 이름 아바타 사진 이메일 사용자 언어 지역 시간대 알림 인박스 로그인 로그아웃 회원가입",
   general:
     "general desk preferences Eris approvals ask confirm 일반 설정 정보 에리스 다시 묻지 않기 확인 승인 묻기",
+  brain:
+    "brain model llm eris local ollama lm studio llama.cpp vllm openrouter openai gemini groq key byok api connection fallback work 두뇌 모델 로컬 키 연결 작업 대신 되돌리기",
   voice:
     "eris voice listen listening hey wake word name follow-up sounds earcons speech hearing local Qwen3-TTS microphone hud overlay position words vocabulary work display threads strength calm chips 에리스 음성 듣기 이름 효과음 소리 계속 듣기 마이크 로컬 모델 위치 단어 작업 표시 실 세기 차분하게 값 조각",
   phone:
@@ -122,6 +125,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "erisAnswers",
     "erisApprovalsLink",
   ],
+  brain: ["brain", "brainDescription"],
   phone: ["phone", "phoneDescription", "phone.title", "phone.page", "phone.pair", "phone.devices"],
   hands: ["hands", "handsDescription"],
   notifications: [

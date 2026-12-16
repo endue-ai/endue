@@ -54,6 +54,7 @@
   "shell.codex": "Codex",
   "shell.custom": "Verbindung",
   "shell.brainFallback": "Das gewählte Gehirn ist nicht erreichbar, deshalb antwortet das auf diesem Computer.",
+  "shell.brainSettings": "Gehirn-Einstellungen…",
   "shell.change": "Ändern",
   "shell.calendar": "Kalender",
   "shell.mail": "Mail",
