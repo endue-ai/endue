@@ -54,13 +54,27 @@ const CRITICAL = [
   "bezahlen",
 ];
 
-/** Whether `text` names an act that cannot be taken back. */
-export function critical(text: string): boolean {
+/** Words that send a message: a send of her own may count down instead (ADR 0786). */
+const SENDS = new Set(["보내", "전송", "送信", "发送", "send", "envoyer", "senden"]);
+
+/** Whether `text` names a send and nothing else that cannot be taken back. */
+function sendsOnly(text: string): boolean {
+  return (
+    critical(text) &&
+    !critical(
+      text,
+      CRITICAL.filter((w) => !SENDS.has(w)),
+    )
+  );
+}
+
+/** Whether `text` names an act that cannot be taken back (of `words`, the critical ones). */
+export function critical(text: string, words: readonly string[] = CRITICAL): boolean {
   const spaced = ` ${text
     .toLowerCase()
     .replace(/[._/:"'()[\]-]+/gu, " ")
     .replace(/\s+/gu, " ")} `;
-  return CRITICAL.some((word) =>
+  return words.some((word) =>
     /^[a-zäöüéè]+$/u.test(word) ? spaced.includes(` ${word} `) : spaced.includes(word),
   );
 }
@@ -70,12 +84,24 @@ export function approvalTier(data: PermApprovalData, title?: string): Tier {
   if (data.action === "net.fetch") return /^\s*delete\b/iu.test(data.preview?.text ?? "") ? 3 : 2;
   if (data.action === "fs.write" || data.action === "proc.spawn") return 2;
   if (data.action === "memory.remember" || data.action === "system.act") return 2;
-  const said = [
-    data.target,
-    title ?? "",
-    data.preview?.kind === "args" ? "" : (data.preview?.text ?? ""),
-  ];
-  return said.some(critical) ? 3 : 2;
+  return saidOf(data, title).some((text) => critical(text)) ? 3 : 2;
+}
+
+/** What a held call says of itself: its target, its command's title and its preview. */
+const saidOf = (data: PermApprovalData, title?: string) => [
+  data.target,
+  title ?? "",
+  data.preview?.kind === "args" ? "" : (data.preview?.text ?? ""),
+];
+
+/**
+ * Whether a tier 3 call is one only because it sends: a message out, nothing paid, published or
+ * deleted (ADR 0786). A fetch is never one: its body may be anything.
+ */
+export function sends(data: PermApprovalData, title?: string): boolean {
+  if (approvalTier(data, title) < 3 || data.action === "net.fetch") return false;
+  const said = saidOf(data, title).filter((text) => critical(text));
+  return said.length > 0 && said.every(sendsOnly);
 }
 
 type What = "write" | "run" | "fetch" | "command" | "web" | "remember" | "computer" | "system";
@@ -132,6 +158,22 @@ export function approvalLine(
   title?: string,
   said?: { what: string; target: string },
 ): string {
+  const { what, target } = partsOf(lang, data, title, said);
+  const line =
+    who === null
+      ? erisText(lang, "ask.mine", { what, target })
+      : erisText(lang, "ask.approval", { who, what, target });
+  const plain = NO_UNDO.has(data.action) && approvalTier(data, title) < 3;
+  return plain ? `${line} ${erisText(lang, "ask.noUndo")}` : line;
+}
+
+/** What a held call does and on what, in words. */
+function partsOf(
+  lang: Language,
+  data: PermApprovalData,
+  title?: string,
+  said?: { what: string; target: string },
+): { what: string; target: string } {
   const kind = whatOf(data.action);
   const what =
     said?.what ??
@@ -142,10 +184,16 @@ export function approvalLine(
   const target = short(
     said?.target ?? (preview ? (data.preview?.text ?? data.target) : data.target),
   );
-  const line =
-    who === null
-      ? erisText(lang, "ask.mine", { what, target })
-      : erisText(lang, "ask.approval", { who, what, target });
-  const plain = NO_UNDO.has(data.action) && approvalTier(data, title) < 3;
-  return plain ? `${line} ${erisText(lang, "ask.noUndo")}` : line;
+  return { what, target };
+}
+
+/** Her own send, said as she goes ahead in `seconds` unless the person stops her (ADR 0786). */
+export function pauseLine(
+  lang: Language,
+  data: PermApprovalData,
+  seconds: number,
+  title?: string,
+  said?: { what: string; target: string },
+): string {
+  return erisText(lang, "ask.pause", { ...partsOf(lang, data, title, said), seconds });
 }

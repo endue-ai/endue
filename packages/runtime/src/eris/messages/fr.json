@@ -210,6 +210,8 @@
   "eris.ask.code": "Numéro : {code}",
   "eris.ask.sayCode": "C’est irréversible : dites le numéro affiché à l’écran.",
   "eris.ask.noUndo": "Ce n’est pas annulable.",
+  "eris.ask.pause": "Dans {seconds} secondes, je vais {what} : {target}. Dites « annule » pour l’arrêter.",
+  "eris.ask.paused": "Arrêté. Pour continuer, dites le nombre à l’écran.",
   "eris.ask.yes": "C’est parti.",
   "eris.ask.no": "D’accord, je ne le fais pas.",
   "eris.ask.later": "Je vous redemanderai plus tard.",

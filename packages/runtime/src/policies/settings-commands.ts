@@ -10,6 +10,7 @@ const PROTECTED = new Set([
   "desk.buffers.confirm-unsaved",
   "desk.design.markets",
   "desk.eris.approvals",
+  "desk.eris.send-pause",
   "desk.files.fallback",
   "desk.files.history-max-bytes",
   "desk.files.history-max-versions",

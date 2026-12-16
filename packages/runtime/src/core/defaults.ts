@@ -82,6 +82,14 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       'Seconds Eris keeps listening after a spoken line ran, so the next one needs no name (ADR 0601). Silence through them, "stop" or "rest" ends it; 0 turns it off.',
   },
+  "desk.eris.send-pause": {
+    kind: "integer",
+    default: 5,
+    minimum: 0,
+    maximum: 10,
+    description:
+      "Seconds Eris waits before her own send in a turn you started goes ahead, instead of asking for the number on the screen (ADR 0786). Say cancel, or anything else, to stop it; payments, deletions and posts still take the number. 0 asks for the number every time. Only you change it: Eris cannot.",
+  },
   "desk.eris.answer-window": {
     kind: "integer",
     default: 10,

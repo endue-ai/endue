@@ -60,6 +60,12 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "erisApprovalsImportant",
     "erisApprovalsEvery",
     "erisApprovalsNever",
+    "erisSendPause",
+    "erisSendPauseHint",
+    "erisSendPauseOff",
+    "erisSendPause3",
+    "erisSendPause5",
+    "erisSendPause10",
   ],
   appearance: [
     "appearance",
@@ -200,13 +206,23 @@ export function settingsPanel(
       ),
       control,
     );
-  const select = (key: string, title: SettingsCopy, choices: [string, SettingsCopy][]) => {
+  /** A choice of a setting's values; `read` turns the chosen one into the value kept. */
+  const select = (
+    key: string,
+    title: SettingsCopy,
+    choices: [string, SettingsCopy][],
+    read: (value: string) => unknown = (value) => value,
+  ) => {
     const el = h(
       "select",
-      { "aria-label": tr(title), "data-key": key, onChange: () => settings.set(key, el.value) },
+      {
+        "aria-label": tr(title),
+        "data-key": key,
+        onChange: () => settings.set(key, read(el.value)),
+      },
       choices.map(([value, label]) => h("option", { value }, tr(label))),
     );
-    el.value = settings.get<string>(key);
+    el.value = String(settings.get<unknown>(key));
     return el;
   };
   const link = (target: SettingsSection, label: SettingsCopy = target) =>
@@ -242,6 +258,22 @@ export function settingsPanel(
             ["every", "erisApprovalsEvery"],
             ["never", "erisApprovalsNever"],
           ]),
+        ),
+        // Her own send counts down instead of asking for the number (ADR 0786).
+        row(
+          "erisSendPause",
+          "erisSendPauseHint",
+          select(
+            "desk.eris.send-pause",
+            "erisSendPause",
+            [
+              ["0", "erisSendPauseOff"],
+              ["3", "erisSendPause3"],
+              ["5", "erisSendPause5"],
+              ["10", "erisSendPause10"],
+            ],
+            Number,
+          ),
         ),
       ),
       extras.general ?? [],
