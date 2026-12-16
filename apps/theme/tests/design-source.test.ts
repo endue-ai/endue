@@ -75,6 +75,10 @@ const ROLES: Record<string, string> = {
   ...status("warning", "warning"),
   ...status("danger", "destructive"),
   ...status("info", "info"),
+  // Needs the person (LK-03): a status of its own, apart from a failure, with a soft surface and text.
+  statusAttention: "status-attention",
+  statusAttentionSoft: "status-attention-soft",
+  statusAttentionText: "status-attention-text",
   border: "border",
   input: "input",
   ring: "ring",
