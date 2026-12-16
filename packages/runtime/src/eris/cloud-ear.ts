@@ -3,7 +3,8 @@
  * frames are kept as 16 kHz mono, up to the 18 s endue AI takes, and when she stops listening they
  * go to endue AI as one WAV. Its words are the turn's when they come within the deadline and say
  * something; otherwise the core's on-device words stand. Off, shorter than 0.3 s or longer than
- * 18 s, nothing leaves the computer. The on-device recogniser still gives the words so far.
+ * 18 s, or with no voice heard in it (ADR 0779), nothing leaves the computer. The on-device
+ * recogniser still gives the words so far.
  */
 import { type CloudVoiceHost, inTime, miss } from "./cloud-voice";
 

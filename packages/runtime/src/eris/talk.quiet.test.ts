@@ -1,6 +1,6 @@
 /**
  * Acceptance tests of #1561: a listen of hers in which no voice was heard sends nothing to endue AI
- * (ADR 0778). Her spoken turn runs over the bridge's microphone with the cloud voice on, as on a
+ * (ADR 0779). Her spoken turn runs over the bridge's microphone with the cloud voice on, as on a
  * signed-in Mac: kept listening through silence, a follow-up window that passes in silence, a click
  * with nothing said, a turn stopped while it listens and a room sound with no words never ask
  * endue AI's dictation; a voice the device wrote no words for still does, once.
@@ -35,7 +35,11 @@ function microphone(room: Room) {
   const open = new Set<Open>();
   const audio: ShellBridge["audio"] = {
     levels: () => ({ user: [], eris: [] }),
-    capture: async (onFrame: (f: CaptureFrame) => void, _ended?: () => void, o?: CaptureOptions) => {
+    capture: async (
+      onFrame: (f: CaptureFrame) => void,
+      _ended?: () => void,
+      o?: CaptureOptions,
+    ) => {
       const capture: Open = { onFrame, o, words: "" };
       open.add(capture);
       return {
@@ -76,7 +80,13 @@ function desk(room: Room, options: { kept?: boolean; followUp?: number; free?: s
   };
   const cloud: CloudEar = { host, on: () => true };
   let kept = options.kept === true;
-  const keep: Kept = { on: () => kept, end: () => void (kept = false), ends: () => false };
+  const keep: Kept = {
+    on: () => kept,
+    end: () => {
+      kept = false;
+    },
+    ends: () => false,
+  };
   const asked: string[] = [];
   const free = options.free;
   const deps: TalkDeps = {
@@ -100,7 +110,7 @@ function desk(room: Room, options: { kept?: boolean; followUp?: number; free?: s
           handsFree: () => ({
             hear: async (text: string, final: boolean): Promise<HandsFreeHeard> =>
               final && text === free
-                ? { heard: "shown", line: text, mark: "ok" }
+                ? { heard: "shown", line: text, mark: "done" }
                 : { heard: "eris", text },
           }),
           listensAgain: () => false,

@@ -38,6 +38,7 @@ export interface LineState {
 
 export class LineWatch {
   #heard = false;
+  #noise = false;
   #lastLoud = 0;
   #since = 0;
   #floor = 0;
@@ -47,6 +48,7 @@ export class LineWatch {
   /** A new listen from `now`; `heard` when it follows a cut-in, which is already speech. */
   start(now: number, heard = false, words = ""): void {
     this.#heard = heard;
+    this.#noise = false;
     this.#lastLoud = this.#since = this.#at = now;
     this.#floor = 0;
     this.#words = { text: words, at: now };
@@ -54,6 +56,11 @@ export class LineWatch {
 
   get heard(): boolean {
     return this.#heard;
+  }
+
+  /** The person's voice was heard, not the room's sound alone (ADR 0779). */
+  get voiced(): boolean {
+    return this.#heard && !this.#noise;
   }
 
   /** One frame at `now` with its `bands` and the words heard so far. */
@@ -80,6 +87,7 @@ export class LineWatch {
     const pause = endSilence(text, lang);
     const still = text !== "" && now - this.#words.at > pause + WORDS_STILL_MS;
     const noise = this.#heard && text === "" && now - this.#since > NO_WORDS_MS;
+    this.#noise = noise;
     const ended = (this.#heard && now - this.#lastLoud > pause) || still || noise;
     const lastLoud = still ? Math.min(this.#lastLoud, this.#words.at) : this.#lastLoud;
     return { heard: this.#heard && !noise, lastLoud, ended, noise };

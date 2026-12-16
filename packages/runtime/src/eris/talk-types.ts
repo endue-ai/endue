@@ -10,8 +10,11 @@ import type { ErisState } from "./states";
 export interface Ear {
   /** Nine band energies (0..1) at `now`. */
   bands(now: number): Bands;
-  /** Stop listening; resolves with the final words ("" when none were heard). */
-  close(): Promise<string>;
+  /**
+   * Stop listening; resolves with the final words ("" when none were heard). `voiced` false: no
+   * voice was heard in it, or no one reads its words, so only the device writes it down (ADR 0779).
+   */
+  close(voiced?: boolean): Promise<string>;
   /** False for the recorded sample voice. */
   readonly live: boolean;
   /** Whether it turns speech into words. */

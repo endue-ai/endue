@@ -42,7 +42,7 @@ export function past(ear: Ear, heard: string): Ear {
     words: ear.words,
     bands: (now) => ear.bands(now),
     interim: () => after(heard, ear.interim()),
-    close: async () => after(heard, await ear.close()),
+    close: async (voiced) => after(heard, await ear.close(voiced)),
   };
 }
 
