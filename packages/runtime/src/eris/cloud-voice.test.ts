@@ -157,6 +157,52 @@ describe("cloudReply", () => {
     expect(local).toHaveBeenCalledTimes(2);
   });
 
+  it("a line endue AI began or missed in passing goes on in the voice standing in for hers (ADR 0773)", async () => {
+    const own = vi.fn(() => clip().speech);
+    const near = vi.fn((_text: string, _lang: TalkLang) => ({
+      done: Promise.resolve(),
+      stop: () => {},
+    }));
+    const failing = cloud(async (_text, seq) =>
+      seq === 0 ? { ok: true, format: "mp3", data: "a" } : { ok: false, reason: "failed" as const },
+    );
+    const played = () => ({ done: Promise.resolve(), stop: () => {} });
+    await cloudReply({
+      host: failing.host,
+      on: () => true,
+      local: own,
+      standIn: near,
+      play: played,
+    })("One. Two.", "en")?.done;
+    expect(near).toHaveBeenCalledWith("Two.", "en");
+    // Slow from the first sentence: the same.
+    const slow = cloud(async () => ({ ok: false, reason: "timeout" as const }));
+    await cloudReply({ host: slow.host, on: () => true, local: own, standIn: near, play: played })(
+      "하나.",
+      "ko",
+    )?.done;
+    expect(near).toHaveBeenCalledWith("하나.", "ko");
+    expect(own).not.toHaveBeenCalled();
+  });
+
+  it("closed or signed out, the desk's own voice says it, and the voices rest", async () => {
+    const own = vi.fn((_text: string, _lang: TalkLang) => ({
+      done: Promise.resolve(),
+      stop: () => {},
+    }));
+    const near = vi.fn(() => clip().speech);
+    let at = 0;
+    const { host } = cloud(async () => ({ ok: false, reason: "signed_out" as const }));
+    const voices = cloudVoices({ host, on: () => true, local: own, standIn: near, now: () => at });
+    expect(voices.resting()).toBe(false);
+    await voices.reply("One.", "en")?.done;
+    expect(own).toHaveBeenCalledWith("One.", "en");
+    expect(near).not.toHaveBeenCalled();
+    expect(voices.resting()).toBe(true);
+    at = 60_001;
+    expect(voices.resting()).toBe(false);
+  });
+
   it("a stop ends playback and asks for nothing more", async () => {
     const { host, asked, give } = cloud();
     const playing = clip();
