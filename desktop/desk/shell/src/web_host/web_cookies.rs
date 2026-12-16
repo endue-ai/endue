@@ -26,9 +26,18 @@ contained! { wrap_set_cookie_callback:
     }
 }
 
+/// When a cookie set at `now` (CEF's microseconds) expires, and whether it is Secure: a platform on
+/// this machine answers over http, and a Secure cookie would never go back to it. Plain numbers,
+/// so a unit test reads them without CEF, whose strings need its framework loaded.
+fn lifetime(cookie: &WebCookie, now: i64) -> (i64, bool) {
+    let lasts = i64::try_from(cookie.expires_in).unwrap_or(i64::MAX / MICROS);
+    let expires = now.saturating_add(lasts.saturating_mul(MICROS));
+    (expires, cookie.url.starts_with("https://"))
+}
+
 /// `cookie` as CEF takes it, expiring `expires_in` seconds after `now`.
 fn cef_cookie(cookie: &WebCookie, now: Basetime) -> Cookie {
-    let lasts = i64::try_from(cookie.expires_in).unwrap_or(i64::MAX / MICROS);
+    let (expires, secure) = lifetime(cookie, now.val);
     let strict = sys::cef_cookie_same_site_t::CEF_COOKIE_SAME_SITE_STRICT_MODE;
     Cookie {
         name: cookie.name.as_str().into(),
@@ -36,12 +45,10 @@ fn cef_cookie(cookie: &WebCookie, now: Basetime) -> Cookie {
         // No domain: the cookie is the URL's host's alone.
         domain: CefString::default(),
         path: cookie.path.as_str().into(),
-        secure: i32::from(cookie.url.starts_with("https://")),
+        secure: i32::from(secure),
         httponly: 1,
         has_expires: 1,
-        expires: Basetime {
-            val: now.val.saturating_add(lasts.saturating_mul(MICROS)),
-        },
+        expires: Basetime { val: expires },
         same_site: CookieSameSite::from(strict),
         ..Default::default()
     }
@@ -71,8 +78,10 @@ impl WebHost {
 mod tests {
     use super::*;
 
+    // CEF's strings call into its framework, which a unit test does not load (building a `Cookie`
+    // here ended the test binary with SIGSEGV): the test reads the plain parts.
     #[test]
-    fn a_sign_ins_cookie_is_its_hosts_alone_strict_and_short_lived() {
+    fn a_sign_ins_cookie_is_short_lived_and_secure_only_over_https() {
         let cookie = WebCookie {
             url: "https://platform.endue.ai/api/v1/auth/web-handoff".to_owned(),
             name: "endue_handoff".to_owned(),
@@ -80,20 +89,18 @@ mod tests {
             path: "/api/v1/auth/web-handoff".to_owned(),
             expires_in: 60,
         };
-        let set = cef_cookie(&cookie, Basetime { val: 1_000 });
-        assert_eq!(set.name.to_string(), "endue_handoff");
-        assert_eq!(set.value.to_string(), "c0de");
-        assert_eq!(set.domain.to_string(), "");
-        assert_eq!(set.path.to_string(), "/api/v1/auth/web-handoff");
-        assert_eq!((set.secure, set.httponly, set.has_expires), (1, 1, 1));
-        assert_eq!(set.expires.val, 1_000 + 60 * MICROS);
-        let strict = sys::cef_cookie_same_site_t::CEF_COOKIE_SAME_SITE_STRICT_MODE;
-        assert_eq!(*set.same_site.as_ref(), strict);
+        assert_eq!(lifetime(&cookie, 1_000), (1_000 + 60 * MICROS, true));
         // A platform on this machine answers over http: no Secure, or the cookie never goes back.
         let local = WebCookie {
             url: "http://127.0.0.1:4000/api/v1/auth/web-handoff".to_owned(),
+            ..cookie.clone()
+        };
+        assert_eq!(lifetime(&local, 0), (60 * MICROS, false));
+        // A lifetime past what the clock holds stops near its end instead of wrapping round.
+        let forever = WebCookie {
+            expires_in: u64::MAX,
             ..cookie
         };
-        assert_eq!(cef_cookie(&local, Basetime { val: 0 }).secure, 0);
+        assert!(lifetime(&forever, 1_000).0 > i64::MAX - MICROS);
     }
 }
