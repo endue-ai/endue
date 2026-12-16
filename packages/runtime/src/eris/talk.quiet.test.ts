@@ -1,6 +1,6 @@
 /**
  * Acceptance tests of #1561: a listen of hers in which no voice was heard sends nothing to endue AI
- * (ADR 0779). Her spoken turn runs over the bridge's microphone with the cloud voice on, as on a
+ * (ADR 0780). Her spoken turn runs over the bridge's microphone with the cloud voice on, as on a
  * signed-in Mac: kept listening through silence, a follow-up window that passes in silence, a click
  * with nothing said, a turn stopped while it listens and a room sound with no words never ask
  * endue AI's dictation; a voice the device wrote no words for still does, once.

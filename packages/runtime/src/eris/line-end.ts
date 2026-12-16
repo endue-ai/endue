@@ -58,7 +58,7 @@ export class LineWatch {
     return this.#heard;
   }
 
-  /** The person's voice was heard, not the room's sound alone (ADR 0779). */
+  /** The person's voice was heard, not the room's sound alone (ADR 0780). */
   get voiced(): boolean {
     return this.#heard && !this.#noise;
   }

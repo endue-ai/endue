@@ -12,7 +12,7 @@ export interface Ear {
   bands(now: number): Bands;
   /**
    * Stop listening; resolves with the final words ("" when none were heard). `voiced` false: no
-   * voice was heard in it, or no one reads its words, so only the device writes it down (ADR 0779).
+   * voice was heard in it, or no one reads its words, so only the device writes it down (ADR 0780).
    */
   close(voiced?: boolean): Promise<string>;
   /** False for the recorded sample voice. */
