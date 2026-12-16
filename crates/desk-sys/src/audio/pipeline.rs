@@ -265,7 +265,7 @@ impl Framer {
 }
 
 /// A sample in -1.0..=1.0 as 16-bit PCM, rounded and clipped.
-fn pcm(sample: f32) -> i16 {
+pub(super) fn pcm(sample: f32) -> i16 {
     (sample * 32768.0).round().clamp(-32768.0, 32767.0) as i16
 }
 

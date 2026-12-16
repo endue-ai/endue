@@ -44,7 +44,7 @@ impl Scripting for Osascript {
     fn run(&self, script: &Script, params: &Value, stop: &Stop) -> Result<Value, Error> {
         let args = run_args(script, params);
         // One byte past the most an answer may be, so a longer one is seen as such.
-        let read_max = super::MAX_OUTPUT as u64 + 1;
+        let read_max = u64::try_from(super::MAX_OUTPUT).map_or(u64::MAX, |n| n.saturating_add(1));
         let ended = limited::run(&self.program, &args, None, script.limit, stop, read_max);
         let ended = match ended {
             Ok(ended) => ended,

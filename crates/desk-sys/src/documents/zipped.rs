@@ -40,7 +40,7 @@ impl Archive {
             .take(PART_MAX + 1)
             .read_to_end(&mut bytes)
             .map_err(|e| Error::io(&e, &self.name))?;
-        if bytes.len() as u64 > PART_MAX {
+        if u64::try_from(bytes.len()).unwrap_or(u64::MAX) > PART_MAX {
             let why = format!("{}: {inner} is larger than {PART_MAX} bytes", self.name);
             return Err(Error::new(ErrorCode::InvalidParams, why));
         }

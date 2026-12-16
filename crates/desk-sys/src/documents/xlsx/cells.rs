@@ -139,25 +139,21 @@ fn date(serial: f64, date1904: bool) -> String {
     if !serial.is_finite() || !(0.0..3_000_000.0).contains(&serial) {
         return serial.to_string();
     }
-    let days = serial.floor();
-    let seconds = ((serial - days) * 86_400.0).round() as i64;
-    let (days, seconds) = if seconds >= 86_400 {
-        (days + 1.0, 0)
-    } else {
-        (days, seconds)
-    };
+    // Whole seconds from the serial's start, rounded: the serial is checked finite and under
+    // 3,000,000 days above, so an i64 holds them all.
+    let whole = (serial * 86_400.0).round() as i64;
+    let (days, seconds) = (whole / 86_400, whole % 86_400);
     let time = format!(
         "{:02}:{:02}:{:02}",
         seconds / 3600,
         seconds / 60 % 60,
         seconds % 60
     );
-    if days == 0.0 && !date1904 {
+    if days == 0 && !date1904 {
         return time;
     }
     // Days from 1970-01-01: Excel's 1900 system counts 1900 as a leap year, so its serials from
     // 61 on are days since 1899-12-30; the 1904 system counts from 1904-01-01.
-    let days = days as i64;
     let unix = if date1904 {
         days - 24_107
     } else if days >= 61 {
@@ -206,7 +202,7 @@ pub(super) fn column_letters(mut column: u32) -> String {
     let mut letters = Vec::new();
     while column > 0 {
         let rest = (column - 1) % 26;
-        letters.push(char::from(b'A' + rest as u8));
+        letters.push(char::from(b'A' + u8::try_from(rest).unwrap_or(0)));
         column = (column - 1) / 26;
     }
     letters.iter().rev().collect()

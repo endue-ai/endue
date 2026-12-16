@@ -11,13 +11,19 @@ use super::ax::{ax_error, read};
 use crate::ax::Element;
 use crate::{Error, Point, not_found};
 
+/// A coordinate as the hit test takes it, a single: the nearest one, a screen's points being far
+/// inside its range.
+fn single(v: f64) -> f32 {
+    v as f32
+}
+
 pub(super) fn element_at(point: Point) -> Result<Element, Error> {
     // SAFETY: makes the system-wide element; nothing is sent until the hit test.
     let system = unsafe { AXUIElement::new_system_wide() };
     let mut hit: *const AXUIElement = std::ptr::null();
     // SAFETY: a live element and a valid out-pointer; on success it holds a +1 element.
     let error = unsafe {
-        system.copy_element_at_position(point.x as f32, point.y as f32, NonNull::from(&mut hit))
+        system.copy_element_at_position(single(point.x), single(point.y), NonNull::from(&mut hit))
     };
     match error {
         AXError::Success => {}

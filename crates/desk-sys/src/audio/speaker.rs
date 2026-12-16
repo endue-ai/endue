@@ -136,7 +136,9 @@ impl Speaker {
             state.into_device = None;
         }
         let input: Vec<f32> = samples.iter().map(|&s| f32::from(s) / 32768.0).collect();
-        let mut out = Vec::with_capacity(input.len() * rate as usize / sample_rate as usize + 64);
+        // Room for the samples at the new rate: a capacity, so a rate past a length is taken as 1.
+        let rate_of = |n: u32| usize::try_from(n).unwrap_or(1).max(1);
+        let mut out = Vec::with_capacity(input.len() * rate_of(rate) / rate_of(sample_rate) + 64);
         if sample_rate == rate {
             out.extend_from_slice(&input);
         } else {

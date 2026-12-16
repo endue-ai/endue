@@ -3,6 +3,7 @@ import type { Settings } from "../settings";
 import { append, type Child, h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { settingsIcon } from "./icons";
+import { settingsLink } from "./link";
 import { systemNoticesRow } from "./system-notices-row";
 
 export const SECTIONS = [
@@ -209,13 +210,7 @@ export function settingsPanel(
     return el;
   };
   const link = (target: SettingsSection, label: SettingsCopy = target) =>
-    h(
-      "button",
-      { class: "settings-link", type: "button", onClick: () => navigate(target) },
-      h("span", { class: `settings-category-icon ${target}` }, settingsIcon(target)),
-      h("span", {}, tr(label)),
-      settingsIcon("chevron", 14),
-    );
+    settingsLink(target, tr(label), navigate);
   const el = h("div", { class: "settings-panel-body" });
   if (section === "general") {
     append(el, [

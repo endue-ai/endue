@@ -21,8 +21,8 @@ const HISTORY: usize = 100;
 /// Near frames in a row that open the gate, and quiet ones that close it.
 const OPEN_AFTER: u32 = 3;
 const CLOSE_AFTER: u32 = 15;
-/// The floor's percentile of the history.
-const FLOOR_SHARE: f32 = 0.2;
+/// The floor's percentile of the history, as one in how many: the 20th.
+const FLOOR_IN: usize = 5;
 
 /// A near-voice gate over one capture's 20 ms frame levels.
 #[derive(Debug, Clone, Default)]
@@ -75,7 +75,8 @@ impl Gate {
         }
         let mut sorted: Vec<f32> = self.levels.iter().copied().collect();
         sorted.sort_by(f32::total_cmp);
-        let at = ((sorted.len() - 1) as f32 * FLOOR_SHARE).round() as usize;
+        // (len - 1) / FLOOR_IN, rounded half up, in whole numbers.
+        let at = (2 * (sorted.len() - 1) + FLOOR_IN) / (2 * FLOOR_IN);
         sorted[at]
     }
 }

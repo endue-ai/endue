@@ -50,7 +50,7 @@ fn pages(path: &Path) -> Result<Vec<String>, Error> {
         .chain([path.to_string_lossy().into_owned(), "-".to_owned()])
         .collect::<Vec<_>>();
     let limit = std::time::Duration::from_secs(60);
-    let most = super::MAX_TEXT as u64 + 1;
+    let most = u64::try_from(super::MAX_TEXT).map_or(u64::MAX, |n| n.saturating_add(1));
     let ended = crate::limited::run(
         &program,
         &args,

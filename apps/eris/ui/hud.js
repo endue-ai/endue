@@ -182,6 +182,7 @@ export function mountHud(doc, send, words, options = {}) {
     choices.replaceChildren(
       ...view.choices.map((choice, i) => {
         const button = doc.createElement("button");
+        button.className = "desk-btn";
         button.type = "button";
         button.dataset.n = String(i + 1);
         const n = doc.createElement("span");

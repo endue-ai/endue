@@ -19,7 +19,7 @@ pub fn skeleton(word: &str) -> Vec<char> {
         let c = chars[at];
         let next = chars.get(at + 1).copied();
         if is_hangul(c) {
-            let code = c as u32 - 0xAC00;
+            let code = u32::from(c) - 0xAC00;
             push(initial(code / 588), &mut out);
             push(last(code % 28), &mut out);
             at += 1;

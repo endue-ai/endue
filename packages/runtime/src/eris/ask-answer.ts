@@ -180,11 +180,16 @@ export function spokenNumber(word: string, lang: Language): number | undefined {
     .replace(/[\s-]/gu, "")
     .toLowerCase();
   if (/^\d{1,2}$/u.test(text)) return Number(text);
-  if (lang === "ko") return sino(text, "영일이삼사오육칠팔구", "십");
-  if (lang === "ja" || lang === "zh") return sino(text, "〇一二三四五六七八九", "十");
-  if (lang === "en") return english(text);
-  return undefined;
+  return NUMBER_WORDS[lang]?.(text);
 }
+
+/** How each language that says numbers in words says 0 to 99. */
+const NUMBER_WORDS: Partial<Record<Language, (text: string) => number | undefined>> = {
+  ko: (text) => sino(text, "영일이삼사오육칠팔구", "십"),
+  ja: (text) => sino(text, "〇一二三四五六七八九", "十"),
+  zh: (text) => sino(text, "〇一二三四五六七八九", "十"),
+  en: (text) => english(text),
+};
 
 /** Digits before their ten, as 사십이 and 四十二 say 42. */
 function sino(text: string, digits: string, ten: string): number | undefined {

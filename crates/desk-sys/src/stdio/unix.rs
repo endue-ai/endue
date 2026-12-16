@@ -69,7 +69,7 @@ impl Stream {
             Ok(n) => {
                 let room = ROOM.saturating_sub(state.bytes.len()).min(n);
                 state.bytes.extend(&buf[..room]);
-                state.left_out += (n - room) as u64;
+                state.left_out += u64::try_from(n - room).unwrap_or(u64::MAX);
                 true
             }
             Err(why) => matches!(

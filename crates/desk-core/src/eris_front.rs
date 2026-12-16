@@ -130,10 +130,16 @@ impl Core {
     }
 }
 
+/// The desk's own process id, as the computer's lists give one: it fits in `i32` on every OS the
+/// desk runs on, and one that did not would match none of theirs.
+pub(crate) fn desk_pid() -> i32 {
+    i32::try_from(std::process::id()).unwrap_or(-1)
+}
+
 /// The app in front, and whether it is behind the desk: the frontmost app, or, when that is the
 /// desk, the app of the first normal window on screen that is not the desk's.
 fn in_front(computer: &dyn Computer) -> Option<(App, bool)> {
-    let desk = std::process::id() as i32;
+    let desk = desk_pid();
     let apps = computer.apps().ok()?;
     let active = apps.iter().find(|app| app.active);
     if let Some(app) = active.filter(|app| app.pid != desk) {
