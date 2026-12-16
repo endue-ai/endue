@@ -1,6 +1,6 @@
 //! Her threads to windows outside the desk (ADR 0790): a rim just outside the window's frame, cut
-//! where a window in front of it lies, and her dots only over open desktop, put on the display
-//! that holds most of the window.
+//! where a window in front of it lies, and her dots only over open desktop. How the displays share
+//! them: `tests/displays.rs`.
 
 use desk_overlay::{
     BEAD, Display, Frame, Hue, Look, Marks, RIM, SPACING, Seen, Strand, Target, covers, drawn,
@@ -126,24 +126,6 @@ fn no_line_while_she_is_inside_the_rim() {
     let window = Frame::new(800.0, 200.0, 400.0, 300.0);
     let d = drawn(&strand(Some((900.0, 300.0)), window, 0), &[window]);
     assert!(d.dots.is_empty());
-}
-
-#[test]
-fn a_strand_goes_to_the_display_that_holds_most_of_its_window_in_its_points() {
-    let window = Frame::new(1500.0, 100.0, 600.0, 400.0);
-    let marks = Marks {
-        strands: vec![strand(Some((700.0, 300.0)), window, 0)],
-        covers: vec![window],
-        ..Marks::default()
-    };
-    let plans = plan(&marks, &displays());
-    assert_eq!(plans.len(), 1);
-    assert_eq!(plans[0].display, 1);
-    let strung = &plans[0].strands[0];
-    assert_eq!(strung.rim, Frame::new(57.0, 97.0, 606.0, 406.0));
-    assert!(!strung.dots.is_empty());
-    // Only the dots on that display: none left of its edge.
-    assert!(strung.dots.iter().all(|d| d.centre().0 >= 0.0));
 }
 
 #[test]

@@ -247,3 +247,54 @@ test("calm, the thread stands still; pointing at its task lights it, and a press
   await expect(canvas).toHaveAttribute("data-ways", "");
   await expect(page.locator('.surface[data-surface="calendar"] .eris-window-tag')).toBeVisible();
 });
+
+test("no line chip while the screen is shared, and it comes back once sharing ends (ADR 0632)", async ({
+  page,
+}) => {
+  // The calendar low and to the right, so the line's chip stands over open desk on the way.
+  await page.evaluate(() =>
+    window.__shell.wm.place("calendar", { x: 1040, y: 600, w: 300, h: 240 }),
+  );
+  await step(page, 16);
+  await brainOf(
+    page,
+    [
+      { kind: "tool", ...call("c1"), title: "Read the week" },
+      { kind: "tool-result", ...call("c1"), ok: true, focus: FOCUS, gist: "3 events" },
+      { kind: "tool", ...call("c2"), title: "Read tomorrow" },
+    ],
+    { text: "Three events this week." },
+  );
+  await tell(page, "what is on my calendar");
+  await step(page, 16);
+  await go(page);
+  await step(page, FLIGHT + 32);
+  await step(page, READ + 32);
+  await step(page, OUT + 32);
+  await go(page);
+  // The line rides back from the window (thread-chips.ts RIDE_MS) and stands over open desk.
+  await step(page, 720 + 64);
+  const chip = page.locator(".eris-thread-chip");
+  await expect(chip).toHaveText("3 events");
+  await expect(chip).toBeVisible();
+
+  const share = (hud: boolean) =>
+    page.evaluate((hud) => {
+      const state = {
+        active: hud ? [] : ["sharing" as const],
+        unknown: [],
+        voice: hud,
+        hud,
+        listen: true,
+        since: "2026-12-17T00:00:00Z",
+      };
+      window.__shell.stub.emit({ event: "attention.changed", data: { state } });
+    }, hud);
+  await share(false);
+  await step(page, 32);
+  await expect(chip).toHaveCount(0);
+  await share(true);
+  await step(page, 32);
+  await expect(chip).toHaveText("3 events");
+  await expect(chip).toBeVisible();
+});

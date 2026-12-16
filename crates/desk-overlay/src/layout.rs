@@ -6,7 +6,7 @@
 
 use crate::marks::{Display, Frame, Hand, Marks, Ring, Tag};
 use crate::steps::arrows;
-use crate::strands::{BEAD, Hue, drawn};
+use crate::strands::{BEAD, Drawn, Hue, RIM_LINE, Strand, drawn, sides};
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -66,8 +66,9 @@ pub struct Handed {
     pub name: (String, Frame),
 }
 
-/// A thread to a window outside the desk, as one display draws it (ADR 0790): its rim, whole or in
-/// pieces, and its dots, each a dot's box.
+/// A thread to a window outside the desk, as one display draws it (ADR 0790): its rim, whole
+/// (`pieces` none) or in pieces (none at all where only its dots cross this display), and its
+/// dots, each a dot's box.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Strung {
     pub hue: Hue,
@@ -145,34 +146,50 @@ pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
         plans[at].hand = place_hand(hand, &displays[at]);
     }
     for strand in &marks.strands {
-        if let Some(at) = most(&strand.to, displays) {
-            let strung = place_strand(&drawn(strand, &marks.covers), strand, &displays[at]);
-            plans[at].strands.push(strung);
+        let drawn = drawn(strand, &marks.covers);
+        for (at, display) in displays.iter().enumerate() {
+            if let Some(strung) = place_strand(&drawn, strand, display) {
+                plans[at].strands.push(strung);
+            }
         }
     }
     plans.retain(|plan| !plan.is_empty());
     plans
 }
 
-/// A strand on the display that holds most of the window it reaches: its rim and pieces there, and
-/// the dots that display holds.
-fn place_strand(
-    drawn: &crate::strands::Drawn,
-    strand: &crate::strands::Strand,
-    display: &Display,
-) -> Strung {
+/// What of a strand `display` draws (W-15): the dots it holds, and its rim, whole while the rim
+/// lies wholly on it, else its pieces cut at the display's edges; none when nothing of it is there.
+fn place_strand(drawn: &Drawn, strand: &Strand, display: &Display) -> Option<Strung> {
     let half = BEAD / 2.0;
-    let dots = (drawn.dots.iter())
+    let dots: Vec<Frame> = (drawn.dots.iter())
         .filter(|p| display.frame.holds(**p))
         .map(|&(x, y)| local(&Frame::new(x - half, y - half, BEAD, BEAD), display))
         .collect();
-    Strung {
+    let line = drawn.rim.grown(RIM_LINE);
+    let whole = display.frame.clipped(&line) == Some(line);
+    let pieces = if whole {
+        drawn.pieces.clone()
+    } else {
+        let all = drawn
+            .pieces
+            .clone()
+            .unwrap_or_else(|| sides(&drawn.rim).to_vec());
+        Some(
+            all.iter()
+                .filter_map(|f| f.clipped(&display.frame))
+                .collect(),
+        )
+    };
+    if dots.is_empty() && pieces.as_ref().is_some_and(Vec::is_empty) {
+        return None;
+    }
+    Some(Strung {
         hue: strand.hue,
         level: strand.level.clamp(0.0, 1.0),
         rim: local(&drawn.rim, display),
-        pieces: (drawn.pieces.as_ref()).map(|p| p.iter().map(|f| local(f, display)).collect()),
+        pieces: pieces.map(|p| p.iter().map(|f| local(f, display)).collect()),
         dots,
-    }
+    })
 }
 
 /// The display `frame` overlaps most, if any.

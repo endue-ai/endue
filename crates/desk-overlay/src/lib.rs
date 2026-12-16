@@ -26,4 +26,4 @@ pub use marks::{Display, Frame, Hand, KEPT, Marks, Ring, Tag};
 pub use scene::scene;
 pub use seen::{Seen, Target, covers, find};
 pub use steps::arrows;
-pub use strands::{BEAD, Drawn, Hue, RIM, RIM_LINE, SPACING, Strand, drawn, nearest};
+pub use strands::{BEAD, Drawn, Hue, RIM, RIM_LINE, SPACING, Strand, drawn, nearest, sides};

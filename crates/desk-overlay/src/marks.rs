@@ -47,6 +47,16 @@ impl Frame {
         width.max(0.0) * height.max(0.0)
     }
 
+    /// The part of it that lies in `other`, if any.
+    pub fn clipped(&self, other: &Frame) -> Option<Frame> {
+        let (x, y) = (self.x.max(other.x), self.y.max(other.y));
+        let (right, bottom) = (
+            self.right().min(other.right()),
+            self.bottom().min(other.bottom()),
+        );
+        (right > x && bottom > y).then(|| Frame::new(x, y, right - x, bottom - y))
+    }
+
     /// The same frame, `by` larger on every side.
     pub fn grown(&self, by: f64) -> Frame {
         Frame::new(

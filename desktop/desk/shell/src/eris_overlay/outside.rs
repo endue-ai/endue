@@ -13,7 +13,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use desk_computer::screen::WindowScope;
-use desk_overlay::{Display, Frame, Hue, Seen, Strand, Target, covers, find};
+use desk_overlay::{Display, Frame, Hue, Marks, Seen, Strand, Target, covers, find};
 use desk_web::sender::Role;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -140,6 +140,17 @@ fn start(desk: &Desk) -> Option<Sender<()>> {
             }
         });
     spawned.ok().map(|_| nudge)
+}
+
+/// What the overlay draws: `marks`, and her threads outside the desk with the windows they keep
+/// off, except while the screen is shared (`hud` false, ADR 0632); they come back with it.
+pub fn with_threads(marks: &Marks, strands: &[Strand], covers: &[Frame], hud: bool) -> Marks {
+    let mut drawn = marks.clone();
+    if hud {
+        drawn.strands = strands.to_vec();
+        drawn.covers = covers.to_vec();
+    }
+    drawn
 }
 
 /// The windows on the screen now, front to back; none where the OS gives no list.
@@ -269,5 +280,42 @@ mod tests {
             .expect("an empty report reads");
         assert!(none.threads.is_empty() && none.eris.is_none());
         assert!(serde_json::from_value::<Report>(json!({ "threads": 3 })).is_err());
+    }
+
+    /// The core's attention.changed, with `hud` as said and sharing held while it is false.
+    fn attention(hud: bool) -> desk_bridge::BridgeEvent {
+        let state = json!({
+            "active": if hud { json!([]) } else { json!(["sharing"]) },
+            "unknown": [], "voice": hud, "hud": hud, "listen": true,
+            "since": "2026-12-17T00:00:00Z",
+        });
+        desk_bridge::BridgeEvent::AttentionChanged(desk_bridge::AttentionChangedEvent {
+            event: Default::default(),
+            data: desk_bridge::AttentionChangedData {
+                state: serde_json::from_value(state).expect("an attention state"),
+            },
+        })
+    }
+
+    #[test]
+    fn sharing_the_screen_hides_her_threads_with_the_marks_and_they_come_back_after() {
+        let window = Frame::new(1500.0, 100.0, 600.0, 400.0);
+        let strands = vec![Strand {
+            from: Some((700.0, 300.0)),
+            to: window,
+            depth: 0,
+            hue: Hue::Gold,
+            level: 0.5,
+        }];
+        let covers = vec![window];
+        let marks = Marks::default();
+        // The screen is shared: the overlay's watcher veils the marks, and the threads go too.
+        assert_eq!(super::super::veils(&attention(false)), Some(true));
+        let hidden = with_threads(&marks, &strands, &covers, false);
+        assert!(hidden.strands.is_empty() && hidden.covers.is_empty() && hidden.is_empty());
+        // Sharing ends: they are drawn again, with what they keep off.
+        assert_eq!(super::super::veils(&attention(true)), Some(false));
+        let shown = with_threads(&marks, &strands, &covers, true);
+        assert_eq!((shown.strands, shown.covers), (strands, covers));
     }
 }
