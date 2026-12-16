@@ -29,7 +29,7 @@ const SERVER = resolve(
   "../../examples/brain-echo/server.mjs",
 );
 
-/** The spec's HOME, where the fake program, its start count and its go file live. */
+/** The spec's HOME, where the fake program lives. */
 function home(): string {
   const dir = process.env[HOME_VAR];
   if (!dir) throw new Error(`${HOME_VAR} is not set: run the specs through just test-app-e2e`);
@@ -37,14 +37,21 @@ function home(): string {
 }
 
 /**
+ * Where its start count and its go file live: Claude Code's own folder, which a confined run of
+ * it may write (ADR 0590), where HOME is not.
+ */
+const notes = () => join(home(), ".claude");
+
+/**
  * A fake Claude Code in stream-json: it notes each start, answers a task that says "quick" at
- * once, and one that says "slow" once `~/go` is there. The run's PATH is the core's own list, so
- * sleep goes by its path.
+ * once, and one that says "slow" once `~/.claude/go` is there. The run's PATH is the core's own
+ * list, so sleep goes by its path.
  */
 function installClaude(): void {
   const bin = join(home(), ".local", "bin");
   mkdirSync(bin, { recursive: true });
-  const at = home();
+  mkdirSync(notes(), { recursive: true });
+  const at = notes();
   const line = (text: string) =>
     JSON.stringify({ type: "result", subtype: "success", result: text, session_id: "e2e" });
   const script = `#!/bin/sh
@@ -125,7 +132,7 @@ describe("eris: delegated work across a relaunch", () => {
 
   after(() => {
     echo?.kill();
-    writeFileSync(join(home(), "go"), "");
+    writeFileSync(join(notes(), "go"), "");
   });
 
   it("delegates three tasks: one ends, one works, one waits for it", async () => {
@@ -149,7 +156,7 @@ describe("eris: delegated work across a relaunch", () => {
       (value) => same(states(value), ["done", "running", "interrupted"]),
       "done, running (joined) and interrupted",
     );
-    writeFileSync(join(home(), "go"), "");
+    writeFileSync(join(notes(), "go"), "");
     await waitForData(
       BATCH,
       (value) => same(states(value), ["done", "done", "interrupted"]),
@@ -158,7 +165,7 @@ describe("eris: delegated work across a relaunch", () => {
     expect(tasksOf(dataFile(BATCH))[1]?.text).toBe("Slow answer.");
     // Each program ran once: the joined one was never started again, the waiting one not at all.
     // The first two start together (delegation.ts runs up to four at once), in either order.
-    const starts = readFileSync(join(home(), "starts"), "utf8").split("\n").filter(Boolean);
+    const starts = readFileSync(join(notes(), "starts"), "utf8").split("\n").filter(Boolean);
     expect(starts.sort()).toEqual(["quick", "slow"]);
   });
 });

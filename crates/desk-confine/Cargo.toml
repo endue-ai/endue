@@ -16,5 +16,9 @@ test = false
 bench = false
 doc = false
 
+# Descriptors a started program must not inherit (`descriptors.rs`).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
 [lints]
 workspace = true

@@ -2146,6 +2146,9 @@ dependencies = [
 [[package]]
 name = "desk-confine"
 version = "0.0.0"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "desk-core"

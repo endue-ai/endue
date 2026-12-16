@@ -61,7 +61,7 @@ pub(crate) fn spawn(launch: Launch<'_>) -> io::Result<(Child, Program)> {
     }
     command.envs(launch.env.iter().map(|(key, value)| (key, value)));
     own_group(&mut command);
-    standard_descriptors_only(&mut command);
+    desk_confine::descriptors::standard_only(&mut command);
     let child = command.spawn()?;
     let pid = child.id();
     Ok((
@@ -103,41 +103,6 @@ fn own_group(command: &mut Command) {
 
 #[cfg(not(any(unix, windows)))]
 fn own_group(_command: &mut Command) {}
-
-/// Give the program none of the desk's descriptors but the standard three, as they are listed just
-/// before its start. Those Rust opens are close-on-exec, but not those CEF opens (its DevTools port
-/// and the connections to it, among others): a program that outlived the desk with them would keep
-/// that port from the desk started again.
-#[cfg(unix)]
-fn standard_descriptors_only(command: &mut Command) {
-    use std::os::unix::process::CommandExt as _;
-    let open = open_descriptors();
-    // SAFETY: runs in the child between fork and exec, and calls only fcntl, which is
-    // async-signal-safe, on descriptor numbers listed before the fork.
-    unsafe {
-        command.pre_exec(move || {
-            for &fd in &open {
-                libc::fcntl(fd, libc::F_SETFD, libc::FD_CLOEXEC);
-            }
-            Ok(())
-        });
-    }
-}
-
-/// Windows passes a child only the handles marked inheritable: nothing is changed here.
-#[cfg(not(unix))]
-fn standard_descriptors_only(_command: &mut Command) {}
-
-/// The descriptors this process holds above the standard three, as the OS lists them.
-#[cfg(unix)]
-fn open_descriptors() -> Vec<libc::c_int> {
-    std::fs::read_dir("/dev/fd")
-        .into_iter()
-        .flatten()
-        .filter_map(|entry| entry.ok()?.file_name().to_str()?.parse().ok())
-        .filter(|fd| *fd > 2)
-        .collect()
-}
 
 #[cfg(unix)]
 fn send(pid: u32, signal: Signal) {

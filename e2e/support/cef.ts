@@ -3,6 +3,9 @@
 // environment and DESK_REMOTE_DEBUGGING_PORT, its stdout and stderr appended to the spec's log.
 // A start is in once it printed the ready line, or marked itself ready in last-start.json (safe mode
 // puts its notice on the status line instead), and its DevTools answer; chromedriver attaches there.
+// Each desk leads a process group of its own (POSIX), so its stop also ends what it left behind (a
+// desk it started again, a program that outlived it), and a runner that ends with a desk still
+// starting kills that group as it exits: no test desk outlives the run.
 import { type ChildProcess, spawn } from "node:child_process";
 import { closeSync, openSync, readFileSync, statSync } from "node:fs";
 import { createServer } from "node:net";
@@ -23,6 +26,40 @@ export function dataDir(home: string, platform = process.platform): string {
   if (platform === "darwin") return join(home, "Library/Application Support/ai.endue.desktop");
   if (platform === "win32") return join(home, "AppData/Roaming/ai.endue.desktop");
   return join(home, ".local/share/ai.endue.desktop");
+}
+
+/** The process groups of the desks started here that may still hold a process. */
+const groups = new Set<number>();
+const ownGroups = process.platform !== "win32";
+
+/** Send `signal` to process group `group`: whether the group still had a process. */
+function signalGroup(group: number, signal: NodeJS.Signals | 0): boolean {
+  try {
+    process.kill(-group, signal);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+// The runner may end while a desk is still starting (a test that timed out during a relaunch, a
+// stopped run): nothing is awaited at exit, so the groups are killed at once.
+process.once("exit", () => {
+  for (const group of groups) signalGroup(group, "SIGKILL");
+});
+
+/**
+ * End what is left of process group `group` once its desk quit: its helpers end with it, anything
+ * else is asked to end, then killed.
+ */
+async function endGroup(group: number): Promise<void> {
+  for (const signal of ["SIGTERM", "SIGKILL"] as const) {
+    if (!signalGroup(group, 0)) break;
+    signalGroup(group, signal);
+    const until = Date.now() + 5_000;
+    while (signalGroup(group, 0) && Date.now() < until) await delay(100);
+  }
+  groups.delete(group);
 }
 
 /** A port nothing listens on now. */
@@ -54,6 +91,8 @@ export interface CefOptions {
   /** The desk's own arguments: `--background`, as its login item starts it (#237). */
   args?: string[];
   timeoutMs?: number;
+  /** Told the desk as soon as it was started, before it is ready, so a stop can reach it. */
+  spawned?: (desk: CefDesk) => void;
 }
 
 export interface CefDesk {
@@ -63,7 +102,7 @@ export interface CefDesk {
   /**
    * Quit as the person does (DevTools' Browser.close: every page ends, its pagehide saves, and the
    * shell's own Quit runs), then SIGTERM after 10 s and SIGKILL after 10 more; resolves once the
-   * process is gone.
+   * process is gone, and what it left in its process group too.
    */
   stop(): Promise<void>;
 }
@@ -122,7 +161,7 @@ async function devtoolsAnswer(port: number): Promise<boolean> {
 
 /** Start the CEF desk and wait until it is in: the ready line and its DevTools page. */
 export async function launchCef(options: CefOptions): Promise<CefDesk> {
-  const { binary, env, log, home, port, args = [], timeoutMs = 60_000 } = options;
+  const { binary, env, log, home, port, args = [], timeoutMs = 60_000, spawned } = options;
   const from = sizeOf(log);
   const out = openSync(log, "a");
   let child: ChildProcess;
@@ -130,10 +169,14 @@ export async function launchCef(options: CefOptions): Promise<CefDesk> {
     child = spawn(binary, args, {
       env: { ...env, DESK_REMOTE_DEBUGGING_PORT: String(port) },
       stdio: ["ignore", out, out],
+      // A group of its own (POSIX: a session too), led by the desk: its id is the desk's pid.
+      detached: ownGroups,
     });
   } finally {
     closeSync(out);
   }
+  const group = ownGroups ? child.pid : undefined;
+  if (group !== undefined) groups.add(group);
   const exited = new Promise<number | null>((done) => {
     child.once("exit", (code) => done(code));
     child.once("error", () => done(-1));
@@ -148,15 +191,17 @@ export async function launchCef(options: CefOptions): Promise<CefDesk> {
     pid: child.pid,
     exits,
     async stop() {
-      if (gone) return;
-      if ((await closeBrowser(port)) && (await exits(10_000))) return;
-      child.kill("SIGTERM");
-      if (!(await exits(10_000))) {
-        child.kill("SIGKILL");
-        await exited;
+      if (!gone && !((await closeBrowser(port)) && (await exits(10_000)))) {
+        child.kill("SIGTERM");
+        if (!(await exits(10_000))) {
+          child.kill("SIGKILL");
+          await exited;
+        }
       }
+      if (group !== undefined) await endGroup(group);
     },
   };
+  spawned?.(desk);
 
   const lastStart = join(dataDir(home), "last-start.json");
   const until = Date.now() + timeoutMs;

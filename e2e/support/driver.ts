@@ -3,13 +3,12 @@
 // init.yaml, the built-in apps, the e2e test app, the dock fixture, and no brain (ADR 0144). This module starts
 // the desk itself (cef.ts) with DESK_REMOTE_DEBUGGING_PORT and a chromedriver
 // (chrome-for-testing.ts) that attaches to that port (`goog:chromeOptions.debuggerAddress`). A
-// relaunch (browser.reloadSession) quits the app and starts it again with the same HOME and port:
-// wdio.conf.ts wraps the command with relaunchApp.
+// relaunch (browser.reloadSession) quits the app and starts it again with the same HOME on a port
+// of its own: wdio.conf.ts wraps the command with relaunchApp and attaches the new session there.
 import { type ChildProcess, spawn } from "node:child_process";
 import {
   copyFileSync,
   createWriteStream,
-  existsSync,
   lstatSync,
   mkdtempSync,
   renameSync,
@@ -61,7 +60,26 @@ export const loginItems = (appHome: string) => join(appHome, "Library/LaunchAgen
 
 let driver: ChildProcess | undefined;
 let home: string | undefined;
-let app: { desk?: CefDesk; start: () => Promise<CefDesk> } | undefined;
+/** The spec's app: the desk running or starting now, and how to start one on a port. */
+let app:
+  | { desk?: CefDesk; start: (port: number, spawned: (desk: CefDesk) => void) => Promise<CefDesk> }
+  | undefined;
+
+/** Where chromedriver finds the desk on `port`. */
+const debuggerAddress = (port: number) => `127.0.0.1:${port}`;
+
+type Capabilities = Record<string, unknown>;
+
+/**
+ * `requested` (a session's capabilities, plain or W3C's `alwaysMatch`) attached to the desk at
+ * `address`, for the session a relaunch starts.
+ */
+export function attachedTo(requested: Capabilities, address: string): Capabilities {
+  const always = requested.alwaysMatch as Capabilities | undefined;
+  if (always) return { ...requested, alwaysMatch: attachedTo(always, address) };
+  const chrome = (requested["goog:chromeOptions"] ?? {}) as Capabilities;
+  return { ...requested, "goog:chromeOptions": { ...chrome, debuggerAddress: address } };
+}
 
 /** The one DESK_* of the runner's the app takes: no window of a spec's on the person's screen. */
 export const HEADLESS_VAR = "DESK_COMPOSITOR_HEADLESS";
@@ -116,8 +134,7 @@ export async function startDriver(options: DriverOptions): Promise<Record<string
   process.env[HOME_VAR] = home;
   process.env[LOG_VAR] = log;
   const appHome = home;
-  const port = await freePort();
-  const start = () =>
+  const start = (port: number, spawned: (desk: CefDesk) => void) =>
     launchCef({
       binary: cefBinary(root),
       env: appEnv(root, appHome, init, env),
@@ -125,31 +142,47 @@ export async function startDriver(options: DriverOptions): Promise<Record<string
       home: appHome,
       port,
       args,
+      spawned,
     });
   const binary = await ensureChromedriver();
   const driverLog = join(results, `${spec}.chromedriver.log`);
   await startProcess(binary, [`--port=${PORT}`], driverLog, process.env, "chromedriver");
+  const port = await freePort();
   const started = Date.now();
-  app = { start, desk: await start() };
-  setAppPid(app.desk?.pid, started);
-  return { "goog:chromeOptions": { debuggerAddress: `127.0.0.1:${port}` } };
+  const current: NonNullable<typeof app> = { start };
+  app = current;
+  const desk = await start(port, (spawned) => {
+    current.desk = spawned;
+  });
+  setAppPid(desk.pid, started);
+  return { "goog:chromeOptions": { debuggerAddress: debuggerAddress(port) } };
 }
 
 /**
- * Quit the app as the person does and start it again with the same HOME and port, for
- * browser.reloadSession. The quit ends every page, so the session policy saves on its pagehide.
+ * Quit the app as the person does and start it again with the same HOME, for
+ * browser.reloadSession: the address of its DevTools, for the new session, or undefined when the
+ * spec's app ended meanwhile. The quit ends every page, so the session policy saves on its
+ * pagehide. The new desk takes a port of its own: whatever may still hold the last one cannot keep
+ * it from starting. Until it is ready, the spec's stop reaches it.
  */
-export async function relaunchApp(): Promise<void> {
+export async function relaunchApp(): Promise<string | undefined> {
   const current = app;
-  if (!current) return;
+  if (!current) return undefined;
   await current.desk?.stop();
   current.desk = undefined;
+  const port = await freePort();
+  // The spec's session ended while the last desk quit (a test that timed out): start none.
+  if (app !== current) return undefined;
   const started = Date.now();
-  const desk = await current.start();
-  // A test that timed out while this ran has had its session ended: no desk outlives it.
-  if (app !== current) return desk.stop();
-  current.desk = desk;
+  const desk = await current.start(port, (spawned) => {
+    current.desk = spawned;
+  });
+  if (app !== current) {
+    await desk.stop();
+    return undefined;
+  }
   setAppPid(desk.pid, started);
+  return debuggerAddress(port);
 }
 
 function setAppPid(pid: number | undefined, started = Date.now()): void {
@@ -227,12 +260,13 @@ export function saveData(to: string, data = home && dataDir(home)): void {
   }
 }
 
-/** End the spec's app and driver and remove its HOME. */
+/** End the spec's app (the one running, or one still starting) and driver, and remove its HOME. */
 export async function stopDriver(): Promise<void> {
   const child = driver;
   driver = undefined;
-  await app?.desk?.stop();
+  const ending = app;
   app = undefined;
+  await ending?.desk?.stop();
   setAppPid(undefined);
   if (child && child.exitCode === null && child.signalCode === null) {
     const exited = new Promise((resolve) => child.once("exit", resolve));

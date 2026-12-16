@@ -10,6 +10,7 @@ import { browser } from "@wdio/globals";
 import { cefBinary } from "./support/cef";
 import { compositorEnv } from "./support/compositor";
 import {
+  attachedTo,
   HEADLESS_VAR,
   PORT,
   relaunchApp,
@@ -190,10 +191,13 @@ export const config: WebdriverIO.Config = {
   },
   async before() {
     // The app is this worker's process, not the driver's: a relaunch quits it and starts it again
-    // (support/driver.ts).
-    browser.overwriteCommand("reloadSession", async (reload, ...args) => {
-      await relaunchApp();
-      const session = await reload(...args);
+    // on a port of its own (support/driver.ts), where the new session attaches.
+    browser.overwriteCommand("reloadSession", async (reload, asked) => {
+      const address = await relaunchApp();
+      const requested = (asked ?? browser.requestedCapabilities) as Record<string, unknown>;
+      const session = await reload(
+        address ? (attachedTo(requested, address) as WebdriverIO.Capabilities) : asked,
+      );
       await toMainPage();
       return session;
     });
