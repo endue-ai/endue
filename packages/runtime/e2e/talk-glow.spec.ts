@@ -70,6 +70,23 @@ test("the talk line's edge is a hairline at rest and an even light inside it und
   expect(await light(page)).toMatchObject({ border: "rgba(0, 0, 0, 0)", inset: true });
   // No outline over the light: it is the open line's focus.
   await expect(pill).toHaveCSS("outline-style", "none");
+  // Send stands as far from the capsule's edge above, below and at the end: its circle is the
+  // capsule's end drawn smaller.
+  await page.keyboard.type("hello");
+  const gaps = await page.locator(".composer-send").evaluate((send) => {
+    const s = send.getBoundingClientRect();
+    const p = (send.closest(".talk-pill") as HTMLElement).getBoundingClientRect();
+    return {
+      top: s.top - p.top,
+      bottom: p.bottom - s.bottom,
+      end: p.right - s.right,
+      w: s.width,
+      h: s.height,
+    };
+  });
+  expect(gaps.w).toBe(gaps.h);
+  expect(gaps.top).toBe(gaps.bottom);
+  expect(Math.abs(gaps.end - gaps.top)).toBeLessThanOrEqual(1);
 });
 
 test("the light takes her gold while she listens or speaks and the warning while she asks; thinking leaves it at rest (ADR 0772)", async ({
