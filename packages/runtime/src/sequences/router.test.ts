@@ -160,6 +160,8 @@ describe("the pending-prefix router", () => {
         keyCode: 0,
         defaultPrevented: false,
         target: { closest: () => ({}) },
+        // An empty path, as a test leaves it: the listener reads the event's target.
+        composedPath: () => [],
         preventDefault: () => {
           prevented = true;
         },
