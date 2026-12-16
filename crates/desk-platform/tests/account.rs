@@ -143,3 +143,37 @@ fn signed_out_and_refusals_are_typed() {
         ErrorKind::Failed
     );
 }
+
+#[test]
+fn a_sign_in_for_the_browser_is_asked_with_the_page_and_the_session() {
+    let fake = FakePlatform::start();
+    let url = "https://endue.ai/auth/handoff#next=%2Fagents%2Fag_1";
+    let cookie = json!({ "name": "endue_handoff", "path": "/api/v1/auth/web-handoff" });
+    fake.state().reply_to(
+        "POST",
+        "/api/v1/auth/web-handoff",
+        json!({ "url": url, "code": "c0de", "cookie": cookie, "expires_in": 60 }),
+    );
+    let link = client(&fake).web_link("/agents/ag_1", "rt-1").unwrap();
+    assert_eq!(link.url, url);
+    assert_eq!(link.code, "c0de");
+    assert_eq!(link.cookie.name, "endue_handoff");
+    assert_eq!(link.cookie.path, "/api/v1/auth/web-handoff");
+    assert_eq!(link.expires_in, 60);
+    // The code signs in whoever holds it: it never shows in a log line.
+    assert!(!format!("{link:?}").contains("c0de"));
+    let seen = fake.seen_at("POST", "/api/v1/auth/web-handoff");
+    assert_eq!(seen[0].body, json!({ "next": "/agents/ag_1" }));
+    assert_eq!(seen[0].headers["authorization"], "Bearer token-1");
+    assert_eq!(seen[0].headers["cookie"], "endue_rt=rt-1");
+    assert!(!seen[0].headers.contains_key("origin"));
+}
+
+#[test]
+fn a_platform_without_sign_in_links_says_so() {
+    let fake = FakePlatform::start();
+    fake.state()
+        .fail_at("/api/v1/auth/web-handoff", 404, "NOT_FOUND", "Cannot POST");
+    let refused = client(&fake).web_link("/", "rt-1").unwrap_err();
+    assert_eq!(refused.kind, ErrorKind::NotFound);
+}

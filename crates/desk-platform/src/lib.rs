@@ -28,6 +28,7 @@ pub mod fake;
 mod find;
 mod frames;
 mod goals;
+mod handoff;
 mod http;
 mod knowledge;
 mod me;
@@ -75,6 +76,7 @@ pub use find::{FIND_MAX, FIND_MIN, Found, FoundMessage, PinnedMessage};
 pub use goals::{
     Autonomy, GOAL_MAX, GoalDefinition, GoalDraft, GoalJob, GoalJobError, GoalPart, GoalSpec,
 };
+pub use handoff::{HandoffCookie, WebLink};
 pub use knowledge::{
     KnowledgeChange, KnowledgeCollection, KnowledgeDocument, KnowledgeVersion, MAX_KNOWLEDGE_TEXT,
     MAX_KNOWLEDGE_TITLE,

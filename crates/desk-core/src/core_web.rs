@@ -7,7 +7,8 @@
 //! redirect). What a view shows comes back through [`Core::web_changed`] as `web.changed` for its
 //! caller. A view ends with `web.close`, when its app stops, when a grant that covered it goes,
 //! and when the shell says so (its window's surface slept, went away or moved out of the desk).
-//! Reading a view's page and acting in it is `core_web_control.rs`.
+//! Reading a view's page and acting in it is `core_web_control.rs`; the Browser signed in as the
+//! desk's account is `core_web_sign_in.rs`.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -21,10 +22,12 @@ use desk_bridge::{
 use crate::handler::{Answer, Core, error, json};
 use crate::perm::{Target, scope_allows};
 
+#[path = "core_web_sign_in.rs"]
+mod sign_in;
 #[path = "core_web_views.rs"]
 mod views;
 
-pub use views::{WebError, WebHistoryTarget, WebViews};
+pub use views::{WebCookie, WebError, WebHistoryTarget, WebViews};
 
 /// Where a view lies in its window's surface, in CSS pixels from the surface's top left.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -169,14 +172,16 @@ impl Core {
                 "web.open names the window's surface (the runtime sets it)".to_owned(),
             )
         })?;
-        let (views, view_id, before) = {
+        let views = lock(&self.web).views.clone().ok_or_else(|| {
+            error(
+                ErrorCode::Unsupported,
+                "this desk has no compositor to show a web view".to_owned(),
+            )
+        })?;
+        // Before the lock: it may wait on endue AI.
+        let url = (params.url.as_deref()).map(|url| self.signed_in(caller, &views, url, ""));
+        let (view_id, before) = {
             let mut web = lock(&self.web);
-            let views = web.views.clone().ok_or_else(|| {
-                error(
-                    ErrorCode::Unsupported,
-                    "this desk has no compositor to show a web view".to_owned(),
-                )
-            })?;
             // A window has one view: the one it had closes.
             let before: Vec<String> = (web.entries.iter())
                 .filter(|(_, e)| e.caller == caller && e.surface == surface)
@@ -194,14 +199,14 @@ impl Core {
                 url: String::new(),
             };
             web.entries.insert(view_id.clone(), entry);
-            (views, view_id, before)
+            (view_id, before)
         };
         for id in &before {
             views.close(id);
             self.events()
                 .publish_to(vec![caller.to_owned()], closed(id));
         }
-        if let Err(why) = views.open(&surface, &view_id, params.url.as_deref()) {
+        if let Err(why) = views.open(&surface, &view_id, url.as_deref()) {
             lock(&self.web).entries.remove(&view_id);
             return Err(failed(why));
         }
@@ -225,8 +230,9 @@ impl Core {
     pub(crate) fn web_load(&self, caller: &str, params: WebLoadParams) -> Answer {
         let scope = Permission::WebBrowse(params.scope);
         self.check(caller, &scope, &Target::Url(&params.url))?;
-        let views = self.web_view(caller, &params.view_id)?;
-        views.load(&params.view_id, &params.url).map_err(failed)?;
+        let (views, at) = self.web_page(caller, &params.view_id)?;
+        let url = self.signed_in(caller, &views, &params.url, &at);
+        views.load(&params.view_id, &url).map_err(failed)?;
         json(WebLoadResult {})
     }
 

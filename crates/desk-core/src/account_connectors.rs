@@ -188,19 +188,21 @@ pub(crate) fn computer_name() -> String {
         .unwrap_or_default()
 }
 
-/// The page of endue.ai that reconnects a connector, for the platform at `base`:
-/// `https://platform.dev.endue.ai` → `https://dev.endue.ai/resources/connectors`. A platform that
-/// is not one of endue's points to endue.ai's.
-pub(crate) fn reconnect_url(base: &str) -> String {
-    let web = base
-        .strip_prefix("https://platform.")
+/// The endue web of the platform at `base`: `https://platform.dev.endue.ai` →
+/// `https://dev.endue.ai`. A platform that is not one of endue's has endue.ai's.
+pub(crate) fn web_origin(base: &str) -> String {
+    base.strip_prefix("https://platform.")
         .filter(|host| {
             let host = host.trim_end_matches('/');
             host == "endue.ai" || host.ends_with(".endue.ai")
         })
         .map(|host| format!("https://{}", host.trim_end_matches('/')))
-        .unwrap_or_else(|| ENDUE_WEB.to_owned());
-    format!("{web}{RECONNECT_PATH}")
+        .unwrap_or_else(|| ENDUE_WEB.to_owned())
+}
+
+/// The page of endue.ai that reconnects a connector, for the platform at `base`.
+pub(crate) fn reconnect_url(base: &str) -> String {
+    format!("{}{RECONNECT_PATH}", web_origin(base))
 }
 
 /// One connector as the bridge shows it.
