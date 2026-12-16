@@ -208,6 +208,9 @@ const bridge = browserBridge({
   ...(endue ? { studio: endue } : {}),
   ...(params.has("localAgents") ? { localAgents: {} } : {}),
 });
+// The first-run name, with no name saved. The desk keeps its own copy of the bridge, so a test
+// changes the name by replacing this object's `info`, which both copies share.
+bridge.user = { info: async () => ({}) };
 if (params.has("holdHelpers") && bridge.studio?.ask) {
   const studio = bridge.studio;
   const send = bridge.studio.ask;

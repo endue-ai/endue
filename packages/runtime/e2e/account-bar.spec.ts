@@ -187,7 +187,9 @@ test("the profile shows local user information and refreshes the saved name", as
   await expect(account).toHaveCount(0);
   await expect(profile).toBeFocused();
   await page.evaluate(() => {
-    window.__shell.bridge.user = { info: async () => ({ name: "Mira" }) };
+    // The desk holds its own copy of the bridge: the name changes in the object both share.
+    const user = window.__shell.bridge.user;
+    if (user) user.info = async () => ({ name: "Mira" });
   });
   await profile.click();
   await expect(account).toContainText("Mira");
