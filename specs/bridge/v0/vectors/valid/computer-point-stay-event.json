@@ -1,0 +1,14 @@
+{
+  "target": "BridgeEvent",
+  "description": "the desk is told to keep the second step's mark until it is cleared",
+  "instance": {
+    "event": "computer.point",
+    "data": {
+      "frame": { "x": 412.5, "y": 220.5, "width": 160.0, "height": 32.0 },
+      "caption": "Then pick the format here",
+      "seconds": 0,
+      "stay": true,
+      "step": 2
+    }
+  }
+}

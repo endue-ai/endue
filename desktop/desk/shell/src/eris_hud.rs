@@ -23,7 +23,8 @@ use crate::host::Desk;
 use crate::window::Shell;
 use place::Display;
 
-/// What the shell sends the desk's page when the person picked a choice on the HUD or closed it.
+/// What the shell sends the desk's page when the person picked a choice on the HUD, closed it or
+/// cleared the marks that stay.
 pub const EVENT: &str = "eris://hud";
 /// The HUD's width, and its height until the page says its own, in points.
 const SIZE: (f64, f64) = (360.0, 72.0);
@@ -112,6 +113,12 @@ pub fn command(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
                 }
                 float::give_back_focus();
             });
+        }
+        "hud_unmark" => {
+            // Clear on the marks that stay (ADR 0787): the runtime clears them; the HUD stays.
+            desk.pages
+                .emit(Role::Main, EVENT, json!({ "act": "unmark" }));
+            desk.pump.run(|_, _| float::give_back_focus());
         }
         "hud_reset" => reset(desk),
         other => return Err(format!("the HUD has no command {other}")),

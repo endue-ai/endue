@@ -61,16 +61,17 @@ describe("hudHost", () => {
     await Promise.resolve();
   });
 
-  it("hands over the person's picks and closes, and nothing else", async () => {
+  it("hands over the person's picks, closes and clears, and nothing else", async () => {
     const acts: unknown[] = [];
     const stop = hudHost().acts((act) => acts.push(act));
     await vi.waitFor(() => expect(heard).toBeDefined());
     heard?.({ payload: { act: "pick", n: 2 } });
     heard?.({ payload: { act: "close" } });
+    heard?.({ payload: { act: "unmark" } });
     heard?.({ payload: { act: "pick", n: "2" } });
     heard?.({ payload: { act: "other" } });
     heard?.({ payload: null });
-    expect(acts).toEqual([{ act: "pick", n: 2 }, { act: "close" }]);
+    expect(acts).toEqual([{ act: "pick", n: 2 }, { act: "close" }, { act: "unmark" }]);
     stop();
     expect(off).toHaveBeenCalled();
   });

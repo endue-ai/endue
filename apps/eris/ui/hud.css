@@ -185,6 +185,25 @@ body {
   font-weight: 600;
 }
 
+/* Her teaching marks that stay on the screen (ADR 0787): how many, and Clear. */
+#hud-marks {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+}
+
+#hud-marks[hidden] {
+  display: none;
+}
+
+#hud-marks .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 /* The follow-up window running out: a line along the bottom, from full to nothing. */
 #hud[data-follow="on"]::after {
   content: "";

@@ -21,6 +21,7 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
+import { mountMarks } from "../eris/marks";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
 import { mountSetupWalk } from "../eris/setup-walk";
@@ -329,6 +330,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountHalt(ctx, options.core),
     // "Undo that", "redo", "what did you just do?" (JV-19): her last request, as one group.
     mountUndo(ctx, options.core),
+    // Her teaching marks that stay on the screen, counted and cleared on "지워" (ADR 0787).
+    mountMarks(ctx, options.core),
     // The routine runs the person started get progress lines too (ADR 0670).
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0666).

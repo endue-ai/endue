@@ -1,9 +1,11 @@
 //! Where each mark goes: per display, in that display's own points (its top left at 0, 0). A tag
-//! goes to the display that holds its centre, the ring to the one it overlaps most, the hand to the
+//! goes to the display that holds its centre, the ring and each teaching mark to the one it
+//! overlaps most, each dot of the arrows between steps to the one that holds it, the hand to the
 //! one that holds the pointer's tip; nothing is drawn off a display, and a display with nothing on
 //! it has no plan.
 
 use crate::marks::{Display, Frame, Hand, Marks, Ring, Tag};
+use crate::steps::arrows;
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -34,6 +36,10 @@ const NAME_OFFSET: (f64, f64) = (14.0, 18.0);
 const NAME_WIDTH: (f64, f64) = (40.0, 200.0);
 const NAME_PADDING: f64 = 20.0;
 pub const NAME_CHARS: usize = 24;
+/// A step's number: a round badge on the ring's top left corner (ADR 0787), and an arrow's dot.
+pub const STEP: f64 = 24.0;
+const STEP_IN: f64 = 2.0;
+pub const DOT: f64 = 5.0;
 
 /// A number's badge.
 #[derive(Clone, Debug, PartialEq)]
@@ -44,11 +50,12 @@ pub struct Badge {
     pub cell: bool,
 }
 
-/// The ring round what she points at, and its caption's words and box.
+/// The ring round what she points at, its caption's words and box, and its step's number and badge.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ringed {
     pub ring: Frame,
     pub caption: Option<(String, Frame)>,
+    pub step: Option<(u32, Frame)>,
 }
 
 /// The hand on the pointer: the ring round its tip, and the name's pill.
@@ -67,6 +74,9 @@ pub struct Plan {
     pub cells: Vec<Frame>,
     pub badges: Vec<Badge>,
     pub ring: Option<Ringed>,
+    /// The teaching marks that stay, and the dots of the arrows between their steps.
+    pub kept: Vec<Ringed>,
+    pub dots: Vec<Frame>,
     pub hand: Option<Handed>,
 }
 
@@ -75,6 +85,8 @@ impl Plan {
         self.cells.is_empty()
             && self.badges.is_empty()
             && self.ring.is_none()
+            && self.kept.is_empty()
+            && self.dots.is_empty()
             && self.hand.is_none()
     }
 }
@@ -95,13 +107,21 @@ pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
         };
         place_tag(&mut plans[at], tag, &displays[at]);
     }
-    if let Some(ring) = &marks.ring {
-        let best = (displays.iter().enumerate())
-            .map(|(i, d)| (i, d.frame.overlap(&ring.frame)))
-            .filter(|(_, overlap)| *overlap > 0.0)
-            .max_by(|a, b| a.1.total_cmp(&b.1));
-        if let Some((at, _)) = best {
-            plans[at].ring = Some(place_ring(ring, &displays[at]));
+    if let Some(ring) = &marks.ring
+        && let Some(at) = most(&ring.frame, displays)
+    {
+        plans[at].ring = Some(place_ring(ring, &displays[at]));
+    }
+    for ring in &marks.kept {
+        if let Some(at) = most(&ring.frame, displays) {
+            plans[at].kept.push(place_ring(ring, &displays[at]));
+        }
+    }
+    for dot in arrows(&marks.kept) {
+        if let Some(at) = displays.iter().position(|d| d.frame.holds(dot)) {
+            let half = DOT / 2.0;
+            let frame = Frame::new(dot.0 - half, dot.1 - half, DOT, DOT);
+            plans[at].dots.push(local(&frame, &displays[at]));
         }
     }
     if let Some(hand) = &marks.hand
@@ -111,6 +131,15 @@ pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
     }
     plans.retain(|plan| !plan.is_empty());
     plans
+}
+
+/// The display `frame` overlaps most, if any.
+fn most(frame: &Frame, displays: &[Display]) -> Option<usize> {
+    (displays.iter().enumerate())
+        .map(|(i, d)| (i, d.frame.overlap(frame)))
+        .filter(|(_, overlap)| *overlap > 0.0)
+        .max_by(|a, b| a.1.total_cmp(&b.1))
+        .map(|(at, _)| at)
 }
 
 fn local(frame: &Frame, display: &Display) -> Frame {
@@ -230,8 +259,14 @@ fn place_ring(ring: &Ring, display: &Display) -> Ringed {
         let frame = Frame::new(cx - width / 2.0, y, width, CAPTION_HEIGHT);
         (words, kept(frame, size))
     });
+    let step = ring.step.map(|step| {
+        let (x, y) = (around.x + STEP_IN, around.y + STEP_IN);
+        let badge = Frame::new(x - STEP / 2.0, y - STEP / 2.0, STEP, STEP);
+        (step, kept(badge, size))
+    });
     Ringed {
         ring: around,
         caption,
+        step,
     }
 }

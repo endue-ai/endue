@@ -1,6 +1,6 @@
 //! The overlay's colours, from the theme's tokens: the badges in `primary` with
 //! `primaryForeground` on them, the ring in `accent`, the caption in `tooltip` and `tooltipText`,
-//! the hand on the pointer in her own `eris` gold.
+//! a step's badge and its arrows in `accent` too, the hand on the pointer in her own `eris` gold.
 //! A missing token keeps the overlay's own colour; a number or caption that would not read on its
 //! box (under 4.5:1) turns white or near black, whichever reads better.
 
@@ -16,8 +16,9 @@ pub struct Look {
     pub badge: Color,
     /// The number on the badge.
     pub number: Color,
-    /// The ring.
+    /// The ring, a teaching mark's ring and its arrows' dots, and the step's number on its badge.
     pub ring: Color,
+    pub step_text: Color,
     /// The caption's box, and its words.
     pub caption: Color,
     pub caption_text: Color,
@@ -34,6 +35,7 @@ impl Default for Look {
             badge: Color::hex(0x1d4ed8),
             number: Color::WHITE,
             ring: Color::hex(0x38bdf8),
+            step_text: INK,
             caption: Color::new(0.067, 0.094, 0.153, 0.94),
             caption_text: Color::hex(0xf8fafc),
             // Her gold, as the desk's own theme gives `eris`.
@@ -51,10 +53,12 @@ impl Look {
         let badge = opaque(color("primary", own.badge));
         let caption = color("tooltip", own.caption);
         let hand = opaque(color("eris", own.hand));
+        let ring = color("accent", own.ring);
         Look {
             badge,
             number: readable(color("primaryForeground", own.number), badge),
-            ring: color("accent", own.ring),
+            ring,
+            step_text: readable(INK, opaque(ring)),
             caption,
             caption_text: readable(color("tooltipText", own.caption_text), opaque(caption)),
             hand,

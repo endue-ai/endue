@@ -17,6 +17,7 @@ import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { takeLine, useLines } from "../eris/line-hooks";
 import { SAY_TO_ERIS } from "../eris/look";
+import { keptFor } from "../eris/marks";
 import { tellProgress } from "../eris/progress-mount";
 import { controlTask } from "../eris/task-control";
 import { trailsOf, type Way } from "../eris/trail";
@@ -121,7 +122,8 @@ export function mountComposer(
   field.style.height = "2px";
 
   /** Where a sentence goes: the theme studio, desk.propose or Eris's conversation. */
-  const route = (text: string) => routeOf(text, ctx.runtime.commands.has("desk.propose"));
+  const route = (text: string) =>
+    routeOf(text, ctx.runtime.commands.has("desk.propose"), keptFor(ctx.store).count() > 0);
 
   /** The line's own option for `text`: where it goes, in words, and sending it (talk-list.ts). */
   const own = (text: string): OwnChoice => {

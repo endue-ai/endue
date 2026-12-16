@@ -64,6 +64,7 @@ fn look() -> Look {
         badge: Color::hex(0x1d4ed8),
         number: Color::WHITE,
         ring: Color::hex(0xf59e0b),
+        step_text: Color::hex(0x111216),
         caption: Color::hex(0x111827),
         caption_text: Color::WHITE,
         hand: Color::hex(0xe8c98a),
@@ -82,6 +83,7 @@ fn a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear() {
             frame: Frame::new(120.0, 100.0, 100.0, 30.0),
         }],
         ring: None,
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &[display()]);
@@ -114,7 +116,9 @@ fn the_ring_is_drawn_round_the_frame_and_not_inside() {
         ring: Some(Ring {
             frame: target,
             caption: None,
+            step: None,
         }),
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &[display()]);
@@ -172,4 +176,50 @@ fn the_hand_is_drawn_in_her_gold_beside_the_tip_and_the_tip_shows_through() {
     let ring = pixel(&rgba, (halo.x + 1.0) as u32, 100);
     assert!(ring[3] > 0, "the ring round the tip: {ring:?}");
     assert_eq!(pixel(&rgba, 380, 280), [0, 0, 0, 0], "clear far from it");
+}
+
+#[test]
+fn a_teaching_marks_step_and_its_arrow_are_drawn_and_what_it_rings_shows_through() {
+    let Some(gpu) =
+        gpu("a_teaching_marks_step_and_its_arrow_are_drawn_and_what_it_rings_shows_through")
+    else {
+        return;
+    };
+    let mut marks = Marks::default();
+    for (step, x) in [(1, 40.0), (2, 280.0)] {
+        marks.keep(Ring {
+            frame: Frame::new(x, 120.0, 60.0, 30.0),
+            caption: None,
+            step: Some(step),
+        });
+    }
+    let plans = plan(&marks, &[display()]);
+    let rgba = render(gpu, &marks, &look());
+    let (_, badge) = plans[0].kept[0].step.as_ref().expect("step 1");
+    // The badge's fill, left of its number.
+    let fill = pixel(
+        &rgba,
+        (badge.x + 3.0) as u32,
+        (badge.y + badge.height / 2.0) as u32,
+    );
+    assert!(
+        near(fill, rgba8(look().ring)),
+        "the step's badge in the ring's colour: {fill:?}"
+    );
+    // A dot of the arrow's line, in the middle of the dot.
+    let dot = plans[0].dots[3];
+    let (x, y) = dot.centre();
+    let seen = pixel(&rgba, x as u32, y as u32);
+    assert!(
+        near(seen, rgba8(look().ring)),
+        "the arrow's dot: {seen:?} at {dot:?}"
+    );
+    for (x, y) in [(70, 135), (310, 135)] {
+        assert_eq!(
+            pixel(&rgba, x, y),
+            [0, 0, 0, 0],
+            "what it rings shows through"
+        );
+    }
+    assert_eq!(pixel(&rgba, 200, 280), [0, 0, 0, 0], "clear far from them");
 }

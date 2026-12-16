@@ -57,3 +57,20 @@ fn a_number_stays_readable_on_a_badge_the_theme_made_light() {
     ]));
     assert!(contrast(look.number, look.badge) >= 4.5, "{look:?}");
 }
+
+#[test]
+fn a_steps_number_reads_on_its_badge() {
+    for accent in ["#f59e0b", "#1d4ed8", "#fde68a", "#111827"] {
+        let look = Look::from_tokens(&tokens(&[("accent", accent)]));
+        let on = Color {
+            a: 1.0,
+            ..look.ring
+        };
+        assert!(
+            contrast(look.step_text, on) >= 4.5,
+            "{accent}: {:?} on {:?}",
+            look.step_text,
+            look.ring
+        );
+    }
+}

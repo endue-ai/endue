@@ -94,6 +94,7 @@ impl Core {
             R::ComputerAxTree(r) => (r.id, self.computer_tree(caller, r.params)),
             R::ComputerAxFind(r) => (r.id, self.computer_find(caller, r.params)),
             R::ComputerPoint(r) => (r.id, self.computer_point(caller, r.params)),
+            R::ComputerPointClear(r) => (r.id, self.computer_point_clear(caller, r.params)),
             R::ComputerStop(r) => (r.id, self.computer_stop(caller, r.params)),
             R::ComputerVerbs(r) => (r.id, self.computer_verbs(caller, r.params)),
             R::ComputerDo(r) => (r.id, self.computer_do(caller, r.params)),

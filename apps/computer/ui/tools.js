@@ -15,6 +15,7 @@ export const TOOLS = [
   "look",
   "find",
   "point",
+  "clear-marks",
   "click",
   "type",
   "keys",
@@ -38,7 +39,7 @@ export const TOOLS = [
 ].map((name) => PREFIX + name);
 /** The tools that only read. */
 export const READS = new Set(
-  ["look", "find", "point", "apps", "status", "verbs", "windows", "volumes"].map(
+  ["look", "find", "point", "clear-marks", "apps", "status", "verbs", "windows", "volumes"].map(
     (name) => PREFIX + name,
   ),
 );
@@ -175,16 +176,24 @@ export function createTools(bridge, scopes) {
     },
     async point(args) {
       // A ring over any app (ADR 0635): what the brain saw on the screen, else the control the
-      // accessibility tree names. It only shows, so it is a read.
+      // accessibility tree names. It only shows, so it is a read. With stay it is a teaching mark
+      // that stays until it is cleared, numbered by its step (ADR 0787).
       const ring = (/** @type {any} */ frame) =>
         see("computer.point", {
           frame,
           ...(args.caption ? { caption: String(args.caption) } : {}),
-          ...(args.seconds === undefined ? {} : { seconds: Number(args.seconds) }),
+          ...(args.stay === true ? { stay: true } : {}),
+          ...(args.step === undefined ? {} : { step: Number(args.step) }),
+          ...(args.seconds === undefined || args.stay === true
+            ? {}
+            : { seconds: Number(args.seconds) }),
         });
+      /** How long it shows: seconds, or until the person clears it. */
+      const lasts = (/** @type {number} */ seconds) =>
+        args.stay === true ? { stays: true } : { seconds };
       if (args.frame) {
         const { seconds } = await ring(frameOf(args.frame));
-        return { found: true, frame: frameOf(args.frame), seconds };
+        return { found: true, frame: frameOf(args.frame), ...lasts(seconds) };
       }
       if (!args.title && !args.role) {
         throw new Error("Say what to show: its title (and role), or the frame you saw.");
@@ -205,7 +214,11 @@ export function createTools(bridge, scopes) {
       }
       const { seconds } = await ring(element.frame);
       const [seen] = outline([element], found.pid);
-      return { found: true, ...seen, frame: element.frame, seconds };
+      return { found: true, ...seen, frame: element.frame, ...lasts(seconds) };
+    },
+    async "clear-marks"() {
+      await see("computer.point.clear", {});
+      return { cleared: true };
     },
     async click(args, invocation) {
       if (args.element) {

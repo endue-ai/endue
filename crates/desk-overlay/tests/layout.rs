@@ -42,6 +42,7 @@ fn a_tag_is_drawn_on_the_display_that_holds_its_centre() {
             tag(2, 1420.0, 300.0, 80.0, 24.0),
         ],
         ring: None,
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());
@@ -76,6 +77,7 @@ fn tags_off_every_display_are_left_out() {
             tag(2, 5000.0, 10.0, 40.0, 20.0),
         ],
         ring: None,
+        kept: Vec::new(),
         hand: None,
     };
     assert!(plan(&marks, &displays()).is_empty());
@@ -100,6 +102,7 @@ fn the_grid_numbers_each_cell_in_its_middle() {
         &Marks {
             tags,
             ring: None,
+            kept: Vec::new(),
             hand: None,
         },
         &displays(),
@@ -133,6 +136,7 @@ fn a_control_gets_its_number_at_its_corner_inside_the_display() {
             tag(12, 0.0, 0.0, 40.0, 20.0),
         ],
         ring: None,
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());
@@ -171,7 +175,9 @@ fn the_ring_goes_round_the_frame_with_its_caption_below() {
         ring: Some(Ring {
             frame: target,
             caption: Some("저장 버튼은 여기 있어요".to_owned()),
+            step: None,
         }),
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());
@@ -201,7 +207,9 @@ fn the_caption_goes_above_when_there_is_no_room_below() {
         ring: Some(Ring {
             frame: target,
             caption: Some("Here is the button you asked about".to_owned()),
+            step: None,
         }),
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());
@@ -227,7 +235,9 @@ fn a_long_caption_is_cut_to_one_line() {
         ring: Some(Ring {
             frame: Frame::new(100.0, 100.0, 40.0, 40.0),
             caption: Some(long),
+            step: None,
         }),
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());
@@ -254,7 +264,9 @@ fn an_empty_caption_draws_no_box() {
         ring: Some(Ring {
             frame: Frame::new(100.0, 100.0, 40.0, 40.0),
             caption: Some("  \n ".to_owned()),
+            step: None,
         }),
+        kept: Vec::new(),
         hand: None,
     };
     let plans = plan(&marks, &displays());

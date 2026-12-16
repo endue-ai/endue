@@ -2,8 +2,9 @@
 // does while the person works elsewhere. Her ring (listening, thinking, speaking, done, waiting, a
 // problem), the words heard so far, the result line with the number to say set apart, the choices
 // of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
-// window's time running out, and her promises' timers counted down each second with the card of
-// one told while her voice was held (ADR 0650). The desk hands it what to show
+// window's time running out, her promises' timers counted down each second with the card of
+// one told while her voice was held (ADR 0650), and how many of her teaching marks stay on the
+// screen with Clear (ADR 0787). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.
@@ -11,7 +12,7 @@
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[] }} View
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[], marks?: number }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -27,6 +28,7 @@ const RINGS = [
   "problem",
   "timer",
   "due",
+  "marks",
 ];
 /** A press becomes a drag once the pointer moved this far, in CSS pixels. */
 const SLOP = 4;
@@ -95,6 +97,8 @@ export function mountHud(doc, send, words, options = {}) {
   const progressText = pick("hud-progress-text");
   const bar = /** @type {HTMLProgressElement} */ (pick("hud-progress-bar"));
   const timers = pick("hud-timers");
+  const marks = pick("hud-marks");
+  const unmark = pick("hud-unmark");
   /** @type {View | null} */
   let view = null;
   /** @type {(() => void) | null} */
@@ -197,6 +201,11 @@ export function mountHud(doc, send, words, options = {}) {
     choices.hidden = view.choices.length === 0;
     choices.setAttribute("aria-label", words.t("hud.choices"));
     showTimers(view.timers ?? []);
+    const kept = view.marks ?? 0;
+    marks.hidden = kept === 0;
+    const label = marks.querySelector(".label");
+    if (label) label.textContent = words.t("hud.marksCount", { count: kept });
+    unmark.textContent = words.t("hud.unmark");
     showFollow(view.follow);
     frame(() => {
       const now = root.offsetHeight;
@@ -212,6 +221,7 @@ export function mountHud(doc, send, words, options = {}) {
     draw();
     send("hud_close");
   });
+  unmark.addEventListener("click", () => send("hud_unmark"));
   choices.addEventListener("click", (event) => {
     const button = /** @type {HTMLElement | null} */ (event.target)?.closest?.("button");
     const n = Number(button?.dataset.n);

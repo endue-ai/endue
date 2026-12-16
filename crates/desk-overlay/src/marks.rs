@@ -68,12 +68,16 @@ pub struct Tag {
     pub frame: Frame,
 }
 
-/// What Eris points at, and the few words beside it.
+/// What Eris points at, the few words beside it, and its number in steps she teaches (ADR 0787).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Ring {
     pub frame: Frame,
     pub caption: Option<String>,
+    pub step: Option<u32>,
 }
+
+/// The most teaching marks that stay at once (ADR 0787).
+pub const KEPT: usize = 9;
 
 /// The mark on the pointer while an agent operates the computer (ADR 0785): where the pointer's
 /// tip is, and the agent's name.
@@ -83,17 +87,29 @@ pub struct Hand {
     pub who: String,
 }
 
-/// Everything over other apps at one moment: the numbers, the ring and the hand, each optional.
+/// Everything over other apps at one moment: the numbers, the ring, the teaching marks that stay
+/// (`kept`, oldest first) and the hand, each optional.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Marks {
     pub tags: Vec<Tag>,
     pub ring: Option<Ring>,
+    pub kept: Vec<Ring>,
     pub hand: Option<Hand>,
 }
 
 impl Marks {
     pub fn is_empty(&self) -> bool {
-        self.tags.is_empty() && self.ring.is_none() && self.hand.is_none()
+        self.tags.is_empty() && self.ring.is_none() && self.kept.is_empty() && self.hand.is_none()
+    }
+
+    /// Keep `ring` as a teaching mark: the one with its step goes, and past `KEPT` the oldest.
+    pub fn keep(&mut self, ring: Ring) {
+        if let Some(step) = ring.step {
+            self.kept.retain(|kept| kept.step != Some(step));
+        }
+        self.kept.push(ring);
+        let extra = self.kept.len().saturating_sub(KEPT);
+        self.kept.drain(..extra);
     }
 }
 

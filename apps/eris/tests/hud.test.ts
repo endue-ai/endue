@@ -151,6 +151,21 @@ describe("hud.html", () => {
     expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.due"]);
   });
 
+  it("shows how many of her marks stay, and Clear asks the desk to clear them", () => {
+    // ADR 0787: her teaching marks that stay on the screen.
+    const { hud, sent } = mounted("ko");
+    hud.show(view({ ring: "marks", lang: "ko", marks: 3 }));
+    expect(byId("hud").dataset.ring).toBe("marks");
+    expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.marks"]);
+    expect(byId("hud-marks").hidden).toBe(false);
+    expect(byId("hud-marks").querySelector(".label")?.textContent).toBe("화면에 표시 3개");
+    expect(byId("hud-unmark").textContent).toBe(catalog("ko")["hud.unmark"]);
+    byId("hud-unmark").click();
+    expect(sent.at(-1)).toEqual(["hud_unmark"]);
+    hud.show(view({ ring: "listening" }));
+    expect(byId("hud-marks").hidden).toBe(true);
+  });
+
   it("shows the follow-up window's time for the page to count down", () => {
     const { hud } = mounted();
     hud.show(view({ follow: 8000, line: "“screenshot”", ring: "listening" }));
