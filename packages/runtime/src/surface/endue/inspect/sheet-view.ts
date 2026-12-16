@@ -7,7 +7,8 @@
 import type { StudioAgentsFacetsResult, StudioBuiltinWallpaper } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
-import { agentHome, facePicture, openOnWeb, WEB } from "../../../system/endue";
+import { agentHome, facePicture, WEB } from "../../../system/endue";
+import { openPage } from "../../../system/endue-open";
 import { boardText, boardWord } from "../board-copy";
 import { type EndueKey, endueLocale } from "../copy";
 import { text } from "../parts";
@@ -140,7 +141,8 @@ export function outputsPart(ctx: ShellCtx, agentId: string, c: SheetControl): Ch
   const lang = ctx.store.get().lang;
   const t = (key: EndueKey, vars?: Vars) => text(ctx, key, vars);
   const o = c.state().outputs;
-  const open = (url: string) => () => void openOnWeb(ctx, url).catch(() => undefined);
+  const open = (url: string) => (e: MouseEvent) =>
+    void openPage(ctx, url, e).catch(() => undefined);
   const rows = o.items.map((file) => {
     const ext = /\.([A-Za-z0-9]{1,8})$/.exec(file.name)?.[1]?.toUpperCase();
     const meta = [

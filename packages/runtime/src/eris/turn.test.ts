@@ -22,6 +22,7 @@ function turns() {
   const store = new Store(emptyState("en"));
   const ctx = {
     store,
+    platform: "mac",
     ticker: { now: () => 0 },
     bridge: { brain: { stop }, studio: { open } },
     eris: { setState },
@@ -131,7 +132,8 @@ describe("stopping her turn", () => {
 });
 
 describe("the work her turn handed on", () => {
-  it("follows_the_receipt_after_the_turn_ends_and_leaves_with_the_next_turn", () => {
+  const TALK = "https://endue.ai/agents/ag_hw/conversations/cv_1";
+  it("follows_the_receipt_after_the_turn_ends_and_leaves_with_the_next_turn", async () => {
     const { t, store, runs, open } = turns();
     const turn = t.begin("say hello to my agents");
     turn.step({ kind: "tool", callId: "c1", command: "desk.eris.delegate", provider: "desk" });
@@ -163,14 +165,17 @@ describe("the work her turn handed on", () => {
     expect(names()).toEqual(["Hardware=queued"]);
     store.set({
       helpers: [
-        { ...row, state: "failed", text: "The run timed out.", conversationUrl: "u" },
+        { ...row, state: "failed", text: "The run timed out.", conversationUrl: TALK },
         older,
       ],
     });
     expect(names()).toEqual(["Hardware=failed"]);
     expect(t.card.el.querySelector(".turn-helper-note")?.textContent).toBe("The run timed out.");
-    t.card.el.querySelector<HTMLButtonElement>('.turn-helper [data-act="conversation"]')?.click();
-    expect(open).toHaveBeenCalledExactlyOnceWith("u");
+    // ⌘ opens its conversation on endue.ai in the system browser (ADR 0774).
+    t.card.el
+      .querySelector<HTMLButtonElement>('.turn-helper [data-act="conversation"]')
+      ?.dispatchEvent(new MouseEvent("click", { metaKey: true, bubbles: true }));
+    await vi.waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith(TALK));
     t.begin("thanks");
     store.set({ helpers: [{ ...row, state: "done", text: "Hi!" }, older] });
     expect(names()).toEqual([]);

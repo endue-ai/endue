@@ -70,7 +70,7 @@ function stepRow(p: RowParts, t: ErisTask, row: Row): Child {
         type: "button",
         "data-key": `task-step-${t.key}-${row.key}`,
         "aria-label": `${row.name}: ${said}`,
-        onClick: () => pressRow(p.ctx, row, url),
+        onClick: (e: MouseEvent) => pressRow(p.ctx, row, url, e),
       },
       mark(row.state),
       h("span", { class: "task-step-name" }, row.name),

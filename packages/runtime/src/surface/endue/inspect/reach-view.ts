@@ -9,7 +9,8 @@
 import type { StudioAgentsFacetsResult, StudioChannel } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
-import { agentHome, livePage, openOnWeb } from "../../../system/endue";
+import { agentHome, livePage } from "../../../system/endue";
+import { openPage } from "../../../system/endue-open";
 import { boardWord } from "../board-copy";
 import { channelName } from "../board-rows";
 import type { EndueKey } from "../copy";
@@ -84,8 +85,8 @@ export function onWeb(ctx: ShellCtx, agentId: string, section: string, label: En
       class: "btn btn-xs",
       type: "button",
       "data-action": `rc-web-${section}`,
-      onClick: () =>
-        void openOnWeb(ctx, `${agentHome(agentId)}/studio/${section}`).catch(() => undefined),
+      onClick: (e: MouseEvent) =>
+        void openPage(ctx, `${agentHome(agentId)}/studio/${section}`, e).catch(() => undefined),
     },
     text(ctx, label),
   );
@@ -246,7 +247,7 @@ export function livePart(ctx: ShellCtx, f: StudioAgentsFacetsResult, r: ReachCon
                 class: "btn btn-xs",
                 type: "button",
                 "data-action": "rc-live-open",
-                onClick: () => void openOnWeb(ctx, page).catch(() => undefined),
+                onClick: (e: MouseEvent) => void openPage(ctx, page, e).catch(() => undefined),
               },
               t("rcOpen"),
             ),
