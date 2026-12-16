@@ -69,6 +69,7 @@ fn a_turn_sends_its_tools_and_tool_choice_in_the_contract_form() {
             name: "propose_theme".to_owned(),
         })),
         context: None,
+        parallel_tool_calls: None,
     };
     let mut events = 0;
     let brain = HttpBrain::new(&url).unwrap();

@@ -117,13 +117,15 @@ const BODIES = {
     ttl(b.ttlSeconds) &&
     optional(b.takeover, (v) => typeof v === "boolean"),
   LeaseRenewRequest: (b) => only(b, ["ttlSeconds"]) && optional(b.ttlSeconds, ttl),
+  // parallelToolCalls (Desk ADR 0776) changes nothing here: each answer asks for one call.
   TurnRequest: (b) =>
-    only(b, ["leaseId", "message", "tools", "toolChoice", "context"]) &&
+    only(b, ["leaseId", "message", "tools", "toolChoice", "context", "parallelToolCalls"]) &&
     id(b.leaseId) &&
     message(b.message) &&
     optional(b.tools, tools) &&
     optional(b.toolChoice, toolChoice) &&
-    optional(b.context, turnContext),
+    optional(b.context, turnContext) &&
+    optional(b.parallelToolCalls, (v) => typeof v === "boolean"),
   ToolResultRequest: (b) =>
     only(b, ["leaseId", "callId", "output", "content", "isError"]) &&
     id(b.leaseId) &&

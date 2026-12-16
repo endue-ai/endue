@@ -63,6 +63,7 @@ fn turn_request(lease: &str, parts: &[&str]) -> TurnRequest {
         tools: Some(vec![tool]),
         tool_choice: None,
         context: None,
+        parallel_tool_calls: None,
     }
 }
 

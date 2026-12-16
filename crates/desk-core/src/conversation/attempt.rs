@@ -1,24 +1,25 @@
 //! One attempt at a conversation turn, including its tool calls and the check before she says a
 //! task is done (`check.rs`, ADR 0671).
+#[path = "batch.rs"]
+mod batch;
 #[path = "check.rs"]
 mod check;
 
+use std::collections::VecDeque;
+use std::mem;
 use std::sync::Weak;
 
 use desk_brain::{
-    BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest,
-    TurnRequest,
+    BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, ToolCall, TurnRequest,
 };
-use desk_bridge::BrainTurnKind;
 
+use batch::Giving;
 use check::Check;
 
 use super::images::Pictures;
 use super::window::{Window, fit};
 use super::{Conversation, Held, State, Stop};
-use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
-use crate::conversation_tools::result_step;
 use crate::desk_context::{self, Line};
 use crate::eris_lines::{LAST_ANSWER, MAX_SAME_FAILURES, MAX_STEPS};
 use crate::lease::LeaseError;
@@ -115,79 +116,50 @@ impl Conversation {
                 routed.as_ref().and_then(|tools| tools.context(line.text)),
                 line.language,
             ),
+            // The calls of one answer come at once, and run together where they may (ADR 0776).
+            parallel_tool_calls: Some(true),
         };
         self.brain
             .create_turn(&session, &request, &mut |event| held.on(sink, event))
             .map_err(|f| stop(state, f))?;
         // Eris's agentic loop: each call runs on the desk and its result goes back to the brain,
-        // until the brain answers in words or may call no more tools (ADR 0459). Once a call
-        // changes something, she checks the task before her words reach the person (ADR 0671).
+        // until the brain answers in words or may call no more tools (ADR 0459). The calls of one
+        // answer run in groups, at the same time where they may (ADR 0776). Once a call changes
+        // something, she checks the task before her words reach the person (ADR 0671).
         let mut steps = 0;
         // The last call when it failed, and how often it has failed in a row.
         let mut failing: Option<(ToolCall, usize)> = None;
         let mut check = Check::new(request.tools.as_deref());
+        let mut giving = Giving {
+            session: &session,
+            offered: request.tools.as_deref(),
+            pictures: &mut pictures,
+            window: &mut window,
+        };
         loop {
-            while let Some((turn_id, call)) = sink.pending.take() {
+            let mut queue: VecDeque<_> = mem::take(&mut sink.pending).into();
+            while let Some((_, first)) = queue.front() {
                 if sink.stopped() {
                     return Err(Stop::Stopped);
                 }
-                let failures = match &failing {
-                    Some((last, times)) if same(last, &call) => *times,
-                    _ => 0,
-                };
-                if steps == MAX_STEPS || failures == MAX_SAME_FAILURES {
+                if steps == MAX_STEPS || failures(&failing, first) == MAX_SAME_FAILURES {
                     sink.unsay();
                     return self.last_answer(state, sink, held, &session, line);
                 }
-                steps += 1;
-                let step = routed.as_ref().and_then(|tools| tools.step(&call));
-                let acted = routed.as_ref().is_some_and(|tools| tools.acted(&call));
-                check.saw(sink, acted, step.as_ref().map(|tool| tool.command.as_str()));
-                if let Some(tool) = &step {
-                    sink.step(BrainTurnKind::Tool, tool.clone());
-                }
-                let (output, failed) = routed
-                    .as_ref()
-                    .map_or_else(|| echo(&call), |tools| tools.run(sink.turn, &call));
-                let shown = routed.as_ref().map(|tools| tools.shown(sink.turn));
-                if let Some(tool) = step {
-                    let message = failed.then(|| failure_line(&output)).flatten();
-                    let tool = result_step(tool, failed, message, shown.unwrap_or_default());
-                    sink.step(BrainTurnKind::ToolResult, tool);
-                }
-                failing = failed.then(|| (call.clone(), failures + 1));
-                // A picture in the answer goes as a part, never as text (ADR 0466).
-                let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
-                // An answer past the turn's share of the window is cut on a line (ADR 0487).
-                let offered = request.tools.iter().flatten().find(|t| t.name == call.name);
-                let output = fit(output, window.cap(self.brain.as_ref(), &session), offered);
+                let group = batch::next_group(&mut queue, routed.as_ref(), MAX_STEPS - steps);
+                steps += group.len();
+                let ran = self.run_group(sink, &mut check, routed.as_ref(), &group);
                 if sink.stopped() {
                     return Err(Stop::Stopped);
                 }
-                let request = |lease_id| ToolResultRequest {
-                    lease_id,
-                    call_id: call.call_id.clone(),
-                    output: output.clone(),
-                    content: content.clone(),
-                    is_error: failed.then_some(true),
-                };
-                // A tool may wait for the person (a prompt, an approval) longer than the lease lasts:
-                // its result then goes back under the lease acquired again, not by running the turn again.
-                for again in [false, true] {
-                    let lease_id = state.lease.ensure().map_err(|e| lease_stop(state, e))?;
-                    match self.brain.submit_tool_result(
-                        &session,
-                        &turn_id,
-                        &request(lease_id),
-                        &mut |event| held.on(sink, event),
-                    ) {
-                        Ok(_) => break,
-                        Err(f) if !again && f.code() == Some(BrainErrorCode::LeaseExpired) => {
-                            state.lease.refused(f);
-                        }
-                        Err(f) => return Err(stop(state, f)),
-                    }
+                for (call, ran) in group.iter().zip(ran) {
+                    let (output, failed) = ran.unwrap_or_else(batch::not_run);
+                    failing = failed.then(|| (call.1.clone(), failures(&failing, &call.1) + 1));
+                    let turn = (&mut *state, &mut *sink, &mut *held);
+                    self.give_back(turn, &mut giving, call, (output, failed))?;
                 }
+                // A brain that sends one call at a time sends the next one with a result.
+                queue.extend(mem::take(&mut sink.pending));
             }
             let tools = request.tools.as_deref();
             if !check.due(sink) || !self.ask_check(state, sink, held, &session, line, tools) {
@@ -221,6 +193,7 @@ impl Conversation {
             tools: None,
             tool_choice: None,
             context: crate::eris_context::reply_language(None, line.language),
+            parallel_tool_calls: None,
         };
         sink.answer.clear();
         let asked = self
@@ -229,7 +202,7 @@ impl Conversation {
         if let Err(failure) = asked {
             state.why = Some(failure);
         }
-        let answered = sink.completed && !sink.failed && sink.pending.is_none();
+        let answered = sink.completed && !sink.failed && sink.pending.is_empty();
         if answered && !sink.answer.trim().is_empty() {
             return Ok(());
         }
@@ -241,6 +214,14 @@ impl Conversation {
 /// Whether two calls ask for the same thing.
 fn same(one: &ToolCall, other: &ToolCall) -> bool {
     one.name == other.name && one.arguments == other.arguments && one.agent_id == other.agent_id
+}
+
+/// How often `call` has failed in a row, when it is the last call and it failed.
+fn failures(failing: &Option<(ToolCall, usize)>, call: &ToolCall) -> usize {
+    match failing {
+        Some((last, times)) if same(last, call) => *times,
+        _ => 0,
+    }
 }
 
 /// The first line of a failed call's error, for people (FT-06): at most 200 characters, never its

@@ -48,6 +48,7 @@ fn prompt_for(desk: &str, line: &str) -> String {
         tools: Some(vec![tool]),
         tool_choice: None,
         context: None,
+        parallel_tool_calls: None,
     };
     brain.create_turn(&session, &request, &mut |_| {}).unwrap();
     let args = fs::read_to_string(bin.join("args")).unwrap();

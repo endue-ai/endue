@@ -97,7 +97,7 @@ export interface TaskHandle {
   /** An approval of one of its calls waits for the person, or no longer does. */
   needs(approvalId: string, waiting: boolean): void;
   /** What a call of `command` names, or that its answer says it failed (`TurnModel.hint`). */
-  hint(command: string, hint: Hint): void;
+  hint(command: string, hint: Hint, callId?: string): void;
   plan(plan: Plan): void;
   checked(parts: readonly Part[]): void;
   handed(batch: string): void;
@@ -151,8 +151,8 @@ export function trackTask(
       model.needs(approvalId, waiting);
       open(() => ({ state: waits.size ? "waiting" : "running" }));
     },
-    hint: (command, hint) => {
-      model.hint(command, hint);
+    hint: (command, hint, callId) => {
+      model.hint(command, hint, callId);
       // A failure told after the turn ended still marks its row.
       change(() => ({ steps: model.rows() }));
     },
