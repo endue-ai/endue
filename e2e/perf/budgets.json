@@ -38,7 +38,7 @@
     "platform": "darwin-arm64",
     "recorded": "2026-12-08",
     "allowedRegression": 0.25,
-    "reason": "#931: just perf-app's latency spec (e2e/perf/latency.perf.ts) on the reference machine on 2026-12-08, a debug bundle of main 60a24b273 with chromedriver attached, the median of three runs started at a load average of 5.9, 5.2 and 6.1: the palette 123.3, 116.4 and 119.9 ms, the focus switch 45.3, 54.6 and 46.0 ms, each the p95 of 60 tries. With 20 tries that began with each surface's first focus, three runs read 45.7 to 89.9 ms. Fails past allowedRegression on the platform its baseline was recorded on."
+    "reason": "#931: just perf-app's latency spec (e2e/perf/latency.perf.ts) on the reference machine on 2026-12-08, a debug bundle of main 60a24b273 with chromedriver attached, the median of three runs started at a load average of 5.9, 5.2 and 6.1: the palette 123.3, 116.4 and 119.9 ms, the focus switch 45.3, 54.6 and 46.0 ms, each the p95 of 60 tries. With 20 tries that began with each surface's first focus, three runs read 45.7 to 89.9 ms. Fails past allowedRegression on the platform its baseline was recorded on. Since #1583 each key goes in through the compositor's input (`compositor_input`), as the person's do, and is timed from then: a key chromedriver handed the shell page straight never passed the desk's input, so the desk's frame clock did not hear it, and once the page rested between changes (#1130, 2026-12-09) it painted the focus switch only when it asked for frames, the p95 reading 98.6 to 114.8 ms at a load average of 4 to 9, where the person's path read 43.3 and 50.0 ms (the palette 86.6 and 86.0 ms) at 5.4."
   },
   "compose": {
     "budgetMs": 4,

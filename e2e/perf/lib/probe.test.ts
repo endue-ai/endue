@@ -2,6 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   armProbe,
+  feedKeys,
+  keyEvents,
   type Probe,
   pressUntilTimed,
   readProbe,
@@ -62,6 +64,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   delete (window as unknown as { __deskProbe?: Probe }).__deskProbe;
+  delete (window as unknown as { __deskNative?: unknown }).__deskNative;
 });
 
 describe("the input-latency probe in the shell page", () => {
@@ -110,6 +113,70 @@ describe("the input-latency probe in the shell page", () => {
     tick(1040);
     // A keydown stamped on another clock is timed from when the page handled it.
     expect(probe()).toEqual({ ms: 40 });
+  });
+
+  it("times a key handed to the compositor from then, relayed from the window in use or heard", () => {
+    const sent: string[] = [];
+    const heard: string[] = [];
+    const native = {
+      send: (text: string) => sent.push(text),
+      onMessage: (t: string) => heard.push(t),
+    };
+    (window as unknown as { __deskNative: typeof native }).__deskNative = native;
+    inPage(armProbe)("focus");
+    vi.spyOn(performance, "now").mockReturnValue(990);
+    const events = keyEvents(["Control", "Tab"]);
+    expect(inPage(feedKeys)(events)).toBe(true);
+    const { id, cmd, args } = JSON.parse(sent[0] as string);
+    expect({ cmd, args }).toEqual({ cmd: "compositor_input", args: { logical: true, events } });
+    // Its answer is the probe's; any other message still reaches the page.
+    native.onMessage(JSON.stringify({ id: id + 1, ok: {} }));
+    native.onMessage(JSON.stringify({ id, ok: { fed: 4 } }));
+    native.onMessage(JSON.stringify({ id: 7 }));
+    expect(heard).toEqual([JSON.stringify({ id: id + 1, ok: {} }), JSON.stringify({ id: 7 })]);
+
+    // The desk's key comes relayed from the window in use (a desk:key from its host): timed.
+    forwarded(NOTES, "Control");
+    forwarded(NOTES, "Tab");
+    tick(1016);
+    section("desk.notes").focus();
+    tick(1033);
+    tick(1040);
+    expect(probe()).toEqual({ fedAt: 990, ms: 50 });
+
+    // One the shell page hears itself (its page has the compositor's focus) is timed from then too.
+    inPage(armProbe)("palette");
+    vi.spyOn(performance, "now").mockReturnValue(2000);
+    expect(inPage(feedKeys)(keyEvents(["Meta", "k"]))).toBe(true);
+    key("k", 2010);
+    line(true);
+    tick(2016);
+    tick(2033);
+    expect(probe()).toEqual({ fedAt: 2000, ms: 33 });
+  });
+
+  it("feeds nothing without a native channel or an armed probe", () => {
+    expect(inPage(feedKeys)(keyEvents(["Control", "Tab"]))).toBe(false);
+    const sent: string[] = [];
+    const native = { send: (text: string) => sent.push(text), onMessage: () => {} };
+    (window as unknown as { __deskNative: typeof native }).__deskNative = native;
+    expect(inPage(feedKeys)(keyEvents(["Control", "Tab"]))).toBe(false);
+    expect(sent).toEqual([]);
+  });
+
+  it("turns WebDriver's keys into the compositor's events: modifiers held round the others", () => {
+    expect(keyEvents(["Control", "Tab"])).toEqual([
+      { type: "modifiers", ctrl: true },
+      { type: "key", key: "Tab", code: "Tab", pressed: true },
+      { type: "key", key: "Tab", code: "Tab", pressed: false },
+      { type: "modifiers", ctrl: false },
+    ]);
+    expect(keyEvents(["Meta", "Shift", "k"])).toEqual([
+      { type: "modifiers", meta: true, shift: true },
+      { type: "key", key: "k", code: "KeyK", pressed: true },
+      { type: "key", key: "k", code: "KeyK", pressed: false },
+      { type: "modifiers", meta: false, shift: false },
+    ]);
   });
 
   it("names the surface a key reached the page through, and times nothing", () => {

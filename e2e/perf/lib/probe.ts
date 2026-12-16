@@ -1,17 +1,22 @@
-// The input-latency probe. A key is timed in the shell page, from its keydown there (its
-// `timeStamp`, when the page got the event) to the animation frame after the one in which its
-// change was first seen, by when that change was painted. WebKitWebDriver delivers the keys; the
-// OS's own input path before the page is not in the number.
+// The input-latency probe. A key goes in the way the person's keys do where the desk has a
+// compositor: handed to it as winit hands it the OS's (`compositor_input`, `feedKeys`), it reaches
+// the shell page through the desk's own input, and the desk's keys (its keymap's) relayed from the
+// window in use as a `desk:key` message. It is timed in the shell page from when it went in (the
+// probe's `fedAt`) to the animation frame after the one in which its change was first seen, by when
+// that change was painted. The OS's own input path before the compositor is not in the number.
 //
-// A key reaches the shell page only while the page itself has the keyboard. With an app surface's
-// place focused (ADR 0160), the key goes to the surface, whose SDK forwards it to the desk as a
-// `desk:key` message from that surface's host: the desk acts on it, but there is no keydown in the
+// Where the desk has no compositor, chromedriver hands the shell page the key straight, timed from
+// its keydown there (its `timeStamp`). Such a key never passes the desk's input, so the desk's
+// frame clock does not hear it: a shell page at rest paints its change only once it asks for
+// frames, about 50 ms on (#1583). And it reaches the page only while the page itself has the
+// keyboard: with an app surface's place focused (ADR 0160), the key goes to the surface, whose SDK
+// forwards it to the desk as a `desk:key` message from that surface's host, with no keydown in the
 // shell page to time. So each press first takes the keyboard, and a press that still went through a
 // surface is named and pressed again.
 //
-// takeKeyboard, armProbe, readProbe and talkLineOpen run in the shell page: support/probe.ts hands
-// each one whole to browser.execute, so they use the page's globals only, never a name from this
-// module or an import. Unit tested in probe.test.ts (jsdom).
+// takeKeyboard, armProbe, feedKeys, readProbe and talkLineOpen run in the shell page:
+// support/probe.ts hands each one whole to browser.execute, so they use the page's globals only,
+// never a name from this module or an import. Unit tested in probe.test.ts (jsdom).
 
 /**
  * What a key is expected to change: the palette's key (Mod+K) opens the desk's talk line, where the
@@ -21,10 +26,12 @@ export type Change = "palette" | "focus";
 
 /** What an armed probe saw (window.__deskProbe). */
 export interface Probe {
-  /** From the key's keydown in the shell page to the frame after its change was first seen. */
+  /** From the key going in (or its keydown in the shell page) to the frame after its change. */
   ms?: number;
   /** The surface whose frame had the keyboard: the key reached the desk through it, untimed. */
   frame?: string;
+  /** When `feedKeys` handed the compositor the key, on the shell page's clock. */
+  fedAt?: number;
 }
 
 /**
@@ -63,9 +70,11 @@ export function armProbe(change: Change): void {
   };
   const onKey = (event: KeyboardEvent) => {
     if (modifier(event.key)) return;
-    // When the event arrived; should its clock ever not be the page's, when it is handled.
+    // When the key went in; else when the event arrived, or should its clock ever not be the
+    // page's, when it is handled.
     const handled = performance.now();
-    const start = event.timeStamp > 0 && event.timeStamp <= handled ? event.timeStamp : handled;
+    const arrived = event.timeStamp > 0 && event.timeStamp <= handled ? event.timeStamp : handled;
+    const start = probe.fedAt ?? arrived;
     once((painted) => {
       probe.ms = painted - start;
     });
@@ -77,12 +86,64 @@ export function armProbe(change: Change): void {
     const host = /^desk-app-surface:\/\/([^/?#]+)/.exec(event.origin)?.[1];
     const place = host ? document.querySelector(`[data-surface-host="${host}"]`) : null;
     const surface = place?.closest("[data-surface]")?.getAttribute("data-surface");
-    once(() => {
-      probe.frame = surface ?? "an app";
+    // The compositor relays the desk's keys from the window in use, as it does the person's: a key
+    // it was handed is timed. One a frame forwarded on its own is named, to be pressed again.
+    const fedAt = probe.fedAt;
+    once((painted) => {
+      if (fedAt === undefined) probe.frame = surface ?? "an app";
+      else probe.ms = painted - fedAt;
     });
   };
   window.addEventListener("keydown", onKey, true);
   window.addEventListener("message", onMessage, true);
+}
+
+/**
+ * Hand the compositor `events` as winit hands it the OS's (`compositor_input`, development builds),
+ * and note when on the armed probe; its answer is not passed on to the page. False, sending
+ * nothing, where the page has no native channel or no armed probe.
+ */
+export function feedKeys(events: unknown[]): boolean {
+  type Native = { send(text: string): void; onMessage: (text: string) => void };
+  const native = (window as unknown as { __deskNative?: Native }).__deskNative;
+  const probe = (window as unknown as { __deskProbe?: Probe }).__deskProbe;
+  if (!native || !probe) return false;
+  const id = 990_000 + Math.floor(Math.random() * 9_999);
+  const original = native.onMessage;
+  native.onMessage = (text: string) => {
+    if ((JSON.parse(text) as { id?: unknown }).id !== id) return original(text);
+    native.onMessage = original;
+  };
+  probe.fedAt = performance.now();
+  native.send(JSON.stringify({ id, cmd: "compositor_input", args: { logical: true, events } }));
+  return true;
+}
+
+/** The modifiers the compositor's events name, by WebDriver's key names. */
+const MODIFIERS: Record<string, string> = {
+  Control: "ctrl",
+  Shift: "shift",
+  Alt: "alt",
+  Meta: "meta",
+};
+
+/**
+ * `keys` (WebDriver's names: modifiers held, then keys pressed in turn) as the compositor's input
+ * events: the modifiers down, each other key down and up, the modifiers up.
+ */
+export function keyEvents(keys: string[]): unknown[] {
+  const held = keys.filter((key) => key in MODIFIERS);
+  const mods = (down: boolean) => ({
+    type: "modifiers",
+    ...Object.fromEntries(held.map((key) => [MODIFIERS[key], down])),
+  });
+  const code = (key: string) => (/^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : key);
+  const presses = keys
+    .filter((key) => !(key in MODIFIERS))
+    .flatMap((key) =>
+      [true, false].map((pressed) => ({ type: "key", key, code: code(key), pressed })),
+    );
+  return [mods(true), ...presses, mods(false)];
 }
 
 /** What the armed probe saw so far. */
