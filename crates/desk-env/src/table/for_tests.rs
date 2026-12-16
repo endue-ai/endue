@@ -31,6 +31,10 @@ variables! { Tests, TESTS:
     DESK_SHELL_REQUIRE_PROBE: Flag;
     /// `1` lets the desk's socket grant, answer prompts and approve for the person.
     DESK_SOCKET_ANSWERS: Words["0", "1"] = "0";
+    /// The speaker model's file the voice check's test on recorded voices loads.
+    DESK_SPEAKER_MODEL: Path;
+    /// The recorded voices that test runs on, laid out as the measurement's.
+    DESK_SPEAKER_SET: Path;
     /// A `NAME=value` for the environment of a child of desk-sys's tests.
     DESK_SYS_TEST_ADD: Text;
     /// What a child of desk-sys's tests does.
