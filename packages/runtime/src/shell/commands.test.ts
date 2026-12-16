@@ -51,17 +51,17 @@ describe("desktops' commands and keys (ADR 0117)", () => {
   const keymap = (platform: "mac" | "other") =>
     new Map(bindings(platform).map((b) => [b.combo, b.command]));
 
-  test("Mod+1…9 switch to the first nine desktops; ⌃1…⌃4 still do", () => {
+  test("⌃1…⌃9 switch to the first nine desktops on the Mac, as macOS does, and Ctrl+1…9 elsewhere", () => {
+    // ⌘1…⌘9 are a window's tabs on the Mac (ADR 0777).
     const mac = keymap("mac");
-    for (let n = 1; n <= 9; n++) expect(mac.get(`Meta+${n}`)).toBe(`desk.shell.desktop-${n}`);
-    for (let n = 1; n <= 4; n++) expect(mac.get(`Control+${n}`)).toBe(`desk.shell.desktop-${n}`);
-    // Elsewhere Mod is Control: still one binding for each key, the same command.
+    for (let n = 1; n <= 9; n++) expect(mac.get(`Control+${n}`)).toBe(`desk.shell.desktop-${n}`);
+    for (let n = 1; n <= 9; n++) expect(mac.get(`Meta+${n}`)).not.toMatch(/^desk\.shell\./);
     const one = bindings("other").filter((b) => b.combo === "Control+1");
     expect(one.map((b) => b.command)).toEqual(["desk.shell.desktop-1"]);
     expect(keymap("other").get("Control+9")).toBe("desk.shell.desktop-9");
   });
 
-  test("Ctrl+Shift+1…9 move the window in use; Mod+Shift+] [ \\ go next, back and to the overview", () => {
+  test("Ctrl+Shift+1…9 move the window in use; next and back are ⌃⌘→ ← on the Mac, Ctrl+Shift+] [ elsewhere", () => {
     for (const [platform, mod] of [
       ["mac", "Meta"],
       ["other", "Control"],
@@ -71,8 +71,13 @@ describe("desktops' commands and keys (ADR 0117)", () => {
       for (let n = 1; n <= 9; n++)
         expect(map.get(`Control+Shift+${n}`)).toBe(`desk.shell.move-to-desktop-${n}`);
       if (platform === "mac") expect(map.get("Meta+Shift+3")).toBeUndefined();
-      expect(map.get(`${mod}+Shift+]`)).toBe("desk.shell.desktop-next");
-      expect(map.get(`${mod}+Shift+[`)).toBe("desk.shell.desktop-previous");
+      // ⇧⌘] and ⇧⌘[ are a window's next and previous tab on the Mac (ADR 0777).
+      const [next, back] =
+        platform === "mac"
+          ? ["Meta+Control+ArrowRight", "Meta+Control+ArrowLeft"]
+          : ["Control+Shift+]", "Control+Shift+["];
+      expect(map.get(next)).toBe("desk.shell.desktop-next");
+      expect(map.get(back)).toBe("desk.shell.desktop-previous");
       expect(map.get(`${mod}+Shift+\\`)).toBe("desk.shell.desktops-overview");
     }
   });

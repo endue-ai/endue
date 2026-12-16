@@ -24,13 +24,49 @@ describe("the default keymap", () => {
 
   it("gives the shell's tabs and desktops keys that clash with no policy's", () => {
     const map = new Map(resolveKeymap(keys, "mac").map((b) => [b.combo, b.command]));
-    expect(map.get("Meta+D")).toBe("desk.display.new-tab");
+    expect(map.get("Meta+Shift+D")).toBe("desk.notify.dnd");
+    expect(map.get("Meta+]")).toBe("desk.display.focus-next");
+    // Desktops are apps/shell/app.json's (⌃1…⌃9 on the Mac): the tabs have ⌘1…⌘9 (ADR 0777).
+    expect(map.get("Control+2")).toBeUndefined();
+  });
+
+  it("gives a window the keys a Mac app's window has: ⌘N, ⌘T, ⌘W, ⇧⌘W, ⇧⌘] [, ⌘1…⌘9", () => {
+    const map = new Map(resolveKeymap(keys, "mac").map((b) => [b.combo, b.command]));
+    expect(map.get("Meta+N")).toBe("desk.display.new-surface");
+    expect(map.get("Meta+T")).toBe("desk.display.new-tab");
+    expect(map.get("Meta+D")).toBeUndefined();
+    expect(map.get("Meta+W")).toBe("desk.buffers.close");
+    expect(map.get("Meta+Shift+W")).toBe("desk.display.close-window");
+    expect(map.get("Meta+Shift+]")).toBe("desk.display.next-tab");
+    expect(map.get("Meta+Shift+[")).toBe("desk.display.previous-tab");
+    for (let n = 1; n <= 8; n++) expect(map.get(`Meta+${n}`)).toBe(`desk.display.tab-${n}`);
+    expect(map.get("Meta+9")).toBe("desk.display.last-tab");
+    expect(map.get("Control+Alt+Enter")).toBe("desk.display.maximize");
+  });
+
+  it("gives a window a browser's keys elsewhere, its tabs by Alt+1…9 beside Ctrl's desktops", () => {
+    const map = new Map(resolveKeymap(keys, "other").map((b) => [b.combo, b.command]));
+    expect(map.get("Control+N")).toBe("desk.display.new-surface");
+    expect(map.get("Control+T")).toBe("desk.display.new-tab");
+    expect(map.get("Control+W")).toBe("desk.buffers.close");
+    expect(map.get("Control+Shift+W")).toBe("desk.display.close-window");
     expect(map.get("Control+PageDown")).toBe("desk.display.next-tab");
     expect(map.get("Control+PageUp")).toBe("desk.display.previous-tab");
-    expect(map.get("Meta+Shift+D")).toBe("desk.notify.dnd");
-    expect(map.get("Meta+W")).toBe("desk.buffers.close");
-    expect(map.get("Meta+]")).toBe("desk.display.focus-next");
-    expect(map.get("Control+2")).toBe("desk.shell.desktop-2");
+    for (let n = 1; n <= 8; n++) expect(map.get(`Alt+${n}`)).toBe(`desk.display.tab-${n}`);
+    expect(map.get("Alt+9")).toBe("desk.display.last-tab");
+    expect(map.get("Control+1")).toBeUndefined();
+  });
+
+  it("leaves Mod+T to no built-in app, so New tab is what it runs", () => {
+    for (const platform of ["mac", "other"] as const) {
+      const taken = appKeys.map((k) =>
+        canonical(platform === "mac" && k.mac ? k.mac : k.key, platform),
+      );
+      for (const combo of resolveKeymap(keys, platform)
+        .filter((b) => b.command.startsWith("desk.display."))
+        .map((b) => b.combo))
+        expect(taken).not.toContain(combo);
+    }
   });
 
   it("binds Mod+Shift+/ to desk.describe.open", () => {

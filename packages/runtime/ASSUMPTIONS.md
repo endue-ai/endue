@@ -89,10 +89,11 @@ cheap to change.
     newest first as the contract lists them. A task without `progress` shows no bar.
 33. **More than six agents:** five show, the sixth place is "+N" and opens the rest in a popover.
 34. **⌘N opens a surface on the desk** (a window inside the desk, not a second OS window). It starts with
-    a launcher and cascades from the middle. ⌘D opens a new tab in an app's window: another window
-    of that app, the only kind of tab a window takes (ADR 0270). ⌘W closes the tab in use (the last
-    one closes the surface), ⌃PageDown and ⌃PageUp step through a window's tabs, ⌘] and ⌘[ (and ⌃Tab)
-    move between the shell's views and app surfaces.
+    a launcher and cascades from the middle. ⌘T opens a new tab in an app's window: another window
+    of that app, the only kind of tab a window takes (ADR 0270, ADR 0777). ⌘W closes the tab in use
+    (the last one closes the surface) and ⇧⌘W the window with all its tabs; ⇧⌘] and ⇧⌘[ step through
+    a window's tabs (⌃PageDown and ⌃PageUp elsewhere), ⌘1…⌘8 show one by its place and ⌘9 the last;
+    ⌘] and ⌘[ (and ⌃Tab) move between the shell's views and app surfaces.
 35. **Tabs are layout**, stored in the profile as `tabs` on a surface with the one shown (`tab`); a
     surface without `tabs` is one tab showing the view named by its id, and one saved with `panes`
     (a window split inside, before ADR 0270) reads its panes as tabs, so older layouts still load.
@@ -113,8 +114,8 @@ cheap to change.
 40. **Key clashes with desk.keys** (proposed in #70, for the maintainers to confirm): ⌘K stays the
     palette; Esc is `desk.keys.quit`, which also closes the shell's popovers and the talk line; ⌘W stays
     `desk.buffers.close` and closes the tab in use, since the shell's views are buffers; ⇧⌘D stays do
-    not disturb and ⌘D is a new tab; cycling is `desk.display.focus-next`/`previous` with ⌘] and ⌘[
-    added.
+    not disturb and ⌘T is a new tab (⌘D until ADR 0777); cycling is
+    `desk.display.focus-next`/`previous` with ⌘] and ⌘[ added.
     With Alt held, a letter key is named by the key, not by what macOS's Option composes.
 41. **Modes are profiles.** The sample modes are desk.shell's contributed profiles; base became the
     default of `desk.shell.mode`. A profile's fields left out come from the base. The modes'

@@ -22,7 +22,7 @@ the clock filled.
 | Contribution | What it does |
 | --- | --- |
 | `desk.today.open` | "Open today": an alias (`runs`) the desk answers with `desk.views.open { id: "desk.today" }` |
-| `Mod+T` | Runs `desk.today.open`; turning the app off takes the command and the key away |
+| No key | `Mod+T` is a window's New tab (ADR 0777); bind one to `desk.today.open` in Settings › Keyboard |
 
 ```bash
 pnpm exec vitest run apps/today

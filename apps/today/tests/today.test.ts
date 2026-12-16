@@ -105,7 +105,8 @@ describe("desk.today", () => {
         runs: { command: "desk.views.open", args: { id: "desk.today" } },
       },
     ]);
-    expect(app.contributes?.keys).toEqual([{ key: "Mod+T", command: "desk.today.open" }]);
+    // Mod+T is a window's New tab (ADR 0777): Today opens from the palette, or a key the person binds.
+    expect(app.contributes?.keys).toBeUndefined();
   });
 
   it("is five sections, each over its own kind: a day's calendar, then four lists", () => {

@@ -97,24 +97,56 @@ export const DEFAULT_KEYS: Array<KeyBinding & { owner: string }> = [
     command: "desk.profiles.switch",
     owner: "desk",
   },
+  // A window's own keys (ADR 0777): what a Mac app's window answers, and a browser's elsewhere.
+  // Each acts on the window in use, whatever app it shows; each can be changed in Settings ›
+  // Keyboard, whose "Windows and tabs" group lists them (core/window-keys.ts).
   {
     key: "Mod+N",
     command: "desk.display.new-surface",
     owner: "desk",
   },
   {
-    key: "Mod+D",
+    key: "Mod+T",
     command: "desk.display.new-tab",
     owner: "desk",
   },
   {
+    key: "Mod+Shift+W",
+    command: "desk.display.close-window",
+    owner: "desk",
+  },
+  // ⇧⌘] and ⇧⌘[ on the Mac, as Safari, Chrome and Terminal; Ctrl+PageDown and PageUp elsewhere.
+  {
     key: "Control+PageDown",
+    mac: "Meta+Shift+]",
     command: "desk.display.next-tab",
     owner: "desk",
   },
   {
     key: "Control+PageUp",
+    mac: "Meta+Shift+[",
     command: "desk.display.previous-tab",
+    owner: "desk",
+  },
+  // ⌘1…⌘8 show the window's first eight tabs and ⌘9 its last. Elsewhere Ctrl+1…9 switch desktops
+  // (apps/shell/app.json), so tabs take Alt+1…9, as Linux browsers do.
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({
+    key: `Alt+${n}`,
+    mac: `Meta+${n}`,
+    command: `desk.display.tab-${n}`,
+    owner: "desk",
+  })),
+  {
+    key: "Alt+9",
+    mac: "Meta+9",
+    command: "desk.display.last-tab",
+    owner: "desk",
+  },
+  // ⌃⌥↩, as window tools on the Mac maximize. Not ⌃⌘F: the menu bar's Enter Full Screen, which
+  // AppKit adds, takes that one for the desk's own window.
+  {
+    key: "Control+Alt+Enter",
+    command: "desk.display.maximize",
     owner: "desk",
   },
   {
@@ -125,26 +157,6 @@ export const DEFAULT_KEYS: Array<KeyBinding & { owner: string }> = [
   {
     key: "Mod+[",
     command: "desk.display.focus-previous",
-    owner: "desk",
-  },
-  {
-    key: "Control+1",
-    command: "desk.shell.desktop-1",
-    owner: "desk",
-  },
-  {
-    key: "Control+2",
-    command: "desk.shell.desktop-2",
-    owner: "desk",
-  },
-  {
-    key: "Control+3",
-    command: "desk.shell.desktop-3",
-    owner: "desk",
-  },
-  {
-    key: "Control+4",
-    command: "desk.shell.desktop-4",
     owner: "desk",
   },
   {
