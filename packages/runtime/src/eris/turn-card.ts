@@ -74,6 +74,8 @@ export interface TurnCard {
 }
 
 const seconds = (ms: number) => Math.max(0, Math.round(ms / 1000));
+/** How near its foot the body must be for what comes next to keep it at the foot. */
+const STICK = 24;
 
 /**
  * A turn with no step yet shows the card this long after it began: "Eris is thinking" with Stop,
@@ -127,18 +129,36 @@ export function mountTurnCard(
     ((text: string) => {
       if (told) told.textContent = text;
     });
-  const el = h(
+  // Everything that grows scrolls in one body, so the card keeps to the room her card has
+  // (`said.ts`): the working line with Stop stays at the foot, however long the turn gets.
+  const body = h(
     "div",
-    { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
+    { class: "turn-body" },
     before.el,
     line,
     rows,
     answer,
     checks.el,
     helpers.el,
+  );
+  const el = h(
+    "div",
+    { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
+    body,
     working,
     told,
   );
+  /** Whether the body follows what comes last: until the person scrolls up from its foot. */
+  let stuck = true;
+  body.addEventListener("scroll", () => {
+    stuck = body.scrollHeight - body.scrollTop - body.clientHeight < STICK;
+  });
+  /** While the turn runs, the newest part shows; once it ends, the top of her answer. */
+  const follow = () => {
+    if (!stuck || el.hidden) return;
+    if (turn?.outcome && !answer.hidden) body.scrollTop = answer.offsetTop;
+    else body.scrollTop = body.scrollHeight;
+  };
   let turn: TurnModel | undefined;
   let closed = false;
   let announced = "";
@@ -277,6 +297,7 @@ export function mountTurnCard(
     bar.hidden = percent === undefined;
     if (percent !== undefined && bar.value !== percent) bar.value = percent;
     el.dataset.outcome = t.outcome ?? "running";
+    follow();
   };
 
   stop.textContent = tr("turn.stop");
@@ -294,6 +315,7 @@ export function mountTurnCard(
       turn = new TurnModel(said, now(), about);
       closed = false;
       progress = null;
+      stuck = true;
       announced = "";
       shownAnswer = "";
       label.textContent = tr(spoken ? "turn.heard" : "turn.wrote");
@@ -329,6 +351,7 @@ export function mountTurnCard(
     work(list) {
       const changed = helpers.show(list);
       if (changed && !el.hidden) say(changed);
+      follow();
     },
     showing: () => !el.hidden,
     running: () => turn !== undefined && !turn.outcome,
@@ -349,6 +372,7 @@ export function mountTurnCard(
     checked(parts) {
       const changed = checks.show(parts);
       if (changed && !el.hidden) say(changed);
+      follow();
     },
   };
 }
