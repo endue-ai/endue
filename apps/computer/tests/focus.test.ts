@@ -4,12 +4,15 @@
 // margin from outside it. The answer itself is as it was; no window, no focus.
 import { describe, expect, it } from "vitest";
 import { regionsIn, spotAt, windowAt } from "../ui/focus.js";
-import { mount } from "./harness";
+import { APPS, mount } from "./harness";
 
 /** Safari's window in the harness: number 21, at (100, 100), 800 by 600. */
 const SAFARI = { x: 100, y: 100, width: 800, height: 600 };
 
-const element = (title: string, frame: { x: number; y: number; width: number; height: number }) => ({
+const element = (
+  title: string,
+  frame: { x: number; y: number; width: number; height: number },
+) => ({
   path: [0, 2],
   role: "AXButton",
   title,
@@ -75,7 +78,7 @@ describe("where her computer tools worked", () => {
         "computer.ax.perform": () => ({
           summary: "AXPress on Send in Safari",
           events: 1,
-          app: { pid: 412, name: "Safari", bundleId: "com.apple.Safari", active: true },
+          app: APPS[0],
           element: send,
         }),
       },
@@ -132,7 +135,12 @@ describe("the window and the regions", () => {
   });
 
   it("cuts regions to the window, from its corner, eight at most", () => {
-    const many = Array.from({ length: 10 }, (_, i) => ({ x: 100, y: 100 + i * 30, width: 50, height: 20 }));
+    const many = Array.from({ length: 10 }, (_, i) => ({
+      x: 100,
+      y: 100 + i * 30,
+      width: 50,
+      height: 20,
+    }));
     expect(regionsIn(SAFARI, many, "read")).toHaveLength(8);
     expect(regionsIn(SAFARI, [{ x: 50, y: 90, width: 100, height: 20 }], "write")).toEqual([
       { x: 0, y: 0, width: 50, height: 10, kind: "write" },

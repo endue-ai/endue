@@ -360,7 +360,10 @@
         }
       },
       "required": ["regions"],
-      "not": { "properties": { "surface": true, "window": true }, "required": ["surface", "window"] },
+      "not": {
+        "properties": { "surface": true, "window": true },
+        "required": ["surface", "window"]
+      },
       "additionalProperties": false
     },
     "CmdFocusRegion": {

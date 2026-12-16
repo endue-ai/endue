@@ -133,7 +133,10 @@ describe("where in another app's window her answer lies (ADR 0792)", () => {
     expect(then[0]).toMatchObject({ window: 21, regions: [send], earlier: [subject] });
     // A thread with no app of its own (the Computer app's row) goes to that window too.
     const computer = safari([send], { os: undefined, id: "1:app:endue.computer" });
-    expect(outsideOf(s, [computer], "rich", true)[0]).toMatchObject({ window: 21, regions: [send] });
+    expect(outsideOf(s, [computer], "rich", true)[0]).toMatchObject({
+      window: 21,
+      regions: [send],
+    });
   });
 
   it("marks nothing while the thread grows out, nor in a window the answer did not name", () => {
