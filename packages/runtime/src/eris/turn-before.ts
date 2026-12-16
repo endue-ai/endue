@@ -1,5 +1,5 @@
 /**
- * Her answer before this turn's (#1479), at the top of her turn card (`turn-card.ts`): when a new
+ * Her answer before this turn's, at the top of her turn card (`turn-card.ts`): when a new
  * line begins while her last answer is on screen, that answer stays, apart and muted under
  * "Previous answer" with the line it answered, so the answer still to come is never read as the
  * old one. Two lines of it show, over a hairline; the whole is its title, and what a screen reader

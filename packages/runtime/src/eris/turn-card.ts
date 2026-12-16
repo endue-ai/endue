@@ -9,7 +9,7 @@
  * (JV-25, ADR 0670) takes the working line's words when known, with a bar for its percentage;
  * what she checked before saying it is done (JV-26, ADR 0671) shows under her answer. A new turn
  * starts with an empty answer; her last answer, when it was on screen, stays apart at the top under
- * "Previous answer" (`turn-before.ts`, #1479), so the answer to come is never read as the old one.
+ * "Previous answer" (`turn-before.ts`), so the answer to come is never read as the old one.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
