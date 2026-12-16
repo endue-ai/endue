@@ -12,7 +12,7 @@
 
 import type { Point } from "./errand-thread";
 import { ink, type Rgb } from "./palette";
-import { bow, lengthOf } from "./thread-way";
+import { pointOn, routeLength } from "./thread-way";
 import {
   BACK_MS,
   type ErisThread,
@@ -36,6 +36,8 @@ export interface Way {
   from: Point;
   to: Point;
   bend: number;
+  /** The turns of a way round windows (`thread-way.ts`), when no bow keeps clear of them. */
+  via?: readonly Point[];
 }
 
 /** How a thread is drawn besides its phase: fainter by `faint` (0 to 1), or `lit`, clear and bold. */
@@ -91,8 +93,8 @@ export function drawWay(
   reduced: boolean,
   look: Look = {},
 ): void {
-  const { from, to, bend, thread } = way;
-  const length = lengthOf(from, to, bend);
+  const { to, thread } = way;
+  const length = routeLength(way);
   if (length <= BODY_GAP) return;
   const [, end] = spanOf(way, now, reduced);
   const start = BODY_GAP / length;
@@ -110,7 +112,7 @@ export function drawWay(
     if (t > end) break;
     if (thread.phase === "cut" && t > GAP[0] && t < GAP[1]) continue;
     const near = light >= 0 ? 1 - Math.min(1, Math.abs(t - light) / RUN_WIDTH) : 0;
-    const p = bow(from, to, t, bend);
+    const p = pointOn(way, t);
     dot(pen, p, size * DOT * (1 + 0.8 * near), ink(colour, Math.min(1, clear + 0.6 * near)));
   }
   if (end >= 1 && thread.phase !== "back" && thread.phase !== "pulled") {

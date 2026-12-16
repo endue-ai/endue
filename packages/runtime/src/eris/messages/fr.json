@@ -294,6 +294,8 @@
   "eris.undo.halted": "De ce que j'avais fait, ceci peut être annulé : {what}. Dites « annule ça » pour le reprendre.",
   "eris.cut.stopped": "D'accord, j'ai arrêté : {what}.",
   "eris.cut.stoppedPlain": "D'accord, j'ai arrêté.",
+  "eris.aside.listening": "J’écoute · la tâche {n} continue",
+  "eris.aside.listeningPlain": "J’écoute · le travail continue",
   "eris.ask.typeNumber": "Je n’ai pas pu confirmer que c’est votre voix. Tapez le numéro affiché à l’écran pour continuer.",
   "eris.voiceCheck.title": "Apprendre votre voix pour les approbations",
   "eris.voiceCheck.group": "Vérification de la voix",
@@ -361,5 +363,8 @@
   "eris.tag.working": "travaille",
   "eris.tag.waiting": "vous attend",
   "eris.tag.failed": "échec",
-  "eris.tag.quiet": "travaille en silence"
+  "eris.tag.quiet": "travaille en silence",
+  "eris.thread.offScreen": "hors de l’écran",
+  "eris.agentSaid.answered": "a répondu",
+  "eris.agentSaid.failed": "échec"
 }

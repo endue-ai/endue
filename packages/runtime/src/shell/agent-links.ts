@@ -8,10 +8,12 @@
  * front; its dashes stand still. It is laid again only after something moved, and its tick never
  * keeps the frame loop running (ADR 0164). In the app the compositor draws the links (ADR 0205):
  * each face only says which windows it looks at (`data-link-windows`). `desk.shell.talk-link` `off`
- * hides them all.
+ * hides them all. While her light threads are shown (ADR 0760), Eris has no link of her own: her
+ * thread is the one line from her to each place she works in (ADR 0770).
  */
 import { type Box, borderPoint, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
+import { intensityOf, touchesThreads } from "../eris/threads-settings";
 import { desktopId } from "./actions";
 import { agentLooksAt, agentOfView } from "./agent-ref";
 import type { ShellCtx } from "./context";
@@ -113,13 +115,21 @@ export function erisLooksAt(s: DeskState): string[] {
   return s.erisWindows.filter((w) => w.glow > 0 && here.has(w.id)).map((w) => w.id);
 }
 
-/** Every face on `host` that could link, with what it looks at now (none while it rests). */
-export function sourcesOf(host: ParentNode, s: DeskState, mode: LinkMode): Source[] {
+/**
+ * Every face on `host` that could link, with what it looks at now (none while it rests); Eris's
+ * none while her `threads` show.
+ */
+export function sourcesOf(
+  host: ParentNode,
+  s: DeskState,
+  mode: LinkMode,
+  threads = false,
+): Source[] {
   const sources: Source[] = [];
   const eris = host.querySelector<HTMLElement>(".eris");
   const anchor = eris?.querySelector<HTMLElement>(".eris-anchor");
   if (eris && anchor) {
-    const out = !eris.classList.contains("is-resting");
+    const out = !eris.classList.contains("is-resting") && !threads;
     sources.push({ face: anchor, windows: mode !== "off" && out ? erisLooksAt(s) : [] });
   }
   for (const float of host.querySelectorAll<HTMLElement>(".agent-float[data-view]")) {
@@ -141,7 +151,8 @@ export function mountAgentLinks(host: HTMLElement, ctx: ShellCtx) {
   let until = 0;
   const lay = () => {
     const s = ctx.store.get();
-    const sources = sourcesOf(host, s, linkMode(settings.get(LINK, "hover")));
+    const threads = intensityOf(settings) !== "off";
+    const sources = sourcesOf(host, s, linkMode(settings.get(LINK, "hover")), threads);
     if (native) {
       // The compositor measures each face and draws its windows every frame (ADR 0205).
       for (const { face, windows } of sources) {
@@ -208,7 +219,7 @@ export function mountAgentLinks(host: HTMLElement, ctx: ShellCtx) {
       () => queueMicrotask(draw),
     ),
     settings.onChange((keys) => {
-      if (keys.includes(LINK)) draw();
+      if (keys.includes(LINK) || touchesThreads(keys)) draw();
     }),
   ];
   if (!native) {

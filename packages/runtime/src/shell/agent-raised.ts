@@ -1,12 +1,14 @@
 /**
- * Profiles raised for Eris's handed work (JN-01, ADR 0766): while an agent has work she handed it
- * running or waiting, its profile floats on the desk (ADR 0460) as a call-up floats it, so her
- * thread to it ends on its face; it goes again when the agent's last handed task ends. A profile
+ * Profiles raised for Eris's work with agents (JN-01, ADR 0766, ADR 0770): while an agent has work
+ * she handed it running or waiting, or a thread of hers goes to it (she asks it, it answered, the
+ * task goes on), its profile floats on the desk (ADR 0460) as a call-up floats it, so her thread
+ * to it ends on its face and its answer shows beside it; it goes again once neither is left. A profile
  * the person floated, called up or dragged is theirs and stays. Under its name it says what the
  * agent does now, from its run's last step (JN-02). Pure: `agent-floats.ts` keeps it.
  */
 import { rowGist } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
+import { toAgent } from "../eris/threads-mount";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
 import { LOCAL_VIEW } from "../system/local-ids";
 import type { AgentFloat, DeskState } from "./state";
@@ -17,9 +19,20 @@ const BUSY = new Set<Helper["state"]>(["queued", "running", "needs_input"]);
 export const helperView = (h: Pick<Helper, "source" | "agent">) =>
   `${h.source === "local" ? LOCAL_VIEW : ENDUE_AGENT_VIEW}${h.agent}`;
 
-/** The floats `s` should have for its handed work, or undefined when it has them already. */
-export function raisedFloats(s: Pick<DeskState, "floats" | "helpers">): AgentFloat[] | undefined {
-  const busy = new Set(s.helpers.filter((h) => BUSY.has(h.state)).map(helperView));
+/** The agents a thread of hers goes to now (`threads-mount.ts`), by view. */
+const threadViews = (s: Partial<Pick<DeskState, "erisThreads">>): string[] =>
+  (s.erisThreads ?? []).flatMap((t) =>
+    t.view && toAgent(t) && t.phase !== "back" && t.phase !== "pulled" ? [t.view] : [],
+  );
+
+/** The floats `s` should have for its work with agents, or undefined when it has them already. */
+export function raisedFloats(
+  s: Pick<DeskState, "floats" | "helpers"> & Partial<Pick<DeskState, "erisThreads">>,
+): AgentFloat[] | undefined {
+  const busy = new Set([
+    ...s.helpers.filter((h) => BUSY.has(h.state)).map(helperView),
+    ...threadViews(s),
+  ]);
   const kept = s.floats.filter((f) => !f.raised || busy.has(f.view));
   const raised = [...busy]
     .filter((view) => !kept.some((f) => f.view === view))

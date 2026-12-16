@@ -17,6 +17,7 @@ import {
   ENDED,
   listedAnswer,
   messageAnswer,
+  replyGist,
   runAnswer,
   sessionAnswer,
 } from "./local-agent-answers";
@@ -34,6 +35,7 @@ import {
 } from "./local-agent-schemas";
 import { limitsArgs, reporterArgs, usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
+import { LOCAL_VIEW } from "./local-ids";
 
 export { askAndWait } from "./local-agent-answers";
 
@@ -104,12 +106,14 @@ export function defineLocalAgentCommands(
     keywords: string[],
     spec: { description: string; args: Fields; readOnly?: boolean; risk?: CommandRisk },
     run: (args: unknown, from: CommandCaller) => unknown,
+    gist?: (result: unknown) => string | undefined,
   ) =>
     commands.define(id, {
       title,
       keywords: ["agent", "local", "claude", "codex", "에이전트", ...keywords],
       owner: "desk",
       run,
+      ...(gist ? { gist } : {}),
       agent: {
         description: spec.description,
         args: spec.args,
@@ -147,7 +151,11 @@ export function defineLocalAgentCommands(
         if (!id) throw new CommandError("failed", "no agent program was found on this computer");
         // The task panel's Open session (ADR 0763): the screen shows that session.
         selectLocalAgent(ctx, id, typeof session === "string" && session ? session : undefined);
+        return { agent: id, window: `${LOCAL_VIEW}${id}` };
       },
+      // Eris opens an agent's screen when the person wants to see it, never to send it work
+      // (ADR 0770): desk.agents.ask and work send straight to the agent.
+      agent: schemas.open,
     }),
     define(
       "desk.agents.list",
@@ -225,6 +233,8 @@ export function defineLocalAgentCommands(
       ["ask", "work", "task", "작업"],
       schemas.ask,
       (args, from) => work(from, askArgs(args)),
+      // The agent's reply, first line, rides her thread back and shows by its face (ADR 0770).
+      replyGist,
     ),
     define(
       "desk.agents.work",
@@ -232,6 +242,7 @@ export function defineLocalAgentCommands(
       ["work", "continue", "change files", "이어서 작업"],
       schemas.work,
       (args, from) => work(from, workArgs(args)),
+      replyGist,
     ),
     define(
       "desk.agents.dispatch",

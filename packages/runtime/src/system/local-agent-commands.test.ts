@@ -37,6 +37,7 @@ describe("desk.agents.* as Eris's tools", () => {
     const { defined, off } = setup();
     const tools = [...defined].filter(([, spec]) => spec.agent);
     expect(tools.map(([id]) => id)).toEqual([
+      "desk.agents.open",
       "desk.agents.list",
       "desk.agents.sessions",
       "desk.agents.find-session",

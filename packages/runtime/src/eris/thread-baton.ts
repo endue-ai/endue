@@ -12,7 +12,7 @@ import { clipped, GIST_MAX } from "./agent-steps";
 import { erisText } from "./copy";
 import type { Helper } from "./delegation-tasks";
 import { BODY_GAP, CHIP_AT, spanOf, type Way } from "./thread-draw";
-import { lengthOf } from "./thread-way";
+import { routeLength } from "./thread-way";
 import type { ErisThread } from "./threads";
 
 /** How long the baton takes to ride out to the next agent, and how long it then stays there. */
@@ -100,7 +100,7 @@ export function batonAt(
   backing: boolean,
 ): BatonSpot | undefined {
   const { baton } = way.thread;
-  const length = lengthOf(way.from, way.to, way.bend);
+  const length = routeLength(way);
   if (!baton || length <= BODY_GAP) return undefined;
   const held = Math.min(0.5, (BODY_GAP * HELD_GAPS) / length);
   if (baton === "held") return { t: held, moves: false };

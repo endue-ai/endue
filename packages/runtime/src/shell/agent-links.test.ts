@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
 // The links from an agent at work to the windows it looks at (ADR 0460).
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { ManualClock } from "../clock";
+import { THREADS_INTENSITY } from "../eris/threads-settings";
 import type { SurfacePlacement } from "../modes/types";
 import { Settings } from "../settings";
 import {
@@ -113,8 +115,14 @@ describe("an agent's links", () => {
     // Nobody at work: no link.
     expect(m.links()).toHaveLength(0);
     expect(m.eris.hasAttribute("data-link-windows")).toBe(false);
-    // Eris uses Notes; Claude Code runs in its screen.
+    // Eris uses Notes; Claude Code runs in its screen. Her light threads show: they are her one
+    // line to Notes, so she has no link of her own (ADR 0770).
     m.store.set({ erisWindows: [{ id: "notes", glow: 1 }], localRuns: [running] });
+    await settle();
+    if (native) expect(m.eris.hasAttribute("data-link-windows")).toBe(false);
+    else expect(m.links()).toHaveLength(1);
+    // With her threads off, her link shows again.
+    m.settings.set(THREADS_INTENSITY, "off");
     await settle();
     if (native) {
       expect(m.links()).toHaveLength(0);

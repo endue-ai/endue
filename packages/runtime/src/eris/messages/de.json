@@ -288,6 +288,8 @@
   "eris.undo.halted": "Von dem, was ich getan hatte, lässt sich rückgängig machen: {what}. Sag „nimm das zurück“, dann nehme ich es zurück.",
   "eris.cut.stopped": "Okay, ich habe aufgehört: {what}.",
   "eris.cut.stoppedPlain": "Okay, ich habe aufgehört.",
+  "eris.aside.listening": "Ich höre zu · Aufgabe {n} läuft weiter",
+  "eris.aside.listeningPlain": "Ich höre zu · die Arbeit läuft weiter",
   "eris.ask.typeNumber": "Ich konnte Ihre Stimme nicht bestätigen. Tippen Sie die Nummer auf dem Bildschirm ein, um fortzufahren.",
   "eris.voiceCheck.title": "Ihre Stimme für Freigaben lernen",
   "eris.voiceCheck.group": "Stimmprüfung",
@@ -355,5 +357,8 @@
   "eris.tag.working": "arbeitet",
   "eris.tag.waiting": "wartet auf dich",
   "eris.tag.failed": "fehlgeschlagen",
-  "eris.tag.quiet": "arbeitet leise"
+  "eris.tag.quiet": "arbeitet leise",
+  "eris.thread.offScreen": "außerhalb des Bildschirms",
+  "eris.agentSaid.answered": "hat geantwortet",
+  "eris.agentSaid.failed": "fehlgeschlagen"
 }

@@ -19,6 +19,13 @@ export interface CommandCaller {
   invocationId?: string;
 }
 
+/** The longest gist a cmd.answer takes (`CmdGist`, ADR 0760), cut with an ellipsis past it. */
+const GIST_MAX = 40;
+const clip = (text: string) => {
+  const chars = [...text];
+  return chars.length > GIST_MAX ? `${chars.slice(0, GIST_MAX - 1).join("")}…` : text;
+};
+
 export type CommandHandler = (args: unknown, from: CommandCaller) => unknown;
 
 export interface CommandSpec {
@@ -42,6 +49,11 @@ export interface CommandSpec {
    * cmd.undo runs it with `{ args, result }`.
    */
   undo?: string;
+  /**
+   * One line of what an ok answer found or did, which its cmd.answer gives as `gist` (ADR 0760),
+   * so Eris's threads and her card show it: an agent's reply, for an ask (ADR 0770).
+   */
+  gist?: (result: unknown) => string | undefined;
 }
 
 /** A built-in command as agents' tool: what it does, its args and answer, and whether it only reads. */
@@ -347,9 +359,11 @@ export class Commands {
     try {
       const result = await spec.run(args ?? {}, from);
       heard(result);
+      const gist = result === undefined ? undefined : spec.gist?.(result)?.trim();
       await this.#bridge.call("cmd.answer", {
         invocationId,
         ...(result === undefined ? {} : { result }),
+        ...(gist ? { gist: clip(gist) } : {}),
       });
     } catch (error) {
       const code =

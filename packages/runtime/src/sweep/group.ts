@@ -30,6 +30,13 @@ export const zoomOf = (s: DeskState): number => s.zoom[desktopId(s)] ?? 1;
 export const placementOf = (s: DeskState, id: string): SurfacePlacement | undefined =>
   (s.wm.windows[s.wm.here] ?? []).find((p) => p.id === id);
 
+/**
+ * How much bigger or smaller the desk draws window `id` than its place says: the canvas's zoom,
+ * about the screen's top left, but a floating window at its own size (ADR 0550).
+ */
+export const scaleOf = (s: DeskState, id: string): number =>
+  placementOf(s, id)?.floating ? 1 : zoomOf(s);
+
 /** Whether a window goes with its group: one pinned or filling a part stays (as desk-wm reads it). */
 export const movable = (p: SurfacePlacement): boolean => !p.pinned && !p.fill && !p.restore;
 

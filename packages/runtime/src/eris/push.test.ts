@@ -39,6 +39,15 @@ describe("push to talk", () => {
     expect(t.toggle).not.toHaveBeenCalled();
   });
 
+  it("works while a line of hers thinks: that line goes on (ADR 0770)", () => {
+    const t = talk("thinking");
+    const push = pushToTalk(t, () => 0);
+    push.down();
+    expect(t.phase).toBe("listening");
+    push.up();
+    expect(t.toggle).toHaveBeenCalledTimes(2);
+  });
+
   it("is the summon command with hold down and up", async () => {
     const store = new Store(emptyState("en"));
     const run = vi.fn(async (_id: string) => {});

@@ -270,6 +270,8 @@
   "eris.undo.halted": "已做的事中可以撤销的: {what}。说「撤销」就能撤回。",
   "eris.cut.stopped": "好的，已停止：{what}。",
   "eris.cut.stoppedPlain": "好的，已停止。",
+  "eris.aside.listening": "正在听 · 任务 {n} 继续进行",
+  "eris.aside.listeningPlain": "正在听 · 手头的工作继续进行",
   "eris.ask.typeNumber": "无法确认是你的声音。请输入屏幕上的数字以继续。",
   "eris.voiceCheck.title": "学习你的声音用于批准",
   "eris.voiceCheck.group": "声音确认",
@@ -337,5 +339,8 @@
   "eris.tag.working": "处理中",
   "eris.tag.waiting": "等待中",
   "eris.tag.failed": "失败",
-  "eris.tag.quiet": "安静处理中"
+  "eris.tag.quiet": "安静处理中",
+  "eris.thread.offScreen": "屏幕外",
+  "eris.agentSaid.answered": "已回复",
+  "eris.agentSaid.failed": "失败"
 }

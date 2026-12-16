@@ -1,5 +1,6 @@
 // desk.windows.focus from the palette's Windows group (#304): a window on another desktop brings its
-// desktop to the front first, then takes the focus; one nowhere is still refused.
+// desktop to the front first, then takes the focus; an agent's window open nowhere opens first
+// (ADR 0770); any other window nowhere is still refused.
 import { BridgeClient, type BridgeEvent, browserStub, stubCommands } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { Commands } from "../commands";
@@ -56,5 +57,14 @@ describe("desk.windows.focus", () => {
     expect(store.get().focused).toBe("tomorrow");
     expect(keys).toEqual(["tomorrow"]);
     await expect(commands.run(FOCUS, { window: "gone" })).rejects.toThrow(/not on this desktop/);
+    // Codex's screen, open nowhere: it opens on the desktop in front and takes the focus.
+    expect(await commands.run(FOCUS, { window: "local:codex" })).toEqual({
+      window: "local:codex",
+      opened: true,
+    });
+    expect(store.get().wm.windows[store.get().wm.here]?.some((w) => w.id === "local:codex")).toBe(
+      true,
+    );
+    expect(store.get().focused).toBe("local:codex");
   });
 });

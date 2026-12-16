@@ -7,7 +7,7 @@
  * moves as one, its windows are where the move takes them.
  */
 import type { ShellCtx } from "../shell/context";
-import { away, type Distance, movable, placementOf, zoomOf } from "./group";
+import { away, type Distance, movable, placementOf, scaleOf } from "./group";
 import type { Box } from "./model";
 import type { Seen } from "./snapshot";
 
@@ -26,7 +26,7 @@ type Front = ReturnType<Seeing["store"]["get"]>["wm"]["front"][number];
 function drawnBox(root: HTMLElement, ctx: Seeing, w: Front): Box {
   const s = ctx.store.get();
   const origin = root.getBoundingClientRect();
-  const z = placementOf(s, w.id)?.floating ? 1 : zoomOf(s);
+  const z = scaleOf(s, w.id);
   const at = ctx.held?.rect(w.id) ?? w.rect;
   return { x: at.x * z - origin.left, y: at.y * z - origin.top, w: at.w * z, h: at.h * z };
 }

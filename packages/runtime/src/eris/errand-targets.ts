@@ -12,6 +12,7 @@ import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
 import { windowApps } from "../surface/placed";
 import type { WindowDocs } from "../surface/window-docs";
+import { scaleOf } from "../sweep/group";
 import type { Point } from "./errand-thread";
 
 /**
@@ -160,7 +161,8 @@ export function boxOf(el: Element, host: HTMLElement, docs?: WindowDocs): Box {
 /**
  * Window `id`'s box in `host`'s coordinates, where it is now: of its section where its DOM lies,
  * else of where the desk draws it (held by a gesture, or as the window manager placed it, the
- * canvas's pan in it). Read again on every frame, it follows the window and the desk's pan.
+ * canvas's pan in it, as large as its zoom draws it, ADR 0550). Read again on every frame, it
+ * follows the window, the desk's pan and its zoom.
  */
 export function windowBox(
   host: HTMLElement,
@@ -173,10 +175,12 @@ export function windowBox(
       (el) => el.dataset.surface === id,
     );
   if (section && section.getClientRects().length > 0) return boxOf(section, host, ctx.pages);
-  const rect = ctx.held?.rect(id) ?? ctx.store.get().wm.front.find((w) => w.id === id)?.rect;
+  const s = ctx.store.get();
+  const rect = ctx.held?.rect(id) ?? s.wm.front.find((w) => w.id === id)?.rect;
   if (!rect) return undefined;
   const f = host.getBoundingClientRect();
-  return { x: rect.x - f.left, y: rect.y - f.top, w: rect.w, h: rect.h };
+  const z = scaleOf(s, id);
+  return { x: rect.x * z - f.left, y: rect.y * z - f.top, w: rect.w * z, h: rect.h * z };
 }
 
 /**
@@ -232,8 +236,12 @@ export function labelOf(step: Pick<BrainStep, "provider" | "command">): string {
   return step.command.startsWith(LOCAL_AGENTS) ? "Agents" : nameOf(step.provider);
 }
 
-/** The app's name as people read it: `endue.mail` is Mail, `desk` is Desk. */
+/** The desk's own tools, as people read them: in every language, the one word the person chose. */
+export const DESK_TOOL = "Tool";
+
+/** The app's name as people read it: `endue.mail` is Mail, the desk's own tools are Tool. */
 export function nameOf(provider: string): string {
+  if (provider === "desk") return DESK_TOOL;
   const last = provider.split(".").pop() ?? provider;
   return last
     .split("-")

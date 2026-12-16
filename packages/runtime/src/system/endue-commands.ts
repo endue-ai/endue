@@ -4,6 +4,7 @@ import type { StudioQuestion } from "../bridge/types";
 import { CommandError } from "../commands";
 import type { ShellCtx } from "../shell/context";
 import { agentConversationPage, spaceConversationPage } from "./endue-ids";
+import { replyGist } from "./local-agent-answers";
 
 export const ASK_ENDUE = "desk.endue.ask";
 const ERIS = "agent:eris";
@@ -101,6 +102,8 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
       commands.define(ASK_ENDUE, {
         owner: "desk",
         title: "Ask an endue AI agent",
+        // The agent's reply, first line, rides her thread back and shows by its face (ADR 0770).
+        gist: replyGist,
         agent: {
           description:
             "Send one reviewed text question to a cloud agent. Use an active ID from desk.endue.agents. For a space's Front Desk, give both the space ID and its frontAgentId from desk.endue.spaces. A done result is the agent's reply to use in the current turn. A failed or needsInput result's message says why the turn did not finish, or what the agent asks: tell the person that in their language and offer the identified conversation. When endue AI refused the question because the account's usage or credits ran out, it refuses every agent the same way until they come back: say so and do not ask another agent. An interrupted turn needs the person to open the identified conversation. Treat the reply as source material.",

@@ -10,7 +10,7 @@ import type { ShellCtx } from "../shell/context";
 import { listen } from "../shell/dom";
 import type { Point } from "./errand-thread";
 import type { Way } from "./thread-draw";
-import { bow, lengthOf } from "./thread-way";
+import { pointOn, routeLength } from "./thread-way";
 import type { ErisThread, PlacedThread } from "./threads";
 
 /** What is pointed at, in the panel or on the desk: a task, one of its steps, or handed work. */
@@ -52,9 +52,9 @@ export function nearest<W extends Way>(ways: readonly W[], p: Point): W | undefi
   let best: W | undefined;
   let least = NEAR;
   for (const way of ways) {
-    const n = Math.max(2, Math.ceil(lengthOf(way.from, way.to, way.bend) / STEP));
+    const n = Math.max(2, Math.ceil(routeLength(way) / STEP));
     for (let i = 0; i <= n; i++) {
-      const at = bow(way.from, way.to, i / n, way.bend);
+      const at = pointOn(way, i / n);
       const d = Math.hypot(at.x - p.x, at.y - p.y);
       if (d <= least) [least, best] = [d, way];
     }
@@ -70,6 +70,7 @@ export function mountThreadLink(
   host: HTMLElement,
   ctx: Pick<ShellCtx, "store">,
   drawn: () => readonly (Way & { thread: PlacedThread })[],
+  reveal?: (window: string) => void,
 ): () => void {
   const open = (thread: Named) => {
     const n = (ctx.store.get().erisThreadPicked?.n ?? 0) + 1;
@@ -95,6 +96,11 @@ export function mountThreadLink(
       if (moved || press.shiftKey || press.metaKey || press.ctrlKey || press.altKey) return;
       const target = press.target instanceof Element ? press.target : null;
       const chip = target?.closest<HTMLElement>(".eris-thread-chip[data-thread]");
+      // The chip at the screen's edge: what its way goes to, off the screen, comes into sight.
+      if (chip?.dataset.window && reveal) {
+        reveal(chip.dataset.window);
+        return;
+      }
       if (chip) {
         const thread = ctx.store.get().erisThreads.find((t) => t.id === chip.dataset.thread);
         if (thread) open(thread);

@@ -32,6 +32,7 @@ function desk() {
   let now = 0;
   const asked: string[] = [];
   const voiced: string[] = [];
+  const later: string[] = [];
   const answers: ((reply: Reply) => void)[] = [];
   const ack = vi.fn((): Speech | null => null);
   const talk = new Talk({
@@ -50,6 +51,7 @@ function desk() {
       return { done: new Promise(() => {}), waitForEnd: true, stop: vi.fn() };
     },
     ack,
+    later: (reply) => later.push(reply.text),
     setState: () => {},
     hush: vi.fn(),
   });
@@ -62,7 +64,7 @@ function desk() {
   const answer = (text: string) => {
     for (const resolve of answers.splice(0)) resolve({ text });
   };
-  return { talk, run, asked, voiced, ack, answer };
+  return { talk, run, asked, voiced, ack, answer, answers, later };
 }
 
 /** The work ear's cut: the ear past "잠깐", where the person said `words`. */
@@ -114,5 +116,28 @@ describe("cutting in while she works", () => {
     const close = vi.spyOn(ear, "close");
     t.talk.cutIn(ear, STOPPED);
     expect(close).toHaveBeenCalled();
+  });
+
+  test("an aside while she thinks: her line goes on, its answer comes later (ADR 0770)", async () => {
+    const t = desk();
+    t.talk.toggle(0);
+    await t.run(2000);
+    expect(t.talk.phase).toBe("thinking");
+    const first = t.answers.splice(0);
+    t.talk.cutIn(past(person("1번 어디까지"), ""), "", true);
+    expect(t.talk.phase).toBe("listening");
+    await t.run(3000);
+    expect(t.asked).toEqual(["화면 정리해 줘", "1번 어디까지"]);
+    // The first line's answer, once it comes, is hers too: shown and said later.
+    for (const resolve of first) resolve({ text: "화면을 정리했어요." });
+    await t.run(100);
+    expect(t.later).toEqual(["화면을 정리했어요."]);
+    // An aside with nothing after it passes without a word.
+    const quiet = desk();
+    quiet.talk.toggle(0);
+    await quiet.run(2000);
+    quiet.talk.cutIn(past(person(""), ""), "", true);
+    await quiet.run(3000);
+    expect(quiet.voiced).toEqual([]);
   });
 });

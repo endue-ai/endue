@@ -42,6 +42,9 @@ const codeOf = (/** @type {unknown} */ error) => /** @type {{ code?: string }} *
 const said = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);
 
+/** A desk window's id, which desk.views.open hands to desk.windows.focus: no view id has a colon. */
+const WINDOW_ID = /^(local|endue-agent|endue-space|agent|app):./;
+
 /**
  * @param {AppContext} ctx
  * @param {Screen} screen
@@ -165,6 +168,12 @@ export function createEngine(ctx, screen, options) {
     )
       throw new Error("An agent opens a saved view with its id and optional params.");
     if (typeof id !== "string") throw new Error("desk.views.open needs the id of a view.");
+    // A desk window's id (an agent's screen, an endue agent's window, an app's) is not a view's:
+    // that window opens, as desk.windows.focus opens it (ADR 0770).
+    if (!inline && WINDOW_ID.test(id)) {
+      await ctx.commands.run("desk.windows.focus", { window: id });
+      return { id, window: id };
+    }
     const turn = ++opens;
     const found =
       inline ??

@@ -9,6 +9,7 @@ import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import type { Ear } from "./talk-types";
 import {
+  ASIDE_HOLD_MS,
   cutWork,
   NEAR_MS,
   SENTENCE_PAUSE_MS,
@@ -37,9 +38,13 @@ function mic() {
   return { state, open, close };
 }
 
-async function rig(work: Work = "working") {
+async function rig(work: Work = "working", asides = false) {
   const m = mic();
-  const ear = new WorkEar(m.open, () => "ko");
+  const ear = new WorkEar(
+    m.open,
+    () => "ko",
+    () => asides,
+  );
   ear.update(0, work);
   await flush();
   return { ...m, ear };
@@ -104,6 +109,101 @@ describe("the ear while she works", () => {
     r.state.words += " 잠깐 멈춰";
     const cut = r.ear.update(at + 50, "working");
     expect(cut?.heard).toBe("아니 잠깐 볼게요 오늘 회의는 몇 시 그만 잠깐 잠깐");
+  });
+});
+
+describe("a line to her while she works (ADR 0770)", () => {
+  test("a near sentence with no cut-in is an aside, from where it began", async () => {
+    const r = await rig("working", true);
+    r.state.loud = true;
+    expect(r.ear.update(100, "working")).toBeNull();
+    r.state.words = "음";
+    expect(r.ear.update(150, "working")).toBeNull();
+    // A pause, then a new sentence: its first three words hold no cut-in.
+    r.state.loud = false;
+    expect(r.ear.update(200, "working")).toBeNull();
+    r.state.loud = true;
+    const at = 150 + SENTENCE_PAUSE_MS + 100;
+    expect(r.ear.update(at, "working")).toBeNull();
+    r.state.words += " 메일 정리도 해 줘";
+    const aside = r.ear.update(at + 50, "working");
+    expect(aside?.aside).toBe(true);
+    expect(aside?.heard).toBe("음");
+    expect(aside?.ear.interim()).toBe("메일 정리도 해 줘");
+    // The ear went with it: none opens again until this work is over.
+    expect(r.ear.update(at + 100, "working")).toBeNull();
+  });
+
+  test("three words make an aside; two wait a moment; a cut-in still cuts", async () => {
+    const r = await rig("working", true);
+    r.state.loud = true;
+    r.ear.update(50, "working");
+    r.state.words = "오늘 회의 몇 시야";
+    const aside = r.ear.update(100, "working");
+    expect(aside?.aside).toBe(true);
+    expect(aside?.heard).toBe("");
+    expect(aside?.ear.interim()).toBe("오늘 회의 몇 시야");
+    // Two words: an aside once they stood a moment.
+    const two = await rig("working", true);
+    two.state.loud = true;
+    two.ear.update(50, "working");
+    two.state.words = "1번 어디까지?";
+    expect(two.ear.update(100, "working")).toBeNull();
+    expect(two.ear.update(100 + ASIDE_HOLD_MS + 10, "working")?.aside).toBe(true);
+    // A cut-in among the first words cuts, as before.
+    const cut = await rig("working", true);
+    cut.state.loud = true;
+    cut.ear.update(50, "working");
+    cut.state.words = "잠깐 멈춰";
+    const stopped = cut.ear.update(100, "working");
+    expect(stopped?.aside).toBeUndefined();
+    expect(stopped?.heard).toBe("잠깐");
+  });
+
+  test("without Listening, or over her own voice, there is no aside", async () => {
+    const r = await rig("working", false);
+    r.state.loud = true;
+    r.ear.update(50, "working");
+    r.state.words = "오늘 회의 몇 시야";
+    expect(r.ear.update(100, "working")).toBeNull();
+    const voiced = await rig("working", true);
+    voiced.state.loud = true;
+    voiced.ear.update(50, "working");
+    voiced.state.words = "오늘 회의 몇 시야";
+    expect(voiced.ear.update(100, "voiced")).toBeNull();
+    expect(voiced.ear.update(100 + VOICE_TAIL_MS - 50, "working")).toBeNull();
+  });
+
+  test("an aside stops nothing, and she shows that the work goes on", () => {
+    const store = {
+      get: () => ({
+        lang: "ko",
+        erisTasks: [
+          { n: 1, state: "running" },
+          { n: 2, state: "done" },
+        ],
+      }),
+    } as unknown as ShellCtx["store"];
+    const her = { phase: "thinking", voiced: false, cutIn: vi.fn() } as never as Parameters<
+      typeof cutWork
+    >[1];
+    const stop = vi.fn();
+    const ear = {} as Ear;
+    const show = vi.fn();
+    cutWork(
+      { store },
+      her,
+      { stop, card: { at: () => "Safari" } } as never,
+      {
+        ear,
+        heard: "",
+        aside: true,
+      },
+      show,
+    );
+    expect(stop).not.toHaveBeenCalled();
+    expect(her.cutIn).toHaveBeenCalledWith(ear, "", true);
+    expect(show).toHaveBeenCalledWith("듣는 중 · 1번 작업은 계속");
   });
 });
 

@@ -270,6 +270,8 @@
   "eris.undo.halted": "したことのうち取り消せるもの: {what}。「取り消して」と言えば取り消します。",
   "eris.cut.stopped": "はい、止めました：{what}。",
   "eris.cut.stoppedPlain": "はい、止めました。",
+  "eris.aside.listening": "聞いています · {n}番の作業は続行中",
+  "eris.aside.listeningPlain": "聞いています · 作業は続行中",
   "eris.ask.typeNumber": "声を確認できませんでした。進めるには画面の番号を入力してください。",
   "eris.voiceCheck.title": "承認のために声を覚える",
   "eris.voiceCheck.group": "声の確認",
@@ -337,5 +339,8 @@
   "eris.tag.working": "作業中",
   "eris.tag.waiting": "待機中",
   "eris.tag.failed": "失敗",
-  "eris.tag.quiet": "静かに作業中"
+  "eris.tag.quiet": "静かに作業中",
+  "eris.thread.offScreen": "画面の外",
+  "eris.agentSaid.answered": "返答あり",
+  "eris.agentSaid.failed": "失敗"
 }
