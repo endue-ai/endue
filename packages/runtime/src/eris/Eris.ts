@@ -35,6 +35,7 @@ import { spokenAnswer, spokenVoice } from "./spoken";
 import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
+import { mountThreadEarcons } from "./thread-earcons";
 import { mountTurns, type TurnHandle } from "./turn";
 import { turnEarcons } from "./turn-earcons";
 import { undoFirst } from "./undo";
@@ -340,6 +341,12 @@ export function mountEris(
     ctx.store.watch(workingMoons, wake),
     mountFleetCard(root, ctx, el, () => ({ at: position(), size: size() })),
     watchListening(ctx, talk, wake),
+    // Her threads' sounds (ADR 0791), never over a voice.
+    mountThreadEarcons(
+      ctx,
+      (earcon) => sounds.play(earcon),
+      () => talk.phase,
+    ),
     listen(document, "visibilitychange", wake),
     listen(window, "resize", wake),
     listen(el, "pointerenter", wake),
