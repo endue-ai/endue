@@ -56,7 +56,10 @@ describe("type-lint", () => {
   });
 
   it("leaves a dense view its sizes: a file, a rule, the line before it or inside it", () => {
-    const file = ["/* The result grid: a table. type: dense */", ".cell { font-size: var(--desk-text-xs); }"];
+    const file = [
+      "/* The result grid: a table. type: dense */",
+      ".cell { font-size: var(--desk-text-xs); }",
+    ];
     assert.deepEqual(rules(file.join("\n")), []);
     const css = [
       "/* About the page. */",
@@ -92,7 +95,12 @@ describe("type-lint", () => {
   });
 
   it("reads the stylesheets of a page's <style> at their lines", () => {
-    const page = ["<!doctype html>", "<style>", "  .a { font-size: var(--desk-text-xs); }", "</style>"];
+    const page = [
+      "<!doctype html>",
+      "<style>",
+      "  .a { font-size: var(--desk-text-xs); }",
+      "</style>",
+    ];
     assert.deepEqual(
       lintHtml(page.join("\n")).map((f) => `${f.line} ${f.rule}`),
       ["3 small"],

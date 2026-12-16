@@ -121,7 +121,8 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 ## Shared scale
 
 - Type: `--desk-font-sans`, `--desk-font-mono`; sizes `--desk-text-2xs` through `--desk-text-4xl`.
-  Use `text-sm` (14px) for UI, `text-base` (16px) for documents; reserve 11px for compact labels.
+  Use `text-sm` (14px) for UI, `text-xs` (12px) for secondary text, `text-base` (16px) for documents;
+  11px only for count badges, rail labels and axes (Text and icons).
   `--desk-text-brief` (32px) is the briefing title: `.desk-brief` sets it at weight 700, for the one
   sentence in which an agent sums things up, such as the first line of the daily page, and nothing
   else.
@@ -143,6 +144,39 @@ marks a choice of its own with a shadow or a colour, needs the same in `@media (
 The shell's existing unprefixed scale names alias these tokens. App frames use the prefixed names.
 A theme app's type, shape and motion layers retune the scale through presets (below), so a page that
 reads the tokens follows a theme's typeface, corners, density and motion without knowing it.
+
+## Text and icons
+
+Which size and which colour a piece of text takes, by what it is. A page reads the roles, never a size
+worked out in its CSS.
+
+| Text | Size | Weight | Colour |
+| --- | --- | --- | --- |
+| The briefing title (`.desk-brief`): the one sentence an agent sums up in | `text-brief` (32px) | 700 | `text` |
+| A page header's title (`.desk-header-title`) | `text-lg` (18px) | 600 | `text` |
+| UI text: names, titles, values, a row's first line, a button, a field | `text-sm` (14px) | 400 to 600 | `text` |
+| A document's body (notes, a reader's page) | `text-base` (16px) | 400 | `text` |
+| Secondary text: a row's second line, a hint, a time, a header's sentence | `text-xs` (12px) | 400 | `text-muted` |
+| A count badge, a rail label, a calendar or chart axis | `text-2xs` (11px) | 500 | `text-muted` or the badge's ink |
+
+- Names, titles and values are `text`; `text-muted` is for secondary text only, never for what the
+  person came to read.
+- 11px is for the three places above and nothing else.
+- A **dense view** is a table, the terminal or a code editor: it keeps its sizes (12px rows, the
+  editor's own), and the chrome around it follows the roles. Mark it in its stylesheet with a
+  `type: dense` comment: in the file's first comment for the whole file, else on the rule's line, the
+  line before it or inside the rule. A badge, a count, a rail label or an axis by another name carries
+  `type: label`.
+- Icons come from the set (below) at 12, 14, 16 or 20; the control sets the size.
+
+`node scripts/type-lint.mjs` counts, per app (and `_runtime`, `_examples`), a text size derived in page
+CSS (`calc(var(--desk-text-sm) - 1px)`), 11px outside a badge, a count, a rail or an axis, and 12px or
+less on body text (a rule that sets it and leaves the colour the text's), outside a dense view.
+`node scripts/icon-lint.mjs` counts every SVG a page or a script makes: an inline `<svg>` or one made
+with `createElementNS`. A file's own drawing (a chart, a diagram, a logo as supplied) carries an
+`icon: own` comment on its line or the line before, or in the file's first comment. Both are ratchets
+in `just check`: `scripts/type-lint-baseline/<target>.json` and `scripts/icon-lint-baseline/<target>.json`
+hold what a target may still have, only ever lowered (`--update`), and `--list` names each.
 
 ## Product names
 
@@ -291,9 +325,9 @@ and duration from `--desk-*` tokens only: the shell, `@endue-ai/ui`, the example
 in stylesheets, `<style>` blocks, `style=""` attributes and the strings scripts paint with (canvas too;
 read a token with `getComputedStyle(document.documentElement).getPropertyValue("--desk-chart-1")`).
 Derived values stay token-based: `color-mix(in srgb, var(--desk-text) 8%, transparent)`,
-`calc(var(--desk-radius-md) - 2px)`, `calc(var(--desk-text-sm) - 1px)`. A file's own colours (a
-document's text, a highlight, an image's checkerboard) are not the theme's: mark them with a
-`theme: content` comment on the line, or on the line that opens the rule.
+`calc(var(--desk-radius-md) - 2px)`; a text size is a role, never derived (Text and icons). A file's
+own colours (a document's text, a highlight, an image's checkerboard) are not the theme's: mark them
+with a `theme: content` comment on the line, or on the line that opens the rule.
 
 The engine's own parts follow the theme too: `/_desk/tokens.css`, which every page links, sets
 `color-scheme` from the theme's `data-scheme`, thin scrollbars with a `--desk-input` thumb on a clear
