@@ -329,5 +329,11 @@ describe("the shake's grip", () => {
     expect(swingRoom([400, 50, 300, 200], 1080, 200), "room on both sides").toEqual([0, 0]);
     expect(swingRoom([400.4, 50.6, 300, 200], 1080, 200), "to whole pixels").toEqual([-0.4, 0.4]);
     expect(swingRoom([300, 50, 700, 200], 1080, 200), "wider than the room").toBeUndefined();
+    // The Apps window of 2026-12-17, 208 px in: its swing reached x 8, under the rail, which
+    // covers 16 to 68 (2 foreign frames of 10 in every run).
+    expect(swingRoom([208, 72, 402, 552], 1280, 200), "under the rail").toEqual([231, 0]);
+    expect(swingRoom([678, 72, 402, 552], 1280, 200), "under the agent bar").toEqual([-239, 0]);
+    expect(swingRoom([280, 72, 402, 552], 1280, 200), "clear of both").toEqual([0, 0]);
+    expect(swingRoom([300, 50, 600, 200], 1080, 200), "too wide to clear them").toBeUndefined();
   });
 });
