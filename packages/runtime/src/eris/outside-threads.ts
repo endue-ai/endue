@@ -1,0 +1,155 @@
+/**
+ * Her threads that leave the desk (ADR 0790): a thread to a window popped out of the desk (issue
+ * 235), or to an app outside it (`os-apps.ts`), is drawn on to that window by the see-through
+ * overlay over other apps (ADR 0635), which the shell keeps. The desk's page tells the shell which
+ * threads leave and where she is on the page (`OutsideHost.show`); the shell finds each target on the
+ * screen and says where it lies from the page (`placed`), so the page's own part of the thread runs
+ * straight from her toward it and the overlay goes on along the same line outside the desk's window.
+ *
+ * Outside the desk her work is calm whatever the strength: a still rim at most half lit and a still
+ * line of her dots, and only while she is at the window (out, on it, waiting for the person, or cut),
+ * never once it is done with. Nothing leaves the desk while her work display is off, or while the
+ * person turned off showing it outside the desk (`desk.eris.threads.outside`). The overlay hides it
+ * all while the screen is shared, as every mark over other apps (ADR 0632).
+ */
+import type { ShellCtx } from "../shell/context";
+import type { DeskState } from "../shell/state";
+import { outWindows } from "../surface/placed";
+import { erisAt } from "./errand-targets";
+import type { Point } from "./errand-thread";
+import type { PlacedThread, ThreadColour, ThreadPhase } from "./threads";
+import { endsIn, toAgent } from "./threads-mount";
+import {
+  GLOW_MOST,
+  type Intensity,
+  intensityOf,
+  outsideOn,
+  touchesThreads,
+} from "./threads-settings";
+
+/** A thread that leaves the desk, as the shell draws it. */
+export interface OutsideThread {
+  id: string;
+  colour: ThreadColour;
+  /** How brightly its window's rim shows, at most `OUTSIDE_MOST`. */
+  level: number;
+  /** A window popped out of the desk: its id, and its frame in points of the OS's screens. */
+  out?: { window: string; x: number; y: number; w: number; h: number };
+  /** Or an app outside the desk, by bundle id or name, */
+  app?: string;
+  /** and one of its windows by the OS's number, when a call named one. */
+  window?: number;
+}
+
+/** What the desk's page sends the shell. */
+export interface OutsideReport {
+  threads: OutsideThread[];
+  /** Where she is on the page, in its CSS pixels; null while no thread leaves. */
+  eris: Point | null;
+}
+
+/** Where the shell found a thread's window, in the page's CSS pixels. */
+export interface OutsideEnd {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** The shell's side: the desk's page sends, and hears where each window was found. */
+export interface OutsideHost {
+  show(report: OutsideReport): void;
+  placed(listener: (ends: OutsideEnd[]) => void): () => void;
+}
+
+/** The most a rim outside the desk is lit: calm, whatever the strength (ADR 0790). */
+export const OUTSIDE_MOST = GLOW_MOST.calm;
+/** The phases a thread shows outside the desk in: while she is at its window. */
+const SHOWN = new Set<ThreadPhase>(["out", "on", "waiting", "cut"]);
+
+/** Where `t` ends outside the desk now, if it does. */
+function targetOf(
+  s: DeskState,
+  t: PlacedThread,
+): Pick<OutsideThread, "out" | "app" | "window"> | undefined {
+  if (t.os || t.osWindow !== undefined)
+    return {
+      ...(t.os ? { app: t.os } : {}),
+      ...(t.osWindow === undefined ? {} : { window: t.osWindow }),
+    };
+  // A thread with a window on the desktop in front, or to an agent, stays on the desk.
+  if (t.windows.length || toAgent(t)) return undefined;
+  const ends = endsIn(s, t);
+  const p = outWindows(s).find((w) => w.out && ends(w.id));
+  if (!p?.out) return undefined;
+  return { out: { window: p.id, ...p.out } };
+}
+
+/** The threads of `threads` that leave the desk, at `intensity`, with `outside` on or off. */
+export function outsideOf(
+  s: DeskState,
+  threads: readonly PlacedThread[],
+  intensity: Intensity,
+  outside: boolean,
+): OutsideThread[] {
+  if (intensity === "off" || !outside) return [];
+  return threads.flatMap((t) => {
+    if (!SHOWN.has(t.phase)) return [];
+    const target = targetOf(s, t);
+    if (!target) return [];
+    const level = Math.min(OUTSIDE_MOST, t.level);
+    return [{ id: t.id, colour: t.colour, level, ...target }];
+  });
+}
+
+type Ctx = Pick<ShellCtx, "store"> & Partial<Pick<ShellCtx, "runtime">>;
+
+/** Where she is on the page: her body's centre in `root`, moved by where `root` lies. */
+function pageAt(root: HTMLElement): Point {
+  const at = root.getBoundingClientRect();
+  const her = erisAt(root);
+  return { x: her.x + at.x, y: her.y + at.y };
+}
+
+/**
+ * Tell `host` which of her threads leave the desk whenever that changes, and keep the store's
+ * `erisOutside` from where it found their windows; returns the end, which takes them all away.
+ */
+export function mountOutside(
+  ctx: Ctx,
+  host: OutsideHost | undefined,
+  root?: HTMLElement,
+): () => void {
+  if (!host) return () => undefined;
+  const settings = ctx.runtime?.settings;
+  let sent = "";
+  const send = () => {
+    const s = ctx.store.get();
+    const threads = outsideOf(s, s.erisThreads, intensityOf(settings), outsideOn(settings));
+    const report: OutsideReport = { threads, eris: threads.length && root ? pageAt(root) : null };
+    const said = JSON.stringify(report);
+    if (said === sent) return;
+    sent = said;
+    host.show(report);
+  };
+  const offStore = ctx.store.watch((s) => [s.erisThreads, s.wm.layouts], send);
+  const offSettings = settings?.onChange?.((keys) => {
+    if (touchesThreads(keys)) send();
+  });
+  const offPlaced = host.placed((ends) => {
+    const s = ctx.store.get();
+    // A thread gone since the shell looked has no window outside any more.
+    const kept = ends.filter((e) => s.erisThreads.some((t) => t.id === e.id));
+    if (JSON.stringify(kept) !== JSON.stringify(s.erisOutside))
+      ctx.store.set({ erisOutside: kept });
+  });
+  send();
+  return () => {
+    offStore();
+    offSettings?.();
+    offPlaced();
+    if (sent && JSON.parse(sent).threads.length) host.show({ threads: [], eris: null });
+    ctx.store.set({ erisOutside: [] });
+  };
+}

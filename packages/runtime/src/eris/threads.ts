@@ -64,6 +64,12 @@ export interface ErisThread {
   provider?: string;
   /** The window it ends on, when its place names one. */
   window?: string;
+  /**
+   * The app outside the desk it ends on, by bundle id or name, and one of its windows by the OS's
+   * number when a call named one (ADR 0790, `outside-threads.ts`).
+   */
+  os?: string;
+  osWindow?: number;
   /** The view that opens the agent's window, for an agent it goes to. */
   view?: string;
   colour: ThreadColour;
@@ -132,7 +138,8 @@ function rowThread(t: ErisTask, row: Row, lead: boolean): Live | undefined {
   const blue = row.kind === "agent" || row.kind === "endue";
   const colour = colourOf(phase, blue, isOpen(t) && !lead);
   const view = row.agent && blue ? viewOf(row.kind === "agent" ? "local" : "endue", row.agent) : "";
-  const provider = row.kind === "app" ? row.key.slice("app:".length) : "";
+  // An app outside the desk has no provider on it (ADR 0790).
+  const provider = row.kind === "app" && row.os === undefined ? row.key.slice("app:".length) : "";
   return {
     id: `${t.key}:${row.key}`,
     task: t.key,
@@ -141,6 +148,8 @@ function rowThread(t: ErisTask, row: Row, lead: boolean): Live | undefined {
     name: row.name,
     ...(provider ? { provider } : {}),
     ...(row.window ? { window: row.window } : {}),
+    ...(row.os ? { os: row.os } : {}),
+    ...(row.osWindow === undefined ? {} : { osWindow: row.osWindow }),
     ...(view ? { view } : {}),
     colour,
     phase,

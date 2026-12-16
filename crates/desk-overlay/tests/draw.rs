@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 use desk_compositor::headless::{Headless, Target, headless_device};
 use desk_compositor::{Color, Compositor};
-use desk_overlay::{Display, Frame, Look, Marks, Ring, Tag, plan, scene};
+use desk_overlay::{Display, Frame, Hue, Look, Marks, Ring, Strand, Tag, plan, scene};
 
 const FORMAT: desk_compositor::wgpu::TextureFormat =
     desk_compositor::wgpu::TextureFormat::Rgba8Unorm;
@@ -69,6 +69,7 @@ fn look() -> Look {
         caption_text: Color::WHITE,
         hand: Color::hex(0xe8c98a),
         hand_text: Color::hex(0x111216),
+        ..Look::default()
     }
 }
 
@@ -85,6 +86,7 @@ fn a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear() {
         ring: None,
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &[display()]);
     let badge = plans[0].badges[0].frame;
@@ -120,6 +122,7 @@ fn the_ring_is_drawn_round_the_frame_and_not_inside() {
         }),
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &[display()]);
     let ring = plans[0].ring.as_ref().expect("a ring").ring;
@@ -222,4 +225,45 @@ fn a_teaching_marks_step_and_its_arrow_are_drawn_and_what_it_rings_shows_through
         );
     }
     assert_eq!(pixel(&rgba, 200, 280), [0, 0, 0, 0], "clear far from them");
+}
+
+#[test]
+fn a_thread_outside_the_desk_draws_its_rim_and_dots_and_nothing_inside_the_window() {
+    let Some(gpu) =
+        gpu("a_thread_outside_the_desk_draws_its_rim_and_dots_and_nothing_inside_the_window")
+    else {
+        return;
+    };
+    let window = Frame::new(200.0, 80.0, 150.0, 120.0);
+    let marks = Marks {
+        strands: vec![Strand {
+            from: Some((40.0, 140.0)),
+            to: window,
+            depth: 0,
+            hue: Hue::Gold,
+            level: 0.5,
+        }],
+        covers: vec![window],
+        ..Marks::default()
+    };
+    let rgba = render(gpu, &marks, &look());
+    // Inside the window it reaches: clear, so the window's content shows untouched.
+    for (x, y) in [(275, 140), (205, 85), (345, 195)] {
+        assert_eq!(
+            pixel(&rgba, x, y),
+            [0, 0, 0, 0],
+            "inside the window at {x},{y}"
+        );
+    }
+    // Its rim, three points out from the left edge, is drawn in her gold.
+    let rim = pixel(&rgba, 197, 140);
+    assert!(rim[3] > 0, "the rim shows at the left edge: {rim:?}");
+    // Some of her dots lie on the open desktop between her and the window.
+    let drawn = (60..190).filter(|&x| pixel(&rgba, x, 140)[3] > 0).count();
+    assert!(
+        drawn >= 10,
+        "her dots run along the line: {drawn} pixels lit"
+    );
+    // Off the line and off the rim, nothing.
+    assert_eq!(pixel(&rgba, 100, 40), [0, 0, 0, 0]);
 }

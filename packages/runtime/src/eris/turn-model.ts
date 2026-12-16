@@ -7,6 +7,7 @@
 import type { CmdFocus } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { nameOf } from "./errand-targets";
+import { type OsHint, osAppOf, osKey } from "./os-apps";
 
 export type RowKind = "app" | "window" | "agent" | "endue";
 /** `sent`: a call already sent when the turn was stopped, which cannot be taken back. */
@@ -23,6 +24,12 @@ export interface Component {
   place?: string;
   /** A local agent's id (its Stop) or an endue agent's (its conversation). */
   agent?: string;
+  /**
+   * The app outside the desk it works in, by bundle id or name (ADR 0790, `os-apps.ts`), and one
+   * of its windows by the OS's number when a call named one.
+   */
+  os?: string;
+  osWindow?: number;
 }
 
 /**
@@ -33,6 +40,8 @@ export interface Component {
 export interface Hint {
   window?: { id: string; title: string };
   agent?: { id: string; name: string };
+  /** The app outside the desk, or its window, a computer call names (ADR 0790). */
+  app?: OsHint;
   failed?: string;
 }
 
@@ -60,6 +69,15 @@ export function componentOf(
   hint: Hint = {},
 ): Component {
   const { window, agent } = hint;
+  const os = osAppOf(step.command, hint.app);
+  if (os)
+    return {
+      key: osKey(os),
+      kind: "app",
+      name: os.name,
+      os: os.app,
+      ...(os.window === undefined ? {} : { osWindow: os.window }),
+    } satisfies Component;
   if (step.command.startsWith(LOCAL_AGENTS)) {
     const id = agent?.id;
     return {

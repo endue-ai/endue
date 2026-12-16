@@ -1,6 +1,7 @@
 /**
  * Settings › Eris voice › Work display (ADR 0767): how strongly her work shows round the windows she
- * uses (rich, calm, off) and whether a thread's latest line shows as a chip. The keys are the
+ * uses (rich, calm, off), whether a thread's latest line shows as a chip, and whether her threads
+ * reach windows outside the desk (ADR 0790). The keys are the
  * desk's own (`eris/threads-settings.ts`); only the person changes them, and a change is in force at
  * once.
  */
@@ -10,8 +11,10 @@ import {
   INTENSITIES,
   type Intensity,
   intensityOf,
+  outsideOn,
   THREADS_CHIPS,
   THREADS_INTENSITY,
+  THREADS_OUTSIDE,
   touchesThreads,
 } from "../eris/threads-settings";
 import type { Settings } from "../settings";
@@ -55,11 +58,21 @@ export function mountThreadSettings(
     "data-key": "eris-threads-chips",
     onChange: () => settings.set(THREADS_CHIPS, chips.checked),
   });
+  const outside = h("input", {
+    type: "checkbox",
+    class: "desk-check",
+    role: "switch",
+    "aria-label": tr("erisThreadsOutside"),
+    "data-key": "eris-threads-outside",
+    onChange: () => settings.set(THREADS_OUTSIDE, outside.checked),
+  });
   const show = () => {
     strength.value = intensityOf(settings);
     chips.checked = chipsOn(settings);
-    // Chips ride on the threads: with none drawn there is nothing to show them on.
+    outside.checked = outsideOn(settings);
+    // Chips ride on the threads, which reach other apps' windows: with none drawn, neither shows.
     chips.disabled = strength.value === "off";
+    outside.disabled = strength.value === "off";
   };
   show();
   const off = settings.onChange((keys) => {
@@ -74,6 +87,7 @@ export function mountThreadSettings(
       { class: "settings-group-rows" },
       row(THREADS_INTENSITY, "erisThreadsIntensity", "erisThreadsIntensityHint", strength),
       row(THREADS_CHIPS, "erisThreadsChips", "erisThreadsChipsHint", chips),
+      row(THREADS_OUTSIDE, "erisThreadsOutside", "erisThreadsOutsideHint", outside),
     ),
   );
   return { el, dispose: off };

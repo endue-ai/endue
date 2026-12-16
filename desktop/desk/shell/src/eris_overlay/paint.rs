@@ -232,3 +232,17 @@ impl Target {
         gpu.queue.present(frame);
     }
 }
+
+/// Metal, DX12 through DirectComposition (the one way it draws see-through) or Vulkan.
+pub(super) fn descriptor() -> wgpu::InstanceDescriptor {
+    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
+    descriptor.backends = if cfg!(target_os = "macos") {
+        wgpu::Backends::METAL
+    } else if cfg!(target_os = "windows") {
+        wgpu::Backends::DX12
+    } else {
+        wgpu::Backends::VULKAN | wgpu::Backends::GL
+    };
+    descriptor.backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
+    descriptor
+}

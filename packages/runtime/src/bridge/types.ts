@@ -519,6 +519,11 @@ export interface ShellBridge {
    */
   hud?: import("../eris/hud").HudHost;
   /**
+   * Her threads that leave the desk (ADR 0790): the shell draws them on to windows popped out of it
+   * and other apps' windows over other apps. Hosts without windows over other apps leave it out.
+   */
+  threads?: import("../eris/outside-threads").OutsideHost;
+  /**
    * Hand gestures in front of the camera (hands.*, ADR 0510): tracking and the system pointer.
    * Hosts without a camera or a core leave it out, and Settings › Hand gestures does nothing.
    */

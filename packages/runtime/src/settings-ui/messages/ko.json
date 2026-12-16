@@ -518,5 +518,7 @@
   "settingsUi.erisThreadsCalm": "차분하게",
   "settingsUi.erisThreadsOff": "끄기",
   "settingsUi.erisThreadsChips": "값 조각 보이기",
-  "settingsUi.erisThreadsChipsHint": "빈 데스크 위 실 옆에 \"메일 3통 찾음\" 같은 최근 한 줄을 보여요. 화면을 공유하는 동안에는 보이지 않아요."
+  "settingsUi.erisThreadsChipsHint": "빈 데스크 위 실 옆에 \"메일 3통 찾음\" 같은 최근 한 줄을 보여요. 화면을 공유하는 동안에는 보이지 않아요.",
+  "settingsUi.erisThreadsOutside": "데스크 밖에도 보이기",
+  "settingsUi.erisThreadsOutsideHint": "데스크에서 꺼낸 창과 Eris가 쓰는 다른 앱 창까지 실이 닿아요. 그 창에서 일하는 동안만 차분하게 보이고, 화면을 공유하는 동안에는 보이지 않아요."
 }

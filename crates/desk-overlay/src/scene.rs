@@ -3,13 +3,16 @@
 //! inside, so what it rings shows through), the caption's box with its words, the teaching marks
 //! drawn the same with their step's round badge and the dotted arrows between steps (ADR 0787), and
 //! the hand: a thin gold ring round the pointer's tip and the agent's name on a gold pill beside it.
+//! Under them all, her threads to windows outside the desk (ADR 0790): a thin rim outside each
+//! window's frame with a soft glow outward, whole or in the pieces no window in front covers, and
+//! her still dots, in the thread's colour.
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::{
     Color, Fill, Rect, RectNode, Scene, Shadow, Stroke, TextAlign, TextNode, TextStyle, Wallpaper,
 };
 
-use crate::layout::{Plan, Ringed};
+use crate::layout::{Plan, Ringed, Strung};
 use crate::look::Look;
 use crate::marks::Frame;
 
@@ -26,6 +29,11 @@ const CELL_NUMBER: f64 = 18.0;
 const CAPTION: f64 = 14.0;
 const NAME: f64 = 12.0;
 const STEP_NUMBER: f64 = 13.0;
+/// A rim's corners, and how clear her dots are outside the desk (calm, ADR 0790): a grey thread's
+/// fainter, as on the desk.
+const RIM_RADIUS: f64 = 10.0;
+const DOTS: f32 = 0.55;
+const GREY_DOTS: f32 = 0.35;
 
 /// The scene for `plan` on a window of `size` pixels, `scale` pixels a point.
 pub fn scene(plan: &Plan, size: (u32, u32), scale: f64, look: &Look) -> Scene {
@@ -38,6 +46,9 @@ pub fn scene(plan: &Plan, size: (u32, u32), scale: f64, look: &Look) -> Scene {
         // The root takes any number of children: an insert under it does not fail.
         let _ = scene.insert(root, node);
     };
+    for strung in &plan.strands {
+        strand(&mut scene, strung, look, &rect, &px);
+    }
     for cell in &plan.cells {
         let node = RectNode {
             stroke: Some(Stroke {
@@ -188,6 +199,60 @@ fn ring(
         add(scene, node.into());
         let style = text(px(STEP_NUMBER), 700, look.step_text);
         add(scene, TextNode::new(frame, &step.to_string(), style).into());
+    }
+}
+
+/// A thread to a window outside the desk: its rim and its dots.
+fn strand(
+    scene: &mut Scene,
+    strung: &Strung,
+    look: &Look,
+    rect: &impl Fn(&Frame) -> Rect,
+    px: &impl Fn(f64) -> f32,
+) {
+    let root = scene.root();
+    let add = |scene: &mut Scene, node: desk_compositor::Node| {
+        let _ = scene.insert(root, node);
+    };
+    let colour = look.thread(strung.hue);
+    let level = strung.level.clamp(0.0, 1.0);
+    match &strung.pieces {
+        None => {
+            let node = RectNode {
+                stroke: Some(Stroke {
+                    width: px(crate::strands::RIM_LINE),
+                    color: colour.fade(level),
+                }),
+                radius: px(RIM_RADIUS),
+                shadow: Some(Shadow {
+                    offset: Vec2::ZERO,
+                    blur: px(8.0),
+                    spread: 0.0,
+                    color: colour.fade(level * 0.6),
+                }),
+                ..RectNode::new(rect(&strung.rim), Color::TRANSPARENT)
+            };
+            add(scene, node.into());
+        }
+        Some(pieces) => {
+            for piece in pieces {
+                let node = RectNode::new(rect(piece), Fill::from(colour.fade(level)));
+                add(scene, node.into());
+            }
+        }
+    }
+    let clear = if strung.hue == crate::strands::Hue::Grey {
+        GREY_DOTS
+    } else {
+        DOTS
+    };
+    for dot in &strung.dots {
+        let frame = rect(dot);
+        let node = RectNode {
+            radius: frame.height / 2.0,
+            ..RectNode::new(frame, Fill::from(colour.fade(clear)))
+        };
+        add(scene, node.into());
     }
 }
 

@@ -4,7 +4,7 @@
 // change made elsewhere.
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
-import { THREADS_CHIPS, THREADS_INTENSITY } from "../eris/threads-settings";
+import { THREADS_CHIPS, THREADS_INTENSITY, THREADS_OUTSIDE } from "../eris/threads-settings";
 import { Settings } from "../settings";
 import { mountErisVoiceSettings } from "./eris-voice";
 
@@ -39,6 +39,12 @@ describe("Settings › Eris voice › Work display", () => {
     chips.checked = false;
     chips.dispatchEvent(new Event("change"));
     expect(settings.get(THREADS_CHIPS)).toBe(false);
+    // ADR 0790: whether her threads reach windows outside the desk.
+    const outside = q<HTMLInputElement>("eris-threads-outside");
+    expect(outside.checked).toBe(true);
+    outside.checked = false;
+    outside.dispatchEvent(new Event("change"));
+    expect(settings.get(THREADS_OUTSIDE)).toBe(false);
     pane.dispose();
   });
 
@@ -54,6 +60,7 @@ describe("Settings › Eris voice › Work display", () => {
     settings.set(THREADS_INTENSITY, "off");
     expect(strength.value).toBe("off");
     expect(q<HTMLInputElement>("eris-threads-chips").disabled).toBe(true);
+    expect(q<HTMLInputElement>("eris-threads-outside").disabled).toBe(true);
     settings.set(THREADS_CHIPS, false);
     expect(q<HTMLInputElement>("eris-threads-chips").checked).toBe(false);
     pane.dispose();

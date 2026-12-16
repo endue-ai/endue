@@ -77,8 +77,16 @@ mod tests {
         ] {
             assert!(!hud.may(cmd), "{cmd}");
         }
-        // The runtime alone says what the HUD shows.
+        // The runtime alone says what the HUD shows, and which of her threads leave the desk.
         assert!(Sender::Runtime.may("eris_hud"));
         assert!(!Sender::Palette.may("eris_hud"));
+        assert!(Sender::Runtime.may("eris_threads"));
+        for other in [
+            Sender::Palette,
+            Sender::Hud,
+            Sender::App("endue.eris".to_owned()),
+        ] {
+            assert!(!other.may("eris_threads"), "{other:?}");
+        }
     }
 }

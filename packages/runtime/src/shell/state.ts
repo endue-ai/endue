@@ -10,6 +10,7 @@ import type { BrainStatus } from "../bridge/types";
 import type { RunStep } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
 import type { DensityName } from "../eris/mesh";
+import type { OutsideEnd } from "../eris/outside-threads";
 import type { SoulStyle } from "../eris/soul";
 import type { ErisState } from "../eris/states";
 import type { ErisTask } from "../eris/tasks";
@@ -161,6 +162,11 @@ export interface DeskState {
   agentWindows: { id: string; glow: number }[];
   /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
   erisThreads: PlacedThread[];
+  /**
+   * Where the shell found the windows outside the desk her threads go to, by thread, in the page's
+   * CSS pixels (ADR 0790, `eris/outside-threads.ts`).
+   */
+  erisOutside: OutsideEnd[];
   /** What the person points at in the task panel: its threads are lit, the rest dimmed (ADR 0767). */
   erisThreadLit: ThreadPick | null;
   /** A thread pressed on the desk: the task panel opens at its step (ADR 0767). */
@@ -298,6 +304,7 @@ export function emptyState(lang: Lang): DeskState {
     erisWindows: [],
     agentWindows: [],
     erisThreads: [],
+    erisOutside: [],
     erisThreadLit: null,
     erisThreadPicked: null,
     erisReading: 0,

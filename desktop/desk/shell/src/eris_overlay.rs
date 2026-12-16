@@ -1,8 +1,9 @@
 //! Eris's marks over other apps (ADR 0635): hands-free numbers over what can be pressed and over
 //! the grid's cells (`voice.numbers`), a ring with a caption round what she points at
 //! (`computer.point`), the teaching marks that stay until `computer.point.clear` (ADR 0787), and
-//! her hand on the pointer while an agent operates the computer (`hand`, ADR 0785), drawn over every
-//! app and Space in a see-through window per display. The
+//! her hand on the pointer while an agent operates the computer (`hand`, ADR 0785), and her threads
+//! to windows outside the desk (`outside`, ADR 0790), drawn over every app and Space in a
+//! see-through window per display. The
 //! windows take no clicks and never the focus, are left out of screen captures where the OS allows,
 //! and are made when first needed and hidden while their display has nothing on it.
 //!
@@ -20,6 +21,7 @@
 mod hand;
 #[cfg(test)]
 mod heard_tests;
+pub mod outside;
 mod paint;
 
 use std::collections::{HashMap, HashSet};
@@ -31,7 +33,7 @@ use desk_boot::report::Channel;
 use desk_bridge::{BridgeEvent, ComputerActivityState};
 use desk_compositor::Tokens;
 use desk_core::Core;
-use desk_overlay::{Display, Follow, Frame, Look, Marks, Ring, Tag, plan};
+use desk_overlay::{Display, Follow, Frame, Look, Marks, Ring, Strand, Tag, plan};
 use winit::dpi::{LogicalPosition, LogicalSize};
 use winit::event_loop::ActiveEventLoop;
 use winit::monitor::MonitorHandle;
@@ -54,6 +56,11 @@ struct Overlay {
     refused: HashSet<String>,
     /// Runs window work on the event loop's thread.
     pump: Option<Pump>,
+    /// What the marks' watcher drew last, veiled while the screen is shared.
+    marks: Marks,
+    /// Her threads outside the desk and the windows they keep off (`outside`).
+    strands: Vec<Strand>,
+    covers: Vec<Frame>,
 }
 
 static OVERLAY: LazyLock<Mutex<Overlay>> = LazyLock::new(Mutex::default);
@@ -119,7 +126,10 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
                         marks.clone()
                     };
                     let core = Arc::clone(&core);
-                    pump.run(move |_, event_loop| show(event_loop, &core, &marks));
+                    pump.run(move |_, event_loop| {
+                        overlay().marks = marks;
+                        show(event_loop, &core);
+                    });
                 }
             }
         });
@@ -228,12 +238,31 @@ fn look(core: &Core) -> Look {
     Look::from_tokens(&tokens)
 }
 
-/// Draw `marks` on the displays connected now; a display with nothing on it hides its window.
-fn show(event_loop: &ActiveEventLoop, core: &Core, marks: &Marks) {
+/// Her threads outside the desk are now `strands`, keeping off `covers`: draw them with the marks.
+fn outside(event_loop: &ActiveEventLoop, core: &Core, strands: Vec<Strand>, covers: Vec<Frame>) {
+    {
+        let mut overlay = overlay();
+        if overlay.strands == strands && overlay.covers == covers {
+            return;
+        }
+        overlay.strands = strands;
+        overlay.covers = covers;
+    }
+    show(event_loop, core);
+}
+
+/// Draw the marks and her threads outside the desk on the displays connected now, the threads
+/// none while the screen is shared; a display with nothing on it hides its window.
+fn show(event_loop: &ActiveEventLoop, core: &Core) {
     let monitors: Vec<MonitorHandle> = event_loop.available_monitors().collect();
     let displays: Vec<Display> = monitors.iter().map(display).collect();
-    let plans = plan(marks, &displays);
     let mut overlay = overlay();
+    let mut marks = overlay.marks.clone();
+    if core.attention().hud {
+        marks.strands.clone_from(&overlay.strands);
+        marks.covers.clone_from(&overlay.covers);
+    }
+    let plans = plan(&marks, &displays);
     let drawn: HashSet<&str> = plans
         .iter()
         .map(|p| displays[p.display].key.as_str())
@@ -336,7 +365,7 @@ impl Overlay {
         if let Some(instance) = &self.instance {
             return instance.clone();
         }
-        let instance = wgpu::Instance::new(descriptor());
+        let instance = wgpu::Instance::new(paint::descriptor());
         let pump = self.pump.clone();
         self.jobs = paint::start(instance.clone(), move |key| {
             if let Some(pump) = &pump {
@@ -356,18 +385,4 @@ fn refused(key: String) {
         window.set_visible(false);
     }
     overlay.refused.insert(key);
-}
-
-/// Metal, DX12 through DirectComposition (the one way it draws see-through) or Vulkan.
-fn descriptor() -> wgpu::InstanceDescriptor {
-    let mut descriptor = wgpu::InstanceDescriptor::new_without_display_handle();
-    descriptor.backends = if cfg!(target_os = "macos") {
-        wgpu::Backends::METAL
-    } else if cfg!(target_os = "windows") {
-        wgpu::Backends::DX12
-    } else {
-        wgpu::Backends::VULKAN | wgpu::Backends::GL
-    };
-    descriptor.backend_options.dx12.presentation_system = wgpu::Dx12SwapchainKind::DxgiFromVisual;
-    descriptor
 }

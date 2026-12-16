@@ -1,6 +1,8 @@
 //! What is to be drawn, in global display points (y down, the main display's top left at 0, 0), and
 //! the displays it is drawn on.
 
+use crate::strands::Strand;
+
 /// A rectangle in points; x and y are its top left corner.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Frame {
@@ -88,18 +90,26 @@ pub struct Hand {
 }
 
 /// Everything over other apps at one moment: the numbers, the ring, the teaching marks that stay
-/// (`kept`, oldest first) and the hand, each optional.
+/// (`kept`, oldest first), the hand, and her threads to windows outside the desk (`strands`, ADR
+/// 0790) with every window that shows something on the screen, front to back (`covers`), which
+/// they keep off; each optional.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Marks {
     pub tags: Vec<Tag>,
     pub ring: Option<Ring>,
     pub kept: Vec<Ring>,
     pub hand: Option<Hand>,
+    pub strands: Vec<Strand>,
+    pub covers: Vec<Frame>,
 }
 
 impl Marks {
     pub fn is_empty(&self) -> bool {
-        self.tags.is_empty() && self.ring.is_none() && self.kept.is_empty() && self.hand.is_none()
+        self.tags.is_empty()
+            && self.ring.is_none()
+            && self.kept.is_empty()
+            && self.hand.is_none()
+            && self.strands.is_empty()
     }
 
     /// Keep `ring` as a teaching mark: the one with its step goes, and past `KEPT` the oldest.

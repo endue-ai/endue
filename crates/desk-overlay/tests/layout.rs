@@ -44,6 +44,7 @@ fn a_tag_is_drawn_on_the_display_that_holds_its_centre() {
         ring: None,
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 2, "one plan per display with something on it");
@@ -79,6 +80,7 @@ fn tags_off_every_display_are_left_out() {
         ring: None,
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     assert!(plan(&marks, &displays()).is_empty());
 }
@@ -104,6 +106,7 @@ fn the_grid_numbers_each_cell_in_its_middle() {
             ring: None,
             kept: Vec::new(),
             hand: None,
+            ..Marks::default()
         },
         &displays(),
     );
@@ -138,6 +141,7 @@ fn a_control_gets_its_number_at_its_corner_inside_the_display() {
         ring: None,
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     let main = &plans[0];
@@ -179,6 +183,7 @@ fn the_ring_goes_round_the_frame_with_its_caption_below() {
         }),
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 1);
@@ -211,6 +216,7 @@ fn the_caption_goes_above_when_there_is_no_room_below() {
         }),
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 1);
@@ -239,6 +245,7 @@ fn a_long_caption_is_cut_to_one_line() {
         }),
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     let ringed = plans[0].ring.as_ref().expect("a ring");
@@ -268,6 +275,7 @@ fn an_empty_caption_draws_no_box() {
         }),
         kept: Vec::new(),
         hand: None,
+        ..Marks::default()
     };
     let plans = plan(&marks, &displays());
     assert!(plans[0].ring.as_ref().expect("a ring").caption.is_none());

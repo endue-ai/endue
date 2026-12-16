@@ -518,5 +518,7 @@
   "settingsUi.erisThreadsCalm": "Calm",
   "settingsUi.erisThreadsOff": "Off",
   "settingsUi.erisThreadsChips": "Show value chips",
-  "settingsUi.erisThreadsChipsHint": "A thread shows its latest line, such as how many messages she found, over the open desk. Never while the screen is shared."
+  "settingsUi.erisThreadsChipsHint": "A thread shows its latest line, such as how many messages she found, over the open desk. Never while the screen is shared.",
+  "settingsUi.erisThreadsOutside": "Show outside the desk",
+  "settingsUi.erisThreadsOutsideHint": "Her threads reach windows popped out of the desk and other apps' windows she works in, calm and only while she is at them. Never while the screen is shared."
 }

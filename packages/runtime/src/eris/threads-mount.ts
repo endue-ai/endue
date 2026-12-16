@@ -30,13 +30,22 @@ type CanvasCtx = Ctx & Partial<Pick<ShellCtx, "pages" | "held" | "attention">>;
  * surface or holds one of its surfaces, as an errand finds them (`errand-targets.ts`).
  */
 export function windowsFor(s: DeskState, t: ErisThread): string[] {
-  const front = windowsOf(s);
+  return windowsOf(s)
+    .map((w) => w.id)
+    .filter(endsIn(s, t));
+}
+
+/**
+ * Whether a window is one `t` ends on: its place's window, else each that is its app's own surface
+ * or holds one of its surfaces. A window out of the canvas is asked the same (`outside-threads.ts`).
+ */
+export function endsIn(s: DeskState, t: ErisThread): (id: string) => boolean {
   const one = t.window ?? (t.view ? windowShowing(s, t.view) : undefined);
-  if (one) return front.some((w) => w.id === one) ? [one] : [];
+  if (one) return (id) => id === one;
   const app = t.provider;
-  if (!app) return [];
+  if (!app) return () => false;
   const own = (id: string) => id === app || id.startsWith(`${app}/`) || id.startsWith(`${app}:`);
-  return front.filter((w) => own(w.id) || windowApps(s, w.id).some(own)).map((w) => w.id);
+  return (id) => own(id) || windowApps(s, id).some(own);
 }
 
 /**

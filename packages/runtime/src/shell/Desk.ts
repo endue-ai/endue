@@ -23,6 +23,7 @@ import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
 import { mountMarks } from "../eris/marks";
+import { mountOutside } from "../eris/outside-threads";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
 import { mountSetupWalk } from "../eris/setup-walk";
@@ -356,6 +357,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountErisCard(ctx, options.core),
     // The threads of her work: one per place each of her tasks goes to (ADR 0760).
     threadsOf(ctx, root),
+    // Those that leave the desk, which the shell draws on over other apps (ADR 0790).
+    mountOutside(ctx, options.bridge.threads, root),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

@@ -360,3 +360,22 @@ describe("her lines of work (ADR 0779)", () => {
     expect(joined).toMatchObject({ n: 1, follows: 1 });
   });
 });
+
+describe("a computer call in another app", () => {
+  it("is that app's row once the desk runs it, as her Mac commands are (ADR 0790)", () => {
+    const { t, start } = turns();
+    const turn = t.begin("Reply to Mina in Mail");
+    const call = (callId: string, command: string, provider: string): BrainStep => ({
+      kind: "tool",
+      callId,
+      command,
+      provider,
+      title: command,
+    });
+    turn.step(call("c1", "desk.apple-mail.find", "desk"));
+    turn.step(call("c2", "endue.computer.click", "endue.computer"));
+    start("endue.computer.click", { app: "com.apple.mail", window: 31, x: 10, y: 20 });
+    const names = [...t.card.el.querySelectorAll(".turn-row .turn-name")].map((n) => n.textContent);
+    expect(names).toEqual(["Mail"]);
+  });
+});

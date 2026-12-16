@@ -518,5 +518,7 @@
   "settingsUi.erisThreadsCalm": "平静",
   "settingsUi.erisThreadsOff": "关闭",
   "settingsUi.erisThreadsChips": "显示数值标签",
-  "settingsUi.erisThreadsChipsHint": "在空白桌面的线旁显示最新一行，例如“找到 3 封邮件”。共享屏幕时不显示。"
+  "settingsUi.erisThreadsChipsHint": "在空白桌面的线旁显示最新一行，例如“找到 3 封邮件”。共享屏幕时不显示。",
+  "settingsUi.erisThreadsOutside": "在桌面外也显示",
+  "settingsUi.erisThreadsOutsideHint": "线会延伸到从桌面弹出的窗口，以及 Eris 正在使用的其他应用窗口。仅在她处理那里时平静地显示，共享屏幕时不显示。"
 }
