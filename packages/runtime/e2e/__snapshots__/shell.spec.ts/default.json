@@ -1727,17 +1727,7 @@
               "color": "rgb(243, 241, 236)",
               "border": "solid rgb(50, 48, 43)"
              },
-             "text": "⌥"
-            },
-            {
-             "tag": "kbd",
-             "class": "kbd",
-             "style": {
-              "background": "rgb(35, 33, 30)",
-              "color": "rgb(243, 241, 236)",
-              "border": "solid rgb(50, 48, 43)"
-             },
-             "text": "Space"
+             "text": "↩"
             }
            ]
           }

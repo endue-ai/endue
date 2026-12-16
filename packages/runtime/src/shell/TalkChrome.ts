@@ -64,7 +64,7 @@ export function mountTalkChrome(
       class: "talk-launch",
       type: "button",
       "aria-controls": "composer-input",
-      "aria-keyshortcuts": "Alt+Space",
+      "aria-keyshortcuts": "Enter",
       onClick: show,
     },
     launchFace,

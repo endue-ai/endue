@@ -113,10 +113,10 @@ it("previews on hover without stealing focus, opens on click, and folds on Escap
   pill.dispatchEvent(new Event("pointerleave"));
   expect(pill.dataset.state).toBe("idle");
 });
-it("opens with the displayed Option-Space shortcut and retains existing input text", () => {
+it("opens with the displayed Enter key and retains existing input text (ADR 0771)", () => {
   const { root, input, store } = setup();
-  expect(root.querySelector(".talk-shortcut")?.textContent).toContain("⌥Space");
-  window.dispatchEvent(new KeyboardEvent("keydown", { key: " ", altKey: true, bubbles: true }));
+  expect(root.querySelector(".talk-shortcut")?.textContent).toBe("↩");
+  document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   expect(document.activeElement).toBe(input);
   input.value = "한글 draft";
   input.dispatchEvent(new Event("input"));
@@ -381,10 +381,7 @@ it("the_shortcut_is_one_keycap_per_key", () => {
       k.textContent,
     ]);
   const mac = setup();
-  expect(caps(mac.root)).toEqual([
-    ["kbd", "⌥"],
-    ["kbd", "Space"],
-  ]);
+  expect(caps(mac.root)).toEqual([["kbd", "↩"]]);
   // A personal binding: one cap per key.
   mac.keymap.apply([{ key: "Mod+Shift+K", command: "desk.shell.talk", owner: "person" }]);
   expect(caps(mac.root)).toEqual([
@@ -395,10 +392,7 @@ it("the_shortcut_is_one_keycap_per_key", () => {
   for (const off of cleanups.splice(0)) off();
   document.body.replaceChildren();
   const other = setup("other");
-  expect(caps(other.root)).toEqual([
-    ["kbd", "Alt"],
-    ["kbd", "Space"],
-  ]);
+  expect(caps(other.root)).toEqual([["kbd", "Enter"]]);
 });
 it("the_grip_shows_under_the_pointer_not_with_the_fields_focus", () => {
   const { root, input } = setup();
