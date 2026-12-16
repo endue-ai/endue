@@ -162,6 +162,7 @@
         "primarySoft": "#35322d",
         "primarySubtle": "#23211e",
         "primaryText": "#f3f1ec",
+        "productMark": "#b6a3f5",
         "progressRadius": "var(--desk-radius-full)",
         "progressThickness": "6px",
         "radiusFull": "9999px",

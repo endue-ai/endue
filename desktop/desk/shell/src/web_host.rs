@@ -42,6 +42,7 @@ pub mod top;
 pub mod view;
 mod web_actions;
 mod web_client;
+mod web_cookies;
 mod web_keys;
 pub mod web_page;
 mod web_refusals;

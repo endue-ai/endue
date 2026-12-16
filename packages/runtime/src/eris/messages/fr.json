@@ -246,6 +246,7 @@
   "eris.progress.answerDone": "C'est fini à l'instant.",
   "eris.progress.tool": "Dire où en est le travail",
   "eris.check.tool": "Vérifier avant de dire que c’est fait",
+  "eris.after.tool": "Attendre une demande en cours",
   "eris.check.title": "Vérifié",
   "eris.check.met": "fait",
   "eris.check.fixed": "corrigé",

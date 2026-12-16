@@ -40,6 +40,9 @@ export const colors = {
   accent: "#f3f1ec",
   // The one colour: the star an agent at work shows, and nothing else (3:1 on the surfaces).
   star: "#b6a3f5",
+  // The product colour: the hand-written word of an endue product's name ("endue ID"), as endue.ai
+  // draws it (ADR 0778), and nothing else (3:1 on the surfaces).
+  productMark: "#b6a3f5",
   // Status: a fill, the ink on it, the colour as text on a neutral surface, a tinted surface and border.
   success: "#4caf50",
   successForeground: "#1c1a17",

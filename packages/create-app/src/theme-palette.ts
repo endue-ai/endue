@@ -69,6 +69,8 @@ export const LIGHT: Palette = {
   chart10: "#d45c91",
   // The one colour: the star an agent at work shows, and nothing else.
   star: "#0d6b60",
+  // endue's product colour: the hand-written word of a product's name ("endue ID"), and nothing else.
+  productMark: "#8f7ae8",
   // Code: a block's tint and its tokens' colours.
   codeSurface: "rgba(21, 33, 32, 0.06)",
   codeComment: "#53625f",
@@ -136,6 +138,7 @@ export const DARK: Palette = {
   chart9: "#008300",
   chart10: "#d55181",
   star: "#5fd0be",
+  productMark: "#b6a3f5",
   codeSurface: "rgba(238, 243, 242, 0.06)",
   codeComment: "#a8b5b2",
   codePunctuation: "rgba(238, 243, 242, 0.65)",

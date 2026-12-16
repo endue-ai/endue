@@ -247,7 +247,36 @@
                     {
                       "tag": "p",
                       "class": "role",
-                      "text": "endue AI agent"
+                      "children": [
+                        {
+                          "tag": "span",
+                          "text": "agent",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "desk-product",
+                              "data-product": "ai",
+                              "text": "endue",
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "class": "desk-product-mark",
+                                  "children": [
+                                    {
+                                      "tag": "path"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-product-word",
+                                  "text": "AI"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -429,7 +458,36 @@
                     {
                       "tag": "p",
                       "class": "role",
-                      "text": "endue AI agent"
+                      "children": [
+                        {
+                          "tag": "span",
+                          "text": "agent",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "desk-product",
+                              "data-product": "ai",
+                              "text": "endue",
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "class": "desk-product-mark",
+                                  "children": [
+                                    {
+                                      "tag": "path"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-product-word",
+                                  "text": "AI"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "tag": "p",
@@ -524,7 +582,36 @@
                     {
                       "tag": "p",
                       "class": "role",
-                      "text": "endue AI agent"
+                      "children": [
+                        {
+                          "tag": "span",
+                          "text": "agent",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "desk-product",
+                              "data-product": "ai",
+                              "text": "endue",
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "class": "desk-product-mark",
+                                  "children": [
+                                    {
+                                      "tag": "path"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-product-word",
+                                  "text": "AI"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "tag": "p",

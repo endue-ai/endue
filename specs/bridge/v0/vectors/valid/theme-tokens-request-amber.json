@@ -177,6 +177,7 @@
         "primarySoft": "rgba(255, 176, 0, 0.13)",
         "primarySubtle": "rgba(255, 176, 0, 0.07)",
         "primaryText": "#ffcf70",
+        "productMark": "#b6a3f5",
         "progressRadius": "var(--desk-radius-full)",
         "progressThickness": "6px",
         "radiusFull": "9999px",

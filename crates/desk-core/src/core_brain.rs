@@ -88,12 +88,23 @@ impl Core {
             let store = crate::conversations_turn::lock(&self.conversations);
             store.current().and_then(|id| store.beside(id))
         });
+        // A line follows one of its caller's turns that goes on (ADR 0779); one that does not
+        // hears the person's requests still going, so the brain can follow one.
+        let after = (params.after)
+            .filter(|turn| self.turn_stops.caller_of(turn).as_deref() == Some(caller));
+        // Only a desk whose tools run its turns can follow one, and hears when they end.
+        let routed = self.me.get().is_some();
+        let going = (person && routed && after.is_none())
+            .then(|| going_note(&self.turn_stops.going()))
+            .flatten();
         let said = Said {
             desk: params.desk,
             attached: read.items,
             person,
             language: if person { self.eris_language() } else { None },
             primer: beside.flatten(),
+            going,
+            after,
         };
         let heard = self
             .events()
@@ -117,4 +128,34 @@ impl Core {
         recorder.said(&turn_id, text, names, heard);
         json(BrainSayResult { turn_id })
     }
+}
+
+/// The most going requests a line hears of, and the most of each one's words.
+const GOING_MOST: usize = 6;
+const GOING_WORDS: usize = 120;
+
+/// What a line hears of the person's requests still going (ADR 0779): each by its turn, and when
+/// to follow one with `desk.eris.after`. None while nothing else goes on.
+fn going_note(going: &[(String, String)]) -> Option<String> {
+    if going.is_empty() {
+        return None;
+    }
+    let listed: Vec<String> = going
+        .iter()
+        .rev()
+        .take(GOING_MOST)
+        .rev()
+        .map(|(turn, line)| {
+            let words: String = line.split_whitespace().collect::<Vec<_>>().join(" ");
+            let cut: String = words.chars().take(GOING_WORDS).collect();
+            format!("{turn} \"{cut}\"")
+        })
+        .collect();
+    Some(format!(
+        "(Requests of the person's still running, by turn: {}. If this line needs one of them to \
+         end first, because it uses what that request finds or does or works on the same windows \
+         or files, call desk.eris.after with that turn before anything else; otherwise do not \
+         wait for them.)",
+        listed.join("; ")
+    ))
 }

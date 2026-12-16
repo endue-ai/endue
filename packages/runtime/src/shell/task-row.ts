@@ -23,6 +23,7 @@ import {
   type Group,
   handedOf,
   metaOf,
+  type Summary,
   standingOf,
   stepSentence,
   summaryOf,
@@ -153,14 +154,22 @@ function detail(p: RowParts, t: ErisTask, handed: readonly Helper[]): Child {
   );
 }
 
-export function taskRow(p: RowParts, t: ErisTask, group: Group): Child {
+/** A task that follows another in its line (ADR 0779), and whether it still waits its turn. */
+export interface Next {
+  queued: boolean;
+}
+
+export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next): Child {
   const open = isOpen(t);
   const handed = handedOf(t, p.helpers);
-  const said = summaryOf(p.lang, p.tr, t, handed, p.now);
+  const queued = open && next?.queued === true;
+  const said: Summary = queued
+    ? { text: p.tr("taskQueuedText") }
+    : summaryOf(p.lang, p.tr, t, handed, p.now);
   const unfolded = p.unfolded(t);
   const took = timeOf(t, group, p.now);
   const time = elapsed(took.ms);
-  const word = p.tr(took.word);
+  const word = p.tr(queued ? "taskQueuedFor" : took.word);
   const began = clockOf(p.lang, p.wall - (p.now - t.startedAt));
   const n = open && t.n > 0 ? p.tr("taskNumber", { n: t.n }) : "";
   const head = h(
@@ -176,13 +185,14 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group): Child {
       onClick: () => p.fold(t.key),
     },
     h("span", { class: "task-at", title: p.tr("taskStartedAt", { time: began }) }, began),
-    statusMark(t, group),
+    statusMark(t, group, queued),
     h(
       "span",
       { class: "task-main" },
       h(
         "span",
         { class: "task-top" },
+        next ? h("span", { class: "task-next-chip" }, p.tr("taskFollows")) : null,
         h("span", { class: "task-line" }, t.line),
         placeIcons(t, handed),
       ),
@@ -222,6 +232,7 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group): Child {
       "data-listed": group,
       "data-task": String(t.key),
       "data-open": String(unfolded),
+      "data-next": next ? (queued ? "queued" : "on") : null,
     },
     head,
     unfolded ? detail(p, t, handed) : null,

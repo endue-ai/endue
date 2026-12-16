@@ -314,6 +314,9 @@
   "shell.taskWorkingFor": "하는 중",
   "shell.taskHandedFor": "맡긴 뒤",
   "shell.taskTook": "걸림",
+  "shell.taskFollows": "이어서",
+  "shell.taskQueuedFor": "대기",
+  "shell.taskQueuedText": "앞 작업이 끝나면 시작",
   "shell.taskStartedAt": "{time}에 시작",
   "shell.taskHeadWaiting": "판단 {n}"
 }

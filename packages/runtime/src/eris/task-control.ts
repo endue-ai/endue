@@ -2,35 +2,51 @@
  * The person's word on one of her running tasks (ADR 0728), typed or heard: `task-intent.ts` reads
  * it, this finds the task among the open ones and stops it (`brain.stop`) or says how it stands.
  * The task panel's buttons do the same through `stopTask`. A line that names no open task is a
- * line for her as before; one that names several gets a question back with their numbers.
+ * line for her as before; one that names several gets a question back with their numbers. A line
+ * of work (ADR 0779) shares its number: "1번" names the line, its stop stops every task in it, and
+ * how it stands is how its running task stands.
  */
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { type TaskTarget, taskIntent } from "./task-intent";
+import { lineOf, runningOf, tasksOf } from "./task-lines";
 import { type ErisTask, isOpen } from "./tasks";
 
 type Ctx = Pick<ShellCtx, "store" | "bridge">;
 
-/** The open tasks a target names. */
+/** The open tasks a target names, one per line of work: the task of the line that runs now. */
 export function named(tasks: readonly ErisTask[], target: TaskTarget): ErisTask[] {
   const open = tasks.filter(isOpen);
-  if ("n" in target) return open.filter((t) => t.n === target.n);
-  if ("last" in target) {
-    const newest = open.reduce<ErisTask | undefined>(
-      (a, t) => (!a || t.startedAt >= a.startedAt ? t : a),
-      undefined,
-    );
-    return newest ? [newest] : [];
-  }
-  const words = target.words.map((w) => w.toLowerCase());
-  return open.filter((t) => words.some((w) => t.line.toLowerCase().includes(w)));
+  const found = (() => {
+    if ("n" in target) return open.filter((t) => t.n === target.n);
+    if ("last" in target) {
+      const newest = open.reduce<ErisTask | undefined>(
+        (a, t) => (!a || t.startedAt >= a.startedAt ? t : a),
+        undefined,
+      );
+      return newest ? [newest] : [];
+    }
+    const words = target.words.map((w) => w.toLowerCase());
+    return open.filter((t) => words.some((w) => t.line.toLowerCase().includes(w)));
+  })();
+  const lines = [...new Set(found.map(lineOf))];
+  return lines.flatMap((line) => runningOf(tasks, line) ?? []);
 }
 
-/** Stop task `key`: the core stops its turn. False when it has no turn to stop. */
+/**
+ * Stop task `key`, and the tasks after it in its line (ADR 0779): the core stops their turns,
+ * those still waiting their turn among them. False when it had no turn to stop.
+ */
 export async function stopTask(ctx: Ctx, key: number): Promise<boolean> {
-  const task = ctx.store.get().erisTasks.find((t) => t.key === key);
+  const tasks = ctx.store.get().erisTasks;
+  const task = tasks.find((t) => t.key === key);
   if (!task?.turnId || !isOpen(task)) return false;
-  return (await ctx.bridge.brain.stop?.(task.turnId).catch(() => false)) ?? false;
+  const after = tasksOf(tasks, lineOf(task)).filter((t) => t.key > key && isOpen(t));
+  const turns = [task, ...after].flatMap((t) => t.turnId ?? []);
+  const stopped = await Promise.all(
+    turns.map((turn) => ctx.bridge.brain.stop?.(turn).catch(() => false) ?? false),
+  );
+  return stopped[0] ?? false;
 }
 
 const short = (line: string) => (line.length > 40 ? `${line.slice(0, 39)}…` : line);

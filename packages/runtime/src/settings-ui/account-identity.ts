@@ -5,6 +5,7 @@
  * endue ID too.
  */
 import type { AccountStatus, BridgeClient } from "@endue-ai/bridge";
+import { productText } from "@endue-ai/ui";
 import { attr, h, render } from "../shell/dom";
 import { accountText } from "./account-copy";
 import { accountAvatar } from "./account-rows";
@@ -48,7 +49,7 @@ export function mountAccountIdentity(
       h(
         "div",
         {},
-        h("strong", {}, !status || signedIn ? name : accountText(language, "signIn")),
+        h("strong", {}, !status || signedIn ? name : productText(accountText(language, "signIn"))),
         h("small", {}, signedIn ? (profile?.email ?? title) : accountText(language, "sidebarHint")),
       ),
     ]);

@@ -31,6 +31,8 @@ pub struct Errands {
     pub calls: usize,
     pub words: Option<&'static str>,
     pub asked: Mutex<Vec<TurnRequest>>,
+    /// The session each turn was asked in, in the same order.
+    pub sessions: Mutex<Vec<String>>,
     pub results: Mutex<Vec<Value>>,
 }
 
@@ -97,11 +99,12 @@ impl Brain for Errands {
     }
     fn create_turn(
         &self,
-        _session: &str,
+        session: &str,
         request: &TurnRequest,
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<(), BrainFailure> {
         self.asked.lock().unwrap().push(request.clone());
+        self.sessions.lock().unwrap().push(session.to_owned());
         on(TurnEvent::TurnStarted(TurnStartedEvent {
             r#type: Default::default(),
             turn_id: "turn1".to_owned(),
@@ -243,6 +246,7 @@ pub fn errands_saying(echo: &Echo, calls: usize, words: Option<&'static str>) ->
         calls,
         words,
         asked: Mutex::default(),
+        sessions: Mutex::default(),
         results: Mutex::default(),
     })
 }

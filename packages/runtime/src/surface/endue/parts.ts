@@ -1,4 +1,5 @@
 /** Pieces both endue windows draw (ADR 0129): a notice, an avatar, Studio's facts, a list, buttons. */
+import { productText } from "@endue-ai/ui";
 import type { ShellCtx } from "../../shell/context";
 import { type Child, h } from "../../shell/dom";
 import { facePicture, flipCard as turn } from "../../system/endue";
@@ -77,7 +78,7 @@ export function facts(list: Fact[]): HTMLElement {
           ...(fact.tone ? { "data-tone": fact.tone } : {}),
         },
         h("dt", {}, fact.label),
-        h("dd", {}, fact.value),
+        h("dd", {}, productText(fact.value)),
       ),
     ),
   );

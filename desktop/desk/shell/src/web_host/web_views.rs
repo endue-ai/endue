@@ -69,7 +69,7 @@ pub(super) fn missing(view: &str) -> WebError {
 impl WebHost {
     /// The request context every view shares: its cookies, cache and storage apart from the
     /// desk's own pages, which load from the global one.
-    fn web_context(&self) -> Option<RequestContext> {
+    pub(super) fn web_context(&self) -> Option<RequestContext> {
         if let Some(context) = self.inner().web.context.clone() {
             return Some(context);
         }

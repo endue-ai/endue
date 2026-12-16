@@ -95,12 +95,13 @@ impl Conversation {
             Some(tools) => tools.describe(desk),
             None => desk_context::render(desk, &|_| Vec::new()),
         });
-        // A turn beside another reads first what was said before it (ADR 0727).
-        let said = match (line.primer, said) {
-            (Some(primer), Some(desk)) => Some(format!("{primer}\n\n{desk}")),
-            (Some(primer), None) => Some(primer.to_owned()),
-            (None, said) => said,
-        };
+        // A turn beside another reads first what was said before it (ADR 0727), then the
+        // requests still going, one of which it may follow (ADR 0779).
+        let said = [line.primer, line.going, said.as_deref()]
+            .into_iter()
+            .flatten()
+            .collect::<Vec<_>>();
+        let said = (!said.is_empty()).then(|| said.join("\n\n"));
         let request = TurnRequest {
             lease_id: lease_id.clone(),
             message: desk_context::message(

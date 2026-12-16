@@ -3,16 +3,18 @@
 //! comes while another holds the conversation's session, it runs on a lane: a session of its own
 //! on the same brain (`sibling`), which reads first what was said before it in the conversation
 //! (`Line::primer`). The desk's session stays the conversation's; a lane's approvals count as the
-//! conversation's (ADR 0464); a lane's session is let go once its turn ends. At most `MAX_LANES`
-//! run at once; a turn past them waits for the conversation's session, as every turn did before.
+//! conversation's (ADR 0464); a lane's session is let go once its turn ends, unless a line follows
+//! the turn (ADR 0779, `follow.rs`): the lane is handed to it. At most `MAX_LANES` run at once; a
+//! turn past them waits for the conversation's session, as every turn did before.
 
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, PoisonError, Weak};
 
+use super::follow::Place;
 use super::{Conversation, Fallback, Line};
 
-/// The most turns that run beside the conversation's own at once.
-pub(crate) const MAX_LANES: usize = 3;
+/// The most turns that run beside the conversation's own at once: with it, six lines of work.
+pub(crate) const MAX_LANES: usize = 5;
 
 impl Conversation {
     /// Whether a turn holds this conversation's session now.
@@ -20,12 +22,14 @@ impl Conversation {
         self.state.try_lock().is_err()
     }
 
-    /// Run turn `turn` on this conversation's session when it is free, else on a lane of its own.
+    /// Run turn `turn` on this conversation's session when it is free, else on a lane of its own;
+    /// once it ends, `place` hands what it ran on to a line that follows it.
     pub(super) fn run_free(
         self: &Arc<Self>,
         turn: &str,
         line: Line<'_>,
         fallback: Option<&Fallback>,
+        place: &Place,
     ) {
         let Some(lane) = self.lane() else {
             // The session is free, or every lane runs: the turn takes the session, or waits for
@@ -34,11 +38,11 @@ impl Conversation {
                 primer: None,
                 ..line
             };
-            return self.run(turn, line, fallback, None);
+            self.run(turn, line, fallback, None);
+            return self.hand_on(place, None);
         };
         lane.run(turn, line, fallback, None);
-        lane.let_go();
-        self.lanes.fetch_sub(1, Ordering::SeqCst);
+        self.hand_on(place, Some(lane));
     }
 
     /// A lane for a turn that comes while the session is held; none while it is free or full.
@@ -74,7 +78,7 @@ impl Conversation {
     }
 
     /// A lane's turn ended: its session's lease goes, so the brain need not wait out its time.
-    fn let_go(&self) {
+    pub(super) fn let_go(&self) {
         let _ = self.lock().lease.release();
     }
 }

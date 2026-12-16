@@ -184,6 +184,13 @@ export function groupOf(t: ErisTask, helpers: readonly Helper[]): Group {
   return handed.some(busy) ? "handed" : "ended";
 }
 
+/** Where a line of work is listed (ADR 0779): where its most pressing task would be. */
+export function lineGroupOf(line: readonly ErisTask[], helpers: readonly Helper[]): Group {
+  const groups = new Set(line.map((t) => groupOf(t, helpers)));
+  const order: Group[] = ["waiting", "running", "handed"];
+  return order.find((g) => groups.has(g)) ?? "ended";
+}
+
 /** How long a task's time on the right counts, and the word under it: how long it has been at it
  * or waited, how long since it handed its work off, or how long it took. */
 export function timeOf(

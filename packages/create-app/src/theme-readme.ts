@@ -24,6 +24,10 @@ const PALETTE: ReadonlyArray<readonly [readonly string[], string]> = [
     ["star"],
     "The one colour: the star an agent at work shows, and nothing else (3:1 on the surfaces)",
   ],
+  [
+    ["productMark"],
+    "endue's product colour: the hand-written word of a product's name (endue ID), and nothing else (3:1 on the surfaces)",
+  ],
   ...["success", "warning", "danger", "info"].map(
     (s) =>
       [
