@@ -74,6 +74,27 @@ describe("overlays one over another", () => {
     expect(focused()).toBeUndefined();
   });
 
+  it("a question answered while a field of the page's own had the keys gives them back to it", () => {
+    // The talk line is such a field (ADR 0732): what was typed there waits for the answer.
+    const { surfaces, field, focused } = desk();
+    field.focus();
+    surfaces.show("endue-permissions", true);
+    expect(focused()).toBe("endue-permissions");
+    surfaces.show("endue-permissions", false);
+    expect(document.activeElement).toBe(field);
+  });
+
+  it("over the palette, the question answered leaves the keys with the palette, not the field", () => {
+    const { surfaces, field, focused } = desk();
+    field.focus();
+    surfaces.show("desk-palette", true);
+    surfaces.show("endue-permissions", true);
+    surfaces.show("endue-permissions", false);
+    expect(focused()).toBe("desk-palette");
+    surfaces.show("desk-palette", false);
+    expect(document.activeElement).toBe(field);
+  });
+
   it("the last overlay that hides leaves the focus to the desk", () => {
     const { surfaces, palette } = desk();
     surfaces.show("endue-permissions", true);

@@ -469,34 +469,6 @@
         "args": {
           "direction": "down"
         }
-      },
-      {
-        "key": "Mod+Shift+ArrowLeft",
-        "command": "endue.terminal.focus-pane",
-        "args": {
-          "direction": "left"
-        }
-      },
-      {
-        "key": "Mod+Shift+ArrowRight",
-        "command": "endue.terminal.focus-pane",
-        "args": {
-          "direction": "right"
-        }
-      },
-      {
-        "key": "Mod+Shift+ArrowUp",
-        "command": "endue.terminal.focus-pane",
-        "args": {
-          "direction": "up"
-        }
-      },
-      {
-        "key": "Mod+Shift+ArrowDown",
-        "command": "endue.terminal.focus-pane",
-        "args": {
-          "direction": "down"
-        }
       }
     ],
     "paletteProviders": [

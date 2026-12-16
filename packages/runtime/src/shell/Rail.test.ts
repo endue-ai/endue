@@ -121,6 +121,24 @@ describe("a tile's card", () => {
     expect(rig.run).toHaveBeenCalledWith("endue.system.appearance", { appearance: "light" });
   });
 
+  it("reads the computer from the core, so a look never wakes the System app", async () => {
+    // Running endue.system.state woke the app, and its window opened at a start and again after
+    // the person closed it (ADR 0782); a change made on a card still goes through the app.
+    rig = mount({ system: SYSTEM });
+    await settle();
+    const looks = rig.call.mock.calls.filter(([method]) => method === "system.state");
+    expect(looks.map(([, params]) => params)).toEqual(
+      expect.arrayContaining([
+        { scope: { permission: "system:read" } },
+        { scope: { permission: "system:read" }, radios: true },
+      ]),
+    );
+    const ran = rig.run.mock.calls.map(([id]) => id);
+    expect(ran).not.toContain("endue.system.state");
+    expect(ran).not.toContain("endue.system.radios");
+    expect(tileOf(rig.root, "sound")?.querySelector(".rail-value")?.textContent).toBe("60");
+  });
+
   it("the clock's: timers to start where Eris keeps promises", async () => {
     rig = mount({ has: ["desk.promise.add"] });
     await settle();

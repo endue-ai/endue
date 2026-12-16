@@ -7,8 +7,8 @@ use desk_bridge::{
     BrainConversePermission, CmdInvokePermission, ConnectorManagePermission, DataReadPermission,
     FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission, MemoryWritePermission,
     PermManagePermission, Permission, SearchReadPermission, SearchSystemPermission,
-    ShellOpenPermission, ShellScheme, StudioManagePermission, ThemeManagePermission,
-    UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
+    ShellOpenPermission, ShellScheme, StudioManagePermission, SystemReadPermission,
+    ThemeManagePermission, UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
 };
 use desk_core::Core;
 
@@ -167,6 +167,15 @@ pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
     core.grant(
         RUNTIME_CALLER,
         Permission::SearchSystem(SearchSystemPermission {
+            permission: Default::default(),
+        }),
+    );
+    // The right rail's tiles and Eris's feed read the computer's sound, power and radios
+    // themselves (system.state), so a look never wakes the System app and opens its window (ADR
+    // 0782). Reading only: a change still goes through the System app's commands.
+    core.grant(
+        RUNTIME_CALLER,
+        Permission::SystemRead(SystemReadPermission {
             permission: Default::default(),
         }),
     );

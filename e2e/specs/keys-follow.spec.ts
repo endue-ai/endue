@@ -1,8 +1,9 @@
 // The keys follow the window in use (issues 158 #10, 159 #2 #5 #6, 160 #11, 162 #6 #7; ADR 0192).
 // The window desk.windows.list marks in use has the keys without a click after Ctrl+Tab, a title
-// drag, a command that shows a window, a file that opens, a permission question and the palette
+// drag, a command that shows a window, a file that opens, a permission question and the talk line
 // closing, and a press on a divider or on a desk button gives them to no window lying under it.
-// What is typed right after ⌘K waits for the palette to have the keys, none of it lost.
+// What is typed right after ⌘K waits for the talk line to have the keys, none of it lost: ⌘K opens
+// the line in the desk's own page, where the desk is searched (ADR 0732).
 // The Default profile's Terminal, whose shell starts in HOME, shows where the keys went: a `touch`
 // typed without a click makes its file there. The pointer and the keys are winit's, fed to the
 // compositor window (support/compositor.ts): the screen may be locked. e2e.ask (wdio.conf.ts) asks
@@ -17,11 +18,11 @@ import { HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
 import { bodyAt, drag, drawerButtonAt, release, titleAt } from "../support/gestures";
 import { inWindowPage } from "../support/pages";
+import { DESK_PAGE, talk } from "../support/talk";
 import { deskNow, inUse, openApps, rectOf, run, windowNow, windowUntil } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
 const TERMINAL_HOST = "main.endue-terminal";
-const PALETTE = "main.desk-palette";
 const PERMISSIONS = "endue.permissions";
 /** A 1×1 PNG: the images the Images app walks. */
 const PNG =
@@ -137,38 +138,32 @@ describe("keys follow the window in use", () => {
     await keysReachTerminal("aftertitledrag", "a title drag");
   });
 
-  it("the palette closing gives the keys back to the window that had them", async () => {
+  it("the talk line closing gives the keys back to the window that had them", async () => {
     await chord(MOD, "k", "KeyK", "k");
-    await holds(async () => (await focused()) === PALETTE, "the palette never had the keys");
+    await holds(async () => (await focused()) === DESK_PAGE, "the talk line never had the keys");
+    expect((await talk()).open).toBe(true);
     await feed(keyPress("Escape", "Escape"));
-    await keysReachTerminal("afterpalette", "the palette closing");
+    await keysReachTerminal("aftertalkline", "the talk line closing");
   });
 
-  it("what is typed right after ⌘K reaches the palette's field whole, and none of it the Terminal", async () => {
+  it("what is typed right after ⌘K reaches the talk line's field whole, and none of it the Terminal", async () => {
     await holds(async () => (await focused()) === TERMINAL_HOST, "no keys in the Terminal");
     const terminal = async () => ((await run("endue.terminal.output")) as { text: string }).text;
     const before = await terminal();
-    // ⌘K, then a word typed 10 ms apart: the palette takes the keys only once it is shown, and
-    // until then they wait for the desk to say so instead of reaching the Terminal's shell.
+    // ⌘K, then a word typed 10 ms apart: the line takes the keys only once it is open, and until
+    // then they wait for the desk to say so instead of reaching the Terminal's shell.
     const word = "zqxjv";
     await chord(MOD, "k", "KeyK", "k");
     for (const ch of word) {
       await feed(keyPress(ch, `Key${ch.toUpperCase()}`, ch));
       await browser.pause(10);
     }
-    const query = () =>
-      browser.execute(
-        () => document.querySelector<HTMLInputElement>("[data-testid=query]")?.value ?? null,
-      );
     // What the field reads once it reads the word, or after 5 s: what it got of it.
-    const read = await inFrame("desk.palette", async () => {
-      await browser
-        .waitUntil(async () => (await query()) === word, { timeout: 5_000 })
-        .catch(() => {});
-      return query();
-    });
-    expect(read).toBe(word);
-    expect(await focused()).toBe(PALETTE);
+    await browser
+      .waitUntil(async () => (await talk()).text === word, { timeout: 5_000 })
+      .catch(() => {});
+    expect((await talk()).text).toBe(word);
+    expect(await focused()).toBe(DESK_PAGE);
     // What the shell printed since got none of it (its tail is far from the 4000 characters the
     // command keeps).
     const after = await terminal();

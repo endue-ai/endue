@@ -203,20 +203,29 @@ describe("split panes", () => {
     for (const press of [
       key("\\", { metaKey: true }),
       key("Enter", { metaKey: true, shiftKey: true }),
-      key("ArrowLeft", { metaKey: true, shiftKey: true }),
-      key("ArrowDown", { metaKey: true, shiftKey: true }),
     ]) {
       expect(decide(press, { platform: "mac" })).toBe("desk");
     }
+    // The panes' keys are the terminal's own (ADR 0783): never the shell's either.
+    expect(
+      decide(key("ArrowLeft", { metaKey: true, shiftKey: true }), { platform: "mac" }),
+    ).toEqual({ pane: "left" });
+    expect(
+      decide(key("ArrowDown", { metaKey: true, shiftKey: true }), { platform: "mac" }),
+    ).toEqual({ pane: "down" });
     for (const platform of ["linux", "windows"] as const) {
       for (const press of [
         key("\\", { ctrlKey: true, altKey: true }),
         key("|", { ctrlKey: true, altKey: true, shiftKey: true }),
-        key("ArrowRight", { ctrlKey: true, shiftKey: true }),
-        key("ArrowUp", { ctrlKey: true, shiftKey: true }),
       ]) {
         expect(decide(press, { platform })).toBe("desk");
       }
+      expect(decide(key("ArrowRight", { ctrlKey: true, shiftKey: true }), { platform })).toEqual({
+        pane: "right",
+      });
+      expect(decide(key("ArrowUp", { ctrlKey: true, shiftKey: true }), { platform })).toEqual({
+        pane: "up",
+      });
       // Control+\ stays the shell's quit.
       expect(decide(key("\\", { ctrlKey: true }), { platform })).toBe("terminal");
     }

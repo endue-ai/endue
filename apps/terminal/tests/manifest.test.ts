@@ -127,6 +127,22 @@ describe("app.json", () => {
     }
   });
 
+  it("binds no key a text field selects with: they are desk-wide and would take it from every app", () => {
+    // ⇧⌘← and its arrows select to the line's or the text's end on macOS, Control+Shift+← a word
+    // elsewhere; the panes' keys are the terminal's own (keys.js PANE_KEYS, ADR 0783).
+    const selecting = ["Left", "Right", "Up", "Down"].flatMap((arrow) => [
+      `Mod+Shift+Arrow${arrow}`,
+      `Mod+Arrow${arrow}`,
+    ]);
+    for (const binding of manifest().contributes?.keys ?? []) {
+      for (const platform of ["mac", "linux", "windows"] as const) {
+        const key = canonical((platform === "mac" && binding.mac) || binding.key, platform);
+        const taken = selecting.map((chord) => canonical(chord, platform));
+        expect(taken, `${key} on ${platform}`).not.toContain(key);
+      }
+    }
+  });
+
   it("ships the vendored emulator its page loads", () => {
     for (const file of [
       "xterm.mjs",

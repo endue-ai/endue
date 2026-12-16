@@ -137,3 +137,22 @@ fn the_runtime_searches_what_apps_published_and_this_computers_index() {
         Err(ErrorCode::PermissionDenied)
     );
 }
+
+#[test]
+fn the_runtime_reads_the_computer_without_waking_the_system_app() {
+    // The rail's tiles and Eris's feed look at the computer as the runtime (ADR 0782), so no look
+    // opens the System app's window. An app without system:read is refused the same call.
+    let (core, _home) = desk("system");
+    let ask = |caller: &str| {
+        let request: BridgeRequest = serde_json::from_value(json!({ "id": 1,
+            "method": "system.state", "params": { "scope": { "permission": "system:read" } } }))
+        .unwrap();
+        match core.handle(caller, request) {
+            BridgeResponse::BridgeSuccess(_) => Ok(()),
+            BridgeResponse::BridgeFailure(err) => Err(err.error.code),
+        }
+    };
+    // Where this computer cannot be read the answer is unsupported: the grant is what is tested.
+    assert_ne!(ask(RUNTIME_CALLER), Err(ErrorCode::PermissionDenied));
+    assert_eq!(ask("example.app"), Err(ErrorCode::PermissionDenied));
+}

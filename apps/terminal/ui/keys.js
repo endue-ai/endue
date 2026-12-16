@@ -6,8 +6,9 @@
 /** @typedef {import("./shell.js").Platform} Platform */
 /**
  * @typedef {{ key: string, metaKey: boolean, ctrlKey: boolean, altKey: boolean, shiftKey: boolean }} KeyPress
- * @typedef {"terminal" | "desk" | "copy" | "paste" | "find" | { type: string }} Decision `type`:
- *   the shell's, as this text instead of xterm's own sequence for the key.
+ * @typedef {"terminal" | "desk" | "copy" | "paste" | "find" | { type: string } | { pane: import("./layout.js").Direction }} Decision
+ *   `type`: the shell's, as this text instead of xterm's own sequence for the key. `pane`: the
+ *   focus to the pane beside, that way.
  */
 
 /**
@@ -16,6 +17,20 @@
  * @type {Record<string, string>}
  */
 const MAC_TYPED = { "Alt+ArrowLeft": "\x1bb", "Alt+ArrowRight": "\x1bf" };
+
+/**
+ * The focus to the pane beside (issue 315), the terminal's own keys: Mod, Shift and an arrow. They
+ * are not the desk's, since in every other text field they select to the line's or the text's end
+ * (⇧⌘← on macOS, Control+Shift+← elsewhere): bound desk-wide, they took that from every app and
+ * opened the terminal's window (ADR 0783).
+ * @type {Record<string, import("./layout.js").Direction>}
+ */
+const PANE_KEYS = {
+  "Mod+Shift+ArrowLeft": "left",
+  "Mod+Shift+ArrowRight": "right",
+  "Mod+Shift+ArrowUp": "up",
+  "Mod+Shift+ArrowDown": "down",
+};
 
 /**
  * The desk's chords that a terminal never swallows, as the core and the shell bind them. Mod is
@@ -81,10 +96,6 @@ export const DESK_KEYS = Object.freeze([
   "Control+Alt+\\",
   "Control+Alt+Shift+\\",
   "Control+Alt+Shift+|",
-  "Mod+Shift+ArrowLeft",
-  "Mod+Shift+ArrowRight",
-  "Mod+Shift+ArrowUp",
-  "Mod+Shift+ArrowDown",
   // A window's Maximize or restore (ADR 0777).
   "Control+Alt+Enter",
 ]);
@@ -147,8 +158,9 @@ export function canonical(combo, platform) {
  * macOS every other Command chord goes to the desk too, apart from Command+C over a selection and
  * Command+V, which are the clipboard's, and Command+F, the terminal's search; elsewhere
  * Control+Shift+C and Control+Shift+V are the clipboard's, as is Control+C over a selection and
- * Control+V, and Control+Shift+F is search. Everything else, Escape and Control chords included, is
- * the shell's; Option+← and Option+→ on macOS as the words they move by (MAC_TYPED).
+ * Control+V, and Control+Shift+F is search. Mod, Shift and an arrow move the focus to the pane
+ * beside (PANE_KEYS). Everything else, Escape and Control chords included, is the shell's;
+ * Option+← and Option+→ on macOS as the words they move by (MAC_TYPED).
  * @param {KeyPress} press
  * @param {{ platform: Platform, deskKeys?: readonly string[], hasSelection?: boolean }} context
  * @returns {Decision}
@@ -160,6 +172,8 @@ export function decide(press, { platform, deskKeys = [], hasSelection = false })
     (chord) => canonical(chord, platform) === combo,
   );
   if (toDesk) return "desk";
+  const pane = Object.entries(PANE_KEYS).find(([chord]) => canonical(chord, platform) === combo);
+  if (pane) return { pane: pane[1] };
   const letter = press.key.length === 1 ? press.key.toLowerCase() : "";
   if (platform === "mac") {
     const typed = MAC_TYPED[combo];
@@ -190,7 +204,10 @@ export function decide(press, { platform, deskKeys = [], hasSelection = false })
  * What xterm asks before it handles a key: true lets the terminal take it, false leaves it to the
  * browser, and so to the desk. `decide` says what the key is.
  * @param {{
- *   actions: { key(press: KeyPress, hasSelection: boolean): Decision, input(id: string, data: string): unknown },
+ *   actions: {
+ *     key(press: KeyPress, hasSelection: boolean): Decision, input(id: string, data: string): unknown,
+ *     pane?(direction: import("./layout.js").Direction): unknown,
+ *   },
  *   copy(): unknown, find(): unknown,
  * }} deps
  */
@@ -203,6 +220,11 @@ export function keyHandler({ actions, copy, find }) {
     if (event.type !== "keydown") return true;
     const { key, metaKey, ctrlKey, altKey, shiftKey } = event;
     const decision = actions.key({ key, metaKey, ctrlKey, altKey, shiftKey }, term.hasSelection());
+    if (typeof decision === "object" && "pane" in decision) {
+      event.preventDefault();
+      actions.pane?.(decision.pane);
+      return false;
+    }
     if (typeof decision === "object") {
       // The shell's key as text of the terminal's own (keys.js): ⌥← and ⌥→ on macOS.
       event.preventDefault();

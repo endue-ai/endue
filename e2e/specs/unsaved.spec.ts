@@ -2,7 +2,8 @@
 // window that shows them by its × and quitting the desk (desk.buffers' guard, `shell/windows.ts`,
 // `desktop/desk/src/quit.ts`, `desktop/desk/shell/src/quit.rs`). The case the person met: text typed into
 // a note, here one outside ~/Notes, which waits for Save (ADR 0386: a note in there saves itself).
-// The question is the palette's pick, read and answered in its page. The quit is DevTools'
+// The question is a pick the talk line asks (ADR 0755), read in the desk's page and answered with
+// the keys, as the person types to narrow its rows and presses Enter. The quit is DevTools'
 // Browser.close, which reaches the shell's own Quit through `terminate:` on macOS (`run_event.rs`).
 // Chromium ends the renderers it may end before that (pages without an unload, pagehide or
 // visibilitychange handler), and a dead page's target holds chromedriver's calls: after the quit
@@ -10,17 +11,17 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { $, $$, browser, expect } from "@wdio/globals";
+import { $, browser, expect } from "@wdio/globals";
 import { closeBrowser } from "../support/cef";
 import { feed, keyPress } from "../support/compositor";
 import { inFrame, shellReady } from "../support/desk";
 import { APP_VAR, HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
 import { click, toolAt } from "../support/gestures";
+import { talk, talkAsks } from "../support/talk";
 import { byId, clearDesk, deskNow, rectOf, run, windowNow } from "../support/windows";
 
 const NOTES = "endue.notes";
-const PALETTE = "desk.palette";
 const NAME = "unsaved.md";
 const SAVED = "# A note\n\nsaved line\n";
 const TYPED = "UNSAVED-EDIT";
@@ -33,32 +34,22 @@ const modified = async () =>
   ((await run("desk.buffers.list")) as Listed).some((b) => b.name === NAME && b.modified);
 const noteText = () => inFrame(NOTES, () => $("textarea").getValue());
 
-/** The question the palette shows: its title and its rows. */
-const question = () =>
-  inFrame(PALETTE, async () => ({
-    title: await $("[data-testid=title]").getText(),
-    rows: await $$("[role=option] .label").map((row) => row.getText()),
-  }));
+/** The rows the talk line offers once it asks `title`. */
+const asked = (title: string) => talkAsks(title);
 
-async function asked(title: string): Promise<string[]> {
-  let rows: string[] = [];
-  await browser.waitUntil(
-    async () => {
-      const shown = await question().catch(() => undefined);
-      rows = shown?.title === title ? shown.rows : [];
-      return rows.length > 0;
-    },
-    { timeout: 15_000, interval: 300, timeoutMsg: `the palette never asked "${title}"` },
-  );
-  return rows;
-}
+/** The keys that type `words`, one at a time as the keyboard sends them. */
+const typed = (words: string) =>
+  [...words].flatMap((c) => keyPress(c, c === " " ? "Space" : `Key${c.toUpperCase()}`, c));
 
-/** Pick the palette's first row matching `words`, as the person types them and presses Enter. */
-const answer = (words: string) =>
-  inFrame(PALETTE, async () => {
-    await $("[data-testid=query]").addValue(words);
-    await browser.keys("Enter");
+/** Pick the line's first row matching `words`, as the person types them and presses Enter. */
+async function answer(words: string): Promise<void> {
+  await feed(typed(words));
+  await browser.waitUntil(async () => (await talk()).text === words, {
+    timeout: 5_000,
+    timeoutMsg: `the talk line never read "${words}"`,
   });
+  await feed(keyPress("Enter", "Enter", "\r"));
+}
 
 const alive = (pid: number) => {
   try {
@@ -112,16 +103,13 @@ describe("unsaved changes: the window's × and the quit ask as ⌘W does", () =>
       browser.requestedCapabilities as { "goog:chromeOptions"?: { debuggerAddress?: string } }
     )["goog:chromeOptions"]?.debuggerAddress;
     expect(await closeBrowser(Number(at?.split(":")[1]))).toBe(true);
-    // The palette's question is up over the desk (its words: policies/buffers.test.ts).
-    await expect($(`#desk.shell .desk-surface[data-surface="${PALETTE}"]`)).toBeDisplayed({
-      wait: 15_000,
-    });
+    // The talk line asks over the desk (its words: policies/buffers.ts).
+    expect(await asked(`${NAME} has unsaved changes`)).toContain("Quit without saving");
     // The shell waits 3 s for the page's first answer; asking, it waits for the person.
     await browser.pause(4_000);
     expect(alive(pid)).toBe(true);
-    const typed = [..."without"].flatMap((c) => keyPress(c, `Key${c.toUpperCase()}`, c));
     // The desk quits on the answer, before the compositor's answer comes back.
-    await feed([...typed, ...keyPress("Enter", "Enter")]).catch(() => undefined);
+    await feed([...typed("without"), ...keyPress("Enter", "Enter")]).catch(() => undefined);
     await browser.waitUntil(async () => !alive(pid), {
       timeout: 15_000,
       interval: 200,

@@ -5,8 +5,8 @@ import { browser } from "@wdio/globals";
 import {
   armProbe,
   type Change,
+  talkLineOpen as lineOpen,
   type Probe,
-  paletteShown as palette,
   pressUntilTimed,
   readProbe,
   takeKeyboard,
@@ -40,9 +40,9 @@ async function seen(what: string): Promise<Probe> {
   return probe;
 }
 
-/** Whether the palette's surface is shown. */
-export function paletteShown(): Promise<boolean> {
-  return browser.execute(palette);
+/** Whether the desk's talk line is open for typing. */
+export function talkLineOpen(): Promise<boolean> {
+  return browser.execute(lineOpen);
 }
 
 /** The surface whose place has the focus, "" when none has. */
