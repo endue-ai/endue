@@ -136,6 +136,8 @@ export interface Desk {
   ticker: Ticker;
   eris: ErisHandle;
   runtime: Runtime;
+  /** Reading the room (ADR 0630): whether her marks may show now, for the host's own drawing. */
+  attention: Attention;
   /** Resolves once the apps, the profile, the saved session and the agent directory are in. */
   ready: Promise<void>;
   /** Read the agent directory again. */
@@ -424,6 +426,7 @@ export function mountDesk(options: DeskOptions): Desk {
     ticker,
     eris,
     runtime,
+    attention,
     ready,
     refresh,
     hold: (id, rect) => ctx.held.hold(id, rect),

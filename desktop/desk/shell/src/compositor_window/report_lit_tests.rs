@@ -1,11 +1,14 @@
 //! What the report's lit windows draw (ADR 0271): a glow around the frame of each window Eris is
 //! at, as bright as the page says, in the window's own group and under its frame, so it goes
-//! where the window goes and under whatever lies over the window.
+//! where the window goes and under whatever lies over the window; and the light running round the
+//! rim of one she uses, while the page lets it run (ADR 0760, `draw_glow.rs`).
 
 use std::time::Instant;
 
 use desk_compositor::glam::Vec2;
-use desk_compositor::{ChromeTheme, Color, NodeId, NodeKind, Rect, RectNode, Scene, TextureId};
+use desk_compositor::{
+    ChromeTheme, Color, LitBy, NodeId, NodeKind, Rect, RectNode, Scene, TextureId, rim_point,
+};
 use serde_json::{Value, json};
 
 use super::DeskReport;
@@ -13,7 +16,12 @@ use crate::compositor_window::draw::{Sources, Texture, draw};
 use crate::compositor_window::hosted::Hosted;
 
 fn report(seq: u64, lit: Value) -> DeskReport {
-    let page = json!({ "seq": seq, "width": 1440, "height": 900, "lit": lit });
+    lighted(seq, lit, false)
+}
+
+/// The same, the page letting the light run round a rim she uses or not.
+fn lighted(seq: u64, lit: Value, light: bool) -> DeskReport {
+    let page = json!({ "seq": seq, "width": 1440, "height": 900, "lit": lit, "light": light });
     serde_json::from_value(page).unwrap()
 }
 
@@ -135,4 +143,114 @@ fn a_window_an_agent_uses_glows_in_the_agents_colour_and_hers_in_her_gold() {
     assert_eq!(rim("endue.notes"), theme.window.glow.fade(0.75));
     assert_eq!(rim("endue.mail"), theme.window.glow_agent.fade(0.75));
     assert_ne!(theme.window.glow, theme.window.glow_agent);
+}
+
+#[test]
+fn a_report_names_the_windows_eris_is_at_and_how_brightly_each_glows() {
+    let report: DeskReport = serde_json::from_value(json!({
+        "seq": 1, "width": 1280, "height": 800,
+        "lit": [{ "window": "endue.mail", "level": 0.6 }, { "window": "window-1", "level": 1 },
+            { "window": "window-2", "level": 4 }, { "window": "window-3" },
+            { "window": "local:codex", "level": 0.6, "by": "agent" }]
+    }))
+    .unwrap();
+    let level = |id: &str| report.glow_of(id).0;
+    assert_eq!(level("endue.mail"), 0.6);
+    assert_eq!(level("window-1"), 1.0);
+    assert_eq!(level("window-2"), 1.0, "never past full");
+    assert_eq!(level("window-3"), 0.0, "no level: dark");
+    assert_eq!(level("endue.notes"), 0.0, "she is not at it");
+    // Hers unless the page says an agent's (ADR 0775).
+    assert_eq!(report.glow_of("endue.mail").1, LitBy::Eris);
+    assert_eq!(report.glow_of("local:codex"), (0.6, LitBy::Agent));
+    // A page that says nothing of it lights nothing.
+    let quiet: DeskReport =
+        serde_json::from_value(json!({ "seq": 1, "width": 1280, "height": 800 })).unwrap();
+    assert_eq!(quiet.glow_of("endue.mail"), (0.0, LitBy::Eris));
+}
+
+/// The light on window `id`'s rim, where its centre is in the window's own units: the dot of her
+/// gold, fully bright, the frame's group holds.
+fn light(scene: &Scene, windows: &[(String, Rect)], id: &str) -> Option<Vec2> {
+    let (_, at) = windows.iter().find(|(w, _)| w == id).expect("drawn");
+    let mut found = Vec::new();
+    groups(scene, scene.root(), &mut found);
+    let (_, group) = found.iter().find(|(to, _)| *to == at.min())?;
+    let gold = ChromeTheme::default().window.glow.fade(1.0).into();
+    scene
+        .children(*group)
+        .iter()
+        .find_map(|c| match &scene.node(*c)?.kind {
+            NodeKind::Rect(r) if r.fill == gold => Some((r.rect.min() + r.rect.max()) / 2.0),
+            _ => None,
+        })
+}
+
+#[test]
+fn a_light_runs_round_the_rim_of_a_window_she_uses_a_lap_in_eight_seconds() {
+    let mut hosted = hosted(json!([]));
+    let lit =
+        json!([{ "window": "endue.mail", "level": 1 }, { "window": "endue.notes", "level": 0.6 }]);
+    hosted.apply(lighted(2, lit, true), Instant::now());
+    let theme = ChromeTheme::default();
+    let at = |hosted: &mut Hosted, ms: f64| {
+        hosted.hold_clock(Some(ms));
+        let (scene, windows) = drawn(hosted);
+        let (_, mail) = windows
+            .iter()
+            .find(|(w, _)| w == "endue.mail")
+            .cloned()
+            .unwrap();
+        (
+            light(&scene, &windows, "endue.mail"),
+            mail,
+            light(&scene, &windows, "endue.notes"),
+        )
+    };
+    // Along the middle of the rim, clockwise from the left end of its top edge (ADR 0760).
+    let rim = |mail: Rect, t: f32| {
+        let whole = Rect::new(0.0, 0.0, mail.width, mail.height);
+        rim_point(whole.inflate(2.25), theme.window.radius + 2.25, t)
+    };
+    let mut was = None;
+    for (ms, t) in [(0.0, 0.0), (1000.0, 0.125), (2000.0, 0.25), (6000.0, 0.75)] {
+        let (on, mail, notes) = at(&mut hosted, ms);
+        let on = on.expect("a light on Mail's rim");
+        assert!(
+            (on - rim(mail, t)).length() < 0.5,
+            "{ms} ms: {on} is {t} of the way round"
+        );
+        assert_ne!(Some(on), was, "each frame places it further round");
+        assert_eq!(
+            notes, None,
+            "she only looks at Notes: no light runs round it"
+        );
+        was = Some(on);
+    }
+    let (start, _, _) = at(&mut hosted, 0.0);
+    assert_eq!(at(&mut hosted, 8000.0).0, start, "a lap in 8 s");
+}
+
+#[test]
+fn no_light_runs_and_no_frame_is_asked_for_it_below_full_or_when_the_page_says_no() {
+    let used = json!([{ "window": "endue.mail", "level": 1 }]);
+    assert!(lighted(1, used.clone(), true).light_runs());
+    // Under reduced motion, below rich or while the screen is shared the page lets none run.
+    assert!(!lighted(1, used.clone(), false).light_runs());
+    // Below 0.95 she looks at it, or it is the window the person is using: a glow, no light.
+    assert!(!lighted(1, json!([{ "window": "endue.mail", "level": 0.94 }]), true).light_runs());
+    assert!(!lighted(1, json!([]), true).light_runs());
+    // An agent's window keeps its glow in its own colour, with no light of hers (ADR 0775).
+    let agent = json!([{ "window": "endue.mail", "level": 1, "by": "agent" }]);
+    assert!(!lighted(1, agent.clone(), true).light_runs());
+    for (lit, may) in [(used, false), (agent, true)] {
+        let mut hosted = hosted(json!([]));
+        hosted.apply(lighted(2, lit, may), Instant::now());
+        let (scene, windows) = drawn(&hosted);
+        assert_eq!(
+            light(&scene, &windows, "endue.mail"),
+            None,
+            "may run: {may}"
+        );
+    }
 }

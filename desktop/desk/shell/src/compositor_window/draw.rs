@@ -289,9 +289,7 @@ pub(super) fn window(
     });
     drawn.windows.push((w.id.clone(), zoomed(at, z)));
     let made = chrome.window(scene, desk, at, &w.title, None, w.focused)?;
-    let lit = hosted.report().map(|r| r.glow_of(&w.id));
-    let (lit, by) = lit.unwrap_or_default(); // Lit by Eris (ADR 0271) or an agent (ADR 0775).
-    chrome.glow(scene, &made, lit, by)?;
+    super::draw_glow::lit(scene, chrome, &made, &w.id, hosted)?;
     // The title sits between the icon and the tools the page draws, clear of the top chips.
     let (start, end) = w.title_insets();
     chrome.clear_title(scene, &made, start as f32, end as f32)?;
