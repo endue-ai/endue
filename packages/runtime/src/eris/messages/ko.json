@@ -186,6 +186,8 @@
   "eris.ask.code": "확인 숫자: {code}",
   "eris.ask.sayCode": "되돌릴 수 없는 일이라, 화면에 보이는 숫자를 말해 주세요.",
   "eris.ask.noUndo": "되돌릴 수 없는 일이에요.",
+  "eris.ask.pause": "{what}: {target}. {seconds}초 뒤에 진행해요. 멈추려면 “취소”라고 하세요.",
+  "eris.ask.paused": "멈췄어요. 진행하려면 화면에 보이는 숫자를 말해 주세요.",
   "eris.ask.yes": "네, 진행할게요.",
   "eris.ask.no": "알겠어요, 하지 않을게요.",
   "eris.ask.later": "나중에 다시 여쭤볼게요.",

@@ -4,6 +4,7 @@
  * reads a line as the answer to the one in front, with the card's answers only (ADR 0623): yes
  * (once), for this conversation, no, later, all of them; the line itself (a task's input); or a
  * question back (unclear once, a tier 3 question's number, all of them when one takes a number).
+ * Her own send in the turn the person started counts down instead of taking a number (ADR 0786).
  * `ask-mount.ts` says them and hears the answers; this holds no timers and touches no bridge.
  */
 import type { Language } from "@endue-ai/bridge";
@@ -35,6 +36,11 @@ export interface Ask {
   change?(line: string): unknown;
   /** A task's input: any line answers, and goes to the task as it is. */
   reply?(line: string): unknown;
+  /**
+   * Her own send in the turn the person started (ADR 0786): instead of the number, she says
+   * `line` and goes ahead after `seconds` unless they stop her; a yes goes at once.
+   */
+  pause?: { seconds: number; line: string };
 }
 
 export type Taken =
@@ -50,6 +56,8 @@ interface Asked {
   id: string;
   code?: number;
   unclear: number;
+  /** It counts down instead of asking for its number (`Ask.pause`). */
+  pausing?: boolean;
 }
 
 export class Asks {
@@ -87,9 +95,11 @@ export class Asks {
   }
 
   /** The question in front of the person now, with its number when it takes one. */
-  asked(): { ask: Ask; code?: number } | undefined {
+  asked(): { ask: Ask; code?: number; pausing?: boolean } | undefined {
     const ask = this.#items.find((a) => a.id === this.#asked?.id);
-    return ask ? { ask, ...(this.#asked?.code ? { code: this.#asked.code } : {}) } : undefined;
+    if (!ask) return undefined;
+    const { code, pausing } = this.#asked ?? {};
+    return { ask, ...(code ? { code } : {}), ...(pausing ? { pausing } : {}) };
   }
 
   /** The question to ask next at `now`: urgent first, then the oldest not put off. */
@@ -104,17 +114,32 @@ export class Asks {
     return times.length ? Math.min(...times) : undefined;
   }
 
-  /** Put `ask` in front of the person; a tier 3 one gets a new number, which it answers. */
-  put(ask: Ask, random: () => number = Math.random): number | undefined {
+  /**
+   * Put `ask` in front of the person; a tier 3 one gets a new number, which it answers, unless it
+   * counts down (`pausing`, ADR 0786): then a yes answers it, and so does `settle`.
+   */
+  put(ask: Ask, random: () => number = Math.random, pausing = false): number | undefined {
     const before = this.#asked?.id === ask.id ? this.#asked.code : undefined;
     let code: number | undefined;
-    if (ask.tier === 3)
+    if (ask.tier === 3 && !pausing)
       do code = 10 + Math.floor(random() * 90);
       while (code === before);
     this.#after.delete(ask.id);
-    this.#asked = { id: ask.id, ...(code ? { code } : {}), unclear: 0 };
+    this.#asked = {
+      id: ask.id,
+      ...(code ? { code } : {}),
+      unclear: 0,
+      ...(pausing ? { pausing } : {}),
+    };
     this.#told();
     return code;
+  }
+
+  /** The countdown of `id`, in front, ran out: it goes ahead as a yes. */
+  settle(id: string): Taken | undefined {
+    const front = this.asked();
+    if (front?.ask.id !== id || !front.pausing) return undefined;
+    return this.#done({ kind: "yes", ask: front.ask });
   }
 
   /** Nothing is in front any more; the question still waits. */
@@ -144,11 +169,11 @@ export class Asks {
       return line.trim() ? this.#done({ kind: "reply", ask, line: line.trim() }) : undefined;
     switch (read?.kind) {
       case "number":
-        if (ask.tier !== 3) return undefined;
+        if (ask.tier !== 3 || asked.pausing) return undefined;
         return read.n === code ? this.#done({ kind: "yes", ask }) : again("wrong");
       case "yes":
       case "conversation":
-        if (ask.tier === 3) return again("number");
+        if (ask.tier === 3 && !asked.pausing) return again("number");
         return this.#done({ kind: ask.conversation ? read.kind : "yes", ask });
       case "no":
         if (read.line && ask.change) return this.#done({ kind: "change", ask, line: read.line });

@@ -186,6 +186,8 @@
   "eris.ask.code": "確認番号：{code}",
   "eris.ask.sayCode": "取り消せない操作なので、画面の番号を言ってください。",
   "eris.ask.noUndo": "取り消せません。",
+  "eris.ask.pause": "{seconds}秒後に{what}します：{target}。止めるなら「やめて」と言ってください。",
+  "eris.ask.paused": "止めました。進めるなら画面の数字を言ってください。",
   "eris.ask.yes": "はい、進めます。",
   "eris.ask.no": "わかりました、やめておきます。",
   "eris.ask.later": "あとでもう一度聞きます。",

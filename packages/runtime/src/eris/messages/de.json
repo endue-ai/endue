@@ -204,6 +204,8 @@
   "eris.ask.code": "Nummer: {code}",
   "eris.ask.sayCode": "Das lässt sich nicht zurücknehmen: Sagen Sie die Nummer auf dem Bildschirm.",
   "eris.ask.noUndo": "Das lässt sich nicht rückgängig machen.",
+  "eris.ask.pause": "In {seconds} Sekunden werde ich {what}: {target}. Sagen Sie „abbrechen“, um es zu stoppen.",
+  "eris.ask.paused": "Angehalten. Um weiterzumachen, sagen Sie die Zahl auf dem Bildschirm.",
   "eris.ask.yes": "Gut, ich mache weiter.",
   "eris.ask.no": "In Ordnung, ich lasse es.",
   "eris.ask.later": "Ich frage später noch einmal.",

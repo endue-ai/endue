@@ -11,7 +11,9 @@
  * window after her question ends, never while she still says it; her own question heard back is
  * dropped, and her follow-up ear closes while she asks (`onAsking`). A typed answer counts any time.
  * While the person's voice is learned, a tier 3 number said aloud goes ahead only in that voice
- * (`ask-voice.ts`, ADR 0613); otherwise she asks for it typed.
+ * (`ask-voice.ts`, ADR 0613); otherwise she asks for it typed. Her own send in the turn the person
+ * started counts down instead while they are with her (ADR 0786): it goes ahead when the seconds
+ * run out, a no stops it, and any other line holds it for its number.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
 import { countMetric } from "../metrics/count";
@@ -155,6 +157,8 @@ export function mountAsks(
   };
   const visible = () => doc?.visibilityState !== "hidden";
   const present = () => visible() && ticker.now() - last < PRESENT_MS;
+  /** They spoke or typed to her lately, wherever they look: her HUD shows over other apps. */
+  const engaged = () => ticker.now() - last < PRESENT_MS;
   const mayAsk = (ask: Ask) => {
     if (ask.urgent) return true;
     if (!present()) {
@@ -165,13 +169,14 @@ export function mountAsks(
     const kind = ask.kind === "input" ? "input" : "held";
     return addressed || speakFirst(kind, mannerOf(store.get()), dnd()) === "say";
   };
-  const captionOf = (ask: Ask, code?: number) =>
-    code ? `${ask.line} ${t("ask.code", { code })}` : ask.line;
+  const captionOf = (line: string, code?: number) =>
+    code ? `${line} ${t("ask.code", { code })}` : line;
+  const lineOf = (ask: Ask, pausing?: boolean) => (pausing && ask.pause?.line) || ask.line;
   /** The question in front, on screen again (caption and HUD), not aloud. */
   const reshow = () => {
     const front = asks.asked();
     if (!front) return;
-    const caption = captionOf(front.ask, front.code);
+    const caption = captionOf(lineOf(front.ask, front.pausing), front.code);
     ctx.eris.say(caption);
     hud()?.shown(caption, "asking");
     open();
@@ -179,19 +184,21 @@ export function mountAsks(
   /** Put `ask` in front of the person, after `opening` (how many wait, on coming back). */
   const putAsk = (ask: Ask, opening = "") => {
     addressed = false;
-    const code = asks.put(ask, options.random);
+    const pausing = ask.pause !== undefined && engaged();
+    const code = asks.put(ask, options.random, pausing);
+    const line = lineOf(ask, pausing);
     const others = asks.list().length - 1;
     const more = !opening && others > 0 ? ` ${t("ask.more", { count: others })}` : "";
-    const caption = `${opening}${captionOf(ask, code)}${more}`;
+    const caption = `${opening}${captionOf(line, code)}${more}`;
     ctx.eris.say(caption);
-    const speech = aloud(
-      `${opening}${ask.line}${code ? ` ${t("ask.sayCode")}` : ""}${more}`,
-      lang(),
-    );
+    const speech = aloud(`${opening}${line}${code ? ` ${t("ask.sayCode")}` : ""}${more}`, lang());
     hud()?.shown(caption, "asking");
     const mine = ++spoke;
     speaking = speech !== null;
-    if (!speech) return open();
+    if (!speech) {
+      open();
+      return countdown(ask);
+    }
     for (const listener of [...(askings.get(store) ?? [])]) listener();
     void speech.done
       .catch(() => {})
@@ -199,7 +206,22 @@ export function mountAsks(
         if (mine !== spoke) return;
         speaking = false;
         open();
+        countdown(ask);
       });
+  };
+  /** Her send goes ahead once its seconds run out after she said it, if it still counts down. */
+  let counting = 0;
+  const countdown = (ask: Ask) => {
+    const front = asks.asked();
+    if (!ask.pause || front?.ask.id !== ask.id || !front.pausing) return;
+    const mine = ++counting;
+    ticker.after(ask.pause.seconds * 1000, () => {
+      const taken = mine === counting ? asks.settle(ask.id) : undefined;
+      void (taken && answered(handle(taken)))?.then((text) => {
+        ctx.eris.say(text);
+        aloud(text, lang());
+      });
+    });
   };
   const put = () => {
     if (asks.asked() || answering > 0) return;
@@ -283,7 +305,8 @@ export function mountAsks(
   const gate = voiceGate(() => ctx.bridge.audio?.speaker, core);
   const answer = (line: string, spoken: boolean, voice?: Int16Array) => {
     const front = asks.asked();
-    if (spoken && front) {
+    // A countdown hears a spoken line even over her: a stop must never wait for her to finish.
+    if (spoken && front && !front.pausing) {
       const listening = speaking || ticker.now() <= window;
       if (listening && echoes(line, front.ask.line)) return Promise.resolve("");
       if (!listening || speaking) return undefined;
@@ -294,14 +317,23 @@ export function mountAsks(
     return gate.confirm(voice).then((same) => (same ? (take(line) ?? "") : t("ask.typeNumber")));
   };
   const take = (line: string): Promise<string> | undefined => {
-    const code = asks.asked()?.code;
+    const front = asks.asked();
     const taken = asks.take(line, lang(), ticker.now());
+    if (front?.pausing && (!taken || taken.kind === "again")) {
+      // Any line that is no answer, or an unclear one, holds her send: it waits for its number.
+      counting += 1;
+      asks.put(front.ask, options.random);
+      return answered(Promise.resolve(t("ask.paused")));
+    }
     if (!taken) {
       if (asks.list().length > 0) addressed = true;
       return undefined;
     }
-    tally(taken, code);
-    const reply = handle(taken);
+    tally(taken, front?.code);
+    return answered(handle(taken));
+  };
+  /** Her reply to an answer; the next question waits for it, then the one in front shows again. */
+  const answered = (reply: Promise<string> | undefined) => {
     if (!reply) return undefined;
     answering += 1;
     void reply.finally(() => {

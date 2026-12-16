@@ -41,6 +41,7 @@ const DRAWN = new Set([
   "desk.notify.dnd",
   "desk.wallpaper.scene",
   "desk.eris.approvals",
+  "desk.eris.send-pause",
   // Settings › Eris voice (eris-voice.ts).
   "desk.eris.hey",
   "desk.eris.follow-up",
