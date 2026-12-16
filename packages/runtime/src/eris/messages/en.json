@@ -360,5 +360,6 @@
   "eris.tag.quiet": "working quietly",
   "eris.thread.offScreen": "off screen",
   "eris.agentSaid.answered": "answered",
+  "eris.agentSaid.asks": "asks you",
   "eris.agentSaid.failed": "failed"
 }

@@ -3,9 +3,9 @@
  * border that faces her, bent to the side, and as far, that keeps it off every other window, so
  * the whole thread shows over open desk. When no bow keeps clear, it goes round the windows in the
  * way: along the open desk between them, by their corners, its turns rounded (`routeOf`, ADR 0770),
- * so it stays one line to its end; only a place shut in on every side lets a window cut it, as the
- * desk draws no thread over a window. The spark of an errand to that window flies the same way
- * (`errand-spark.ts`). Pure.
+ * so it stays one line to its end; a place shut in on every side is reached round the whole group
+ * of windows (`thread-dive.ts`, ADR 0775), as the desk draws no thread over a window. The spark of
+ * an errand to that window flies the same way (`errand-spark.ts`). Pure.
  */
 import type { Box } from "./errand-targets";
 import type { Point } from "./errand-thread";
@@ -13,7 +13,7 @@ import type { Point } from "./errand-thread";
 /** How far, at most, a bow lifts off the straight way at its middle, per unit of bend. */
 const LIFT = 70;
 /** How far from another window the way keeps. */
-const CLEAR = 10;
+export const CLEAR = 10;
 /** The bends tried, in order: her usual gentle lift either way first, then wider ones. */
 export const BENDS = [1, -1, 0.4, -0.4, 1.8, -1.8, 2.6, -2.6, 3.4, -3.4] as const;
 /** The points a way is checked at. */
@@ -89,7 +89,7 @@ export interface Route {
 }
 
 /** How far outside a window's corner a way round it turns. */
-const ROUND = CLEAR + 8;
+export const ROUND = CLEAR + 8;
 /** How round a turn is: the most of each side of it the curve takes. */
 const TURN = 28;
 /** How finely a way round windows is measured, per straight piece and per turn. */
@@ -189,7 +189,9 @@ export function routeOf(
   const bend = bendOf(from, to, others, bounds);
   if (hits(from, to, bend, others, bounds) === 0) return { bend };
   const via = turnsRound(from, to, others, bounds);
-  return via?.length ? { bend: 0, via } : { bend };
+  // No turn needed: the straight way keeps clear where no bow does.
+  if (via) return via.length ? { bend: 0, via } : { bend: 0 };
+  return { bend };
 }
 
 /** A way round turns as points close together, and how far along it each lies. */

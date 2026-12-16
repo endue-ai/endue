@@ -342,5 +342,6 @@
   "eris.tag.quiet": "조용히 작업 중",
   "eris.thread.offScreen": "화면 밖",
   "eris.agentSaid.answered": "답함",
+  "eris.agentSaid.asks": "물어봄",
   "eris.agentSaid.failed": "실패"
 }

@@ -24,6 +24,7 @@ import type { Adopted, DrawerItem, WmView } from "../wm/types";
 import { emptyView } from "../wm/view";
 import type { Edge } from "./away";
 import type { Lang } from "./copy";
+import type { AgentSend } from "./talk-send";
 import type { WindowFolder } from "./window-folders";
 
 export type { DrawerItem };
@@ -137,6 +138,8 @@ export interface DeskState {
    * local agent's run works (JN-06, `shell/window-folders.ts`).
    */
   windowFolders: WindowFolder[];
+  /** Lines the talk line sent straight to an agent, the latest per agent (`shell/talk-send.ts`). */
+  agentSends: AgentSend[];
   /**
    * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
    * many runs need the person (desk.fleet.attention's total).
@@ -154,6 +157,8 @@ export interface DeskState {
    * its frame glows, 0 to 1.
    */
   erisWindows: { id: string; glow: number }[];
+  /** The windows an agent at work uses now, glowing as hers do in the agents' colour (ADR 0775). */
+  agentWindows: { id: string; glow: number }[];
   /** The threads of her work, each with the windows it ends on (ADR 0760, `eris/threads-mount.ts`). */
   erisThreads: PlacedThread[];
   /** What the person points at in the task panel: its threads are lit, the rest dimmed (ADR 0767). */
@@ -282,12 +287,14 @@ export function emptyState(lang: Lang): DeskState {
     localRuns: [],
     localSteps: {},
     windowFolders: [],
+    agentSends: [],
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],
     erisTasks: [],
     taskPanel: false,
     erisWindows: [],
+    agentWindows: [],
     erisThreads: [],
     erisThreadLit: null,
     erisThreadPicked: null,

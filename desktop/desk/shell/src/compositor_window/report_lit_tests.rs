@@ -121,3 +121,16 @@ fn it_glows_as_brightly_as_the_page_says_and_goes_dark_with_the_next_report() {
         );
     }
 }
+
+#[test]
+fn a_window_an_agent_uses_glows_in_the_agents_colour_and_hers_in_her_gold() {
+    let hosted = hosted(json!([{ "window": "endue.notes", "level": 1 },
+        { "window": "endue.mail", "level": 1, "by": "agent" }]));
+    let (scene, windows) = drawn(&hosted);
+    let theme = ChromeTheme::default();
+    let rim = |id: &str| under(&scene, &windows, id).1.stroke.unwrap().color;
+    // ADR 0775: whose work it is decides the colour, not how brightly it glows.
+    assert_eq!(rim("endue.notes"), theme.window.glow.fade(0.75));
+    assert_eq!(rim("endue.mail"), theme.window.glow_agent.fade(0.75));
+    assert_ne!(theme.window.glow, theme.window.glow_agent);
+}

@@ -105,6 +105,17 @@
 .errand-thread[data-leg="there"] { opacity: 0.55; }
 .errand-thread[data-leg="there"] .errand-thread-flow { opacity: 0; animation-play-state: paused; }
 
+/* What an agent at work uses glows in the agents' colour, softly (--agent-glow, shell/agent-glow.ts,
+   ADR 0775); what Eris is at in her gold, over it where she is at the same window. */
+.surface.is-agent-visiting {
+  outline: 2px solid
+    color-mix(in srgb, var(--desk-info) calc(var(--agent-glow, 1) * 75%), transparent);
+  outline-offset: 1px;
+  box-shadow: 0 0 28px 1px
+    color-mix(in srgb, var(--desk-info) calc(var(--agent-glow, 1) * 42%), transparent);
+  transition: box-shadow var(--motion-fast) ease, outline-color var(--motion-fast) ease;
+}
+
 /* What Eris is at: a window's section where the page draws the windows (the compositor lights the
    frame itself where it draws them, desktop/desk compositor.css), the agent bar's group. A window says
    how brightly (--eris-glow, eris/visiting.ts): fully while she uses it.
@@ -112,10 +123,10 @@
 .is-eris-visiting,
 .surface.is-eris-visiting {
   outline: 2px solid
-    color-mix(in srgb, var(--desk-star) calc(var(--eris-glow, 1) * 75%), transparent);
+    color-mix(in srgb, var(--desk-eris) calc(var(--eris-glow, 1) * 75%), transparent);
   outline-offset: 1px;
   box-shadow: 0 0 28px 1px
-    color-mix(in srgb, var(--desk-star) calc(var(--eris-glow, 1) * 42%), transparent);
+    color-mix(in srgb, var(--desk-eris) calc(var(--eris-glow, 1) * 42%), transparent);
   transition: box-shadow var(--motion-fast) ease, outline-color var(--motion-fast) ease;
 }
 

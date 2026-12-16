@@ -5,7 +5,7 @@
  * shows reaches Eris as it always has (`desk-view.ts`), and an agent at work shows the windows it
  * looks at with a link of its own (`agent-links.ts`). The choice is `talkTo` in the store, the view
  * that opens the agent's window; an agent the desk no longer lists, whose profile was put away, or
- * that cannot take a line (`canTake`, ADR 0729) gives Eris.
+ * that cannot take a line (`canTake`, ADR 0729, ADR 0775) gives Eris.
  */
 import { type AgentRef, agentOfView, knownAgent } from "./agent-ref";
 import type { DeskState } from "./state";
@@ -21,11 +21,12 @@ export type TalkAddress =
 export const ERIS: TalkAddress = { kind: "eris" };
 
 /**
- * Whether the talk line can hand agent `ref` a line (ADR 0729): a local agent runs it
- * (`desk.agents.ask`). An endue agent or one of the directory is written to in its own window, so
- * the line never goes there: it would have nowhere to arrive.
+ * Whether the talk line can hand agent `ref` a line (ADR 0729, ADR 0775): a local agent runs it
+ * (`desk.agents.ask`), and an endue agent takes it into its latest conversation (`talk-send.ts`),
+ * both with no window opened. An agent of the directory is written to in its own window, so the
+ * line never goes there: it would have nowhere to arrive.
  */
-export const canTake = (ref: AgentRef): boolean => ref.kind === "local";
+export const canTake = (ref: AgentRef): boolean => ref.kind === "local" || ref.kind === "endue";
 
 /** The address of agent `ref`. */
 export const addressOf = (ref: AgentRef): TalkAddress => ({

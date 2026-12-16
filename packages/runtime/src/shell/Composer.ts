@@ -24,7 +24,7 @@ import { runGesture } from "../gesture";
 import { answerAboutMe } from "../keeps/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
-import { agentOfView, openAgent, windowShowing } from "./agent-ref";
+import { agentOfView } from "./agent-ref";
 import { type Attachment, Attachments, mountAttachments, sayWith } from "./attachments";
 import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
@@ -34,6 +34,7 @@ import { currentAddress, type TalkAddress } from "./talk-address";
 import { addressName } from "./talk-chip";
 import { sendControl, whoLead } from "./talk-choices";
 import { mountTalkList, type OwnChoice } from "./talk-list";
+import { sendToAgent } from "./talk-send";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
@@ -172,15 +173,14 @@ export function mountComposer(
   const submit = (mod = false) => rows.submit(mod);
 
   /**
-   * A line to an agent goes to that agent and nowhere else (FT-04, ADR 0407): a local agent's run
-   * (`desk.agents.ask`, with ADR 0099's approval), whose screen opens first if it is not open, so
-   * the run is seen where it works (ADR 0460). No other agent is an address (`canTake`, ADR 0729).
+   * A line to an agent goes to that agent and nowhere else (FT-04, ADR 0407), straight away and
+   * with no window opened (ADR 0775): a local agent's run (`desk.agents.ask`, with ADR 0099's
+   * approval) or an endue agent's latest conversation. Its answer shows beside its face
+   * (`agent-said.ts`); a press there opens where it is. No other agent is an address (`canTake`).
    */
   const toAgent = async (address: Extract<TalkAddress, { kind: "agent" }>, text: string) => {
     const ref = agentOfView(address.view);
-    // Its screen shows the run from its start; the ask waits for the answer.
-    if (ref && !windowShowing(ctx.store.get(), address.view)) openAgent(ctx, ref);
-    await runGesture(ctx.runtime, "desk.agents.ask", { agent: address.agent, prompt: text.trim() });
+    if (ref) await sendToAgent(ctx, ref, text);
   };
 
   /** The sent line leaves for who it goes to: the agent chosen, or Eris. */
