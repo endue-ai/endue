@@ -22,7 +22,8 @@ It knows no events, and other apps' windows only as the shell lists them (`Seen`
 - `plan(marks, displays)`: a `Plan` per display with something on it, in that display's own
   points: outlined grid `cells`, `badges` (a cell's in its middle, a control's at its top left
   corner, kept on the display), the `ring` and the `kept` marks with caption and step badge, the
-  arrows' `dots` (`arrows(kept)`), the `hand` beside the pointer's tip, and `strands` (`Strung`).
+  arrows' `dots` (`arrows(kept)`), the `hand` beside the pointer's tip, and `strands` (`Strung`) on
+  every display they cross, each dot on its own, a rim cut at the display's edges.
 - `Look::from_tokens(tokens)`: the colours from the theme's `primary`, `primaryForeground`,
   `accent`, `tooltip`, `tooltipText` and `eris` (the hand), `threads` by `Hue`, the overlay's own
   where one is missing, words kept at 4.5:1 (`contrast`).
@@ -35,5 +36,5 @@ It knows no events, and other apps' windows only as the shell lists them (`Seen`
 cargo test -p desk-overlay
 ```
 
-`tests/layout.rs`, `tests/steps.rs`, `tests/follow.rs`, `tests/look.rs` and `tests/strands.rs` are plain; `tests/draw.rs` renders headless and skips where
+`tests/layout.rs`, `tests/steps.rs`, `tests/follow.rs`, `tests/look.rs`, `tests/strands.rs` and `tests/displays.rs` are plain; `tests/draw.rs` renders headless and skips where
 there is neither a GPU nor a software adapter (`DESK_COMPOSITOR_REQUIRE_GPU=1` fails instead).

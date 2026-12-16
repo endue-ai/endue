@@ -2,7 +2,7 @@
 //! another app's window she works in. Each is a strand: a still rim three points outside the
 //! window's frame, cut where a window in front of it lies, and a still line of her dots from where
 //! she is to the point of the rim nearest her, drawn only over open desktop, never over a window.
-//! All in global points; `layout` puts each on a display.
+//! All in global points; `layout` puts each on every display it crosses, cut at their edges.
 
 use crate::marks::Frame;
 
@@ -89,17 +89,10 @@ pub fn drawn(strand: &Strand, covers: &[Frame]) -> Drawn {
     }
 }
 
-/// The rim in pieces where a window in front of its window covers some of it; `None` when none
-/// does.
-fn pieces(rim: &Frame, front: &[Frame]) -> Option<Vec<Frame>> {
-    let line = rim.grown(RIM_LINE);
-    let over: Vec<&Frame> = front.iter().filter(|f| f.overlap(&line) > 0.0).collect();
-    if over.is_empty() {
-        return None;
-    }
+/// The rim's four sides as thin bars, their middles on it: top, bottom, left, right.
+pub fn sides(rim: &Frame) -> [Frame; 4] {
     let half = RIM_LINE / 2.0;
-    // Each side as a thin bar, its middle on the rim.
-    let sides = [
+    [
         Frame::new(rim.x - half, rim.y - half, rim.width + RIM_LINE, RIM_LINE),
         Frame::new(
             rim.x - half,
@@ -114,9 +107,19 @@ fn pieces(rim: &Frame, front: &[Frame]) -> Option<Vec<Frame>> {
             RIM_LINE,
             rim.height + RIM_LINE,
         ),
-    ];
+    ]
+}
+
+/// The rim in pieces where a window in front of its window covers some of it; `None` when none
+/// does.
+fn pieces(rim: &Frame, front: &[Frame]) -> Option<Vec<Frame>> {
+    let line = rim.grown(RIM_LINE);
+    let over: Vec<&Frame> = front.iter().filter(|f| f.overlap(&line) > 0.0).collect();
+    if over.is_empty() {
+        return None;
+    }
     let mut kept = Vec::new();
-    for (i, side) in sides.iter().enumerate() {
+    for (i, side) in sides(rim).iter().enumerate() {
         let across = i < 2;
         let (start, end) = if across {
             (side.x, side.right())

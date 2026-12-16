@@ -257,11 +257,8 @@ fn show(event_loop: &ActiveEventLoop, core: &Core) {
     let monitors: Vec<MonitorHandle> = event_loop.available_monitors().collect();
     let displays: Vec<Display> = monitors.iter().map(display).collect();
     let mut overlay = overlay();
-    let mut marks = overlay.marks.clone();
-    if core.attention().hud {
-        marks.strands.clone_from(&overlay.strands);
-        marks.covers.clone_from(&overlay.covers);
-    }
+    let hud = core.attention().hud;
+    let marks = outside::with_threads(&overlay.marks, &overlay.strands, &overlay.covers, hud);
     let plans = plan(&marks, &displays);
     let drawn: HashSet<&str> = plans
         .iter()
