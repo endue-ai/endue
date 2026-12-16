@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "Open session",
   "shell.taskWhenYesterday": "yesterday {time}",
   "shell.taskFollowUp": "Follow-up",
-  "shell.taskHandedFrom": "Baton from {name}"
+  "shell.taskHandedFrom": "Baton from {name}",
+  "shell.taskNumber": "#{n}",
+  "shell.taskWaitingFor": "waiting",
+  "shell.taskWorkingFor": "working",
+  "shell.taskHandedFor": "since handed",
+  "shell.taskTook": "took",
+  "shell.taskStartedAt": "Started at {time}",
+  "shell.taskHeadWaiting": "{n} need you"
 }

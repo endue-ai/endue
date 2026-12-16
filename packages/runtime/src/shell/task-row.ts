@@ -1,10 +1,12 @@
 /**
- * One of her tasks in the task panel (ADR 0758), drawn from `task-detail.ts`: a head that unfolds it
- * (its number, its request, the one line of what it does now with the star while she is at it, how
- * long), and under it, along a thread line, how far along it is, a row per place it went (a press
- * brings it forward, as on her card), the work it handed to other agents (`task-handed.ts`), what she checked and her
- * answer. Stop and Answer stay under the head. The star marks only what is at work; a step that
- * needs the person has a warning dot after its words, one that failed its words in danger text.
+ * One of her tasks in the task panel (ADR 0758, ADR 0769), drawn from `task-detail.ts`: a head on the
+ * panel's time line that unfolds it (when it began, its state's mark, its request with the icons of
+ * where it went, its number and the one line of what it does now or waits for, and on the right how
+ * long with a word: waiting, working, since handed, took), and under it how far along it is, a row
+ * per place it went (a press brings it forward, as on her card), the work it handed to other agents
+ * (`task-handed.ts`), what she checked and her answer, with Stop and Answer. The star marks only what
+ * is at work; a step that needs the person has a warning dot after its words, one that failed its
+ * words in danger text.
  */
 import type { Language } from "@endue-ai/bridge";
 import { ASK_NOW } from "../eris/ask-mount";
@@ -16,9 +18,19 @@ import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
 import type { ShellCtx } from "./context";
 import { type Child, h } from "./dom";
-import { icon } from "./icons";
-import { handedOf, metaOf, standingOf, stepSentence, summaryOf, type Tr } from "./task-detail";
+import {
+  clockOf,
+  type Group,
+  handedOf,
+  metaOf,
+  standingOf,
+  stepSentence,
+  summaryOf,
+  type Tr,
+  timeOf,
+} from "./task-detail";
 import { button, handedRow, mark } from "./task-handed";
+import { placeIcons, statusMark } from "./task-marks";
 
 /** m:ss of `ms`. */
 export function elapsed(ms: number): string {
@@ -141,19 +153,16 @@ function detail(p: RowParts, t: ErisTask, handed: readonly Helper[]): Child {
   );
 }
 
-export function taskRow(p: RowParts, t: ErisTask): Child {
+export function taskRow(p: RowParts, t: ErisTask, group: Group): Child {
   const open = isOpen(t);
   const handed = handedOf(t, p.helpers);
   const said = summaryOf(p.lang, p.tr, t, handed, p.now);
   const unfolded = p.unfolded(t);
-  const lead = open
-    ? h("span", { class: "task-n", "aria-hidden": "true" }, String(t.n))
-    : h(
-        "span",
-        { class: "task-n task-end", "aria-hidden": "true" },
-        icon(t.state === "done" ? "check" : t.state === "failed" ? "close" : "minus", 14),
-      );
-  const time = elapsed((t.endedAt ?? p.now) - t.startedAt);
+  const took = timeOf(t, group, p.now);
+  const time = elapsed(took.ms);
+  const word = p.tr(took.word);
+  const began = clockOf(p.lang, p.wall - (p.now - t.startedAt));
+  const n = open && t.n > 0 ? p.tr("taskNumber", { n: t.n }) : "";
   const head = h(
     "button",
     {
@@ -162,45 +171,55 @@ export function taskRow(p: RowParts, t: ErisTask): Child {
       "data-key": `task-toggle-${t.key}`,
       "aria-expanded": String(unfolded),
       "aria-controls": `task-detail-${t.key}`,
-      "aria-label": `${open ? `${t.n}. ` : ""}${t.line}: ${said.text}, ${time}`,
+      "aria-label": `${n ? `${n} ` : ""}${t.line}: ${said.text}, ${time} ${word}`,
       title: p.tr("taskDetails", { line: t.line }),
       onClick: () => p.fold(t.key),
     },
-    lead,
+    h("span", { class: "task-at", title: p.tr("taskStartedAt", { time: began }) }, began),
+    statusMark(t, group),
     h(
       "span",
       { class: "task-main" },
-      h("span", { class: "task-line" }, t.line),
+      h(
+        "span",
+        { class: "task-top" },
+        h("span", { class: "task-line" }, t.line),
+        placeIcons(t, handed),
+      ),
       h(
         "span",
         { class: "task-now", "data-tone": said.tone ?? null },
-        said.working ? mark("working") : null,
+        n ? h("span", { class: "task-num" }, `${n} · `) : null,
         h("span", { class: "task-now-text" }, said.text),
-        said.tone === "warning" ? mark("needs") : null,
       ),
     ),
-    h("span", { class: "task-time" }, time),
     h(
       "span",
-      { class: "task-fold", "aria-hidden": "true" },
-      icon(unfolded ? "chevron-up" : "chevron-down", 14),
+      { class: "task-time" },
+      h("span", { class: "task-took" }, time),
+      h("span", { class: "task-time-word" }, word),
     ),
   );
-  const acts = open
-    ? h(
-        "div",
-        { class: "task-acts" },
-        t.state === "waiting" ? button(`task-answer-${t.key}`, p.tr("taskAnswer"), p.answer) : null,
-        t.turnId
-          ? button(`task-stop-${t.key}`, p.tr("taskStop"), () => void stopTask(p.ctx, t.key))
-          : null,
-      )
-    : null;
+  // Stop and Answer show with how it goes: folded, a task is one line of the time line.
+  const acts =
+    open && unfolded
+      ? h(
+          "div",
+          { class: "task-acts" },
+          t.state === "waiting"
+            ? button(`task-answer-${t.key}`, p.tr("taskAnswer"), p.answer)
+            : null,
+          t.turnId
+            ? button(`task-stop-${t.key}`, p.tr("taskStop"), () => void stopTask(p.ctx, t.key))
+            : null,
+        )
+      : null;
   return h(
     "article",
     {
       class: "task-row",
       "data-state": t.state,
+      "data-listed": group,
       "data-task": String(t.key),
       "data-open": String(unfolded),
     },

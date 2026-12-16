@@ -27,6 +27,10 @@ export interface Summary {
 
 export const busy = (h: Pick<Helper, "state">) => h.state === "queued" || h.state === "running";
 const over = (h: Pick<Helper, "state">) => !busy(h) && h.state !== "needs_input";
+/** Handed work that waits for the person: their yes on its baton or to change files (JN-04), or
+ * their answer in its conversation. Its task is listed with what waits for the person. */
+export const asksPerson = (h: Pick<Helper, "state" | "waiting">) =>
+  (busy(h) && (h.waiting === "baton" || h.waiting === "approval")) || h.state === "needs_input";
 
 /** The work `t` handed to other agents, as the store has it now: each task with what follows it
  * right after it, a follow-up or work handed over from it (ADR 0764). */
@@ -141,8 +145,8 @@ export function summaryOf(
     return { text: row ? stepSentence(lang, row) : tr("taskFailed"), tone: "danger" };
   }
   const running = handed.filter(busy);
-  // Handed work that waits for the person's yes says so, before how far along it is (JN-04).
-  const asks = running.find((h) => h.waiting === "baton" || h.waiting === "approval");
+  // Handed work that waits for the person says so, before how far along it is (JN-04).
+  const asks = handed.find(asksPerson);
   if (asks) return { text: `${asks.name} · ${erisText(lang, helperLabel(asks))}`, tone: "warning" };
   if (t.state !== "running" && running.length === 0)
     return { text: t.state === "done" ? (t.answer ?? tr("taskDone")) : tr("taskStopped") };
@@ -170,9 +174,32 @@ export function metaOf(tr: Tr, t: ErisTask): string {
 
 export type Group = "waiting" | "running" | "handed" | "ended";
 
-/** Where a task is listed: an ended one whose handed work still runs is with the handed work. */
+/** Where a task is listed: with what waits for the person when it or its handed work does, and an
+ * ended one whose handed work still runs with the handed work. */
 export function groupOf(t: ErisTask, helpers: readonly Helper[]): Group {
   if (t.state === "waiting") return "waiting";
+  const handed = handedOf(t, helpers);
+  if (handed.some(asksPerson)) return "waiting";
   if (isOpen(t)) return "running";
-  return handedOf(t, helpers).some(busy) ? "handed" : "ended";
+  return handed.some(busy) ? "handed" : "ended";
 }
+
+/** How long a task's time on the right counts, and the word under it: how long it has been at it
+ * or waited, how long since it handed its work off, or how long it took. */
+export function timeOf(
+  t: ErisTask,
+  group: Group,
+  now: number,
+): { ms: number; word: Extract<CopyKey, `task${string}For` | "taskTook"> } {
+  const since = isOpen(t) ? t.startedAt : (t.endedAt ?? t.startedAt);
+  if (group === "waiting") return { ms: now - since, word: "taskWaitingFor" };
+  if (group === "running") return { ms: now - t.startedAt, word: "taskWorkingFor" };
+  if (group === "handed") return { ms: now - since, word: "taskHandedFor" };
+  return { ms: (t.endedAt ?? now) - t.startedAt, word: "taskTook" };
+}
+
+/** A wall-clock time as the panel's time line shows it: "15:09". */
+export const clockOf = (lang: Language, at: number) =>
+  new Intl.DateTimeFormat(lang, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(
+    at,
+  );

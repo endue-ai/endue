@@ -1,19 +1,20 @@
 /**
  * Eris's task panel (ADR 0729): a button over the right rail, floating as the rail's actions do,
- * with how many of her tasks are at work; a press slides a panel in from the right edge, and the
- * rail, its cards and the button slide left by its width so nothing is under it. The panel lists
- * her tasks (`eris/tasks.ts`, ADR 0728): what waits for the person first, then what is at work, then
- * the work she handed to other agents, then the last few that ended. Each running task says what it
- * works with and for how long, and stops by its button, as by "2번 멈춰"; a question is answered in
- * words on the talk line (ADR 0725), so its button only puts the caret there. Both are overlays
- * (`.popover`), the parts the compositor draws above every window and lets hear the pointer.
- * Each group says how many it holds and folds; each task unfolds to how it goes (`task-row.ts`,
- * ADR 0758): open ones unfolded, ended ones folded, until the person turns one. Pointing at a task
- * or a step lights its threads on the desk, and a thread pressed there opens here at its step
+ * with how many of her tasks wait for the person (in the warning tone), else how many are at work; a
+ * press slides a panel in from the right edge, and the rail, its cards and the button slide left by
+ * its width so nothing is under it. The panel lists her tasks (`eris/tasks.ts`, ADR 0728) on a time
+ * line (ADR 0769): what waits for the person first, her own approvals and her handed work's alike,
+ * then what is at work, then the work she handed to other agents, then the last few that ended. Each
+ * task says when it began, what it works with or waits for and how long; it stops by its button, as
+ * by "2번 멈춰"; a question is answered in words on the talk line (ADR 0725), so its button only puts
+ * the caret there. Both are overlays (`.popover`), the parts the compositor draws above every window
+ * and lets hear the pointer. Each group says how many it holds and folds; each task is one line
+ * until pressed, then unfolds to how it goes (`task-row.ts`, ADR 0758). Pointing at a task or a step
+ * lights its threads on the desk, and a thread pressed there opens here at its step
  * (`task-threads.ts`, ADR 0767).
  */
 
-import { type ErisTask, isOpen } from "../eris/tasks";
+import type { ErisTask } from "../eris/tasks";
 import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
@@ -21,6 +22,7 @@ import { icon } from "./icons";
 import type { DeskState } from "./state";
 import { type Group, groupOf, handedOf } from "./task-detail";
 import { handedRow } from "./task-handed";
+import { ticking } from "./task-marks";
 import { type RowParts, taskRow } from "./task-row";
 import { lightFrom, MARK_MS, rowFor } from "./task-threads";
 
@@ -73,8 +75,8 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   };
   const answer = () =>
     (root.ownerDocument.getElementById("composer-input") as HTMLElement | null)?.focus();
-  /** Tasks the person turned from how they start (open unfolded, ended folded), and folded groups. */
-  const turned = new Set<number>();
+  /** Tasks the person unfolded (each starts as one line), and folded groups. */
+  const opened = new Set<number>();
   const folded = new Set<Group>();
   /** Handed tasks the person unfolded (ADR 0763): they start folded. */
   const handedShown = new Set<string>();
@@ -88,9 +90,9 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     now: ctx.ticker.now(),
     wall: ctx.wall(),
     helpers: s.helpers,
-    unfolded: (t: ErisTask) => isOpen(t) !== turned.has(t.key),
+    unfolded: (t: ErisTask) => opened.has(t.key),
     fold: (key) => {
-      if (!turned.delete(key)) turned.add(key);
+      if (!opened.delete(key)) opened.add(key);
       draw();
     },
     handedOpen: (id) => handedShown.has(id),
@@ -126,7 +128,8 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
       h("span", {}, `${tr(TITLES[id])} · ${count}`),
       icon(shut ? "chevron-down" : "chevron-up", 14),
     );
-    return [title, ...(shut ? [] : rows)];
+    // The group's tasks share one stretch of the time line.
+    return [title, shut ? null : h("div", { class: "task-group-rows", "data-rows": id }, ...rows)];
   };
 
   const draw = () => {
@@ -134,8 +137,13 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     const open = s.taskPanel;
     const tasks = s.erisTasks;
     const helpers = busy(s);
-    const working = tasks.filter(isOpen).length + helpers.length;
-    const waiting = tasks.some((t) => t.state === "waiting");
+    const by = (id: Group) => tasks.filter((t) => groupOf(t, s.helpers) === id);
+    // The handed work of a task listed here is under that task, with what follows it; the rest
+    // has rows of its own.
+    const listed = new Set(tasks.flatMap((t) => handedOf(t, s.helpers)).map((r) => r.id));
+    const loose = helpers.filter((r) => !listed.has(r.id));
+    const waiting = by("waiting").length;
+    const working = by("running").length + by("handed").length + loose.length;
     root.dataset.taskPanel = open ? "open" : "closed";
     // The button sits over the rail, in its column; a hidden rail hides it too.
     const rail = root.querySelector<HTMLElement>(":scope > .rail");
@@ -151,25 +159,28 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     dockButton.classList.toggle("is-open", open);
     if (waiting) dockButton.dataset.tone = "warning";
     else delete dockButton.dataset.tone;
+    // What waits for the person is what the button counts while there is any.
+    const count = waiting || working;
     render(dockButton, () => [
       icon("tasks", 20),
-      working > 0 ? h("span", { class: "badge task-dock-count" }, String(working)) : null,
+      count > 0
+        ? h(
+            "span",
+            { class: "badge task-dock-count", "data-tone": waiting ? "warning" : null },
+            String(count),
+          )
+        : null,
     ]);
     panel.setAttribute("aria-label", tr("taskPanel"));
     slide(open);
     // Put away, it holds nothing: what it lists is drawn as it comes out.
     if (panel.hidden) return render(panel, () => []);
     const p = parts(s);
-    const by = (id: Group) => tasks.filter((t) => groupOf(t, s.helpers) === id);
-    // The handed work of a task listed here is under that task, with what follows it; the rest
-    // has rows of its own.
-    const listed = new Set(tasks.flatMap((t) => handedOf(t, s.helpers)).map((r) => r.id));
-    const loose = helpers.filter((r) => !listed.has(r.id));
-    const row = (t: ErisTask) => taskRow(p, t);
-    const handed = by("handed").reverse().map(row);
+    const row = (id: Group) => (t: ErisTask) => taskRow(p, t, id);
+    const handed = by("handed").reverse().map(row("handed"));
     const rows = [
-      ...group("waiting", by("waiting").map(row)),
-      ...group("running", by("running").map(row)),
+      ...group("waiting", by("waiting").map(row("waiting"))),
+      ...group("running", by("running").map(row("running"))),
       ...group(
         "handed",
         loose.length
@@ -180,7 +191,7 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
           : handed,
         handed.length + loose.length,
       ),
-      ...group("ended", by("ended").reverse().map(row)),
+      ...group("ended", by("ended").reverse().map(row("ended"))),
     ];
     // Drawn again each second while something runs: the list keeps where the person scrolled to.
     const scrolled = panel.querySelector(".task-panel-body")?.scrollTop ?? 0;
@@ -189,7 +200,15 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
         "div",
         { class: "task-panel-head" },
         h("span", { class: "task-panel-title" }, tr("taskPanel")),
-        h("span", { class: "pop-muted" }, working > 0 ? tr("taskCount", { n: working }) : ""),
+        h(
+          "span",
+          { class: "pop-muted task-panel-count" },
+          waiting
+            ? h("span", { class: "task-panel-waiting" }, tr("taskHeadWaiting", { n: waiting }))
+            : null,
+          waiting && working ? " · " : null,
+          working ? tr("taskCount", { n: working }) : null,
+        ),
         h(
           "button",
           {
@@ -220,11 +239,7 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   const open = (pick: Picked) => {
     const s = ctx.store.get();
     const t = s.erisTasks.find((x) => x.key === pick.task);
-    // Folded, it turns: an open task leaves the ones turned, an ended one joins them.
-    if (t && isOpen(t) === turned.has(t.key)) {
-      if (isOpen(t)) turned.delete(t.key);
-      else turned.add(t.key);
-    }
+    if (t) opened.add(t.key);
     folded.delete(t ? groupOf(t, s.helpers) : "handed");
     if (pick.helper) handedShown.add(pick.helper);
     marked = pick;
@@ -251,10 +266,10 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     drawn?.observe(railNow, { childList: true, subtree: true });
     sized?.observe(railNow);
   }
-  // Its elapsed times move once a second while it is out and something runs.
+  // Its times move once a second while it is out and something runs or waits.
   const tick = setInterval(() => {
     const s = ctx.store.get();
-    if (s.taskPanel && s.erisTasks.some(isOpen)) draw();
+    if (s.taskPanel && s.erisTasks.some((t) => ticking(t, handedOf(t, s.helpers)))) draw();
   }, 1000);
   const offCommand =
     ctx.runtime.commands?.define(TASKS_COMMAND, {

@@ -28,6 +28,8 @@
 .task-dock-button.is-open { background: var(--desk-primary-soft); }
 .task-dock-button[data-tone="warning"] { background: var(--desk-warning-soft); color: var(--desk-warning-text); }
 .task-dock-count { top: -6px; right: -6px; }
+.task-dock-count[data-tone="warning"] { background: var(--desk-warning); color: var(--desk-warning-foreground); }
+.task-panel-waiting { color: var(--desk-warning-text); font-weight: 600; }
 
 .rail-popover { transition: translate var(--motion-base) var(--ease-out-expo); }
 [data-task-panel="open"] > :is(.rail, .task-dock):not(.is-out),
@@ -72,8 +74,8 @@
   overflow-y: auto;
   padding: var(--space-1) var(--space-1) var(--space-2);
 }
-/* A group's title folds it, with how many it holds. */
-.task-group {
+/* A group's title folds it, with how many it holds: muted and small, over the shell's buttons. */
+.task-panel .task-panel-body > button.task-group {
   gap: var(--space-1);
   height: auto;
   margin-top: var(--space-2);
@@ -82,69 +84,132 @@
   font-size: var(--text-xs);
   font-weight: 600;
 }
-.task-group:hover { color: var(--desk-text); }
+.task-panel .task-panel-body > button.task-group:hover { color: var(--desk-text); }
+.task-panel .task-panel-body > button.task-group[data-group="waiting"] { color: var(--desk-warning-text); }
+/* The time line (ADR 0769): a column for when each task began, a line down through their state
+   marks within a group, the request with where it went, and on the right how long with a word. */
+.task-group-rows {
+  --task-at: var(--space-10);
+  --task-mark-x: calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-2));
+  --task-mark-y: calc(var(--space-2) + var(--space-2) + 2px);
+}
 .task-row {
+  position: relative;
   display: grid;
   gap: var(--space-1);
-  padding: var(--space-1) 0 var(--space-2);
-  border-bottom: 1px solid var(--desk-border);
+  padding: 0 0 var(--space-1);
 }
-.task-row:last-child { border-bottom: 0; }
+.task-row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--task-mark-x);
+  border-left: 1px solid var(--desk-border);
+  content: "";
+}
+.task-row:first-of-type::before { top: var(--task-mark-y); }
+.task-row:last-of-type::before { bottom: auto; height: var(--task-mark-y); }
+.task-row:first-of-type:last-of-type::before { content: none; }
 /* What a thread pressed on the desk opened (task-threads.ts, ADR 0767): the hover surface, a moment. */
 :is(.task-row, .task-step)[data-picked] {
   border-radius: var(--radius-sm);
   background: var(--desk-hover);
 }
-/* The head unfolds the task: number, request and what it does now, time, fold mark. */
 .task-head {
   display: grid;
-  grid-template-columns: var(--space-6) minmax(0, 1fr) auto var(--space-4);
+  grid-template-columns: var(--task-at) var(--space-4) minmax(0, 1fr) auto;
   align-items: start;
   column-gap: var(--space-2);
   height: auto;
-  padding: var(--space-1) var(--space-2);
+  padding: var(--space-2);
   white-space: normal;
 }
-.task-n {
+.task-at {
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--space-4) + var(--space-1));
+  text-align: end;
+}
+/* A task's state on the line: a ring cut out of it, filled by the state. */
+.task-status {
+  position: relative;
   display: grid;
   place-items: center;
-  height: var(--space-6);
-  border: 1px solid var(--desk-input);
-  border-radius: var(--radius-sm);
-  color: var(--desk-text-muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: 2px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  outline: 3px solid var(--desk-popover);
+  background: var(--desk-popover);
 }
-.task-n.task-end { border-color: transparent; }
-.task-row[data-state="failed"] .task-end { color: var(--desk-danger-text); }
+.task-status[data-status="waiting"] {
+  padding: 2px;
+  border-color: var(--desk-warning);
+  background: linear-gradient(90deg, var(--desk-warning) 50%, var(--desk-popover) 50%) content-box;
+}
+.task-status[data-status="running"] { border-color: transparent; }
+.task-status[data-status="handed"] {
+  border-style: dotted;
+  border-color: var(--desk-info);
+  background: radial-gradient(circle, var(--desk-info) 0 30%, var(--desk-popover) 34%);
+}
+.task-status[data-status="done"] { background: var(--desk-text-muted); color: var(--desk-popover); }
+.task-status[data-status="failed"] { background: var(--desk-danger); color: var(--desk-danger-foreground); }
+.task-status[data-status="stopped"] { border-color: var(--desk-text-muted); color: var(--desk-text-muted); }
+.task-status > svg { stroke-width: 3; }
 .task-main { display: grid; gap: 2px; min-width: 0; }
+.task-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
 .task-line {
   overflow: hidden;
   font-size: var(--text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.task-row[data-listed="ended"] .task-line { color: var(--desk-text-muted); }
 .task-row[data-open="true"] .task-line { white-space: normal; overflow-wrap: anywhere; }
+/* Where it went: the set's icons in the muted text colour; one that waits or failed, its status dot. */
+.task-icons { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--desk-text-muted); }
+.task-icon { position: relative; display: grid; place-items: center; }
+.task-icon[data-tone]::after {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  outline: 1.5px solid var(--desk-popover);
+  content: "";
+}
+.task-icon[data-tone="warning"] { color: var(--desk-warning-text); }
+.task-icon[data-tone="warning"]::after { background: var(--desk-warning); }
+.task-icon[data-tone="danger"]::after { background: var(--desk-danger); }
 .task-now {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
   min-width: 0;
+  overflow: hidden;
   color: var(--desk-text-muted);
   font-size: var(--text-xs);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.task-now-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.task-now[data-tone="warning"] { color: var(--desk-warning-text); }
+.task-num { color: var(--desk-text-muted); font-variant-numeric: tabular-nums; }
+.task-now[data-tone="warning"] { color: var(--desk-warning-text); white-space: normal; }
 .task-now[data-tone="danger"] { color: var(--desk-danger-text); }
-.task-time,
-.task-fold {
+.task-time {
+  display: grid;
+  justify-items: end;
   color: var(--desk-text-muted);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  line-height: var(--space-6);
+  line-height: calc(var(--space-4) + var(--space-1));
 }
-.task-fold { display: grid; place-items: center; height: var(--space-6); }
+.task-time-word { font-size: var(--text-2xs); line-height: var(--space-4); white-space: nowrap; }
+.task-row[data-listed="waiting"] .task-time { color: var(--desk-warning-text); }
+.task-fold,
+.task-handed-head .task-fold { display: grid; place-items: center; color: var(--desk-text-muted); }
 /* The marks, as on her card: the star where an agent is at work, a warning dot after what needs the
    person, a check for what is done; a failure is its words in danger text. */
 .task-mark { flex: none; width: var(--space-3); height: var(--space-3); }
@@ -165,9 +230,8 @@
 .task-detail {
   display: grid;
   gap: var(--space-2);
-  margin: 0 var(--space-2) 0 calc(var(--space-2) + var(--space-3));
-  padding: var(--space-1) 0 var(--space-1) calc(var(--space-3) + var(--space-2));
-  border-left: 1px solid var(--desk-border);
+  margin: 0 var(--space-2) 0 calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-4) + var(--space-1));
+  padding: 0 0 var(--space-1);
 }
 .task-progress {
   appearance: none;
@@ -264,7 +328,7 @@
   -webkit-line-clamp: 4;
 }
 .task-meta { margin: 0; color: var(--desk-text-muted); font-size: var(--text-2xs); }
-.task-acts { display: flex; gap: var(--space-1); padding-left: calc(var(--space-2) + var(--space-6) + var(--space-2)); }
+.task-acts { display: flex; gap: var(--space-1); padding: 0 0 var(--space-2) calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-4) + var(--space-1)); }
 .task-acts:empty { display: none; }
 .task-empty {
   margin: 0;
@@ -282,5 +346,7 @@
 @media (forced-colors: active) {
   .task-dock-button.is-open { outline: 2px solid Highlight; outline-offset: -2px; }
   .task-mark:is([data-state="working"], [data-state="needs"], [data-state="needs_input"]) { background: CanvasText; }
+  .task-status { border-color: CanvasText; }
+  .task-icon[data-tone]::after { background: CanvasText; }
   .task-progress::-webkit-progress-value { background: Highlight; }
 }
