@@ -192,4 +192,26 @@ describe("how a turn ends", () => {
     turn.delta("Saving");
     expect(turn.key()).toBe(key);
   });
+
+  it("calls_that_run_together_take_the_hints_of_their_own_runs", () => {
+    // Three windows close at once (ADR 0776): the second's answer comes back last and names its
+    // window only then, yet it goes to its own call, not to the newest.
+    const turn = new TurnModel("Close these", 0);
+    const closes = ["c1", "c2", "c3"].map((id) =>
+      call(id, "desk.windows.close", "desk", "Close a window"),
+    );
+    const window = (id: string) => ({ window: { id, title: id.toUpperCase() } });
+    const started: Array<string | undefined> = [];
+    for (const [n, close] of closes.entries()) {
+      turn.step(close.out, n);
+      started.push(turn.newest("desk.windows.close"));
+    }
+    expect(started).toEqual(["c1", "c2", "c3"]);
+    turn.hint("desk.windows.close", window("w1"), "c1");
+    turn.hint("desk.windows.close", window("w3"), "c3");
+    turn.hint("desk.windows.close", window("w2"), "c2");
+    const rows = turn.rows();
+    expect(rows.map((r) => r.key).sort()).toEqual(["window:w1", "window:w2", "window:w3"]);
+    expect(rows.every((r) => r.calls === 1)).toBe(true);
+  });
 });

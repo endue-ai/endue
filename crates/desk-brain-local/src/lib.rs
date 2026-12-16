@@ -43,7 +43,7 @@ use serde_json::Value;
 use crate::events::{completed, delta, started, tool_call};
 use crate::http::Endpoint;
 use crate::ollama::Ollama;
-use crate::store::{State, Waiting, invalid, not_found};
+use crate::store::{State, Waiting, check_ttl, invalid, not_found};
 use crate::time::rfc3339;
 
 /// A brain on this machine: Ollama or Claude Code for the answers, a JSON file for everything else.
@@ -60,14 +60,14 @@ pub struct LocalBrain {
 
 /// What a tool result leads to.
 enum Step {
-    /// Another call of the same answer goes out.
-    Next(ToolCall),
+    /// Another call of the same answer goes out; none when they all went out at once (ADR 0776).
+    Next(Option<ToolCall>),
     /// Every result is in: these messages go to the model with the turn's tools (`None`: the
-    /// brain's own), and `prefix` joins the conversation.
+    /// brain's own) and whether the client runs calls together, and `prefix` joins the conversation.
     Ask {
         prefix: Vec<Value>,
         messages: Vec<Value>,
-        tools: Option<Vec<Value>>,
+        tools: (Option<Vec<Value>>, bool),
     },
 }
 
@@ -205,16 +205,17 @@ impl LocalBrain {
     }
 
     /// Keep what the model answered and end this part of the turn: with the first tool call when
-    /// it asked for tools, otherwise with its stop reason. `tools` are the turn's, for its rest.
+    /// it asked for tools, or every call when the client runs them together (ADR 0776), otherwise
+    /// with its stop reason. `tools` are the turn's, for its rest, and whether calls go together.
     fn finish(
         &self,
         (session_id, turn_id): (&str, &str),
         prefix: Vec<Value>,
         answer: Answer,
-        tools: Option<Vec<Value>>,
+        (tools, together): (Option<Vec<Value>>, bool),
         on_event: &mut dyn FnMut(TurnEvent),
     ) -> Result<(), BrainFailure> {
-        let first = self.change(|state, now| {
+        let out = self.change(|state, now| {
             let calls: Vec<ToolCall> = answer
                 .calls
                 .iter()
@@ -229,22 +230,24 @@ impl LocalBrain {
             let stored = state.session_mut(session_id)?;
             stored.keep(prefix);
             stored.updated_at = rfc3339(now);
-            let Some(first) = calls.first().cloned() else {
+            if calls.is_empty() {
                 stored.messages.push(ollama::assistant(&answer.text, &[]));
                 stored.waiting = None;
-                return Ok(None);
-            };
+                return Ok(calls);
+            }
+            let out = calls[..if together { calls.len() } else { 1 }].to_vec();
             stored.waiting = Some(Waiting {
                 turn_id: turn_id.to_owned(),
                 assistant: ollama::assistant(&answer.text, &answer.calls),
                 calls,
                 results: Vec::new(),
                 tools,
+                together,
             });
-            Ok(Some(first))
+            Ok(out)
         })?;
-        let ended = first.is_none();
-        if let Some(call) = first {
+        let ended = out.is_empty();
+        for call in out {
             on_event(tool_call(turn_id, call));
         }
         on_event(completed(turn_id, answer.stop));
@@ -303,6 +306,8 @@ impl Brain for LocalBrain {
         let asked = (offer.tools.as_slice(), offer.required);
         let answer = self.ask(&messages, asked, &turn_id, true, on_event)?;
         let tools = request.tools.is_some().then_some(offer.tools);
+        let together = request.parallel_tool_calls == Some(true);
+        let tools = (tools, together);
         self.finish((session_id, &turn_id), vec![user], answer, tools, on_event)
     }
 
@@ -344,7 +349,7 @@ impl Brain for LocalBrain {
                 waiting.results.push(result);
                 let next = waiting.calls[waiting.results.len()].clone();
                 stored.updated_at = rfc3339(now);
-                return Ok(Step::Next(next));
+                return Ok(Step::Next((!waiting.together).then_some(next)));
             }
             // The last result stays out of the state until the model has answered, so a failed
             // request can be retried with the same result.
@@ -353,7 +358,7 @@ impl Brain for LocalBrain {
             prefix.push(result);
             let mut messages = stored.messages.clone();
             messages.extend(prefix.iter().cloned());
-            let tools = waiting.tools.clone();
+            let tools = (waiting.tools.clone(), waiting.together);
             Ok(Step::Ask {
                 prefix,
                 messages,
@@ -362,7 +367,9 @@ impl Brain for LocalBrain {
         })?;
         match step {
             Step::Next(call) => {
-                on_event(tool_call(turn_id, call));
+                if let Some(call) = call {
+                    on_event(tool_call(turn_id, call));
+                }
                 on_event(completed(turn_id, StopReason::ToolCall));
                 Ok(())
             }
@@ -371,7 +378,7 @@ impl Brain for LocalBrain {
                 messages,
                 tools,
             } => {
-                let offered = tools.as_deref().unwrap_or(&self.tools);
+                let offered = tools.0.as_deref().unwrap_or(&self.tools);
                 let answer = self.ask(&messages, (offered, false), turn_id, false, on_event)?;
                 self.finish((session_id, turn_id), prefix, answer, tools, on_event)
             }
@@ -434,15 +441,5 @@ impl Brain for LocalBrain {
     fn list_spaces(&self) -> Result<SpaceList, BrainFailure> {
         self.backend.reachable()?;
         Ok(SpaceList { items: Vec::new() })
-    }
-}
-
-fn check_ttl(seconds: u64) -> Result<(), BrainFailure> {
-    if (5..=3600).contains(&seconds) {
-        Ok(())
-    } else {
-        Err(invalid(format!(
-            "ttlSeconds must be between 5 and 3600, not {seconds}."
-        )))
     }
 }

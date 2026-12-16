@@ -186,13 +186,13 @@ export function mountTurns(
     const mine = runs.run(id);
     if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
     if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
-    if (hint.window || hint.agent) mine.do((t) => t.hint(id, hint));
+    if (hint.window || hint.agent) mine.do((t, call) => t.hint(id, hint, call));
     return ({ batch, url, failed, more }: Said) =>
-      mine.do((t) => {
+      mine.do((t, call) => {
         if (batch) t.handed(batch);
         if (url && hint.agent) t.url(`endue:${hint.agent.id}`, url);
-        if (failed !== undefined) t.hint(id, { ...hint, failed });
-        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window });
+        if (failed !== undefined) t.hint(id, { ...hint, failed }, call);
+        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window }, call);
       });
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
@@ -204,7 +204,9 @@ export function mountTurns(
       checked = mergeParts(checked, partsOf(args));
       card.checked(checked);
     }
-    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint);
+    // Calls that run together answer in any order: each answer goes to its own call (ADR 0776).
+    const call = live ? card.callOf(id) : undefined;
+    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint, call);
     return (result) => {
       const said = answered(id, hint, result);
       task(said);
@@ -214,8 +216,9 @@ export function mountTurns(
         work(handed(ctx.store.get()));
       }
       if (said.url && hint.agent) urls.set(`endue:${hint.agent.id}`, said.url);
-      if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed });
-      if (said.more.window && !hint.window) card.hint(id, { ...hint, window: said.more.window });
+      if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed }, call);
+      if (said.more.window && !hint.window)
+        card.hint(id, { ...hint, window: said.more.window }, call);
     };
   });
 

@@ -70,6 +70,9 @@ pub struct Waiting {
     /// the brain's own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub tools: Option<Vec<Value>>,
+    /// Every call went out at once, and the client runs them together (ADR 0776).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub together: bool,
 }
 
 impl State {
@@ -293,4 +296,15 @@ pub fn not_found(message: impl Into<String>) -> BrainFailure {
 
 pub fn internal(message: impl Into<String>) -> BrainFailure {
     refusal(500, BrainErrorCode::Internal, message.into(), None)
+}
+
+/// A lease lasts 5 to 3600 seconds.
+pub fn check_ttl(seconds: u64) -> Result<(), BrainFailure> {
+    if (5..=3600).contains(&seconds) {
+        Ok(())
+    } else {
+        Err(invalid(format!(
+            "ttlSeconds must be between 5 and 3600, not {seconds}."
+        )))
+    }
 }

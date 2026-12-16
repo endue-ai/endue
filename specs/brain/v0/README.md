@@ -18,6 +18,11 @@ A turn streams `turn.started`, any number of `text.delta`, then `turn.completed`
 When the brain needs a tool it sends `tool.call` and completes with `stopReason: tool_call`; endue runs
 the tool and posts the result to `submitToolResult`, which streams the rest of the turn.
 
+A turn with `parallelToolCalls` (endue ADR 0776) gets every call of one answer at once: one `tool.call`
+each, then `turn.completed` with `tool_call`. endue runs them together and posts their results in the
+order of the calls; each result but the last is answered with `turn.completed` `tool_call` alone, and
+the last one streams the rest of the turn. Without it the brain sends one call at a time.
+
 A call names the agent that makes it (`agentId`). endue runs it as the caller `agent:<agentId>`: `echo`,
 or any bridge method by its name with the arguments as its params (`cmd.invoke` answers with the
 command's result), or a command (ADR 0088). The agent's grants are its own and never reach past

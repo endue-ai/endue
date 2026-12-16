@@ -1,5 +1,5 @@
 //! A brain.say turn's sink (conversation.rs): the brain's stream events as brain.turn events, the
-//! answer so far, and the tool call the turn waits on.
+//! answer so far, and the tool calls the turn waits on.
 
 use std::mem;
 use std::sync::Arc;
@@ -18,7 +18,8 @@ pub(crate) struct Sink<'a> {
     events: &'a EventBus,
     pub(crate) turn: &'a str,
     pub(crate) offline: bool,
-    pub(crate) pending: Option<(String, ToolCall)>,
+    /// The calls the brain asked for and the turn has not run yet, in order (ADR 0776).
+    pub(crate) pending: Vec<(String, ToolCall)>,
     pub(crate) answer: String,
     pub(crate) completed: bool,
     pub(crate) failed: bool,
@@ -38,7 +39,7 @@ impl<'a> Sink<'a> {
             events,
             turn,
             offline: false,
-            pending: None,
+            pending: Vec::new(),
             answer: String::new(),
             completed: false,
             failed: false,
@@ -161,7 +162,7 @@ impl<'a> Sink<'a> {
                     None => self.publish(BrainTurnKind::Delta, Some(&delta.text)),
                 }
             }
-            TurnEvent::ToolCall(call) => self.pending = Some((call.turn_id, call.call)),
+            TurnEvent::ToolCall(call) => self.pending.push((call.turn_id, call.call)),
             TurnEvent::TurnCompleted(done) if done.stop_reason == StopReason::ToolCall => {}
             TurnEvent::TurnCompleted(_) => {
                 self.completed = true;

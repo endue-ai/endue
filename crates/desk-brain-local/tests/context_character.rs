@@ -43,6 +43,7 @@ fn request(lease: &str, tools: Option<Vec<ToolDefinition>>) -> TurnRequest {
             episodes: None,
             working: None,
         }),
+        parallel_tool_calls: None,
     }
 }
 

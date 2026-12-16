@@ -24,6 +24,7 @@ use crate::agents::agent_of;
 use crate::answer_shown::Shown;
 use crate::approvals::Action;
 use crate::conversation::{BrainMode, BrainOptions, Conversation, Tools};
+use crate::conversation_tools::{GroupEvent, Ran};
 use crate::desk_context::Said;
 use crate::eris_context::DESK_REMEMBER;
 use crate::handler::{Answer, Core, error, json};
@@ -209,6 +210,38 @@ impl Tools for AgentTools {
         self.core()
             .map(|core| core.answers_shown.take(turn))
             .unwrap_or_default()
+    }
+
+    fn together(&self, call: &ToolCall) -> Option<String> {
+        self.core()?.together_key(call)
+    }
+
+    fn run_group(
+        &self,
+        turn: &str,
+        calls: &[ToolCall],
+        most: usize,
+        on: &mut dyn FnMut(GroupEvent),
+    ) {
+        let caller = Some(self.caller.clone());
+        match self.core() {
+            Some(core) => core.run_group_as(turn, calls, most, &|_| caller.clone(), on),
+            None => {
+                for (at, call) in calls.iter().enumerate() {
+                    on(GroupEvent::Started(at));
+                    let (output, failed) = echo(call);
+                    let shown = Shown::default();
+                    on(GroupEvent::Done(
+                        at,
+                        Ran {
+                            output,
+                            failed,
+                            shown,
+                        },
+                    ));
+                }
+            }
+        }
     }
 
     fn ended(&self, turn: &str) {

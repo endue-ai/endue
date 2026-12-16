@@ -25,39 +25,63 @@ impl Shown {
     }
 }
 
-/// Turns whose last answered call is kept, at most; a turn that never took its own is dropped.
+/// Turns whose answered calls are kept, at most; a turn that never took its own is dropped.
 const KEPT: usize = 64;
+/// Answered calls kept for one turn, at most: the oldest go first.
+const PER_TURN: usize = 32;
 
-/// The last answered call's `Shown` of each turn that is running a call.
+/// What the answered calls of each turn that is running calls showed, by invocation: one call takes
+/// its own (`claim`) when calls of a turn run together (ADR 0776), a call run alone the latest.
 #[derive(Default)]
-pub(crate) struct AnswersShown(Mutex<HashMap<String, Shown>>);
+pub(crate) struct AnswersShown(Mutex<HashMap<String, Vec<(String, Shown)>>>);
 
 impl AnswersShown {
-    /// A call of the desk's turn `turn` was answered: what it showed replaces what an earlier call
-    /// of the turn left.
-    pub(crate) fn answered(&self, turn: &str, shown: Shown) {
+    /// Invocation `invocation` of the desk's turn `turn` was answered: what it showed is the turn's
+    /// latest, even when it showed nothing.
+    pub(crate) fn answered(&self, turn: &str, invocation: &str, shown: Shown) {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        if shown == Shown::default() {
-            kept.remove(turn);
-            return;
-        }
         if kept.len() >= KEPT && !kept.contains_key(turn) {
             kept.clear();
         }
-        kept.insert(turn.to_owned(), shown);
+        let calls = kept.entry(turn.to_owned()).or_default();
+        calls.retain(|(id, _)| id != invocation);
+        if calls.len() >= PER_TURN {
+            calls.remove(0);
+        }
+        calls.push((invocation.to_owned(), shown));
     }
 
     /// An answer to a call of turn `turn`, if the call had one, gives up what it showed.
     pub(crate) fn keep(&self, turn: Option<&str>, params: &mut CmdAnswerParams) {
         if let Some(turn) = turn {
-            self.answered(turn, Shown::of(params));
+            let invocation = params.invocation_id.clone();
+            self.answered(turn, &invocation, Shown::of(params));
         }
     }
 
-    /// What the last answered call of turn `turn` showed, once.
+    /// What the last answered call of turn `turn` showed, once: the turn's other answers go too.
     pub(crate) fn take(&self, turn: &str) -> Shown {
         let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        kept.remove(turn).unwrap_or_default()
+        let calls = kept.remove(turn).unwrap_or_default();
+        calls
+            .into_iter()
+            .last()
+            .map(|(_, shown)| shown)
+            .unwrap_or_default()
+    }
+
+    /// What invocation `invocation` of turn `turn` showed, once.
+    pub(crate) fn claim(&self, turn: &str, invocation: &str) -> Shown {
+        let mut kept = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let Some(calls) = kept.get_mut(turn) else {
+            return Shown::default();
+        };
+        let at = calls.iter().position(|(id, _)| id == invocation);
+        let shown = at.map(|at| calls.remove(at).1).unwrap_or_default();
+        if calls.is_empty() {
+            kept.remove(turn);
+        }
+        shown
     }
 }
 
@@ -110,8 +134,8 @@ mod tests {
     #[test]
     fn a_turn_takes_its_last_answer_once() {
         let kept = AnswersShown::default();
-        kept.answered("t1", Shown::of(&mut answer(true, "first")));
-        kept.answered("t1", Shown::of(&mut answer(true, "second")));
+        kept.answered("t1", "i-1", Shown::of(&mut answer(true, "first")));
+        kept.answered("t1", "i-2", Shown::of(&mut answer(true, "second")));
         assert_eq!(kept.take("t1").gist.as_deref(), Some("second"));
         assert_eq!(kept.take("t1"), Shown::default());
     }
@@ -119,8 +143,8 @@ mod tests {
     #[test]
     fn an_answer_that_shows_nothing_clears_the_last_one() {
         let kept = AnswersShown::default();
-        kept.answered("t1", Shown::of(&mut answer(true, "first")));
-        kept.answered("t1", Shown::default());
+        kept.answered("t1", "i-1", Shown::of(&mut answer(true, "first")));
+        kept.answered("t1", "i-2", Shown::default());
         assert_eq!(kept.take("t1"), Shown::default());
     }
 
@@ -128,10 +152,25 @@ mod tests {
     fn turns_that_never_take_theirs_are_dropped() {
         let kept = AnswersShown::default();
         for n in 0..KEPT {
-            kept.answered(&format!("t{n}"), Shown::of(&mut answer(true, "left")));
+            kept.answered(
+                &format!("t{n}"),
+                "i-1",
+                Shown::of(&mut answer(true, "left")),
+            );
         }
-        kept.answered("late", Shown::of(&mut answer(true, "late")));
+        kept.answered("late", "i-1", Shown::of(&mut answer(true, "late")));
         assert_eq!(kept.take("t0"), Shown::default());
         assert_eq!(kept.take("late").gist.as_deref(), Some("late"));
+    }
+
+    #[test]
+    fn calls_that_run_together_each_claim_their_own() {
+        let kept = AnswersShown::default();
+        kept.answered("t1", "i-1", Shown::of(&mut answer(true, "first")));
+        kept.answered("t1", "i-2", Shown::of(&mut answer(true, "second")));
+        assert_eq!(kept.claim("t1", "i-1").gist.as_deref(), Some("first"));
+        assert_eq!(kept.claim("t1", "i-1"), Shown::default());
+        assert_eq!(kept.claim("t1", "i-2").gist.as_deref(), Some("second"));
+        assert_eq!(kept.take("t1"), Shown::default());
     }
 }

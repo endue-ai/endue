@@ -51,7 +51,10 @@ export interface TurnCard {
    */
   begin(line: string, about?: Component[], spoken?: boolean): void;
   step(step: BrainStep, hint?: Hint): void;
-  hint(command: string, hint: Hint): void;
+  /** What a call of `command` names; `callId` is that call when the run knows it (ADR 0776). */
+  hint(command: string, hint: Hint, callId?: string): void;
+  /** The call of `command` the desk starts now: the newest one. */
+  callOf(command: string): string | undefined;
   needs(approvalId: string, waiting: boolean): void;
   answer(soFar: string): void;
   /** The turn ended; true when the card stays: it has rows to show. */
@@ -330,8 +333,11 @@ export function mountTurnCard(
       turn?.step(step, now(), hint);
       draw();
     },
-    hint(command, hint) {
-      turn?.hint(command, hint);
+    callOf(command) {
+      return turn?.newest(command);
+    },
+    hint(command, hint, callId) {
+      turn?.hint(command, hint, callId);
       draw(true);
     },
     needs(approvalId, waiting) {
