@@ -94,7 +94,11 @@ impl<'a> Sink<'a> {
         if self.stopped() {
             return;
         }
+        // Ended before anyone hears it: a line said on its completed never finds it still going.
         let ends = matches!(kind, BrainTurnKind::Completed | BrainTurnKind::Error);
+        if let Some(done) = self.done.as_ref().filter(|_| ends) {
+            done.store(true, Ordering::SeqCst);
+        }
         self.events.publish(BridgeEvent::BrainTurn(BrainTurnEvent {
             event: Default::default(),
             data: BrainTurnData {
@@ -106,9 +110,6 @@ impl<'a> Sink<'a> {
                 reason,
             },
         }));
-        if let Some(done) = self.done.as_ref().filter(|_| ends) {
-            done.store(true, Ordering::SeqCst);
-        }
     }
 
     /// A tool step: Eris hands work to a command (`Tool`), or its answer went back (`ToolResult`).
