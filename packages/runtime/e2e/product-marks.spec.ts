@@ -4,7 +4,7 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { open, run, until, untilScene } from "./first-run";
 import { DESK, openShell, step } from "./shell-helpers";
 
-// endue's product words as endue.ai draws them (ADR 0777): in the avatar's menu, "endue ID" and the
+// endue's product words as endue.ai draws them (ADR 0778): in the avatar's menu, "endue ID" and the
 // endue AI brain show their word as a hand-written mark in the product colour, lavender in the dark
 // and a step deeper in the light (on a filled button, the button's ink), while the words stay "endue
 // ID" to read and to find, and a button that names one is as tall as its neighbour that does not.

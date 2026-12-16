@@ -1,5 +1,5 @@
 /**
- * endue's product words as endue.ai draws them (ADR 0777): after "endue", the word that names the
+ * endue's product words as endue.ai draws them (ADR 0778): after "endue", the word that names the
  * product (AI, Space, Live, OS, ID) is a hand-written mark in the product colour (`productMark`),
  * tilted 4 degrees. Each mark is the outline of Caveat Bold, glyph after glyph without kerning, as
  * endue.ai's wordmarks are, so no font loads and every page draws the same shapes. Caveat is under

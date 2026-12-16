@@ -3,7 +3,7 @@ import { PRODUCTS, type Product, productSize, splitProducts } from "./products";
 const SVG = "http://www.w3.org/2000/svg";
 
 /**
- * A product's name as endue.ai draws it (ADR 0777): "endue" in the text's own type and colour, then
+ * A product's name as endue.ai draws it (ADR 0778): "endue" in the text's own type and colour, then
  * the product's word as its hand-written mark in `--desk-product-mark` (on a fill, the fill's ink),
  * tilted 4 degrees. The word
  * stays in the page as hidden text, so the name is read aloud, found and copied as "endue ID". The

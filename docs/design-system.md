@@ -26,7 +26,7 @@ Before a UI change, people read this page and agents follow `.claude/skills/desi
    which shows only while the turn runs; a done row has a check, one that needs the person a warning
    dot after its words, one that failed its words in danger text (ADR 0409; working line 2026-12-06,
    #1010). The one other colour is endue's own: the hand-written word of a product's name ("endue
-   ID", "endue AI") is drawn in `--desk-product-mark`, as endue.ai draws it (ADR 0777; see Product
+   ID", "endue AI") is drawn in `--desk-product-mark`, as endue.ai draws it (ADR 0778; see Product
    names below).
 3. **Status is a sentence.** Say who is doing what ("Eris is reading the file."); a badge or dot comes
    after the words, never alone. A coloured surface only for a warning, a failure or what needs the
@@ -94,7 +94,7 @@ using the same sheets. A standalone page can use the built `tokens.css`, `base.c
 | Main action | `primary`, `primary-foreground`, `primary-hover` | The ink fill (paper in Stone), its ink, hover fill |
 | Brand on neutral surfaces | `primary-text`, `primary-subtle`, `primary-soft`, `primary-border` | Link text, the sunken, selected and border surfaces |
 | Agent at work | `star` | The star (`.desk-star`), the glow of a window Eris uses, her errand's thread and answer, and her ring while she reads (ADR 0271, ADR 0275); 3:1 on every surface |
-| endue's products | `product-mark` | The hand-written word of a product's name ("endue ID"), lavender in Stone and a step deeper in Ink, as endue.ai draws it (ADR 0777); 3:1 on the background, card and popover; nothing else |
+| endue's products | `product-mark` | The hand-written word of a product's name ("endue ID"), lavender in Stone and a step deeper in Ink, as endue.ai draws it (ADR 0778); 3:1 on the background, card and popover; nothing else |
 | Status | `success`, `warning`, `danger`, `info` | Each has `-foreground`, `-text`, `-soft`, `-border` companions |
 | Structure | `border`, `input`, `ring` | Dividers, control borders, keyboard focus |
 | Floating layers | `tooltip`, `tooltip-text`, `scrim`, `shadow-sm`, `shadow-md`, `shadow-lg` | Overlays and their text |
@@ -143,7 +143,7 @@ reads the tokens follows a theme's typeface, corners, density and motion without
 
 endue's products are named as endue.ai names them: "endue", then the product's word (AI, Space, Live,
 OS, ID) as a hand-written mark, Caveat Bold's outline tilted 4 degrees, in `--desk-product-mark`
-(ADR 0777). `@endue-ai/ui` draws it, in the shell and on every page alike:
+(ADR 0778). `@endue-ai/ui` draws it, in the shell and on every page alike:
 
 - `productText(text)` returns the words with every "endue ID", "endue AI", "endue Space", "endue Live"
   and "endue OS" in them drawn as the name, in one span; words without a name stay the string they

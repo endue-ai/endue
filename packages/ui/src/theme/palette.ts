@@ -129,7 +129,7 @@ export function paletteFrom(colors: readonly string[], scheme: Scheme): BrandPal
     // A brand's colour is its star too: it already stands 3:1 from the grounds.
     star: hex(primary),
     // endue's product words keep endue's lavender, whatever the brand; the gate moves its lightness
-    // until it stands 3:1 from the grounds (ADR 0777).
+    // until it stands 3:1 from the grounds (ADR 0778).
     productMark: desk.productMark,
   });
   for (const s of STATUSES) {

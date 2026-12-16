@@ -38,7 +38,7 @@ export const NON_TEXT_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // The star, the one colour, marks an agent at work: it stands 3:1 like a control (ADR 0265).
   ["star", "background"],
   ["star", "card"],
-  // An endue product's hand-written word is large text in its one colour (ADR 0777).
+  // An endue product's hand-written word is large text in its one colour (ADR 0778).
   ["productMark", "background"],
   ["productMark", "card"],
   ["productMark", "popover"],

@@ -1,5 +1,5 @@
 // endue ID by its mark: wherever the sign-in names "endue ID", its "ID" is the hand-written mark
-// endue.ai draws, in the product colour (`--desk-product-mark`, ADR 0777), so the account reads as
+// endue.ai draws, in the product colour (`--desk-product-mark`, ADR 0778), so the account reads as
 // endue ID at a glance.
 import { productName } from "@endue-ai/ui";
 

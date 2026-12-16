@@ -68,7 +68,7 @@ const ROLES: Record<string, string> = {
   primaryBorder: "primary-border",
   accent: "primary",
   star: "star",
-  // endue.ai's product mark (ADR 0777): its sheets give it the lavender, which the published tokens
+  // endue.ai's product mark (ADR 0778): its sheets give it the lavender, which the published tokens
   // name as `brand-lavender`.
   productMark: "brand-lavender",
   ...status("success", "success"),
