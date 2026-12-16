@@ -88,7 +88,8 @@ describe("the turn card", () => {
     const mail = tool("c1", "endue.mail.latest", "endue.mail", "Latest mail");
     c.step(mail);
     c.step(result(mail));
-    const parts = [...c.el.children]
+    // The parts that scroll in the card's body, then the working line at its foot.
+    const parts = [...c.el.querySelectorAll(":scope > .turn-body > *, :scope > .turn-working")]
       .filter((el) => !(el as HTMLElement).hidden && !el.classList.contains("sr-only"))
       .map((el) => el.className);
     expect(parts).toEqual(["turn-line", "turn-rows", "turn-answer", "turn-working"]);
@@ -431,7 +432,8 @@ describe("the turn card's previous answer (#1479)", () => {
     );
     expect(before?.title).toBe(flip);
     // First the previous answer, then the new line, then the working line.
-    const parts = [...c.el.children]
+    // The parts that scroll in the card's body, then the working line at its foot.
+    const parts = [...c.el.querySelectorAll(":scope > .turn-body > *, :scope > .turn-working")]
       .filter((el) => !(el as HTMLElement).hidden && !el.classList.contains("sr-only"))
       .map((el) => el.className);
     expect(parts).toEqual(["turn-before", "turn-line", "turn-working"]);

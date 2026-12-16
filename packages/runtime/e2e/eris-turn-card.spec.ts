@@ -200,6 +200,55 @@ test("with reduced motion and on the narrowest desk the card holds", async ({ pa
   await shot(page, "3-narrow");
 });
 
+test("a long turn stays in her card: its body scrolls, its working line stays", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en");
+  await tell(page, "Close every window on my desk");
+  // Thirty windows closed one after another, as on the person's desk: more rows than her card holds.
+  await page.evaluate(() => {
+    const turn = window.__shell.bridge.fake.turn();
+    if (!turn) throw new Error("no turn held");
+    for (let i = 0; i < 30; i++) {
+      const close = {
+        callId: `c${i}`,
+        command: "desk.windows.close",
+        provider: `endue.app${i}`,
+        title: "Close window",
+      };
+      turn.step({ kind: "tool", ...close });
+      turn.step({ kind: "tool-result", ...close, ok: true });
+    }
+    turn.answer("I closed every window.");
+  });
+  await step(page, 1200);
+  await step(page, 600);
+  const said = page.locator(".eris-said");
+  const card = page.locator(".turn-card");
+  const body = card.locator(".turn-body");
+  await expect(card).toBeVisible();
+  await expect(card.locator(".turn-row")).toHaveCount(30);
+  // Nothing of the card draws below her card's box, and the working line with Stop is in it.
+  const inside = await page.evaluate(() => {
+    const box = (s: string) => (document.querySelector(s) as HTMLElement).getBoundingClientRect();
+    const frame = box(".eris-said");
+    const parts = [".turn-card", ".turn-body", ".turn-working", ".turn-stop"].map(box);
+    return parts.every((r) => r.bottom <= frame.bottom + 0.5 && r.top >= frame.top - 0.5);
+  });
+  expect(inside).toBe(true);
+  await expect(card.locator(".turn-stop")).toBeInViewport();
+  // The body scrolls, kept at its foot while she works.
+  const scroll = () =>
+    body.evaluate((el) => ({
+      scrolls: el.scrollHeight > el.clientHeight,
+      atFoot: el.scrollHeight - el.scrollTop - el.clientHeight < 2,
+    }));
+  expect(await scroll()).toEqual({ scrolls: true, atFoot: true });
+  const height = await said.evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(800);
+  await shot(page, "6-long-turn");
+});
+
 test("the next line keeps her previous answer apart, above it (#1479)", async ({ page }) => {
   await openShell(page, "?lang=en");
   await tell(page, "What does flip mean?");
