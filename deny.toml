@@ -14,6 +14,12 @@ ignore = [
   { id = "RUSTSEC-2026-0370", reason = "zvariant, transitive via accesskit_unix on zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0371", reason = "zbus_names, transitive via accesskit_unix on zbus 5; no release on zbus 6 yet" },
   { id = "RUSTSEC-2026-0372", reason = "zvariant_derive, transitive via accesskit_unix on zbus 5; no release on zbus 6 yet" },
+  # The speaker model's engine, tract 0.21 (desk-speaker). Its fixed 0.21 releases pin libm and half
+  # against wasmtime's; tract 0.23 drops all three, and waits for a run of the model test on recorded
+  # voices (crates/desk-speaker/tests/model.rs). Remove them with that raise.
+  { id = "RUSTSEC-2026-0217", reason = "tract-nnef's NNEF parser; desk-speaker loads one ONNX file pinned by its hash (desk-voice), never NNEF" },
+  { id = "RUSTSEC-2026-0319", reason = "anymap2, unmaintained, in liquid, which tract-linalg 0.21 builds with" },
+  { id = "RUSTSEC-2024-0436", reason = "paste, unmaintained, a macro of tract-core and tract-linalg 0.21" },
 ]
 
 [licenses]
@@ -66,7 +72,6 @@ skip = [
   { crate = "getrandom@0.3.4", reason = "jsonschema, and ahash under it and winit; the shell asks for it too" },
   { crate = "hashbrown@0.14.5", reason = "boa_engine's dashmap" },
   { crate = "hashbrown@0.16.1", reason = "wasmtime's gimli and wgpu's gpu-allocator" },
-  { crate = "io-lifetimes@2.0.4", reason = "wasmtime-wasi's fs-set-times" },
   { crate = "itertools@0.10.5", reason = "prost-derive 0.11, under tract-onnx 0.21" },
   { crate = "itertools@0.12.1", reason = "tract-data 0.21" },
   { crate = "itertools@0.13.0", reason = "liquid, which tract-linalg 0.21 builds with" },
