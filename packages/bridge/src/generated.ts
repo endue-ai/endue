@@ -4899,8 +4899,144 @@ export interface BrainConversationsNewResult {
   conversation: BrainConversation;
 }
 
-/** A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can. */
-export type BrainName = "endue" | "local" | "echo" | "claude" | "codex";
+/** The connections Eris's brain can be (#1411): those the person added and those init.yaml names, and the OpenAI-compatible servers found on this computer at their usual ports (Ollama 11434, LM Studio 1234, llama.cpp 8080). The runtime alone may ask. */
+export interface BrainConnectionsListRequest {
+  id: RequestId;
+  method: "brain.connections.list";
+  params: BrainConnectionsListParams;
+}
+
+/** Parameters of brain.connections.list. */
+export interface BrainConnectionsListParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.connections.list: the connections, by id, and the servers found that no connection names yet. */
+export interface BrainConnectionsListResult {
+  connections: BrainConnectionInfo[];
+  found: BrainFoundServer[];
+}
+
+/** Add a connection, or change the one with its id (#1411). A key given is kept in the OS keychain (brain/<id>) and never answered, written to settings or logged; forgetKey forgets it; neither keeps what is kept. The change is kept in the brain settings' history, so brain.revert can put it back. The runtime alone may ask. */
+export interface BrainConnectionsSetRequest {
+  id: RequestId;
+  method: "brain.connections.set";
+  params: BrainConnectionsSetParams;
+}
+
+/** Parameters of brain.connections.set. */
+export interface BrainConnectionsSetParams {
+  scope: BrainConversePermission;
+  connection: BrainConnection;
+  /** The connection's key. Never answered. */
+  key?: string;
+  /** Forget the key kept for the connection. */
+  forgetKey?: true;
+}
+
+/** Result of brain.connections.set: the connection as brain.connections.list shows it. */
+export interface BrainConnectionsSetResult {
+  connection: BrainConnectionInfo;
+}
+
+/** Remove a connection the person added, and forget its key (#1411). A connection a role (brain.use, brain.work) names is refused with invalid_params, naming the role. The runtime alone may ask. */
+export interface BrainConnectionsDeleteRequest {
+  id: RequestId;
+  method: "brain.connections.delete";
+  params: BrainConnectionsDeleteParams;
+}
+
+/** Parameters of brain.connections.delete. */
+export interface BrainConnectionsDeleteParams {
+  scope: BrainConversePermission;
+  id: BrainConnectionId;
+}
+
+/** Result of brain.connections.delete. */
+export type BrainConnectionsDeleteResult = Record<string, never>;
+
+/** Ask a connection whether it answers, which models it lists and whether its model calls a tool when asked (#1411): one small request that may cost the person's key a few tokens. The runtime alone may ask. */
+export interface BrainConnectionsCheckRequest {
+  id: RequestId;
+  method: "brain.connections.check";
+  params: BrainConnectionsCheckParams;
+}
+
+/** Parameters of brain.connections.check. */
+export interface BrainConnectionsCheckParams {
+  scope: BrainConversePermission;
+  id: BrainConnectionId;
+}
+
+/** Result of brain.connections.check. ok: the model answered. tools: whether it called the tool it was asked to, absent when that was not learned. error: why it did not answer, or why it answered without tools; never a key. */
+export interface BrainConnectionsCheckResult {
+  ok: boolean;
+  ms: number;
+  models: string[];
+  /** The connection's model is among the models the server lists. */
+  listed: boolean;
+  tools?: boolean;
+  window?: number;
+  error?: string;
+}
+
+/** Put Eris's brain settings back as they were before their last change (#1411): brain.use, brain.work, brain.fallback, brain.local-only, brain.model, brain.claude-model and brain.connections, as the runtime last set them. Keys are not put back. The runtime alone may ask. */
+export interface BrainRevertRequest {
+  id: RequestId;
+  method: "brain.revert";
+  params: BrainRevertParams;
+}
+
+/** Parameters of brain.revert. */
+export interface BrainRevertParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.revert: whether there was a change to put back, and the settings it put back (each without the brain. prefix it has in the runtime's settings). */
+export interface BrainRevertResult {
+  reverted: boolean;
+  keys: string[];
+}
+
+/** A connection's id: lowercase letters, digits and -, as brain.use names it after connection:. */
+export type BrainConnectionId = string;
+
+/** What a connection speaks: openai-compatible, OpenAI's chat completions (LM Studio, llama.cpp, vLLM, MLX, OpenRouter, OpenAI, Gemini, Groq). */
+export type BrainConnectionKind = "openai-compatible";
+
+/** A server Eris's brain can be (#1411): its id, kind, the name people see, its address (with its version path, such as /v1), the model, the window when the person sets it (otherwise what the server says), and whether the model reads pictures. */
+export interface BrainConnection {
+  id: BrainConnectionId;
+  kind: BrainConnectionKind;
+  name: string;
+  url: string;
+  model: string;
+  window?: number;
+  images?: boolean;
+}
+
+/** A connection as brain.connections.list shows it: what BrainConnection says, whether a key is kept for it (never the key), and whether it is on this computer (localhost or a loopback address), where a turn never falls to a brain off it. */
+export interface BrainConnectionInfo {
+  id: BrainConnectionId;
+  kind: BrainConnectionKind;
+  name: string;
+  url: string;
+  model: string;
+  window?: number;
+  images?: boolean;
+  hasKey: boolean;
+  onThisComputer: boolean;
+}
+
+/** An OpenAI-compatible server found on this computer that no connection names: what it is (Ollama, LM Studio, llama.cpp), its address and the models it lists. */
+export interface BrainFoundServer {
+  name: string;
+  url: string;
+  models: string[];
+}
+
+/** A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109), codex (the person's own Codex CLI, asked the same way) or custom (a connection the person added, named beside it, ADR 0712). A chosen brain that cannot answer hands the turn to the work brain, the person's fallback order, then the next of endue, codex, claude and local that can. */
+export type BrainName = "endue" | "local" | "echo" | "claude" | "codex" | "custom";
 
 /** A brain on this machine, named by the model it runs. fallback is true when it answers in place of the chosen brain, which cannot be reached now (ADR 0094). */
 export interface BrainStatusLocal {
@@ -4908,7 +5044,13 @@ export interface BrainStatusLocal {
   model: string;
   /** The brain the desk chose. Absent from desks that cannot choose. */
   brain?: BrainName;
+  /** The connection the desk chose, when brain is custom. */
+  connection?: BrainConnectionId;
   fallback?: boolean;
+  /** The brain on this machine that answers in place of the chosen one, when fallback is true and the desk can say. */
+  answering?: BrainName;
+  /** The connection that answers in place of the chosen brain, when the brain answering is custom. */
+  answeringConnection?: BrainConnectionId;
 }
 
 /** A brain over the network, such as endue AI. credits is left out while the brain reports none. */
@@ -4920,6 +5062,10 @@ export interface BrainStatusCloud {
   brain?: BrainName;
   /** The brain that answers in place of the chosen one, which cannot answer now. Absent while the chosen brain answers. */
   answering?: BrainName;
+  /** The connection the desk chose, when brain is custom. */
+  connection?: BrainConnectionId;
+  /** The connection that answers in place of the chosen brain, when the brain answering is custom. */
+  answeringConnection?: BrainConnectionId;
 }
 
 /** The brain cannot be reached now, or the desk has none. */
@@ -4927,6 +5073,8 @@ export interface BrainStatusOffline {
   mode: "offline";
   /** The brain the desk chose, which cannot be reached now. Absent from desks that cannot choose. */
   brain?: BrainName;
+  /** The connection the desk chose, when brain is custom. */
+  connection?: BrainConnectionId;
 }
 
 /** Progress of a brain.say or brain.ask turn. */
@@ -5102,6 +5250,11 @@ export type BridgeRequest =
   | BrainDelegationsSaveRequest
   | BrainDelegationsListRequest
   | BrainDelegationsClearRequest
+  | BrainConnectionsListRequest
+  | BrainConnectionsSetRequest
+  | BrainConnectionsDeleteRequest
+  | BrainConnectionsCheckRequest
+  | BrainRevertRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -15291,6 +15444,20 @@ export interface BridgeMethodMap {
     params: BrainDelegationsClearParams;
     result: BrainDelegationsClearResult;
   };
+  "brain.connections.list": {
+    params: BrainConnectionsListParams;
+    result: BrainConnectionsListResult;
+  };
+  "brain.connections.set": { params: BrainConnectionsSetParams; result: BrainConnectionsSetResult };
+  "brain.connections.delete": {
+    params: BrainConnectionsDeleteParams;
+    result: BrainConnectionsDeleteResult;
+  };
+  "brain.connections.check": {
+    params: BrainConnectionsCheckParams;
+    result: BrainConnectionsCheckResult;
+  };
+  "brain.revert": { params: BrainRevertParams; result: BrainRevertResult };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
   "cmd.list": { params: CmdListParams; result: CmdListResult };
@@ -15826,6 +15993,11 @@ export const BRIDGE_METHODS = [
   "brain.delegations.save",
   "brain.delegations.list",
   "brain.delegations.clear",
+  "brain.connections.list",
+  "brain.connections.set",
+  "brain.connections.delete",
+  "brain.connections.check",
+  "brain.revert",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",

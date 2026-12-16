@@ -1,0 +1,34 @@
+{
+  "target": "BrainConnectionsListResult",
+  "description": "a connection on this computer with no key, one off it with a key, and Ollama found",
+  "instance": {
+    "connections": [
+      {
+        "id": "lab",
+        "kind": "openai-compatible",
+        "name": "LM Studio",
+        "url": "http://127.0.0.1:1234/v1",
+        "model": "qwen3-30b-a3b",
+        "window": 32768,
+        "hasKey": false,
+        "onThisComputer": true
+      },
+      {
+        "id": "router",
+        "kind": "openai-compatible",
+        "name": "OpenRouter",
+        "url": "https://openrouter.ai/api/v1",
+        "model": "qwen/qwen3-235b-a22b",
+        "hasKey": true,
+        "onThisComputer": false
+      }
+    ],
+    "found": [
+      {
+        "name": "Ollama",
+        "url": "http://127.0.0.1:11434/v1",
+        "models": ["qwen3:14b"]
+      }
+    ]
+  }
+}

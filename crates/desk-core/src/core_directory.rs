@@ -66,9 +66,9 @@ impl Core {
     pub(crate) fn brain_status(&self, caller: &str, params: BrainStatusParams) -> Answer {
         self.converse(caller, params.scope)?;
         let Some(picked) = self.talking() else {
-            return json(offline(None));
+            return json(offline((None, None)));
         };
-        let chosen = picked.chosen;
+        let chosen = (picked.chosen, picked.conversation.connection());
         if picked.conversation.reachable() {
             return json(answering(&picked.conversation, chosen, None));
         }
@@ -126,48 +126,69 @@ fn failed(failure: BrainFailure) -> BridgeError {
     error(code, failure.to_string())
 }
 
-fn offline(brain: Option<BrainName>) -> BrainStatusResult {
+/// The brain the desk chose, and its connection when it is custom (ADR 0712).
+type Chosen<'a> = (Option<BrainName>, Option<&'a str>);
+
+fn offline((brain, connection): Chosen<'_>) -> BrainStatusResult {
     BrainStatusResult::BrainStatusOffline(BrainStatusOffline {
         mode: Default::default(),
         brain,
+        connection: connection.map(str::to_owned),
     })
 }
 
-/// The status of `answering`, which answers in place of the chosen brain (ADR 0094).
+/// The status of `answering`, which answers in place of the chosen brain (ADR 0094). A connection
+/// standing in is named, on this machine as in the cloud.
 fn standing_in(
     conversation: &Conversation,
-    brain: Option<BrainName>,
+    chosen: Chosen<'_>,
     answering: BrainName,
 ) -> BrainStatusResult {
+    let answering_connection = conversation.connection().map(str::to_owned);
     match conversation.mode() {
         BrainMode::Cloud => BrainStatusResult::BrainStatusCloud(BrainStatusCloud {
             mode: Default::default(),
             credits: None,
-            brain,
+            brain: chosen.0,
+            connection: chosen.1.map(str::to_owned),
             answering: Some(answering),
+            answering_connection,
         }),
-        BrainMode::Local { .. } => self::answering(conversation, brain, Some(true)),
+        BrainMode::Local { .. } => match self::answering(conversation, chosen, Some(true)) {
+            BrainStatusResult::BrainStatusLocal(mut local) if answering_connection.is_some() => {
+                local.answering = Some(answering);
+                local.answering_connection = answering_connection;
+                BrainStatusResult::BrainStatusLocal(local)
+            }
+            status => status,
+        },
     }
 }
 
 /// The status of a brain that answers: in the cloud, or on this machine with its model.
 fn answering(
     conversation: &Conversation,
-    brain: Option<BrainName>,
+    (brain, connection): Chosen<'_>,
     fallback: Option<bool>,
 ) -> BrainStatusResult {
+    let connection = connection.map(str::to_owned);
     match conversation.mode() {
         BrainMode::Cloud => BrainStatusResult::BrainStatusCloud(BrainStatusCloud {
             mode: Default::default(),
             credits: None,
             brain,
+            connection,
             answering: None,
+            answering_connection: None,
         }),
         BrainMode::Local { model } => BrainStatusResult::BrainStatusLocal(BrainStatusLocal {
             mode: Default::default(),
             model: model.clone(),
             brain,
+            connection,
             fallback,
+            answering: None,
+            answering_connection: None,
         }),
     }
 }

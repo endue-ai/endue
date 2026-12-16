@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.connections.set with a key",
+  "instance": {
+    "id": 42,
+    "method": "brain.connections.set",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "connection": {
+        "id": "router",
+        "kind": "openai-compatible",
+        "name": "OpenRouter",
+        "url": "https://openrouter.ai/api/v1",
+        "model": "qwen/qwen3-235b-a22b"
+      },
+      "key": "example-key"
+    }
+  }
+}

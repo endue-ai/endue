@@ -213,6 +213,8 @@ pub fn boot(input: BootInput) -> Booted {
     // Database passwords an app keeps for db.open, in the same keychain (ADR 0311).
     // Local MCP servers' secrets, in the same keychain (ADR 0564).
     core = core.with_mcp_keychain(keychain.clone());
+    // The keys of the connections the person adds as Eris's brains, in the same keychain (ADR 0712).
+    let brain_keychain = keychain.clone();
     core = core.with_db_passwords(keychain, Some(data.join("db-passwords.json")));
     // The SSH host keys an app's tunnels trust, by host and port (ADR 0359).
     core = core.with_db_ssh_hosts(Some(data.join("db-ssh-hosts.json")));
@@ -227,7 +229,7 @@ pub fn boot(input: BootInput) -> Booted {
     core = core.with_agent_sessions(data.join("agent-sessions.json"));
     // Eris's brain is the one the runtime's setting chooses, endue AI by default, and the local brain
     // stands in while a remote one cannot be reached (ADR 0094).
-    core = core.with_brains(brains::brains(&data, &home, account));
+    core = core.with_brains(brains::brains(&data, &home, account, brain_keychain));
     if let Some(updater) = updater {
         core = core.with_updater(updater);
     }

@@ -36,6 +36,12 @@ file from loading: that one value falls back to its default, and endue names its
 (`settings.invalid`, ADR 0080). A name the setting lists in `renamed` is read as the setting until the
 file uses the new one. `vectors/valid/bad-values.json` is such a file.
 
+Eris's brains (`desk.brain.*`, ADR 0094, ADR 0712) are the core's own and read on every turn: `use`
+and `work` name a brain or `connection:<id>`, `fallback` lists them in the order to try, `local-only`
+keeps every turn on this computer, and `connections` maps an id to `{ kind, name, url, model, window,
+images, key }`, where `key` names the key's entry in the OS keychain (`brain/<key>`), never the key. A
+value that names nothing is skipped and the default answers; the desk says so once.
+
 ## Profiles and key bindings
 
 | File | Schema | Written by | Holds |

@@ -52,6 +52,7 @@
   "shell.echo": "Echo",
   "shell.claude": "Claude Code",
   "shell.codex": "Codex",
+  "shell.custom": "Verbindung",
   "shell.brainFallback": "Das gewählte Gehirn ist nicht erreichbar, deshalb antwortet das auf diesem Computer.",
   "shell.change": "Ändern",
   "shell.calendar": "Kalender",

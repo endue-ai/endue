@@ -119,17 +119,36 @@ export interface CaptureInForce {
   caller: string;
 }
 
-/** A brain the desk can choose for Eris (ADR 0094); claude is the person's Claude Code (ADR 0109). */
-export type BrainName = "endue" | "local" | "echo" | "claude" | "codex";
+/**
+ * A brain the desk can choose for Eris (ADR 0094); claude is the person's Claude Code (ADR 0109),
+ * custom a connection the person added, named beside it (ADR 0712).
+ */
+export type BrainName = "endue" | "local" | "echo" | "claude" | "codex" | "custom";
 
 /**
- * Which brain answers. `brain` is the one the desk chose, where it can choose; `fallback` marks the
- * local brain answering in place of a chosen one that cannot be reached.
+ * Which brain answers. `brain` is the one the desk chose, where it can choose, and `connection` the
+ * connection when it is custom; `fallback` marks a brain on this machine answering in place of a
+ * chosen one that cannot be reached, `answering` (and `answeringConnection`) the one that does.
  */
 export type BrainStatus =
-  | { mode: "local"; model: string; brain?: BrainName; fallback?: boolean }
-  | { mode: "cloud"; credits: number; brain?: BrainName; answering?: BrainName }
-  | { mode: "offline"; brain?: BrainName };
+  | {
+      mode: "local";
+      model: string;
+      brain?: BrainName;
+      connection?: string;
+      fallback?: boolean;
+      answering?: BrainName;
+      answeringConnection?: string;
+    }
+  | {
+      mode: "cloud";
+      credits: number;
+      brain?: BrainName;
+      connection?: string;
+      answering?: BrainName;
+      answeringConnection?: string;
+    }
+  | { mode: "offline"; brain?: BrainName; connection?: string };
 
 export interface WordTime {
   word: string;

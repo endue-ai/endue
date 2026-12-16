@@ -15,6 +15,8 @@ as the Tauri shell did until Stage 1 of #32 ended.
   the runtime's own commands (`desk_ready`, `desk_relaunch`, `desk_crash`, `take_last_crash`,
   `desk_trace`) do.
 - `grants::RUNTIME_CALLER` (`desk`) and `grants::grant_runtime`.
+- `brains::brains(data, home, account, keychain)`: Eris's brains; `brain_connections::OpenAiConnections`
+  makes the person's connections `LocalBrain`s on `OpenAiCompatible`, keys read per request (ADR 0712).
 - `report::Channel::{Boot, Shell, Compositor, WebHost}`, each with `info`, `warn` and `error`: a line
   for the log, said with `say`. It never waits for the disk. `about` names its subject, for the limit
   on lines that repeat, and `fatal` marks the last line of a process.

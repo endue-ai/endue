@@ -1,0 +1,13 @@
+{
+  "target": "BrainStatusResult",
+  "description": "a connection on this computer chosen, another one answering in its place",
+  "instance": {
+    "mode": "local",
+    "model": "qwen3:14b",
+    "brain": "custom",
+    "connection": "lab",
+    "fallback": true,
+    "answering": "custom",
+    "answeringConnection": "ollama"
+  }
+}

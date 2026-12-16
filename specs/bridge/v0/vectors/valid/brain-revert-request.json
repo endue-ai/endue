@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.revert",
+  "instance": {
+    "id": 46,
+    "method": "brain.revert",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

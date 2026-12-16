@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "a connection's address is http or https",
+  "instance": {
+    "id": 49,
+    "method": "brain.connections.set",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "connection": {
+        "id": "lab",
+        "kind": "openai-compatible",
+        "name": "LM Studio",
+        "url": "file:///etc/hosts",
+        "model": "qwen3-30b-a3b",
+        "window": 32768
+      }
+    }
+  }
+}

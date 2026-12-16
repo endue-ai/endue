@@ -1,0 +1,8 @@
+{
+  "target": "BrainRevertResult",
+  "description": "the talk and work brains put back",
+  "instance": {
+    "reverted": true,
+    "keys": ["use", "work"]
+  }
+}

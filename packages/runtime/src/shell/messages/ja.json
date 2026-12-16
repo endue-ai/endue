@@ -52,6 +52,7 @@
   "shell.echo": "エコー",
   "shell.claude": "Claude Code",
   "shell.codex": "Codex",
+  "shell.custom": "接続",
   "shell.brainFallback": "選択した頭脳に接続できないため、このコンピュータの頭脳が応答しています。",
   "shell.change": "変更",
   "shell.calendar": "カレンダー",
