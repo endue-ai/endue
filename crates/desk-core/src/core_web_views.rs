@@ -41,6 +41,30 @@ impl WebHistoryTarget {
     }
 }
 
+/// A cookie for the views' shared cookie jar, set by the desk itself (ADR 0777): host-only on the
+/// host of `url`, at `path`, HttpOnly, SameSite=Strict, Secure on an https address, for
+/// `expires_in` seconds. No page and no app sets it; its value never shows in a log.
+#[derive(Clone, PartialEq, Eq)]
+pub struct WebCookie {
+    pub url: String,
+    pub name: String,
+    pub value: String,
+    pub path: String,
+    pub expires_in: u64,
+}
+
+impl std::fmt::Debug for WebCookie {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("WebCookie")
+            .field("url", &self.url)
+            .field("name", &self.name)
+            .field("value", &"…")
+            .field("path", &self.path)
+            .field("expires_in", &self.expires_in)
+            .finish()
+    }
+}
+
 /// What shows web views: the shell's compositor and its web host. Called on the bridge's own
 /// threads, never on the shell's event loop.
 pub trait WebViews: Send + Sync {
@@ -83,4 +107,8 @@ pub trait WebViews: Send + Sync {
     fn act(&self, view: &str, at: &str, action: &WebAction) -> Result<WebActResult, WebError>;
     /// Close the view; one that is gone already is no error.
     fn close(&self, view: &str);
+    /// Put `cookie` in the cookie jar every view shares, and answer once it is there.
+    fn set_cookie(&self, _cookie: &WebCookie) -> Result<(), WebError> {
+        Err(WebError::Unsupported("this desk sets no cookies".into()))
+    }
 }
