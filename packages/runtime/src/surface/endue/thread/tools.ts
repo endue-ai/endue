@@ -58,7 +58,7 @@ export function threadTools(
   const { find, pin, pins } = bridge;
   if (!find || !pin || !pins) return undefined;
   const t = (key: EndueKey, vars?: Record<string, string | number>) => text(ctx, key, vars);
-  const el = h("div", { class: "thread-tools", "data-thread-tools": "" });
+  const el = h("div", { class: "thread-findbar", "data-thread-tools": "" });
   const fresh = (): FindState => ({
     open: false,
     query: "",

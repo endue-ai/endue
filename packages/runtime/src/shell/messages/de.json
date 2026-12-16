@@ -230,7 +230,7 @@
   "shell.tileTimerLeft": "Timer · {label} · noch {left}",
   "shell.tileWorking": "Läuft",
   "shell.tileNeedsYou": "Wartet",
-  "shell.tileAlerts": "Meldung",
+  "shell.tileAlerts": "Neu",
   "shell.tileQuiet": "Ruhe",
   "shell.tileNotify": "Mitteilungen · {n} neu",
   "shell.tileNotifyQuiet": "Mitteilungen · Nicht stören · {n} neu",

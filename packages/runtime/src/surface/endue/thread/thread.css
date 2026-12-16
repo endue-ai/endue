@@ -262,8 +262,10 @@
 .thread-head-tools { display: flex; flex: none; align-items: center; gap: var(--space-1); }
 .thread-head-tool { position: relative; }
 .thread-head-count { position: absolute; top: 0; right: 0; min-width: 14px; padding: 0 3px; border-radius: var(--radius-full); background: var(--desk-button-primary-bg); color: var(--desk-button-primary-fg); font-size: var(--text-2xs); line-height: 14px; text-align: center; }
-.thread-tools { display: grid; flex: none; gap: var(--space-2); max-height: 45%; padding: var(--space-2) var(--space-3); overflow-y: auto; border-bottom: var(--desk-border-width) solid var(--desk-border); }
-.thread-tools[hidden] { display: none; }
+/* The find and pins bar over the thread (tools.ts): its own class, so the composer's row of tools
+   (.thread-tools) never takes its height cap and scrolling, which cut the menus that open above it. */
+.thread-findbar { display: grid; flex: none; gap: var(--space-2); max-height: 45%; padding: var(--space-2) var(--space-3); overflow-y: auto; border-bottom: var(--desk-border-width) solid var(--desk-border); }
+.thread-findbar[hidden] { display: none; }
 .thread-find { display: grid; gap: var(--space-1); }
 .thread-find-row { display: flex; align-items: center; gap: var(--space-1); }
 .thread-find-field { flex: 1; min-width: 0; }

@@ -314,7 +314,9 @@ test("talking over Eris stops her", async ({ page }) => {
   await expect(page.locator(".eris")).toHaveAttribute("aria-label", "Eris");
 });
 
-test("working moons cross both sides of the glass and leave independently", async ({ page }) => {
+test("working moons go round her, in front below and behind above, and leave independently", async ({
+  page,
+}) => {
   await page.evaluate(() => {
     const { store } = window.__shell.desk;
     const run = {
@@ -337,24 +339,23 @@ test("working moons cross both sides of the glass and leave independently", asyn
   const helpers = page.locator(".eris [data-helper]");
   await expect(helpers).toHaveCount(2);
   await expect(page.locator(".eris")).toBeVisible();
+  // The faces go once round her in a minute (satellites.ts), on a wide tilted orbit beside her
+  // rather than through her (#1418): below her centre they pass in front, above it behind her.
   const crossings = await page.evaluate(() => {
     const sides = new Map<string, Set<string>>();
     for (let frame = 0; frame < 80; frame++) {
-      window.__shell.step(80);
+      window.__shell.step(800);
       const shell = document.querySelector(".eris-mesh")?.getBoundingClientRect();
       if (!shell) throw new Error("no shell");
       for (const moon of document.querySelectorAll<HTMLElement>(".eris [data-helper]")) {
         const box = moon.getBoundingClientRect();
-        // A transit must overlap the interior, not just pass beside the orb.
-        if (
-          Math.hypot(box.x + box.width / 2 - shell.x - 64, box.y + box.height / 2 - shell.y - 67) >
-          40
-        )
-          continue;
-        const id = moon.dataset.helper ?? "";
-        const seen = sides.get(id) ?? new Set();
-        seen.add(Number(moon.style.zIndex) > 100 ? "front" : "rear");
-        sides.set(id, seen);
+        const below = box.y + box.height / 2 > shell.y + 67;
+        const z = Number(moon.style.zIndex);
+        if (z === 100) continue;
+        const seen = sides.get(moon.dataset.helper ?? "") ?? new Set();
+        if (z > 100) seen.add(below ? "front" : "front above her");
+        else seen.add(below ? "behind below her" : "rear");
+        sides.set(moon.dataset.helper ?? "", seen);
       }
     }
     return Object.fromEntries([...sides].map(([id, seen]) => [id, [...seen].sort()]));
@@ -367,6 +368,9 @@ test("working moons cross both sides of the glass and leave independently", asyn
     })),
   );
   await step(page, 16);
+  // Its answer runs back into her first (moon-flow.ts), then its face goes; the other stays.
+  await expect(page.locator('.eris [data-helper="one"]')).toHaveAttribute("data-leg", "back");
+  await step(page, 1500);
   await expect(helpers).toHaveCount(1);
   await expect(helpers).toHaveAttribute("data-helper", "two");
 });
