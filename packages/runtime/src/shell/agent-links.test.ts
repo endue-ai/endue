@@ -116,7 +116,7 @@ describe("an agent's links", () => {
     expect(m.links()).toHaveLength(0);
     expect(m.eris.hasAttribute("data-link-windows")).toBe(false);
     // Eris uses Notes; Claude Code runs in its screen. Her light threads show: they are her one
-    // line to Notes, so she has no link of her own (ADR 0769).
+    // line to Notes, so she has no link of her own (ADR 0770).
     m.store.set({ erisWindows: [{ id: "notes", glow: 1 }], localRuns: [running] });
     await settle();
     if (native) expect(m.eris.hasAttribute("data-link-windows")).toBe(false);

@@ -124,7 +124,7 @@ describe("the threads on the desk", () => {
     expect(threadsOf(c)).not.toBe(end);
   });
 
-  it("an agent's thread ends on its face, never on its window, else on its bar row (ADR 0769)", () => {
+  it("an agent's thread ends on its face, never on its window, else on its bar row (ADR 0770)", () => {
     const s = store.get();
     const placed = { id: "local:codex", app: "local:codex", x: 0, y: 0, w: 9, h: 9, pinned: false };
     store.set({ wm: { ...s.wm, windows: { [s.wm.here]: [placed] } } });

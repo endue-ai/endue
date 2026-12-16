@@ -51,7 +51,7 @@ describe("the way of a thread", () => {
   });
 });
 
-describe("a way round windows (ADR 0769)", () => {
+describe("a way round windows (ADR 0770)", () => {
   const inside = (p: { x: number; y: number }, b: { x: number; y: number; w: number; h: number }) =>
     p.x > b.x && p.x < b.x + b.w && p.y > b.y && p.y < b.y + b.h;
 

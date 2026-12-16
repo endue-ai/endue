@@ -347,7 +347,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
   };
   raise();
   const offs = [
-    // Her threads to agents raise their faces too, with what each answered (ADR 0769).
+    // Her threads to agents raise their faces too, with what each answered (ADR 0770).
     ctx.store.watch(
       (s) => [s.helpers.map((r) => [r.source, r.agent, r.state]), s.erisThreads],
       raise,

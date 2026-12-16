@@ -1,5 +1,5 @@
 /**
- * A thread to something off the screen (ADR 0769): the canvas zoomed in or panned away (ADR 0550)
+ * A thread to something off the screen (ADR 0770): the canvas zoomed in or panned away (ADR 0550)
  * leaves a window a thread goes to out of sight, so the way stops just inside the screen's edge,
  * toward it, and a chip there says which way, what is there and that it is off the screen; a press
  * on it brings it into sight (`thread-link.ts`). Pure.

@@ -169,7 +169,7 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
           const there = desktopsOf(s).find((d) => windowsOf(s, d.id).some((p) => p.id === named));
           if (there) await edit(ctx, { op: "switch-to", desktop: there.id });
           else {
-            // Open nowhere: an agent's, a space's or an app's window opens first (ADR 0769).
+            // Open nowhere: an agent's, a space's or an app's window opens first (ADR 0770).
             const shown = await openWindow(ctx, window);
             if (!shown) throw new CommandError("failed", say("notHere"));
             [window, opened] = [shown, true];

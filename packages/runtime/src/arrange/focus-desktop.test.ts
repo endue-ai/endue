@@ -1,6 +1,6 @@
 // desk.windows.focus from the palette's Windows group (#304): a window on another desktop brings its
 // desktop to the front first, then takes the focus; an agent's window open nowhere opens first
-// (ADR 0769); any other window nowhere is still refused.
+// (ADR 0770); any other window nowhere is still refused.
 import { BridgeClient, type BridgeEvent, browserStub, stubCommands } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { Commands } from "../commands";

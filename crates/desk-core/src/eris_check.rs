@@ -46,7 +46,7 @@ impl Core {
 
 /// An app's command and the desk's own that does the same, which a turn offers in its place: Eris
 /// sends to a local agent one way, straight to the agent, not through the Local Agents app and
-/// its window (ADR 0769).
+/// its window (ADR 0770).
 const COVERED: &[(&str, &str)] = &[
     ("endue.local-agents.ask", "desk.agents.ask"),
     ("endue.local-agents.work", "desk.agents.work"),

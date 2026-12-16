@@ -39,7 +39,7 @@ describe("push to talk", () => {
     expect(t.toggle).not.toHaveBeenCalled();
   });
 
-  it("works while a line of hers thinks: that line goes on (ADR 0769)", () => {
+  it("works while a line of hers thinks: that line goes on (ADR 0770)", () => {
     const t = talk("thinking");
     const push = pushToTalk(t, () => 0);
     push.down();

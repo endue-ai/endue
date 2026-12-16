@@ -349,7 +349,7 @@ export class Talk {
   /**
    * The person cut in while she worked (ADR 0612): the caller stopped the turn; what they say next
    * is her next line, on `ear`; with nothing after the cut-in she says `stopped`. `goesOn`: they
-   * said a line, not a cut-in (ADR 0769), so a line she thinks on goes on, its answer `later`.
+   * said a line, not a cut-in (ADR 0770), so a line she thinks on goes on, its answer `later`.
    */
   cutIn(ear: Ear, stopped: string, goesOn = false): void {
     if (this.#phase !== "off" && this.#phase !== "thinking") {

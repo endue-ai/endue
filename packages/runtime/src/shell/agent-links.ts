@@ -9,7 +9,7 @@
  * keeps the frame loop running (ADR 0164). In the app the compositor draws the links (ADR 0205):
  * each face only says which windows it looks at (`data-link-windows`). `desk.shell.talk-link` `off`
  * hides them all. While her light threads are shown (ADR 0760), Eris has no link of her own: her
- * thread is the one line from her to each place she works in (ADR 0769).
+ * thread is the one line from her to each place she works in (ADR 0770).
  */
 import { type Box, borderPoint, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";

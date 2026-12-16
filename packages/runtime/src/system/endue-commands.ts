@@ -102,7 +102,7 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
       commands.define(ASK_ENDUE, {
         owner: "desk",
         title: "Ask an endue AI agent",
-        // The agent's reply, first line, rides her thread back and shows by its face (ADR 0769).
+        // The agent's reply, first line, rides her thread back and shows by its face (ADR 0770).
         gist: replyGist,
         agent: {
           description:

@@ -2,7 +2,7 @@
  * The way a thread of Eris's work takes (ADR 0760): a bow from her to the point of a window's
  * border that faces her, bent to the side, and as far, that keeps it off every other window, so
  * the whole thread shows over open desk. When no bow keeps clear, it goes round the windows in the
- * way: along the open desk between them, by their corners, its turns rounded (`routeOf`, ADR 0769),
+ * way: along the open desk between them, by their corners, its turns rounded (`routeOf`, ADR 0770),
  * so it stays one line to its end; only a place shut in on every side lets a window cut it, as the
  * desk draws no thread over a window. The spark of an errand to that window flies the same way
  * (`errand-spark.ts`). Pure.

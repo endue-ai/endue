@@ -136,7 +136,7 @@
 /* The face on the talk line's chip of the agent the next line goes to. */
 .talk-chip-face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-full); width: 14px; height: 14px; font-size: calc(var(--text-xs) * 0.75); font-weight: 600; }
 
-/* What an agent Eris asked answered (agent-said.ts, ADR 0769): a card beside its face, to the
+/* What an agent Eris asked answered (agent-said.ts, ADR 0770): a card beside its face, to the
    right, with how it ended and the first line of its reply, or why it failed. A press opens where
    the answer is. */
 .btn.agent-float-said {

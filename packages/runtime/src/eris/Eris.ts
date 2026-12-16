@@ -241,7 +241,7 @@ export function mountEris(
           wake();
         });
   observer?.observe(el);
-  // While she works, "잠깐" stops it (ADR 0612); with Listening on, any other line is heard (ADR 0769).
+  // While she works, "잠깐" stops it (ADR 0612); with Listening on, any other line is heard (ADR 0770).
   const working = new WorkEar(
     (lang) => workEar(ctx.bridge.audio, lang),
     () => ctx.store.get().lang,

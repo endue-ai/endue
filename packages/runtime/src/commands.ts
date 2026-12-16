@@ -51,7 +51,7 @@ export interface CommandSpec {
   undo?: string;
   /**
    * One line of what an ok answer found or did, which its cmd.answer gives as `gist` (ADR 0760),
-   * so Eris's threads and her card show it: an agent's reply, for an ask (ADR 0769).
+   * so Eris's threads and her card show it: an agent's reply, for an ask (ADR 0770).
    */
   gist?: (result: unknown) => string | undefined;
 }

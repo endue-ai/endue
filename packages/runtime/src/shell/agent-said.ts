@@ -1,5 +1,5 @@
 /**
- * What an agent Eris asked answered, beside its face (ADR 0769): once it answered, a bubble by its
+ * What an agent Eris asked answered, beside its face (ADR 0770): once it answered, a bubble by its
  * floating profile says so, how long it took and the first line of its reply; once it failed, that
  * it failed and why, in its own words. It stays while her thread to the agent does, until the task
  * ends, and is hidden while the screen is shared. A press on it opens where the answer is: the

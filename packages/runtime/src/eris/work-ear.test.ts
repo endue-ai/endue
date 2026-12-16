@@ -112,7 +112,7 @@ describe("the ear while she works", () => {
   });
 });
 
-describe("a line to her while she works (ADR 0769)", () => {
+describe("a line to her while she works (ADR 0770)", () => {
   test("a near sentence with no cut-in is an aside, from where it began", async () => {
     const r = await rig("working", true);
     r.state.loud = true;

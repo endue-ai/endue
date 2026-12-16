@@ -383,7 +383,7 @@ describe("desk.views", () => {
     expect(m.params("data.query")).toEqual([]);
   });
 
-  it("open hands a desk window's id to desk.windows.focus, which opens that window (ADR 0769)", async () => {
+  it("open hands a desk window's id to desk.windows.focus, which opens that window (ADR 0770)", async () => {
     const focused: unknown[] = [];
     const m = await mount({
       commands: { "desk.windows.focus": (args) => void focused.push(args) },

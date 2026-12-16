@@ -154,7 +154,7 @@ export function defineLocalAgentCommands(
         return { agent: id, window: `${LOCAL_VIEW}${id}` };
       },
       // Eris opens an agent's screen when the person wants to see it, never to send it work
-      // (ADR 0769): desk.agents.ask and work send straight to the agent.
+      // (ADR 0770): desk.agents.ask and work send straight to the agent.
       agent: schemas.open,
     }),
     define(
@@ -233,7 +233,7 @@ export function defineLocalAgentCommands(
       ["ask", "work", "task", "작업"],
       schemas.ask,
       (args, from) => work(from, askArgs(args)),
-      // The agent's reply, first line, rides her thread back and shows by its face (ADR 0769).
+      // The agent's reply, first line, rides her thread back and shows by its face (ADR 0770).
       replyGist,
     ),
     define(

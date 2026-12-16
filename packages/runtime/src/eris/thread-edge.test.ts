@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Threads that follow the canvas's zoom and pan (ADR 0769, ADR 0550): a window's box is where the
+// Threads that follow the canvas's zoom and pan (ADR 0770, ADR 0550): a window's box is where the
 // desk draws it, as large as its zoom, and a thread to a window off the screen stops at the edge
 // with a chip that says where it goes and brings it into sight.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";

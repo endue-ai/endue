@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// What an agent Eris asked answered, beside its face (ADR 0769): her thread to it raises its
+// What an agent Eris asked answered, beside its face (ADR 0770): her thread to it raises its
 // profile, the bubble says it answered, how long it took and its reply's first line, or that it
 // failed and why; it goes with the thread, hides while the screen is shared, and a press opens the
 // session the answer is in.

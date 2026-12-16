@@ -1,5 +1,5 @@
 /**
- * Profiles raised for Eris's work with agents (JN-01, ADR 0766, ADR 0769): while an agent has work
+ * Profiles raised for Eris's work with agents (JN-01, ADR 0766, ADR 0770): while an agent has work
  * she handed it running or waiting, or a thread of hers goes to it (she asks it, it answered, the
  * task goes on), its profile floats on the desk (ADR 0460) as a call-up floats it, so her thread
  * to it ends on its face and its answer shows beside it; it goes again once neither is left. A profile

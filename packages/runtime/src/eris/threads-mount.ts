@@ -6,7 +6,7 @@
  * errand's spark, once she has read the line. Each thread names the windows of the desktop in
  * front it ends on: its place's window, else each window that shows its app; a thread to an agent
  * ends on the agent itself, its floating profile, else its row on the agent bar, never on a window
- * of it (ADR 0769, after ADR 0766); any other with no window ends beside her. What draws the threads (`thread-canvas.ts`),
+ * of it (ADR 0770, after ADR 0766); any other with no window ends beside her. What draws the threads (`thread-canvas.ts`),
  * the frames they end on and the tags on them reads `erisThreads`; each draws as it moves on its
  * own frames, from `since`. A desk has one (`threadsOf`).
  */
@@ -55,7 +55,7 @@ export function looksOf(s: DeskState, t: ErisThread): string[] {
 /** The kinds of thread that go to an agent: one she asks, and work she handed on. */
 const TO_AGENT = new Set<ErisThread["kind"]>(["agent", "endue", "handed"]);
 
-/** Whether `t` goes to an agent, which it meets at its face, not at a window (ADR 0769). */
+/** Whether `t` goes to an agent, which it meets at its face, not at a window (ADR 0770). */
 export const toAgent = (t: Pick<ErisThread, "kind" | "view">): boolean =>
   !!t.view && TO_AGENT.has(t.kind);
 

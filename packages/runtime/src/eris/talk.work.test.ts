@@ -118,7 +118,7 @@ describe("cutting in while she works", () => {
     expect(close).toHaveBeenCalled();
   });
 
-  test("an aside while she thinks: her line goes on, its answer comes later (ADR 0769)", async () => {
+  test("an aside while she thinks: her line goes on, its answer comes later (ADR 0770)", async () => {
     const t = desk();
     t.talk.toggle(0);
     await t.run(2000);

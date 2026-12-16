@@ -1,10 +1,10 @@
 /**
- * Her ear while she works (JV-02c, ADR 0612, ADR 0769). While a turn of hers runs (her spoken turn
+ * Her ear while she works (JV-02c, ADR 0612, ADR 0770). While a turn of hers runs (her spoken turn
  * thinking, or a typed turn on her card while Listening is on and the person is here), a plain
  * on-device capture listens. A cut-in word (`cut-words.ts`) among the first three words of a
  * sentence, over a near voice, stops the turn in the frame it is heard, and the ear goes to her
  * spoken turn past the cut-in, so what the person says next is her next line. Any other sentence
- * over a near voice, with Listening on, is a line to her too (an aside, ADR 0769): the work goes on,
+ * over a near voice, with Listening on, is a line to her too (an aside, ADR 0770): the work goes on,
  * its answer comes later, and her spoken turn takes the ear from where that sentence began, so
  * "1번 어디까지?" goes to that task and anything else is a new one. Words heard while a line of hers
  * sounds (an ack) do not count: her voice's own ear (`barge.ts`) hears over those. The ear holds no
@@ -30,7 +30,7 @@ export const NEAR_MS = 1000;
 export const VOICE_TAIL_MS = 500;
 /** Mean band energy above this is the person's voice near the microphone. */
 const NEAR_LEVEL = 0.1;
-/** An aside has at least this many words (ADR 0769)… */
+/** An aside has at least this many words (ADR 0770)… */
 export const ASIDE_WORDS = 2;
 /** …and, short of `FIRST_WORDS`, words that stood this long, so a cut-in still has its place. */
 export const ASIDE_HOLD_MS = 400;
@@ -43,7 +43,7 @@ export interface Cut {
   ear: Ear;
   /** The words up to and with the cut-in; for an aside, the words before its sentence. */
   heard: string;
-  /** A line to her, not a cut-in: the work goes on (ADR 0769). */
+  /** A line to her, not a cut-in: the work goes on (ADR 0770). */
   aside?: true;
 }
 
@@ -185,7 +185,7 @@ export function workOf(
   return mayListen(ctx) ? voiced : "off";
 }
 
-/** What she shows as she takes an aside: she listens, and the open work goes on (ADR 0769). */
+/** What she shows as she takes an aside: she listens, and the open work goes on (ADR 0770). */
 export function asideLine(ctx: Pick<ShellCtx, "store">): string {
   const s = ctx.store.get();
   const open = (s.erisTasks ?? []).filter(isOpen).map((t) => t.n);

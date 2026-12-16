@@ -1,5 +1,5 @@
 /**
- * A window desk.windows.focus is asked for that is open nowhere (ADR 0769): an agent's screen, an
+ * A window desk.windows.focus is asked for that is open nowhere (ADR 0770): an agent's screen, an
  * endue agent's or space's window, a view of the shell's own or an app's window opens first, then
  * comes into sight, so "open my agents" does not fail on the one that was closed. Anything else is
  * not a window the desk knows how to open.

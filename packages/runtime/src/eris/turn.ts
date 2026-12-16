@@ -161,7 +161,7 @@ export function mountTurns(
   };
   /**
    * An ask's answer that says it did not get through, and why, as it said it: endue AI refused it,
-   * or the local agent's run failed (its error, word for word, ADR 0769).
+   * or the local agent's run failed (its error, word for word, ADR 0770).
    */
   const refusal = (result: unknown): string | undefined => {
     const said = (result ?? {}) as { state?: unknown; message?: unknown; error?: unknown };
