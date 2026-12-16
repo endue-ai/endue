@@ -370,7 +370,12 @@ export function installSettingsWindow(
         };
       },
     }),
-    define("desk.settings.keyboard", tr("shortcuts"), () => open("keyboard")),
+    // { group } opens at a group of the list: a window's menu opens its own keys (ADR 0777).
+    define("desk.settings.keyboard", tr("shortcuts"), (args) => {
+      open("keyboard");
+      const group = (args as { group?: unknown } | undefined)?.group;
+      if (typeof group === "string") keyboard?.showGroup(group);
+    }),
     // Projects, views and connectors lead here to connect a source (ADR 0106).
     define("desk.connectors.open", tr("connections"), (args) => {
       const given = (args ?? {}) as { connector?: unknown; kinds?: unknown };

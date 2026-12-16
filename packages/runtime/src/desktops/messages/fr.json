@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "Quart inférieur gauche",
   "desktops.placeBottomRight": "Quart inférieur droit",
   "desktops.putInDrawer": "Ranger dans le tiroir",
+  "desktops.changeKeys": "Modifier les raccourcis…",
   "desktops.pinned": "Épinglée",
   "desktops.floating": "Flottante",
   "desktops.full": "Vous pouvez avoir {n} bureaux au maximum.",

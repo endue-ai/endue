@@ -36,14 +36,35 @@ export function matchesCommand(
   return text.includes(query);
 }
 
-/** The commands by who provides them: the desk's own first, then each app by its name. */
+/** A group named by its commands rather than their provider, shown before every other. */
+export interface FirstGroup {
+  id: string;
+  name: string;
+  /** Its commands, in the order it lists them. */
+  ids: readonly string[];
+}
+
+/**
+ * The commands by who provides them: `first`'s (a window's own keys, ADR 0777) at the top in its
+ * order, then the desk's own, then each app by its name.
+ */
 export function keyGroups(
   commands: CommandInfo[],
   name: (provider: string) => string,
   desk: string,
+  first?: FirstGroup,
 ): KeyGroup[] {
   const groups = new Map<string, KeyGroup>();
+  const order = new Map(first?.ids.map((id, i) => [id, i]));
+  const top: KeyGroup | undefined = first && {
+    id: first.id,
+    name: first.name,
+    commands: commands
+      .filter((c) => order.has(c.id))
+      .sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0)),
+  };
   for (const command of commands) {
+    if (order.has(command.id)) continue;
     const id = command.provider || "desk";
     let group = groups.get(id);
     if (!group) {
@@ -52,9 +73,10 @@ export function keyGroups(
     }
     group.commands.push(command);
   }
-  return [...groups.values()].sort((a, b) =>
+  const rest = [...groups.values()].sort((a, b) =>
     a.id === "desk" ? -1 : b.id === "desk" ? 1 : a.name.localeCompare(b.name),
   );
+  return top?.commands.length ? [top, ...rest] : rest;
 }
 
 export type RowAction = "change" | "reset" | "remove";

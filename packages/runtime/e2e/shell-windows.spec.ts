@@ -30,7 +30,7 @@ test.describe("surfaces as windows", () => {
     await expect(page.locator('[data-surface="window-2"]')).toBeVisible();
   });
 
-  test("a surface of the shell's own view takes no tab: its menu's New tab is off, and ⌘D adds none", async ({
+  test("a surface of the shell's own view takes no tab: its menu's New tab is off, and ⌘T adds none", async ({
     page,
   }) => {
     await newSurfaceWith(page, "notes");
@@ -39,7 +39,7 @@ test.describe("surfaces as windows", () => {
     await expect(menu.getByRole("menuitem", { name: /새 탭/ })).toBeDisabled();
     await page.keyboard.press("Escape");
     await expect(menu).toBeHidden();
-    await page.keyboard.press("Meta+d");
+    await page.keyboard.press("Meta+t");
     await expect(panes(page)).toHaveCount(1);
     await expect(surface(page).locator(".tab-strip")).toBeHidden();
     await expect(panes(page).first()).toHaveAttribute("data-view", "notes");
@@ -215,16 +215,16 @@ test.describe("command bindings", () => {
     await row(page, "desk.shell.desktop-2")
       .getByRole("button", { name: /바꾸기/ })
       .click();
-    await page.keyboard.press("Meta+d");
+    await page.keyboard.press("Meta+t");
     await page.getByRole("button", { name: "단축키 옮기기", exact: true }).click();
     await expect(page.locator(".keys-note")).toHaveText("단축키를 옮겼습니다.");
     await expect(row(page, "desk.display.new-tab")).toContainText("없음");
     await page.keyboard.press("Escape");
-    await page.keyboard.press("Meta+d");
+    await page.keyboard.press("Meta+t");
     await expect(page.locator('[data-desktop="2"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator('[data-desktop="2"]')).toHaveAttribute(
       "aria-label",
-      "데스크톱 2 (⌘D)",
+      "데스크톱 2 (⌘T)",
     );
   });
 

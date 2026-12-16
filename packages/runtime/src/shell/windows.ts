@@ -205,6 +205,29 @@ export function stepTab(ctx: Ctx, step: number): Promise<unknown[]> {
   return focusing(ctx, { op: "step-tab", step });
 }
 
+/**
+ * The focused window shows its `n`th tab, counted from 1, or its last for `n` below 1 (⌘1…⌘8 and
+ * ⌘9, ADR 0777). Nothing happens past its last tab, or with no window in use.
+ */
+export async function showTabAt(ctx: Ctx, n: number): Promise<void> {
+  const s = ctx.store.get();
+  const window = windowsOf(s).find((p) => p.id === s.focused);
+  if (!window) return;
+  const tabs = tabsOf(window);
+  const tab = n < 1 ? tabs.at(-1) : tabs[n - 1];
+  if (tab) await focusTab(ctx, window.id, tab.id);
+}
+
+/**
+ * Close the window in use with every tab it holds (⇧⌘W, ADR 0777): on the desktop in front, or out
+ * in an OS window of its own. Unsaved changes are asked about first, as for any close.
+ */
+export async function closeWindowInUse(ctx: Ctx): Promise<void> {
+  const s = ctx.store.get();
+  const window = [...windowsOf(s), ...outWindows(s)].find((p) => p.id === s.focused);
+  if (window) await closeWindow(ctx, window.id);
+}
+
 /** Whether window `id` may close: its apps' buffers with unsaved changes asked about first. */
 function mayClose(ctx: Ctx, id: string): Promise<boolean> {
   const apps = windowApps(ctx.store.get(), id);

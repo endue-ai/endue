@@ -216,7 +216,7 @@ export function defineControlCommands(ctx: ShellCtx): () => void {
       },
       agent: {
         description:
-          "Open a new tab in a window of the current desktop (the one in use unless named), as its window menu's New tab and Mod+D do: another window of the app the window shows, which takes the focus, and its id is answered (desk.windows.list lists a window's tabs as its panes). A window takes only tabs of its own app (ADR 0270); a window of the launcher or an agent takes none. A window popped out into an OS window of its own has no tab strip: there the app's next window opens in an OS window of its own (out: true), and window and tab name it.",
+          "Open a new tab in a window of the current desktop (the one in use unless named), as its window menu's New tab and Mod+T do: another window of the app the window shows, which takes the focus, and its id is answered (desk.windows.list lists a window's tabs as its panes). A window takes only tabs of its own app (ADR 0270); a window of the launcher or an agent takes none. A window popped out into an OS window of its own has no tab strip: there the app's next window opens in an OS window of its own (out: true), and window and tab name it.",
         args: {
           type: "object",
           properties: { window: WINDOW_ARG },

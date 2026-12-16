@@ -5,6 +5,7 @@
  * them, in groups with an index (#158 findings 16 and 19). */
 import type { Commands } from "../commands";
 import { isBinding, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
+import { WINDOW_KEY_COMMANDS, WINDOW_KEYS_GROUP } from "../core/window-keys";
 import type { Platform } from "../input";
 import type { KeysPolicy } from "../policies/keys";
 import {
@@ -55,6 +56,9 @@ export interface KeyboardPane {
   el: HTMLElement;
   /** Put the caret in the shortcuts' own search (⌘/ opens Settings here). */
   focusSearch(): void;
+  /** Bring a group of the list into sight, its heading focused: a window's menu opens its keys
+   * here (ADR 0777). False for a group the list does not show. */
+  showGroup(id: string): boolean;
   dispose(): void;
 }
 
@@ -269,7 +273,11 @@ export function mountKeyboard(options: KeyboardOptions): KeyboardPane {
     render(views, () => [
       viewSwitch(view, { shortcuts: keyed.length, all: all.length }, options.language, choose),
     ]);
-    const groups = keyGroups(shown, app, tr("deskCommands"));
+    const groups = keyGroups(shown, app, tr("deskCommands"), {
+      id: WINDOW_KEYS_GROUP,
+      name: tr("windowKeys"),
+      ids: WINDOW_KEY_COMMANDS,
+    });
     render(index, () => [jumpIndex(tr("jumpTo"), groups, () => list)]);
     const row = (c: (typeof all)[number]) =>
       keyRow(c, {
@@ -291,6 +299,17 @@ export function mountKeyboard(options: KeyboardOptions): KeyboardPane {
   return {
     el,
     focusSearch: () => query.focus(),
+    showGroup: (id) => {
+      if (query.value) {
+        query.value = "";
+        stop();
+      }
+      const heading = list.querySelector<HTMLElement>(`[data-jump="${CSS.escape(id)}"]`);
+      if (!heading) return false;
+      heading.scrollIntoView({ block: "start" });
+      heading.focus({ preventScroll: true });
+      return true;
+    },
     dispose: () => {
       stopRecording?.();
       global?.dispose();

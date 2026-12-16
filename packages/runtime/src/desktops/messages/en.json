@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "Bottom left quarter",
   "desktops.placeBottomRight": "Bottom right quarter",
   "desktops.putInDrawer": "Put in drawer",
+  "desktops.changeKeys": "Change shortcuts…",
   "desktops.pinned": "Pinned",
   "desktops.floating": "Floating",
   "desktops.full": "A desk holds at most {n} desktops.",

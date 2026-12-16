@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "Viertel unten links",
   "desktops.placeBottomRight": "Viertel unten rechts",
   "desktops.putInDrawer": "In die Schublade",
+  "desktops.changeKeys": "Kurzbefehle ändern…",
   "desktops.pinned": "Angeheftet",
   "desktops.floating": "Schwebend",
   "desktops.full": "Es sind höchstens {n} Desktops möglich.",

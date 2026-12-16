@@ -4,8 +4,10 @@
  * rows), and Put in drawer (issue 280's command). Each runs what its tool, its key or its command
  * ran, and shows the first key bound to its command when it has one. Floating mode and Pin have no
  * key: desk.windows.float and desk.windows.pin (ADR 0269) take the state they set, so none toggles.
+ * Below every row, Change shortcuts… opens Settings › Keyboard at a window's own keys (ADR 0777).
  */
 import { PUT_AWAY } from "../arrange/away";
+import { WINDOW_KEYS_GROUP } from "../core/window-keys";
 import { reportFailure } from "../gesture";
 import { togglePin, windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -15,6 +17,7 @@ import { tx } from "./actions";
 
 export const NEW_TAB = "desk.display.new-tab";
 export const MAXIMIZE = "desk.display.maximize";
+export const KEYBOARD = "desk.settings.keyboard";
 
 export interface WindowRow {
   /** Its `data-key`: what keeps the focus on it through a render. */
@@ -73,4 +76,18 @@ export function windowRows(ctx: ShellCtx, window: string): WindowRow[] {
         void ctx.runtime.commands.run(PUT_AWAY, { window }).catch(failed(tx(ctx, "putInDrawer"))),
     },
   ];
+}
+
+/** The menu's last row, under the "Move to" rows: Change shortcuts…, at a window's own keys. */
+export function keysRow(ctx: ShellCtx): WindowRow {
+  return {
+    key: "menu-keys",
+    label: tx(ctx, "changeKeys"),
+    // A desk without the settings window (a part mounted on its own) has nowhere to go.
+    enabled: ctx.runtime?.commands.has(KEYBOARD) === true,
+    run: () =>
+      void ctx.runtime.commands
+        .run(KEYBOARD, { group: WINDOW_KEYS_GROUP })
+        .catch((error: unknown) => reportFailure(ctx.runtime.notify, tx(ctx, "changeKeys"), error)),
+  };
 }
