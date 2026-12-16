@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Opens Markdown and text files in a plain text area, saves and reloads them, and follows changes on disk.",
+  "icon": "note",
   "permissions": [
     {
       "permission": "fs:read",

@@ -6,6 +6,8 @@ import { contrast, parseRules, resolveToken, tokenOf } from "./test-css";
 const values = cssVariables();
 // What an element without a background of its own sits on: the page, or a card such as a dialog.
 const SURFACES = ["--desk-background", "--desk-card"];
+// What sets no colour: an icon is drawn in the colour of the text around it, which its page pairs.
+const BORROWED = new Set(["desk-icon"]);
 
 /** Every text colour an element's rules can show, with each background it can show it on. */
 function pairs(css: string): { selector: string; text: string; background: string }[] {
@@ -39,7 +41,7 @@ describe("contrast", () => {
   for (const [name, element] of Object.entries(elements)) {
     it(`${name} text reaches 4.5:1 under the default tokens`, () => {
       const found = pairs(element.styles);
-      expect(found.length).toBeGreaterThan(0);
+      if (!BORROWED.has(name)) expect(found.length).toBeGreaterThan(0);
       const failing = found
         .map((pair) => ({
           ...pair,

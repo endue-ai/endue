@@ -136,6 +136,26 @@ The shell's existing unprefixed scale names alias these tokens. App frames use t
 A theme app's type, shape and motion layers retune the scale through presets (below), so a page that
 reads the tokens follows a theme's typeface, corners, density and motion without knowing it.
 
+## Icons
+
+One set of line icons, endue.ai/design's: a 24 grid, a 2px stroke, round caps and joins, in the colour
+of the text around them. `packages/ui/src/icons.ts` holds it as path data by name (`ICONS`). The shell
+draws from it, the compositor strokes the same paths, and an app page draws one with
+`<desk-icon name="folder"></desk-icon>`.
+
+- The control sets the size: 12 in a badge, 14 in a small button or a callout, 16 in a button, a menu
+  or a field (the default), 20 in a bar. `size` takes those four.
+- An icon has no colour of its own. Beside body text it is `text`; a secondary control's is
+  `text-muted`; a status icon takes the status's `*-text`. It is never painted with a fill colour.
+- Beside its words an icon says nothing to assistive technology. Alone it carries a name: `label`
+  on `<desk-icon>`, or the control's own `aria-label`.
+- An app names the icon that stands for it in its manifest (`"icon": "folder"`, a name of the set):
+  its windows' titles, the launcher, the search and the canvas map show it. An app that names none
+  shows the box, and its letters in the launcher.
+- A missing icon is added to the set, to the same grid and stroke. A page never draws its own, mixes
+  in another set or uses an emoji for one. A service's logo, as supplied, and a drawing of the
+  page's own content are not icons of the set.
+
 ## Material, backdrop and terminal
 
 - Material, per scheme: `--desk-surface-opacity` (`1`), `--desk-blur` (`0px`), `--desk-noise` (`0`) and
@@ -287,7 +307,7 @@ Every control is a component, drawn one of three ways that read the same compone
 
 | Where | Components |
 | --- | --- |
-| App pages, elements | `<desk-button>` (variant `primary`, `danger` or `quiet`), `<desk-input>`, `<desk-list>`, `<desk-menu>`, `<desk-dialog>`, `<desk-toast>`, `<desk-table>`, `<desk-card>`, `<desk-progress>` |
+| App pages, elements | `<desk-button>` (variant `primary`, `danger` or `quiet`), `<desk-input>`, `<desk-list>`, `<desk-menu>`, `<desk-dialog>`, `<desk-toast>`, `<desk-table>`, `<desk-card>`, `<desk-progress>`, `<desk-icon>` |
 | App pages, `base.css` kit | `.desk-btn` (+ `-primary`, `-danger`, `-quiet`), `.desk-icon-btn`, `.desk-field`, `.desk-check`, `.desk-tabs` / `.desk-tab`, `.desk-card`, `.desk-row`, `.desk-menu`, `.desk-dialog`, `.desk-scrim`, `.desk-badge`, `.desk-tooltip`, `.desk-table`, `.desk-progress` |
 | The shell (`shell/kit.css`) | `.btn` (+ `-primary`, `-outline`, `-danger`), `.icon-button`, `.input`, `.segmented` / `.segment`, `.menu-item`, `.badge`, `.tooltip`, `.dialog`, `.scrim` |
 

@@ -6,8 +6,9 @@
  * @param {{ type(text: string): void, move(step: "left" | "right" | "up" | "down"): void,
  *   launch(id?: string): void, close(): void }} on
  * @param {import("./words.js").Say} t
+ * @param {(name: string) => boolean} [hasIcon] whether the desk's icon set holds a name
  */
-export function createView(doc, on, t) {
+export function createView(doc, on, t, hasIcon = () => false) {
   const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const find = /** @type {HTMLInputElement} */ (el("find"));
   const [recentGroup, recent, all, none, status, failed] = /** @type {any[]} */ (
@@ -47,7 +48,7 @@ export function createView(doc, on, t) {
   const button = (tile, selected, where) => {
     const b = doc.createElement("button");
     b.type = "button";
-    b.className = "desk-btn tile";
+    b.className = "desk-btn desk-btn-quiet tile";
     b.dataset.app = tile.id;
     b.tabIndex = -1;
     // An option of the grid's listbox; the field points at the selected one (SH-06).
@@ -55,14 +56,22 @@ export function createView(doc, on, t) {
     b.setAttribute("role", "option");
     b.setAttribute("aria-selected", String(tile.id === selected));
     if (!tile.available) b.setAttribute("aria-disabled", "true");
-    const initial = doc.createElement("span");
-    initial.className = "initial";
-    initial.setAttribute("aria-hidden", "true");
-    initial.textContent = tile.initial;
+    // The app's face: the icon it names, of the desk's set, or its letters when it names none.
+    const face = doc.createElement("span");
+    face.className = "face";
+    face.setAttribute("aria-hidden", "true");
+    if (tile.icon && hasIcon(tile.icon)) {
+      const icon = doc.createElement("desk-icon");
+      icon.setAttribute("name", tile.icon);
+      icon.setAttribute("size", "20");
+      face.append(icon);
+    } else {
+      face.textContent = tile.initial;
+    }
     const name = doc.createElement("span");
     name.className = "name";
     name.textContent = tile.name;
-    b.append(initial, name);
+    b.append(face, name);
     if (!tile.available) {
       const reason = doc.createElement("span");
       reason.className = "reason";

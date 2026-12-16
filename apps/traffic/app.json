@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "See where this computer's programs and agents connect to, and how much goes each way. Places come from a database you bring, read on this computer, and are drawn on a globe with an arc to each.",
+  "icon": "globe",
   "permissions": [
     {
       "permission": "proc:spawn",

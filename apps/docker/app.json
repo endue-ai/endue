@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Containers, Compose stacks, images, volumes and networks of the engine the docker program reaches: an overview first, dense lists with live resource use, marks for bulk actions, a detail pane with logs, stats, files and the inspect tree, image history, pulls and builds with progress, every operation a command that runs docker without a shell.",
+  "icon": "layers",
   "permissions": [
     {
       "permission": "proc:spawn",

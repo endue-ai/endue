@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens still images in one viewer: the web formats the desk's engine decodes, its own decoders for TGA, Netpbm, QOI, DDS, HDR, OpenEXR, ICNS, KTX, DICOM, FITS and NIfTI, camera RAW previews; zoom, pan, rotate, details and EXIF, the folder's other images, and two images side by side. A format it cannot show opens as details that say why and show the file in the file manager for another app. It never writes a file.",
+  "icon": "image",
   "permissions": [
     {
       "permission": "cmd:invoke",

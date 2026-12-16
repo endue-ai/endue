@@ -63,7 +63,7 @@ export {
 export type { SettingsLanguage } from "./settings-ui/copy";
 export type { SettingsSection } from "./settings-ui/panels";
 export type { SettingsWindow } from "./settings-ui/window";
-export { appIcon, viewIcon } from "./shell/app-icons";
+export { appIcon, appIconsFrom, viewIcon } from "./shell/app-icons";
 export { type Desk, type DeskOptions, mountDesk } from "./shell/Desk";
 export { iconPath } from "./shell/icons";
 export { mapWidthOf } from "./shell/MapStrip";

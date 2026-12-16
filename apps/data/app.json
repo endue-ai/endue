@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens structured data and configuration files (JSON, JSON5, JSON Lines, YAML, TOML, XML, property lists, INI, properties, dotenv, HCL, MessagePack, CBOR, BSON) as a tree and raw text, with search, paths, parse errors at their line, JSON Schema checks and masked secrets. It edits values of JSON and JSONC losslessly, and of YAML and TOML as text; the other formats are read-only.",
+  "icon": "bars",
   "permissions": [
     {
       "permission": "cmd:invoke",

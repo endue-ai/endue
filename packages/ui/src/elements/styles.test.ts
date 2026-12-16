@@ -9,8 +9,10 @@ const COLOURED =
   /^(color|background(-color)?|border(-[a-z]+)?(-color)?|outline(-color)?|box-shadow)$/;
 const PLAIN = /^(-?[\d.]+(px|%|em|rem)?|solid|none|inherit|transparent|currentcolor|inset)$/i;
 
-// What takes no focus: a number, a card and an edit tier show, they are not controls.
-const UNFOCUSED = new Set(["desk-stat", "desk-card", "desk-edit-tier"]);
+// What takes no focus: a number, a card, an edit tier and an icon show, they are not controls.
+const UNFOCUSED = new Set(["desk-stat", "desk-card", "desk-edit-tier", "desk-icon"]);
+// What has no colour of its own: an icon is drawn in the colour of the text around it.
+const BORROWED = new Set(["desk-icon"]);
 const DENSE = [
   "desk-list",
   "desk-table",
@@ -39,6 +41,7 @@ describe("element styles", () => {
       "desk-edit-tier",
       "desk-universal-view",
       "desk-agent-session",
+      "desk-icon",
     ]);
   });
 
@@ -72,7 +75,7 @@ describe("element styles", () => {
 
     it(`${name} reads only tokens that tokens.ts defines, and never the old accent`, () => {
       const used = [...element.styles.matchAll(/var\((--[a-z0-9-]+)/g)].map((match) => match[1]);
-      expect(used.length).toBeGreaterThan(0);
+      if (!BORROWED.has(name)) expect(used.length).toBeGreaterThan(0);
       for (const property of used) expect(known).toContain(property);
       expect(used).not.toContain("--desk-accent");
     });

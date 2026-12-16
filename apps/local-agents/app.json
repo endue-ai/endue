@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "The agent programs installed on this computer (Claude Code, Codex, Gemini CLI, Grok CLI, Qwen Code, Copilot CLI, Cursor Agent, OpenCode), found by their versions and asked through their non-interactive modes, read-only by default: a chat with one, answers compared side by side, a board of tasks they work through, and the activity. Every agent as a card: endue.agents.",
+  "icon": "user",
   "permissions": [
     {
       "permission": "proc:spawn",

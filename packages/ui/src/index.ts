@@ -1,5 +1,7 @@
 // The DOM-free part of the package, safe to import in Node. The elements live at
 // `@endue-ai/ui/elements`; the browser bundle (src/bundle.ts) carries both.
+
+export { hasIcon, ICONS, type IconName, iconPath } from "./icons";
 export {
   type ColorTokens,
   colors,

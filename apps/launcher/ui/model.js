@@ -8,8 +8,8 @@ export const RECENT = 6;
 export const KEPT = 24;
 
 /**
- * @typedef {{ id: string, name: string, initial: string, open: boolean, available: boolean,
- *   reason?: string }} Tile
+ * @typedef {{ id: string, name: string, initial: string, icon?: string, open: boolean,
+ *   available: boolean, reason?: string }} Tile
  */
 
 /**
@@ -29,6 +29,8 @@ export function tiles(apps, self = "endue.launcher", language = "en") {
         id: app.id,
         name,
         initial: initialsOf(name),
+        // The icon the app names (its manifest's `icon`), as written: the view knows the desk's set.
+        ...(app.manifest?.icon ? { icon: app.manifest.icon } : {}),
         open: ready && app.enabled,
         available: ready,
         ...(ready ? {} : app.error ? { reason: app.error } : {}),
@@ -38,8 +40,8 @@ export function tiles(apps, self = "endue.launcher", language = "en") {
 }
 
 /**
- * The letters a tile shows until apps report icons: one for a one-word name, two for more, so
- * Git and Git Studio differ (SH-08).
+ * The letters a tile shows for an app that names no icon: one for a one-word name, two for more,
+ * so Git and Git Studio differ (SH-08).
  */
 export const initialsOf = (/** @type {string} */ name) =>
   name

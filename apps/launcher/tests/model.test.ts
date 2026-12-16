@@ -53,6 +53,15 @@ describe("the launcher's tiles", () => {
     });
   });
 
+  it("carry the icon their app names, as it is written", () => {
+    const sheets = ui("example.sheets", "Sheets", "center");
+    if (sheets.manifest) sheets.manifest.icon = "table";
+    const [first, second] = tiles([sheets, ui("example.words", "Words", "center")]);
+    expect(first).toMatchObject({ name: "Sheets", icon: "table" });
+    expect(second).toMatchObject({ name: "Words", initial: "W" });
+    expect(second && "icon" in second).toBe(false);
+  });
+
   it("show two initials for a name of two words, and sort in the desk's language (SH-08)", () => {
     expect(initialsOf("Git")).toBe("G");
     expect(initialsOf("Git Studio")).toBe("GS");

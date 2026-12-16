@@ -63,6 +63,7 @@ import type { Rect } from "../wm/types";
 import { layoutOf } from "./actions";
 import { mountAgentFloats } from "./agent-floats";
 import { mountAgentLinks } from "./agent-links";
+import { appIconsFrom } from "./app-icons";
 import { mountAway } from "./away";
 import { mountBottom } from "./Bottom";
 import { defineCommands, dismiss } from "./commands";
@@ -244,6 +245,7 @@ export function mountDesk(options: DeskOptions): Desk {
     ...(options.pages ? { pages: options.pages } : {}),
   });
   const { runtime } = ctx;
+  appIconsFrom(() => runtime.apps?.listed?.() ?? []);
 
   root.append(glow);
   const parts = [mountWallpaper(root, ctx), mountSystemLayer(root, ctx, options.start?.safe)];

@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens every archive, package and disk image as a tree with a preview of the selected entry, and extracts to a folder the person picks. It never changes the archive.",
+  "icon": "archive",
   "permissions": [
     {
       "permission": "cmd:invoke",

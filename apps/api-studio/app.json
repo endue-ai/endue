@@ -6,6 +6,7 @@
   "messages": "messages",
   "entry": "ui/index.html",
   "description": "An HTTP client for building, sending and testing API requests. Collections are folders of plain files kept in Git, with environments and secrets that never reach those files. Requests have params, bodies, headers, auth (Basic, Bearer, API key, OAuth 2.0, Digest, NTLM, AWS Signature v4), scripts, checks and tests. Responses show pretty, as a tree or a preview, with headers, cookies, a timing waterfall and the test results. A runner runs collections with data rows; OpenAPI, Swagger, HAR and curl import; code in a dozen languages; and an assistant that explains failures and writes requests, tests and docs. Requests go out through the curl program, without a shell, their contents on its standard input.",
+  "icon": "braces",
   "permissions": [
     {
       "permission": "proc:spawn",

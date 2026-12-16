@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "Eris uses your computer (ADR 0123): tools for reading the screen and operating apps, with approval for input, macOS permission status and Stop.",
+  "icon": "monitor",
   "permissions": [{ "permission": "computer:see" }, { "permission": "computer:control" }],
   "surfaces": [
     { "id": "main", "title": "Computer", "titleMessage": "title", "placement": "center" }

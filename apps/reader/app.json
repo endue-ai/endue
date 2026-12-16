@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens PDFs, XPS, e-books (EPUB, MOBI, AZW, FB2), comics (CBZ, CBT, CBR, CB7) and DjVu books in one reader: pages, contents, bookmarks, search and notes. It reads; it never writes the file.",
+  "icon": "book",
   "permissions": [
     {
       "permission": "cmd:invoke",

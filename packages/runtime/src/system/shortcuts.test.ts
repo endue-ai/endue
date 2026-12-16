@@ -2,6 +2,7 @@
 import type { AppInfo } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import type { CommandInfo } from "../commands";
+import { appIconsFrom } from "../shell/app-icons";
 import {
   added,
   choices,
@@ -109,13 +110,16 @@ describe("the shortcut list (desk.shell.shortcuts)", () => {
     expect(keyOf(search)).toBe("command:desk.palette.open");
   });
 
-  it("shows a desk action's icon and a built-in app's own; other shortcuts a letter", () => {
+  it("shows a desk action's icon and the one an app names; other shortcuts a letter", () => {
+    const named = (id: string, icon: string) => ({ id, manifest: { id, icon } }) as AppInfo;
+    appIconsFrom(() => [named("endue.terminal", "terminal"), named("endue.notes", "note")]);
     expect(iconOf({ command: "desk.palette.open" })).toBe("search");
     expect(iconOf({ command: "endue.launcher.open" })).toBe("grid");
     expect(iconOf({ app: "endue.terminal" })).toBe("terminal");
     expect(iconOf({ app: "endue.notes" })).toBe("note");
     expect(iconOf({ app: "someone.weather" })).toBeUndefined();
     expect(iconOf({ command: "desk.windows.tile" })).toBeUndefined();
+    appIconsFrom(() => []);
   });
 });
 

@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "A graphical Git client: the commit graph of every branch with the work in progress on top, staging by file, hunk or line, diffs side by side, branches, tags, stashes and worktrees, merge, rebase, cherry-pick, revert and reset from the graph, a merge conflict tool, file history and blame, and AI that writes commit messages and explains changes. Origin shows hosted reviews, CI jobs and releases through GitHub CLI or GitLab CLI.",
+  "icon": "branch",
   "permissions": [
     {
       "permission": "proc:spawn",

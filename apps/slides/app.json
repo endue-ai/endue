@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Opens PowerPoint, OpenDocument and older PowerPoint presentations in one viewer with a thumbnail rail, speaker notes and play mode; shows Keynote previews and Google Slides shortcuts. Read-only.",
+  "icon": "slides",
   "permissions": [
     {
       "permission": "cmd:invoke",

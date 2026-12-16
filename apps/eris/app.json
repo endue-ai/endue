@@ -6,6 +6,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "Eris, the secretary: her status poses, the conversation she goes on in, every conversation the core keeps to search, continue, export or delete, and the soul text and orb other apps reuse.",
+  "icon": "sparkle",
   "permissions": [
     { "permission": "brain:converse" },
     { "permission": "cmd:invoke", "ids": ["desk.files.attach", "desk.settings.open"] },

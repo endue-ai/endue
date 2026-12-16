@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "Opens every spreadsheet in one grid: Excel, Numbers, OpenDocument, CSV and the older formats, with sheet tabs, a formula bar, find and the selection's sum. Edits CSV and TSV cells and saves only their bytes; the rest it reads.",
+  "icon": "table",
   "permissions": [
     {
       "permission": "cmd:invoke",

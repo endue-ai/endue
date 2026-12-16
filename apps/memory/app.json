@@ -7,6 +7,7 @@
   "messages": "messages",
   "autoload": true,
   "description": "What Eris knows about you, kept on this computer (ADR 0095): the facts and preferences she remembers and the turns she keeps. Search them, edit a fact, forget one, or forget everything.",
+  "icon": "bulb",
   "permissions": [
     {
       "permission": "memory:read"

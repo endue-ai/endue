@@ -1,46 +1,70 @@
-// A window's icon (ADR 0273): every built-in app that opens a window has one of its own, drawn
-// from the desk's line icons, and the page reports each view's as path data for the canvas map.
+// A window's icon (ADR 0273): an app names its own in its manifest, one of the desk's line icons,
+// and the page reports each view's as path data for the canvas map.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
-import { appIcon, viewIcon } from "./app-icons";
+import type { AppInfo, AppManifest } from "@endue-ai/bridge";
+import { afterEach, describe, expect, it } from "vitest";
+import { appIcon, appIconsFrom, viewIcon } from "./app-icons";
 import { iconPath } from "./icons";
 import { Store, sampleState } from "./state";
 import { viewIcons } from "./view-icons";
 
 const APPS = join(__dirname, "../../../../apps");
 
-/** The built-in apps whose surfaces open in a window: not the overlays. */
-function windowed(): string[] {
+/** The built-in apps, as the runtime lists them. */
+function builtIn(): AppInfo[] {
   return readdirSync(APPS, { withFileTypes: true })
     .filter((d) => d.isDirectory())
     .flatMap((d) => {
       try {
-        const manifest = JSON.parse(readFileSync(join(APPS, d.name, "app.json"), "utf8"));
-        const surfaces: { placement?: string }[] = manifest.surfaces ?? [];
-        return surfaces.some((s) => s.placement && s.placement !== "overlay") ? [manifest.id] : [];
+        const manifest: AppManifest = JSON.parse(
+          readFileSync(join(APPS, d.name, "app.json"), "utf8"),
+        );
+        return [{ id: manifest.id, manifest } as AppInfo];
       } catch {
         return [];
       }
     });
 }
 
+/** Those whose surfaces open in a window: not the overlays. */
+const windowed = (apps: AppInfo[]) =>
+  apps
+    .filter((app) =>
+      (app.manifest?.surfaces ?? []).some((s) => s.placement && s.placement !== "overlay"),
+    )
+    .map((app) => app.id);
+
+const app = (id: string, icon?: string) =>
+  ({ id, manifest: { id, version: "0.1.0", kind: "ui", ...(icon ? { icon } : {}) } }) as AppInfo;
+
 describe("a window's icon", () => {
-  it("is a built-in app's own, one of the desk's line icons", () => {
-    const ids = windowed();
+  afterEach(() => appIconsFrom(() => []));
+
+  it("is the icon its manifest names", () => {
+    // Before the apps are listed there is nothing to read.
+    expect(appIcon("example.sheets")).toBe("box");
+    appIconsFrom(() => [
+      app("example.sheets", "table"),
+      app("example.plain"),
+      app("example.later", "no-such-icon"),
+    ]);
+    expect(appIcon("example.sheets")).toBe("table");
+    expect(appIcon("example.plain"), "an app that names none").toBe("box");
+    expect(appIcon("example.later"), "a name the set lacks").toBe("box");
+    expect(appIcon("example.gone"), "an app it does not know").toBe("box");
+  });
+
+  it("every built-in app that opens a window names an icon of the set", () => {
+    const all = builtIn();
+    appIconsFrom(() => all);
+    const ids = windowed(all);
     expect(ids).toContain("endue.terminal");
-    for (const id of ids) {
-      const name = appIcon(id);
-      expect(name, id).not.toBe("box");
-      // A name the icons do not know draws the sparkle, Eris's own.
-      if (name !== "sparkle") {
-        expect(iconPath(name), `${id}: ${name}`).not.toBe(iconPath("sparkle"));
-      }
-    }
-    expect(appIcon("e2e.hello"), "an app it does not know").toBe("box");
+    for (const id of ids) expect(appIcon(id), id).not.toBe("box");
   });
 
   it("is the shell's own view's, as its title bar shows it", () => {
+    appIconsFrom(builtIn);
     expect(viewIcon("app:endue.git")).toBe("branch");
     expect(viewIcon("calendar")).toBe("calendar");
     expect(viewIcon("launcher")).toBe("plus");
@@ -50,6 +74,7 @@ describe("a window's icon", () => {
   });
 
   it("is reported for every view of the desktop in front, by view as the window manager resolves it", () => {
+    appIconsFrom(builtIn);
     const store = new Store(sampleState("en", 0));
     const s = store.get();
     const mail = { id: "endue.mail", app: "endue.mail", panes: null };

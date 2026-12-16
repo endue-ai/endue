@@ -1,0 +1,12 @@
+{
+  "target": "AppManifest",
+  "description": "an icon given as a file path, not as a name of the set",
+  "instance": {
+    "id": "example.sheets",
+    "name": "Sheets",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "icon": "ui/Icon.svg"
+  }
+}

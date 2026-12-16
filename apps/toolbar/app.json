@@ -7,6 +7,7 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "description": "The right status panel: a list of drawers that say how the desk is doing.",
+  "icon": "list",
   "permissions": [{ "permission": "app:manage" }],
   "surfaces": [{ "id": "main", "title": "Status", "titleMessage": "title", "placement": "right" }]
 }

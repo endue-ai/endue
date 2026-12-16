@@ -11,6 +11,8 @@ export interface AppManifest {
   entry?: EntryPath;
   /** One sentence about what the app does. */
   description?: string;
+  /** The icon that stands for the app in its windows' titles, the launcher and the search: a name of the desk's icon set (@endue-ai/ui). With none, or a name the set lacks, the app shows the box. */
+  icon?: IconName;
   /** Everything the app may ask for. Each one is still granted by the person at first use. */
   permissions?: Permission[];
   /** Other apps whose files this app's pages load (`../../<id>/…`). Each surface has an origin of its own, so another app's files load on it only when named here; their code runs in this app's frames, as this app and under its grants. Libraries load everywhere without an entry (ADR 0049). */
@@ -43,6 +45,9 @@ export type AppId = string;
 
 /** A role an app fills: role: and a lowercase name. */
 export type Role = string;
+
+/** The name of an icon of the desk's set: lowercase words joined by hyphens. */
+export type IconName = string;
 
 /** Semantic version, for example 0.1.0 or 1.2.3-beta.1. */
 export type Version = string;

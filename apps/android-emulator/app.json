@@ -7,6 +7,7 @@
   "autoload": true,
   "messages": "messages",
   "description": "Use a local Android virtual device on the desk. Test repeatable device conditions, install APKs, read logcat and restore snapshots.",
+  "icon": "monitor",
   "permissions": [
     {
       "permission": "proc:spawn",
