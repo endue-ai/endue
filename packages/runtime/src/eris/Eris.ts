@@ -37,7 +37,7 @@ import { mountTurns, type TurnHandle } from "./turn";
 import { turnEarcons } from "./turn-earcons";
 import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
-import { cutWork, WorkEar, workEar, workOf } from "./work-ear";
+import { cutWork, mayListen, WorkEar, workEar, workOf } from "./work-ear";
 
 const DEFAULT_TOP = 40;
 const CUES: Partial<Record<ErisState, Cue>> = { listening: "listen", thinking: "think" };
@@ -241,10 +241,11 @@ export function mountEris(
           wake();
         });
   observer?.observe(el);
-  // While she works, "잠깐" stops it (ADR 0612).
+  // While she works, "잠깐" stops it (ADR 0612); with Listening on, any other line is heard (ADR 0769).
   const working = new WorkEar(
     (lang) => workEar(ctx.bridge.audio, lang),
     () => ctx.store.get().lang,
+    () => mayListen(ctx),
   );
   const frame = (now: number) => {
     const s = ctx.store.get();
@@ -253,7 +254,7 @@ export function mountEris(
     const reduced = ctx.reduced();
     const heard = talk.update(now);
     const cut = working.update(now, workOf(ctx, talk, turns));
-    if (cut) cutWork(ctx, talk, turns, cut);
+    if (cut) cutWork(ctx, talk, turns, cut, (line) => soul.say(line, now));
     turnSounds.update(talk.phase, now);
     const host = ctx.bridge.audio.levels();
     const levels = { user: louder(host.user, heard), eris: host.eris };

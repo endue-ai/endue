@@ -106,9 +106,11 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
   const leg = (spark: Spark, name: "out" | "there" | "back") => {
     spark.el.dataset.leg = name;
   };
-  /** The bend of the thread from her to window `id`, which a spark to it flies. */
-  const bendTo = (host: HTMLElement, id: string | undefined) =>
-    (id ? wayTo(host, windowBoxes(host, ctx), id)?.bend : undefined) ?? 1;
+  /** The bend and turns of the thread from her to window `id`, which a spark to it flies. */
+  const bendTo = (host: HTMLElement, id: string | undefined): Pick<Spark, "bend" | "via"> => {
+    const way = id ? wayTo(host, windowBoxes(host, ctx), id) : undefined;
+    return way ? { bend: way.bend, ...(way.via ? { via: way.via } : {}) } : { bend: 1 };
+  };
   /** Fly the spark from where it is to `to`, a place that may move as it goes. */
   const fly = (spark: Spark, to: () => Point, end: (t: number) => [number, number]) => {
     const flight = ++spark.flight;
@@ -165,7 +167,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     const spark: Spark = {
       el,
       host,
-      bend: bendTo(host, window),
+      ...bendTo(host, window),
       followers: followersOf(host),
       at: her(),
       aim: her,
@@ -237,7 +239,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
     const [spark] = errand.sparks;
     const to = first && spark && !quiet() ? edgeOf(spark.host, { window: id }, ctx) : undefined;
     if (spark && to) {
-      spark.bend = bendTo(spark.host, id);
+      Object.assign(spark, { via: undefined }, bendTo(spark.host, id));
       out(
         spark,
         to,

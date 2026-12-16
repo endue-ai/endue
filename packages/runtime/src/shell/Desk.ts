@@ -49,6 +49,7 @@ import { mountSurfaces } from "../surface/Surface";
 import { windowDocs } from "../surface/window-docs";
 import type { WindowPages } from "../surface/window-pages";
 import { defineSweepCommands } from "../sweep/commands";
+import { scaleOf } from "../sweep/group";
 import { mountSweep } from "../sweep/Sweep";
 import { loadDirectory } from "../system/agents";
 import { loadEndue, watchEndue } from "../system/endue";
@@ -199,6 +200,7 @@ export function mountDesk(options: DeskOptions): Desk {
     // A window's place on the desk: where the gesture holds it, else where the desk draws it.
     pages: windowDocs(
       (id) => ctx.held.rect(id) ?? store.get().wm.front.find((w) => w.id === id)?.rect,
+      (id) => scaleOf(store.get(), id),
     ),
     eris: {
       say: (text, words) => pending.say(text, words),

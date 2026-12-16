@@ -382,4 +382,15 @@ describe("desk.views", () => {
     expect(m.view.drawn).toEqual([]);
     expect(m.params("data.query")).toEqual([]);
   });
+
+  it("open hands a desk window's id to desk.windows.focus, which opens that window (ADR 0769)", async () => {
+    const focused: unknown[] = [];
+    const m = await mount({
+      commands: { "desk.windows.focus": (args) => void focused.push(args) },
+    });
+    const id = "endue-agent:ag_01M4NVCWTYB4N5WQ2NHMFE8X13";
+    expect(await m.open({ id })).toEqual({ id, window: id });
+    expect(focused).toEqual([{ window: id }]);
+    expect(m.view.drawn).toEqual([]);
+  });
 });

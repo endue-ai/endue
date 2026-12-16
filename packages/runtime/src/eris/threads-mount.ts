@@ -4,9 +4,9 @@
  * been cut long enough; nothing runs on the frame loop meanwhile. While a line of the talk line is
  * on its way into her or she reads it (`erisReading`), it holds still: a thread leaves her with her
  * errand's spark, once she has read the line. Each thread names the windows of the desktop in
- * front it ends on: its place's window, else each window that shows its app, else the agent's
- * window; a thread to an agent with no window there ends on its floating profile, else on its row
- * on the agent bar (ADR 0766); any other with none ends beside her. What draws the threads (`thread-canvas.ts`),
+ * front it ends on: its place's window, else each window that shows its app; a thread to an agent
+ * ends on the agent itself, its floating profile, else its row on the agent bar, never on a window
+ * of it (ADR 0769, after ADR 0766); any other with no window ends beside her. What draws the threads (`thread-canvas.ts`),
  * the frames they end on and the tags on them reads `erisThreads`; each draws as it moves on its
  * own frames, from `since`. A desk has one (`threadsOf`).
  */
@@ -52,13 +52,21 @@ export function looksOf(s: DeskState, t: ErisThread): string[] {
   return windowsOnFolder(s, runFolders(s, ref.id, runs));
 }
 
+/** The kinds of thread that go to an agent: one she asks, and work she handed on. */
+const TO_AGENT = new Set<ErisThread["kind"]>(["agent", "endue", "handed"]);
+
+/** Whether `t` goes to an agent, which it meets at its face, not at a window (ADR 0769). */
+export const toAgent = (t: Pick<ErisThread, "kind" | "view">): boolean =>
+  !!t.view && TO_AGENT.has(t.kind);
+
 /**
  * `t` with what it ends on in `s`: its windows, else, for an agent, its profile or its bar row; a
  * thread of handed work says what its agent does now or did (JN-02), and what its baton says while
  * it carries one (JN-03); an agent program's names the Git and terminal windows it works in (JN-06).
  */
 export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
-  const windows = windowsFor(s, t);
+  const agent = toAgent(t);
+  const windows = agent ? [] : windowsFor(s, t);
   const gist = t.kind === "handed" && t.helpers ? handedGist(s, t.helpers) : undefined;
   const relay = batonLabel(s, t);
   const looks = looksOf(s, t).filter((id) => !windows.includes(id));
@@ -68,7 +76,7 @@ export function placedOf(s: DeskState, t: ErisThread): PlacedThread {
     ...(relay ? { relay } : {}),
     ...(looks.length ? { looks } : {}),
   };
-  if (windows.length || !t.view) return { ...said, windows };
+  if (!agent) return { ...said, windows };
   return { ...said, windows, on: s.floats.some((f) => f.view === t.view) ? "float" : "bar" };
 }
 

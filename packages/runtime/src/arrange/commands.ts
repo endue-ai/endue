@@ -14,6 +14,7 @@ import { closeWindow, focusTab } from "../shell/windows";
 import { outWindows } from "../surface/placed";
 import type { Arranged } from "../wm/types";
 import { type ArrangeCopyKey, arrangeText } from "./copy";
+import { openWindow } from "./focus-open";
 
 export const TILE = "desk.windows.tile";
 export const CASCADE = "desk.windows.cascade";
@@ -151,8 +152,9 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
       title: () => say("focus"),
       owner: "desk",
       run: async (args) => {
-        const window = (args as { window?: unknown } | undefined)?.window;
-        if (typeof window !== "string") throw new CommandError("failed", "say which: { window }");
+        const asked = (args as { window?: unknown } | undefined)?.window;
+        if (typeof asked !== "string") throw new CommandError("failed", "say which: { window }");
+        let window: string = asked;
         // A window out of the canvas (issue 235) is in use and its OS window comes to the front:
         // the compositor's shell raises it once the desk says so.
         if (outWindows(ctx.store.get()).some((p) => p.id === window)) {
@@ -161,20 +163,27 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
         }
         // A window of another desktop (the palette's Windows group, #304): that desktop first.
         const s = ctx.store.get();
+        let opened = false;
         if (!windowsOf(s).some((p) => p.id === window)) {
-          const there = desktopsOf(s).find((d) => windowsOf(s, d.id).some((p) => p.id === window));
-          if (!there) throw new CommandError("failed", say("notHere"));
-          await edit(ctx, { op: "switch-to", desktop: there.id });
+          const named = window;
+          const there = desktopsOf(s).find((d) => windowsOf(s, d.id).some((p) => p.id === named));
+          if (there) await edit(ctx, { op: "switch-to", desktop: there.id });
+          else {
+            // Open nowhere: an agent's, a space's or an app's window opens first (ADR 0769).
+            const shown = await openWindow(ctx, window);
+            if (!shown) throw new CommandError("failed", say("notHere"));
+            [window, opened] = [shown, true];
+          }
         }
         // Wholly in sight first (the canvas pans when it has to), then the keys.
         await edit(ctx, { op: "reveal", id: window });
         await focusTab(ctx, window);
         if (!ctx.runtime.shortcuts.focused) keys?.(window);
-        return { window };
+        return opened ? { window, opened } : { window };
       },
       agent: {
         description:
-          "Bring a window wholly into sight, switching to its desktop first when it is on another and panning the canvas when it has to, and give it the keys: what picking a window in the spread or the palette's Windows group does. A window out of the canvas (out in desk.windows.list) comes to the front in its OS window.",
+          "Bring a window wholly into sight, switching to its desktop first when it is on another and panning the canvas when it has to, and give it the keys: what picking a window in the spread or the palette's Windows group does. A window out of the canvas (out in desk.windows.list) comes to the front in its OS window. A window open nowhere opens first (opened: true) when its id names one the desk opens: an agent program's screen (local:claude, local:codex), an endue agent's or space's window (endue-agent:<id>, endue-space:<id>) or an app's (app:<id>). Sending a message to an agent needs no window: use the agent tools.",
         args: WINDOW_ARGS,
       },
     }),

@@ -29,7 +29,7 @@
         "title": "Open a view",
         "titleMessage": "command.open",
         "keywords": ["view", "dashboard", "today"],
-        "description": "Open a saved view or page by id with optional params. Use desk.views.list to find saved views. Agent calls use id and params.",
+        "description": "Open a saved view or page by id with optional params. Use desk.views.list to find saved views; a view's id is dotted (example.today). A desk window's id (local:codex, endue-agent:<id>, app:<id>) opens that window instead, as desk.windows.focus does. Agent calls use id and params.",
         "args": {
           "type": "object",
           "properties": {

@@ -73,6 +73,12 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
       lang: () => spokenLanguage(lang()),
       capture,
       turn: () => {
+        // Her name inside a line she already hears (an aside, ADR 0769) starts no new one.
+        if (talk().phase === "listening")
+          return void hey
+            .take()
+            ?.close()
+            .catch(() => {});
         countMetric(ctx, "wake.heard");
         wake();
         talk().toggle(ctx.ticker.now());

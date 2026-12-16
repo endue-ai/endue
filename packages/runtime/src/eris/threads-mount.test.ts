@@ -124,7 +124,7 @@ describe("the threads on the desk", () => {
     expect(threadsOf(c)).not.toBe(end);
   });
 
-  it("an agent's thread ends on its window when the desktop in front shows it", () => {
+  it("an agent's thread ends on its face, never on its window, else on its bar row (ADR 0769)", () => {
     const s = store.get();
     const placed = { id: "local:codex", app: "local:codex", x: 0, y: 0, w: 9, h: 9, pinned: false };
     store.set({ wm: { ...s.wm, windows: { [s.wm.here]: [placed] } } });
@@ -144,9 +144,8 @@ describe("the threads on the desk", () => {
     };
     expect(windowsFor(store.get(), thread)).toEqual(["local:codex"]);
     expect(windowsFor(store.get(), { ...thread, view: "local:claude" })).toEqual([]);
-    // With its window there, it ends on the window; else on its profile, else on its bar row.
-    expect(placedOf(store.get(), thread)).toMatchObject({ windows: ["local:codex"] });
-    expect(placedOf(store.get(), thread).on).toBeUndefined();
+    // Even with its window there, it ends on the agent: its profile, else its bar row.
+    expect(placedOf(store.get(), thread)).toMatchObject({ windows: [], on: "bar" });
     const claude = { ...thread, view: "local:claude", name: "Claude Code" };
     expect(placedOf(store.get(), claude)).toMatchObject({ windows: [], on: "bar" });
     store.set({ floats: [{ view: "local:claude" }] });

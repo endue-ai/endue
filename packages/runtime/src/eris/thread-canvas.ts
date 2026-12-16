@@ -23,14 +23,15 @@ import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
 import { rowOf } from "../shell/hand-over";
 import { IDLE } from "../shell/ticker";
+import { scaleOf } from "../sweep/group";
 import { type Box, borderPoint, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
-import type { Point } from "./errand-thread";
 import type { Rgb } from "./palette";
 import { mountChips } from "./thread-chips";
 import { drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { edgeLabel, edgeToward } from "./thread-edge";
 import { matches, mountThreadLink } from "./thread-link";
 import { drawTicks, type Region, ticksOf } from "./thread-ticks";
-import { bendOf } from "./thread-way";
+import { type Route, routeOf } from "./thread-way";
 import type { PlacedThread, ThreadColour } from "./threads";
 import { chipsOn, FAINT, intensityOf, movesAt, touchesThreads } from "./threads-settings";
 
@@ -150,44 +151,50 @@ export function endsOf(
   return end ? [end] : [];
 }
 
-/** The way from her to `end`'s border, bent round the windows other than it. */
-export function wayToEnd(
-  host: HTMLElement,
-  boxes: ReadonlyMap<string, Box>,
-  end: End,
-): { from: Point; to: Point; bend: number } {
+/**
+ * The way from her to `end`'s border, bent round the windows other than it, or round their corners
+ * over the open desk when no bend keeps clear of them (`thread-way.ts`).
+ */
+export function wayToEnd(host: HTMLElement, boxes: ReadonlyMap<string, Box>, end: End): Route {
   const from = erisAt(host);
   const to = end.round ? roundPoint(end.box, from) : borderPoint(end.box, from);
   const others = [...boxes].filter(([other]) => other !== end.id).map(([, b]) => b);
-  return { from, to, bend: bendOf(from, to, others) };
+  const bounds = { x: 0, y: 0, w: host.clientWidth, h: host.clientHeight };
+  return { from, to, ...routeOf(from, to, others, bounds.w && bounds.h ? bounds : undefined) };
 }
 
-/** The way from her to window `id`'s frame, bent round the other windows; none if it is not on screen. */
+/** The way from her to window `id`'s frame, round the other windows; none if it is not on screen. */
 export function wayTo(
   host: HTMLElement,
   boxes: ReadonlyMap<string, Box>,
   id: string,
-): { from: Point; to: Point; bend: number } | undefined {
+): Route | undefined {
   const box = boxes.get(id);
   return box ? wayToEnd(host, boxes, { id, box }) : undefined;
 }
 
-/** A way drawn: its thread and what it ends on. */
-export type Placed = Way & { thread: PlacedThread; end: string };
+/**
+ * A way drawn: its thread and what it ends on; `edge` when that lies off the screen (the canvas
+ * zoomed in or panned away, ADR 0550), and the way stops at the screen's edge on its way there.
+ */
+export type Placed = Way & { thread: PlacedThread; end: string; edge?: boolean };
 
-/** The ways of `threads`, one per end each has on screen. */
+/** The ways of `threads`, one per end each has: to it on the screen, else to the screen's edge. */
 export function waysOf(
   host: HTMLElement,
   boxes: ReadonlyMap<string, Box>,
   threads: readonly PlacedThread[],
   agent?: AgentEnd,
 ): Placed[] {
+  const from = erisAt(host);
   return threads.flatMap((thread) =>
-    endsOf(thread, boxes, agent).map((end) => ({
-      thread,
-      end: end.id,
-      ...wayToEnd(host, boxes, end),
-    })),
+    endsOf(thread, boxes, agent).map((end) => {
+      const edge = edgeToward(from, end.box, host.clientWidth, host.clientHeight);
+      const way = edge
+        ? wayToEnd(host, boxes, { id: end.id, box: { x: edge.x, y: edge.y, w: 0, h: 0 } })
+        : wayToEnd(host, boxes, end);
+      return { thread, end: end.id, ...way, ...(edge ? { edge: true } : {}) };
+    }),
   );
 }
 
@@ -232,13 +239,21 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   const ticksFor = (way: Placed, boxes: Map<string, Box>) => {
     const { thread } = way;
     const frame = boxes.get(way.end);
-    if (!frame || !TICKED.has(thread.phase)) return [];
+    if (!frame || way.edge || !TICKED.has(thread.phase)) return [];
     const regions = thread.focus?.regions ?? [];
     const earlier = earlierOf(thread);
     if (!regions.length && !earlier.length) return [];
     const others = [...boxes].filter(([id]) => id !== way.end).map(([, b]) => b);
     const body = bodyBox(host, ctx, way.end, frame);
-    return ticksOf(frame, body, way.from, regions, earlier, others);
+    return ticksOf(
+      frame,
+      body,
+      way.from,
+      regions,
+      earlier,
+      others,
+      scaleOf(ctx.store.get(), way.end),
+    );
   };
 
   const draw = (now: number): unknown => {
@@ -297,7 +312,13 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     // A chip for each thread with a line, while the screen is not shared and chips are on.
     const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
     const show = !sharing && chipsOn(settings);
-    const riding = chips.place(ways, [...boxes.values()], now, reduced, show);
+    const screen = { width: host.clientWidth, height: host.clientHeight };
+    const labelled = ways.map((w) =>
+      w.edge
+        ? { ...w, edge: edgeLabel(s.lang, w.thread.name, w.to, screen) }
+        : { ...w, edge: undefined },
+    );
+    const riding = chips.place(labelled, [...boxes.values()], now, reduced, show);
     const drawn = new Set(threads.map((t) => t.id));
     for (const id of read.keys()) if (!drawn.has(id)) read.delete(id);
     drew = ways.length > 0;
@@ -307,14 +328,18 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
 
   const off = ctx.ticker.add(draw);
   const offStore = ctx.store.watch(
-    (s) => [s.erisThreads, s.wm.front, s.floats, s.erisThreadLit],
+    // The canvas's zoom and pan move every window with it (ADR 0550).
+    (s) => [s.erisThreads, s.wm.front, s.floats, s.erisThreadLit, s.zoom, s.pan],
     () => ctx.ticker.wake(),
   );
   const offShare = ctx.attention?.watch(() => ctx.ticker.wake());
   const offSettings = settings?.onChange?.((keys) => {
     if (touchesThreads(keys)) ctx.ticker.wake();
   });
-  const offLink = mountThreadLink(host, ctx, () => drawnWays);
+  // A press on the chip at the screen's edge brings what the way goes to into sight.
+  const reveal = (window: string) =>
+    void ctx.runtime?.commands?.run("desk.windows.focus", { window })?.catch(() => undefined);
+  const offLink = mountThreadLink(host, ctx, () => drawnWays, reveal);
   return () => {
     off();
     offStore();

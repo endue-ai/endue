@@ -65,6 +65,14 @@ describe("window docs", () => {
     });
   });
 
+  it("map a page's points to where the desk draws its window, as large as its zoom", () => {
+    const docs = windowDocs(
+      (id) => (id === "a" ? { x: 300, y: 120, w: 400, h: 300 } : undefined),
+      () => 0.5,
+    );
+    expect(docs.toDesk("a", { x: 10, y: 20 })).toEqual({ x: 155, y: 70 });
+  });
+
   it("run a watch on pages that open before or after it, and its stops as they close", () => {
     const docs = windowDocs(() => undefined);
     const fake = fakePages();

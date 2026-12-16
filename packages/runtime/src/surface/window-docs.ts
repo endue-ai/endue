@@ -2,7 +2,8 @@
 // else in the desk's page. What reads a window's DOM or hears its events (the window menu, a drop
 // on the desktop switcher, the keys given to a window, Eris's sparks) looks in both, and a point in
 // a window's own page is the window's: its section lies at the page's top left, so the point is at
-// the window's place on the desk plus the point.
+// the window's place on the desk plus the point, both as large as the desk draws the window (its
+// zoom, ADR 0550).
 import type { Rect } from "../wm/types";
 import type { WindowPages } from "./window-pages";
 
@@ -20,7 +21,7 @@ export interface WindowDocs {
   windowOf(doc: Document | null | undefined): string | undefined;
   /** The windows' own pages open now: each window's id and its page's document. */
   each(): Array<[string, Document]>;
-  /** A point in window `id`'s own page, in the desk's page's CSS pixels. */
+  /** A point in window `id`'s own page, in the desk's page's CSS pixels, where the desk draws it. */
   toDesk(id: string, at: { x: number; y: number }): { x: number; y: number };
   /** The windows' own pages, once the windows' layer has them (`mountSurfaces`). */
   attach(pages: WindowPages): () => void;
@@ -32,8 +33,14 @@ function sectionIn(root: ParentNode, id: string): HTMLElement | null {
   return [...all].find((el) => el.dataset.surface === id) ?? null;
 }
 
-/** The windows' documents, each window's place on the desk read from `rectOf`. */
-export function windowDocs(rectOf: (id: string) => Rect | undefined): WindowDocs {
+/**
+ * The windows' documents, each window's place on the desk read from `rectOf`, and how much the desk
+ * scales it as it draws it from `scaleOf` (the canvas's zoom; 1 when not given).
+ */
+export function windowDocs(
+  rectOf: (id: string) => Rect | undefined,
+  scaleOf: (id: string) => number = () => 1,
+): WindowDocs {
   let pages: WindowPages | undefined;
   const open = new Map<string, Window>();
   const runs = new Map<Run, (() => void) | undefined>();
@@ -62,7 +69,9 @@ export function windowDocs(rectOf: (id: string) => Rect | undefined): WindowDocs
     each: () => [...open].map(([id, win]) => [id, win.document]),
     toDesk(id, at) {
       const rect = rectOf(id);
-      return rect ? { x: rect.x + at.x, y: rect.y + at.y } : at;
+      if (!rect) return at;
+      const z = scaleOf(id);
+      return { x: (rect.x + at.x) * z, y: (rect.y + at.y) * z };
     },
     attach(attached) {
       pages = attached;

@@ -92,8 +92,15 @@ export const schemas = {
       "program drops its files: from local (its sessions, the default) or archive.",
     args: object({ agent: AGENT, from: { type: "string", enum: ["local", "archive"] } }, ["agent"]),
   },
+  open: {
+    description:
+      "Open a local agent's screen on the desk (claude: Claude Code, codex: Codex), showing " +
+      "sessionId when given, for the person to see. Only when they ask to see or open it: " +
+      "sending it a message or work needs no window, use desk.agents.ask or desk.agents.work.",
+    args: object({ agent: AGENT, session: SESSION }, ["agent"]),
+  },
   ask: {
-    description: `Hand one local agent a piece of work and wait for its answer, in a new session or continuing sessionId. ${READ_ONLY_RUN}`,
+    description: `Send one local agent (Claude Code, Codex) a message or a piece of work straight away and wait for its answer, in a new session or continuing sessionId. This is how to send to a local agent: no window needs to be open or focused first. ${READ_ONLY_RUN} A failed run says why in error: tell the person that reason as it is.`,
     args: ASK,
     readOnly: true,
   },

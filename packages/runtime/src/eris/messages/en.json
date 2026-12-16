@@ -288,6 +288,8 @@
   "eris.undo.halted": "Of what I had done, these can be undone: {what}. Say \"undo that\" to take them back.",
   "eris.cut.stopped": "Okay, I stopped: {what}.",
   "eris.cut.stoppedPlain": "Okay, I stopped.",
+  "eris.aside.listening": "Listening · task {n} goes on",
+  "eris.aside.listeningPlain": "Listening · the work goes on",
   "eris.ask.typeNumber": "I couldn’t confirm it’s your voice. Type the number on the screen to go ahead.",
   "eris.voiceCheck.title": "Learn your voice for approvals",
   "eris.voiceCheck.group": "Voice check",
@@ -355,5 +357,8 @@
   "eris.tag.working": "working",
   "eris.tag.waiting": "waiting for you",
   "eris.tag.failed": "failed",
-  "eris.tag.quiet": "working quietly"
+  "eris.tag.quiet": "working quietly",
+  "eris.thread.offScreen": "off screen",
+  "eris.agentSaid.answered": "answered",
+  "eris.agentSaid.failed": "failed"
 }

@@ -44,6 +44,9 @@ interface Said {
   more: Hint;
 }
 
+/** The asks whose answer says when the agent did not get it done: endue AI's and a local one's. */
+const ASKS = new Set([ASK_ENDUE, "desk.agents.ask", "desk.agents.work"]);
+
 /** One turn, as the code that sends the line feeds it. */
 export interface TurnHandle {
   step(step: BrainStep): void;
@@ -156,11 +159,15 @@ export function mountTurns(
     }
     return hint;
   };
-  /** An ask's answer that says it did not get through: endue AI refused it, and why. */
+  /**
+   * An ask's answer that says it did not get through, and why, as it said it: endue AI refused it,
+   * or the local agent's run failed (its error, word for word, ADR 0769).
+   */
   const refusal = (result: unknown): string | undefined => {
-    const said = (result ?? {}) as { state?: unknown; message?: unknown };
+    const said = (result ?? {}) as { state?: unknown; message?: unknown; error?: unknown };
     if (said.state !== "failed") return undefined;
-    return typeof said.message === "string" ? said.message.trim() : "";
+    const why = typeof said.message === "string" ? said.message : said.error;
+    return typeof why === "string" ? why.trim() : "";
   };
   /** What a run's answer tells: its batch of handed work, its conversation, its failure, more names. */
   const answered = (id: string, hint: Hint, result: unknown): Said => {
@@ -168,7 +175,7 @@ export function mountTurns(
     return {
       ...(id === DELEGATE && typeof batch === "string" ? { batch } : {}),
       ...(typeof conversationUrl === "string" && hint.agent ? { url: conversationUrl } : {}),
-      failed: id === ASK_ENDUE && hint.agent ? refusal(result) : undefined,
+      failed: ASKS.has(id) && hint.agent ? refusal(result) : undefined,
       more: hintOf(result),
     };
   };

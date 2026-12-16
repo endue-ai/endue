@@ -13,7 +13,7 @@ import { h } from "../shell/dom";
 import type { Box } from "./errand-targets";
 import { Relays, STAY_MS } from "./thread-baton";
 import { CHIP_AT, type Way } from "./thread-draw";
-import { bow } from "./thread-way";
+import { pointOn } from "./thread-way";
 import type { PlacedThread } from "./threads";
 
 /** How far above its thread a chip sits. */
@@ -22,15 +22,18 @@ const CHIP_LIFT = 10;
 export const RIDE_MS = 720;
 const rideEase = cubicBezier(0.2, 0, 0.2, 1);
 
-/** A way a chip can ride: a thread to one end. */
-export type ChipWay = Way & { thread: PlacedThread };
+/**
+ * A way a chip can ride: a thread to one end; `edge` names where it goes when that end lies off
+ * the screen, and the way stops at the screen's edge (`thread-canvas.ts`).
+ */
+export type ChipWay = Way & { thread: PlacedThread; end?: string; edge?: string };
 
 /**
  * Where a chip `width` by `height` sits on `way` at `t` of it (0 at her, 1 at its end): centred
  * above the thread's point there. A chip that rides along a thread moves `t`.
  */
 export function chipBox(way: Way, t: number, width: number, height: number): Box {
-  const at = bow(way.from, way.to, t, way.bend);
+  const at = pointOn(way, t);
   return { x: at.x - width / 2, y: at.y - CHIP_LIFT - height, w: width, h: height };
 }
 
@@ -89,9 +92,44 @@ export function mountChips(layer: HTMLElement, ctx: Pick<ShellCtx, "ticker">): C
     return rode < 1;
   };
 
+  /** The chips at the screen's edge that say where a way to something off it goes, by thread. */
+  const edges = new Map<string, HTMLElement>();
+  const edgeChips = (ways: readonly ChipWay[]) => {
+    const kept = new Set<string>();
+    const width = layer.parentElement?.clientWidth ?? 0;
+    const height = layer.parentElement?.clientHeight ?? 0;
+    for (const way of ways) {
+      const { thread } = way;
+      if (!way.edge || !way.end || thread.phase === "back" || thread.phase === "pulled") continue;
+      const key = `${thread.id}>${way.end}`;
+      kept.add(key);
+      let chip = edges.get(key);
+      if (!chip) {
+        chip = h("span", { class: "eris-thread-chip eris-thread-edge" });
+        layer.append(chip);
+        edges.set(key, chip);
+      }
+      Object.assign(chip.dataset, { thread: thread.id, window: way.end, colour: thread.colour });
+      if (chip.textContent !== way.edge) chip.textContent = way.edge;
+      const w = chip.offsetWidth;
+      const ht = chip.offsetHeight;
+      const x = Math.min(Math.max(4, way.to.x - w / 2), Math.max(4, width - w - 4));
+      const y = Math.min(Math.max(4, way.to.y - ht / 2), Math.max(4, height - ht - 4));
+      chip.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    }
+    for (const [key, chip] of edges) {
+      if (kept.has(key)) continue;
+      chip.remove();
+      edges.delete(key);
+    }
+  };
+
   return {
     place(ways, boxes, now, reduced, show) {
       let riding = false;
+      // Where a way to something off the screen goes shows whether or not value chips do: it is
+      // how the person finds it.
+      edgeChips(ways);
       // A baton passing between agents goes in its own chip, in her colour, in place of the line.
       const passed = new Set<string>();
       for (const { way, spot } of relays.spots(ways, now, reduced)) {
@@ -139,7 +177,7 @@ export function mountChips(layer: HTMLElement, ctx: Pick<ShellCtx, "ticker">): C
     },
     dispose() {
       later?.();
-      for (const chip of [...shown.values(), ...batons.values()]) chip.remove();
+      for (const chip of [...shown.values(), ...batons.values(), ...edges.values()]) chip.remove();
     },
   };
 }

@@ -39,7 +39,8 @@ export interface Tick {
 /**
  * The marks beside window `frame` for `regions` (now) and `earlier` ones, in the coordinates of
  * `body`, the box the regions are measured from; on the side of `towards`. None where a box in
- * `others` lies in the margin.
+ * `others` lies in the margin. The regions are in the surface's CSS pixels, drawn `scale` times as
+ * large (the desk's zoom, ADR 0550).
  */
 export function ticksOf(
   frame: Box,
@@ -48,14 +49,15 @@ export function ticksOf(
   regions: readonly Region[],
   earlier: readonly Region[],
   others: readonly Box[],
+  scale = 1,
 ): Tick[] {
   const left = towards.x < frame.x + frame.w / 2;
   const x = left ? frame.x - MARGIN : frame.x + frame.w + MARGIN;
   const free = (from: number, to: number) =>
     !others.some((b) => b.x < x + STRIP && x - STRIP < b.x + b.w && b.y < to && from < b.y + b.h);
   const mark = (r: Region, now: boolean): Tick[] => {
-    const top = Math.max(body.y, body.y + r.y);
-    const bottom = Math.min(body.y + body.h, body.y + r.y + r.height);
+    const top = Math.max(body.y, body.y + r.y * scale);
+    const bottom = Math.min(body.y + body.h, body.y + (r.y + r.height) * scale);
     if (bottom <= top) return [];
     const middle = (top + bottom) / 2;
     const half = Math.max(LEAST, bottom - top) / 2;

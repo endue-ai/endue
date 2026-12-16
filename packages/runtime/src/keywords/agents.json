@@ -47,6 +47,14 @@
     "fr": ["importer les sessions", "archiver"],
     "de": ["Sitzungen importieren", "archivieren"]
   },
+  "desk.agents.open": {
+    "en": ["open agent screen", "show claude code", "show codex"],
+    "ko": ["에이전트 화면 열기", "에이전트 창 열기", "코덱스 화면"],
+    "ja": ["エージェント画面を開く", "エージェントの画面"],
+    "zh": ["打开智能体界面", "显示智能体窗口"],
+    "fr": ["ouvrir l'écran de l'agent", "afficher l'agent"],
+    "de": ["Agentenfenster öffnen", "Agent anzeigen"]
+  },
   "desk.agents.ask": {
     "en": ["ask claude code", "ask codex", "hand work"],
     "ko": ["에이전트에게 시키기", "에이전트에게 물어보기", "일 맡기기"],

@@ -84,7 +84,7 @@ describe("Eris's errands", () => {
   it("names an app as people read it", () => {
     expect(nameOf("endue.mail")).toBe("Mail");
     expect(nameOf("example.tool-box")).toBe("Tool Box");
-    expect(nameOf("desk")).toBe("Desk");
+    expect(nameOf("desk")).toBe("Tool");
   });
 
   it("finds the app's window on screen and skips hidden ones and others' windows", () => {

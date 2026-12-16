@@ -135,3 +135,50 @@
 
 /* The face on the talk line's chip of the agent the next line goes to. */
 .talk-chip-face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-full); width: 14px; height: 14px; font-size: calc(var(--text-xs) * 0.75); font-weight: 600; }
+
+/* What an agent Eris asked answered (agent-said.ts, ADR 0769): a card beside its face, to the
+   right, with how it ended and the first line of its reply, or why it failed. A press opens where
+   the answer is. */
+.btn.agent-float-said {
+  position: absolute;
+  top: 0;
+  left: calc(50% + 32px);
+  display: grid;
+  justify-content: start;
+  justify-items: start;
+  gap: 2px;
+  width: max-content;
+  height: auto;
+  max-width: 240px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid color-mix(in srgb, var(--desk-info) 55%, var(--desk-border));
+  border-radius: var(--radius-md);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 400;
+  line-height: 1.35;
+  text-align: left;
+  text-transform: none;
+  cursor: pointer;
+}
+.btn.agent-float-said[hidden] { display: none; }
+.btn.agent-float-said[data-state="failed"] {
+  border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
+}
+.agent-float-said:focus-visible { outline: 2px solid var(--desk-ring); outline-offset: 2px; }
+.agent-float-said-head { color: var(--desk-text-muted); white-space: nowrap; }
+.agent-float-said-head::before { content: "✓ "; color: var(--desk-success); font-weight: 600; }
+.agent-float-said[data-state="failed"] .agent-float-said-head::before {
+  content: "✕ ";
+  color: var(--desk-danger);
+}
+.agent-float-said-line {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.agent-float-said-line[hidden] { display: none; }

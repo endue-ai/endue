@@ -28,6 +28,7 @@ import {
   openAgent,
   readAgent,
 } from "./agent-ref";
+import { mountAgentSaid } from "./agent-said";
 import type { ShellCtx } from "./context";
 import { attr, h, listen } from "./dom";
 import { draggable } from "./drag";
@@ -196,9 +197,10 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       off: () => undefined,
     };
     // The drag captures the pointer at the press, so a press on the face clicks the profile itself:
-    // heard there, from the face, its name or its keys alike, but not from its two buttons.
+    // heard there, from the face, its name or its keys alike, but not from its two buttons or the
+    // bubble of what it answered (`agent-said.ts`).
     const own = (e: Event) =>
-      !(e.target as Element).closest(".agent-float-open, .agent-float-close");
+      !(e.target as Element).closest(".agent-float-open, .agent-float-close, .agent-float-said");
     const offs = [
       listen(el, "click", (e) => {
         if (!own(e)) return;
@@ -345,7 +347,12 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
   };
   raise();
   const offs = [
-    ctx.store.watch((s) => [s.helpers.map((r) => [r.source, r.agent, r.state])], raise),
+    // Her threads to agents raise their faces too, with what each answered (ADR 0769).
+    ctx.store.watch(
+      (s) => [s.helpers.map((r) => [r.source, r.agent, r.state]), s.erisThreads],
+      raise,
+    ),
+    mountAgentSaid(layer, ctx),
     ctx.store.watch(
       (s) => [
         s.floats,

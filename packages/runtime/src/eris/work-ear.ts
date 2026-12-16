@@ -1,21 +1,25 @@
 /**
- * Cutting in while she works (JV-02c, ADR 0612). While a turn of hers runs (her spoken turn
+ * Her ear while she works (JV-02c, ADR 0612, ADR 0769). While a turn of hers runs (her spoken turn
  * thinking, or a typed turn on her card while Listening is on and the person is here), a plain
- * on-device capture listens for the cut-in words (`cut-words.ts`): one among the first three words
- * of a sentence, over a near voice, stops the turn in the frame it is heard, and the ear goes to her
- * spoken turn past the cut-in, so what the person says next is her next line. Words heard while a
- * line of hers sounds (an ack) do not count: her voice's own ear (`barge.ts`) hears over those.
- * The ear holds no echo canceller, which her voice's ear needs the moment she speaks.
+ * on-device capture listens. A cut-in word (`cut-words.ts`) among the first three words of a
+ * sentence, over a near voice, stops the turn in the frame it is heard, and the ear goes to her
+ * spoken turn past the cut-in, so what the person says next is her next line. Any other sentence
+ * over a near voice, with Listening on, is a line to her too (an aside, ADR 0769): the work goes on,
+ * its answer comes later, and her spoken turn takes the ear from where that sentence began, so
+ * "1번 어디까지?" goes to that task and anything else is a new one. Words heard while a line of hers
+ * sounds (an ack) do not count: her voice's own ear (`barge.ts`) hears over those. The ear holds no
+ * echo canceller, which her voice's ear needs the moment she speaks.
  */
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
 import { past } from "./barge";
 import { erisText } from "./copy";
-import { cutIn, wordsOf } from "./cut-words";
+import { cutIn, FIRST_WORDS, wordsOf } from "./cut-words";
 import { captureEar } from "./ear-capture";
 import type { Talk } from "./talk";
 import type { Ear } from "./talk-types";
+import { isOpen } from "./tasks";
 import type { Turns } from "./turn";
 
 /** Quiet this long starts a new sentence, whose first words may cut her. */
@@ -26,6 +30,10 @@ export const NEAR_MS = 1000;
 export const VOICE_TAIL_MS = 500;
 /** Mean band energy above this is the person's voice near the microphone. */
 const NEAR_LEVEL = 0.1;
+/** An aside has at least this many words (ADR 0769)… */
+export const ASIDE_WORDS = 2;
+/** …and, short of `FIRST_WORDS`, words that stood this long, so a cut-in still has its place. */
+export const ASIDE_HOLD_MS = 400;
 
 /** Whether she works: `off`, no turn of hers runs (or the ear may not open); `voiced`, a line of hers sounds. */
 export type Work = "off" | "working" | "voiced";
@@ -33,13 +41,17 @@ export type Work = "off" | "working" | "voiced";
 export interface Cut {
   /** The ear past the cut-in: what the person says next. */
   ear: Ear;
-  /** The words up to and with the cut-in. */
+  /** The words up to and with the cut-in; for an aside, the words before its sentence. */
   heard: string;
+  /** A line to her, not a cut-in: the work goes on (ADR 0769). */
+  aside?: true;
 }
 
 export class WorkEar {
   readonly #open: (lang: Language) => Promise<Ear | null>;
   readonly #lang: () => Language;
+  /** Whether a sentence that is no cut-in may be a line to her. */
+  readonly #asides: () => boolean;
   #ear: Ear | undefined;
   /** Bumped by every open and close, so an ear that opens late is closed. */
   #gen = 0;
@@ -50,13 +62,23 @@ export class WorkEar {
   #voicedUntil = Number.NEGATIVE_INFINITY;
   /** Where the sentence being said begins, in words. */
   #from = 0;
+  /** How many words the sentence has, and since when. */
+  #stood = { count: 0, at: 0 };
 
-  constructor(open: (lang: Language) => Promise<Ear | null>, lang: () => Language) {
+  constructor(
+    open: (lang: Language) => Promise<Ear | null>,
+    lang: () => Language,
+    asides: () => boolean = () => false,
+  ) {
     this.#open = open;
     this.#lang = lang;
+    this.#asides = asides;
   }
 
-  /** Once per frame. Returns the cut once the person cut in; the caller stops the turn. */
+  /**
+   * Once per frame. Returns the cut once the person cut in, and the caller stops the turn; or the
+   * aside once they said something else to her, and the turn goes on.
+   */
   update(now: number, work: Work): Cut | null {
     if (work === "off") {
       this.#spent = false;
@@ -82,9 +104,17 @@ export class WorkEar {
       this.#lastLoud = now;
     }
     if (now - this.#lastLoud > NEAR_MS) return null;
+    const said = words.length - this.#from;
+    if (said !== this.#stood.count) this.#stood = { count: said, at: now };
     const end = cutIn(this.#lang(), words.slice(this.#from));
-    if (end === null) return null;
-    const heard = words.slice(0, this.#from + end).join(" ");
+    if (end !== null) return this.#take(ear, words.slice(0, this.#from + end).join(" "));
+    if (said < ASIDE_WORDS || !this.#asides()) return null;
+    if (said < FIRST_WORDS && now - this.#stood.at < ASIDE_HOLD_MS) return null;
+    return { ...this.#take(ear, words.slice(0, this.#from).join(" ")), aside: true };
+  }
+
+  /** The ear goes with what was heard: none opens again until this run of work is over. */
+  #take(ear: Ear, heard: string): Cut {
     this.#ear = undefined;
     this.#gen++;
     this.#spent = true;
@@ -98,6 +128,7 @@ export class WorkEar {
     void this.#ear?.close().catch(() => {});
     this.#ear = undefined;
     this.#from = 0;
+    this.#stood = { count: 0, at: 0 };
     this.#lastLoud = Number.NEGATIVE_INFINITY;
   }
 
@@ -131,6 +162,17 @@ export async function workEar(
 
 type Her = Pick<Talk, "phase" | "voiced" | "cutIn">;
 
+/** Whether she may hear the person with no name or click: Listening is on, and her ear may open. */
+export function mayListen(ctx: Pick<ShellCtx, "store" | "attention">): boolean {
+  const s = ctx.store.get();
+  const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
+  return (
+    s.listening &&
+    (mode?.eris.scope.mic ?? "wake-word") !== "off" &&
+    ctx.attention?.now().listen !== false
+  );
+}
+
 /** Whether she works now, and may listen while she does. */
 export function workOf(
   ctx: Pick<ShellCtx, "store" | "attention">,
@@ -140,22 +182,33 @@ export function workOf(
   const voiced = talk.voiced ? "voiced" : "working";
   if (talk.phase === "thinking") return voiced;
   if (talk.phase !== "off" || !turns.card.running()) return "off";
-  const s = ctx.store.get();
-  const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
-  const mayListen =
-    s.listening &&
-    (mode?.eris.scope.mic ?? "wake-word") !== "off" &&
-    ctx.attention?.now().listen !== false;
-  return mayListen ? voiced : "off";
+  return mayListen(ctx) ? voiced : "off";
 }
 
-/** The person cut in while she worked: the turn stops, and her spoken turn takes the ear. */
+/** What she shows as she takes an aside: she listens, and the open work goes on (ADR 0769). */
+export function asideLine(ctx: Pick<ShellCtx, "store">): string {
+  const s = ctx.store.get();
+  const open = (s.erisTasks ?? []).filter(isOpen).map((t) => t.n);
+  if (open.length === 0) return erisText(s.lang, "aside.listeningPlain");
+  return erisText(s.lang, "aside.listening", { n: open.sort((a, b) => a - b).join(", ") });
+}
+
+/**
+ * The person cut in while she worked: the turn stops, and her spoken turn takes the ear. An aside
+ * stops nothing: her spoken turn takes the ear, and `show` gets `asideLine`.
+ */
 export function cutWork(
   ctx: Pick<ShellCtx, "store">,
   talk: Her,
   turns: Pick<Turns, "card" | "stop">,
   cut: Cut,
+  show?: (line: string) => void,
 ): void {
+  if (cut.aside) {
+    show?.(asideLine(ctx));
+    talk.cutIn(cut.ear, "", true);
+    return;
+  }
   const lang = ctx.store.get().lang;
   const what = turns.card.at();
   const line = what ? erisText(lang, "cut.stopped", { what }) : erisText(lang, "cut.stoppedPlain");

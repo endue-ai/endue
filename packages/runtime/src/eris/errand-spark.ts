@@ -8,7 +8,7 @@
  * on the same bow, by their share of the leg, and are gone while it rests.
  */
 import type { Point } from "./errand-thread";
-import { bow } from "./thread-way";
+import { pointOn, type Route } from "./thread-way";
 import { FOLLOWERS } from "./trail";
 
 /** One spark of an errand, on its way to one place and back. */
@@ -18,6 +18,8 @@ export interface Spark {
   host: HTMLElement;
   /** How the way it flies bends (`thread-way.ts`): the bend of the thread to its window. */
   bend: number;
+  /** The turns of the thread's way round windows, when it goes round them (`thread-way.ts`). */
+  via?: readonly Point[];
   /** The trail behind it, on the host. */
   followers: HTMLElement[];
   /** Where the spark is, in the host's coordinates. */
@@ -57,11 +59,28 @@ export function followersOf(host: HTMLElement): HTMLElement[] {
   });
 }
 
+const far = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
+
+/** The way a spark flies from `from` to `aim`: its thread's, its turns taken from `from`'s end. */
+export function sparkWay(spark: Pick<Spark, "bend" | "via">, from: Point, aim: Point): Route {
+  const via = spark.via;
+  if (!via?.length) return { from, to: aim, bend: spark.bend };
+  const first = via[0] as Point;
+  const last = via[via.length - 1] as Point;
+  return {
+    from,
+    to: aim,
+    bend: 0,
+    via: far(from, first) <= far(from, last) ? via : [...via].reverse(),
+  };
+}
+
 /** Draw the spark where its ends are this frame; with reduced motion, at its end. */
 export function render(spark: Spark, reduced: boolean): void {
   const from = spark.from();
   const aim = spark.aim();
-  place(spark, bow(from, aim, reduced ? 1 : spark.t, spark.bend), ...spark.look);
+  const way = sparkWay(spark, from, aim);
+  place(spark, pointOn(way, reduced ? 1 : spark.t), ...spark.look);
   const [scale, opacity] = spark.look;
   const flying = !reduced && spark.t > 0 && spark.t < 1;
   spark.followers.forEach((dot, i) => {
@@ -69,7 +88,7 @@ export function render(spark: Spark, reduced: boolean): void {
     if (!f) return;
     dot.dataset.leg = spark.el.dataset.leg ?? "out";
     if (spark.el.dataset.ok) dot.dataset.ok = spark.el.dataset.ok;
-    const p = bow(from, aim, Math.max(0, spark.t - f.lag), spark.bend);
+    const p = pointOn(way, Math.max(0, spark.t - f.lag));
     const shown = flying && spark.t > f.lag ? f.opacity * opacity : 0;
     dot.style.transform = `translate(${p.x.toFixed(1)}px, ${p.y.toFixed(1)}px) translate(-50%, -50%) scale(${(f.size * scale).toFixed(3)})`;
     dot.style.opacity = shown.toFixed(3);

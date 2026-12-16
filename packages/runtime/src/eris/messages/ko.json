@@ -270,6 +270,8 @@
   "eris.undo.halted": "이미 한 일 중 되돌릴 수 있는 것: {what}. \"되돌려\"라고 하면 되돌릴게요.",
   "eris.cut.stopped": "네, 멈췄어요: {what}.",
   "eris.cut.stoppedPlain": "네, 멈췄어요.",
+  "eris.aside.listening": "듣는 중 · {n}번 작업은 계속",
+  "eris.aside.listeningPlain": "듣는 중 · 하던 일은 계속",
   "eris.ask.typeNumber": "목소리를 확인하지 못했어요. 진행하려면 화면의 번호를 입력해 주세요.",
   "eris.voiceCheck.title": "승인용 목소리 익히기",
   "eris.voiceCheck.group": "목소리 확인",
@@ -337,5 +339,8 @@
   "eris.tag.working": "작업 중",
   "eris.tag.waiting": "기다리는 중",
   "eris.tag.failed": "실패",
-  "eris.tag.quiet": "조용히 작업 중"
+  "eris.tag.quiet": "조용히 작업 중",
+  "eris.thread.offScreen": "화면 밖",
+  "eris.agentSaid.answered": "답함",
+  "eris.agentSaid.failed": "실패"
 }
