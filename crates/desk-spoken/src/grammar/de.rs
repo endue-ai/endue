@@ -303,7 +303,10 @@ pub(super) const RULES: &[Rule] = &[
     ),
     rule("wechsle zu {}", Make::App(Command::SwitchApp, true)),
     rule("zu {} wechseln", Make::App(Command::SwitchApp, true)),
-    rule("ich meinte {}", Make::Words(|said| Command::Meant(bare(said)))),
+    rule(
+        "ich meinte {}",
+        Make::Words(|said| Command::Meant(bare(said))),
+    ),
     rule("drücke {}", Make::Words(|said| Command::Press(bare(said)))),
     rule("drück {}", Make::Words(|said| Command::Press(bare(said)))),
     rule(

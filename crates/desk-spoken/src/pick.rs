@@ -54,7 +54,18 @@ fn trim_ending(line: &str, lang: Lang) -> &str {
         return line.trim_start_matches("the ").trim_end_matches(" one");
     }
     let endings = [
-        "이요", "요", "이야", "야", "입니다", "이에요", "예요", " 거", "거", "걸로", "으로", "로",
+        "이요",
+        "요",
+        "이야",
+        "야",
+        "입니다",
+        "이에요",
+        "예요",
+        " 거",
+        "거",
+        "걸로",
+        "으로",
+        "로",
         "번",
     ];
     // "2번이요": two endings at most.
@@ -77,7 +88,10 @@ fn ordinal(line: &str, lang: Lang) -> Option<u32> {
         Lang::Ja => (&["最初", "一番目", "前"], &["二番目", "後", "後ろ"]),
         Lang::Zh => (&["第一个", "第一", "前面"], &["第二个", "第二", "后面"]),
         Lang::Fr => (&["premier", "première"], &["deuxième", "second", "seconde"]),
-        Lang::De => (&["erste", "ersten", "erster"], &["zweite", "zweiten", "zweiter"]),
+        Lang::De => (
+            &["erste", "ersten", "erster"],
+            &["zweite", "zweiten", "zweiter"],
+        ),
     };
     let is = |list: &[&str]| list.iter().any(|w| same(&normalize(w), line));
     if is(words.0) {
@@ -92,7 +106,13 @@ fn ordinal(line: &str, lang: Lang) -> Option<u32> {
 /// "둘 다 아니야", "neither": what was heard was meant.
 fn neither(line: &str, lang: Lang) -> bool {
     let words: &[&str] = match lang {
-        Lang::Ko => &["둘 다 아니야", "둘 다 아니", "둘다 아니야", "그대로", "그게 맞아"],
+        Lang::Ko => &[
+            "둘 다 아니야",
+            "둘 다 아니",
+            "둘다 아니야",
+            "그대로",
+            "그게 맞아",
+        ],
         Lang::En => &["neither", "none", "neither of them", "as i said"],
         Lang::Ja => &["どちらでもない", "そのまま"],
         Lang::Zh => &["都不是", "都不对"],
@@ -101,4 +121,3 @@ fn neither(line: &str, lang: Lang) -> bool {
     };
     words.iter().any(|w| same(&normalize(w), line))
 }
-

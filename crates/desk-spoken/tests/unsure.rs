@@ -150,7 +150,11 @@ fn the_answer_is_taken_in_words() {
         let mut router = Router::new(Lang::Ko);
         ask(&mut router);
         let (said, choice) = picked(router.hear(answer, true, &context));
-        assert_eq!((said.as_str(), choice.label.as_str()), ("시드", label), "{answer}");
+        assert_eq!(
+            (said.as_str(), choice.label.as_str()),
+            ("시드", label),
+            "{answer}"
+        );
         assert_eq!(router.question(), None);
     }
     // One choice: yes picks it.
@@ -175,7 +179,10 @@ fn the_answer_is_taken_in_words() {
     let mut router = Router::new(Lang::Ko);
     ask(&mut router);
     let (said, choice) = picked(router.hear("그건 Tin이라고 해", true, &context));
-    assert_eq!((said.as_str(), choice.line.as_str()), ("시드", "Tin한테 보고서 부탁해"));
+    assert_eq!(
+        (said.as_str(), choice.line.as_str()),
+        ("시드", "Tin한테 보고서 부탁해")
+    );
     // In English.
     let mut router = Router::new(Lang::En);
     asked(router.hear("Ask Sead to sum up the report", true, &context));
@@ -224,7 +231,10 @@ fn that_is_x_is_a_command() {
         let Parsed::Command(Command::Meant(meant)) = parse(line, lang, &context) else {
             panic!("{line} is no command");
         };
-        assert!(["Seed", "시드", "김민준"].contains(&meant.as_str()), "{line}: {meant}");
+        assert!(
+            ["Seed", "시드", "김민준"].contains(&meant.as_str()),
+            "{line}: {meant}"
+        );
     }
 }
 
@@ -235,11 +245,20 @@ fn what_was_taught_is_put_right_before_the_line_is_read() {
         ("화면 짝어".to_owned(), "화면 찍어".to_owned()),
         ("시드".to_owned(), "시드".to_owned()),
     ];
-    assert_eq!(corrected("씨드한테 보고서 부탁해", &taught), "Seed한테 보고서 부탁해");
+    assert_eq!(
+        corrected("씨드한테 보고서 부탁해", &taught),
+        "Seed한테 보고서 부탁해"
+    );
     assert_eq!(corrected("화면 짝어", &taught), "화면 찍어");
-    assert_eq!(corrected("시드니 날씨 알려 줘", &taught), "시드니 날씨 알려 줘");
+    assert_eq!(
+        corrected("시드니 날씨 알려 줘", &taught),
+        "시드니 날씨 알려 줘"
+    );
     assert_eq!(corrected("씨드니 날씨", &taught), "씨드니 날씨");
-    assert_eq!(replaced("ask sid, please", "sid", "Seed"), "ask Seed, please");
+    assert_eq!(
+        replaced("ask sid, please", "sid", "Seed"),
+        "ask Seed, please"
+    );
     assert_eq!(
         closest_word("씨드한테 보고서 부탁해", "Seed", Lang::Ko),
         Some("씨드".to_owned())

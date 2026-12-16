@@ -285,8 +285,7 @@ impl Router {
             }
             None => {}
         }
-        if let Parsed::Command(Command::Meant(meant)) = grammar::parse(text, self.lang, context)
-        {
+        if let Parsed::Command(Command::Meant(meant)) = grammar::parse(text, self.lang, context) {
             let line = unsure::replaced(&question.line, &question.said, &meant);
             return Some(Route::Picked {
                 said: question.said,
@@ -300,7 +299,11 @@ impl Router {
     /// a line that almost says a command or a name is asked about; the rest goes to Eris.
     fn unknown(&mut self, text: &str, context: &Context) -> Route {
         let line = normalize(text);
-        if context.phrases.iter().any(|phrase| same(&normalize(phrase), &line)) {
+        if context
+            .phrases
+            .iter()
+            .any(|phrase| same(&normalize(phrase), &line))
+        {
             return Route::Eris(text.trim().to_owned());
         }
         match unsure::question(text, self.lang, context, &self.learned) {

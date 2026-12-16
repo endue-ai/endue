@@ -24,7 +24,10 @@ const KO: &[(&str, &[&str])] = &[
     ("김민수한테 메일 보내", &["김민수"]),
     ("이서연 씨에게 전화해 줘", &["이서연"]),
     ("엔듀 데스크 프로젝트 열어", &["엔듀|endue", "데스크|Desk"]),
-    ("에리스 히어링 빌드 상태 알려 줘", &["에리스|Eris", "히어링|hearing"]),
+    (
+        "에리스 히어링 빌드 상태 알려 줘",
+        &["에리스|Eris", "히어링|hearing"],
+    ),
     ("시드랑 틴한테 같이 회의 잡아", &["Seed|시드", "Tin|틴"]),
     ("뮤즈가 만든 시안 보여 줘", &["Muse|뮤즈"]),
     ("오비스 앱 실행해", &["오비스|Orbis"]),
@@ -56,12 +59,37 @@ const EN: &[(&str, &[&str])] = &[
 fn words(lang: &str) -> Vec<String> {
     let mine: &[&str] = match lang {
         "ko" => &[
-            "Seed", "Tin", "Muse", "에리스", "김민수", "이서연", "박지훈", "Kairos", "영화 모드",
-            "endue", "Desk", "eris-hearing", "Aurora", "Orbis", "Slack", "Notion", "Figma",
+            "Seed",
+            "Tin",
+            "Muse",
+            "에리스",
+            "김민수",
+            "이서연",
+            "박지훈",
+            "Kairos",
+            "영화 모드",
+            "endue",
+            "Desk",
+            "eris-hearing",
+            "Aurora",
+            "Orbis",
+            "Slack",
+            "Notion",
+            "Figma",
         ],
         _ => &[
-            "Seed", "Tin", "Muse", "Minsu Kim", "Seoyeon Lee", "Kairos", "endue", "desk", "Orbis",
-            "Slack", "Notion", "Figma",
+            "Seed",
+            "Tin",
+            "Muse",
+            "Minsu Kim",
+            "Seoyeon Lee",
+            "Kairos",
+            "endue",
+            "desk",
+            "Orbis",
+            "Slack",
+            "Notion",
+            "Figma",
         ],
     };
     mine.iter().map(|w| (*w).to_owned()).collect()
@@ -77,7 +105,8 @@ fn squeezed(text: &str) -> String {
 /// Whether one of the name's spellings is in `heard`.
 fn has(heard: &str, name: &str) -> bool {
     let heard = squeezed(heard);
-    name.split('|').any(|spelling| heard.contains(&squeezed(spelling)))
+    name.split('|')
+        .any(|spelling| heard.contains(&squeezed(spelling)))
 }
 
 /// One line said by the system voice, as 16 kHz LINEAR16.
@@ -159,7 +188,11 @@ fn measure(lang: &str) -> Result<String, String> {
     let _ = std::fs::remove_dir_all(&dir);
     let rate = |a: usize, b: usize| 100.0 * a as f64 / b.max(1) as f64;
     for (at, (missed, names, errors, units)) in runs.iter().enumerate() {
-        let which = if at == 0 { "without words" } else { "with words" };
+        let which = if at == 0 {
+            "without words"
+        } else {
+            "with words"
+        };
         out.push_str(&format!(
             "{lang} {which}: names missed {missed}/{names} ({:.1}%), word errors {errors}/{units} \
              ({:.1}%)\n",

@@ -82,7 +82,6 @@ fn last(index: u32) -> Option<char> {
     })
 }
 
-
 pub(crate) fn is_hangul(c: char) -> bool {
     ('\u{AC00}'..='\u{D7A3}').contains(&c)
 }

@@ -14,7 +14,9 @@
               "title": "passport-scan.pdf",
               "detail": "~/Documents/Travel/passport-scan.pdf",
               "kind": "file",
-              "actions": [{ "command": "desk.search.reveal", "title": "Show", "args": { "id": "os:1" } }]
+              "actions": [
+                { "command": "desk.search.reveal", "title": "Show", "args": { "id": "os:1" } }
+              ]
             }
           ]
         }

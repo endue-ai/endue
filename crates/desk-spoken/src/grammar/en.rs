@@ -307,7 +307,10 @@ pub(super) const RULES: &[Rule] = &[
         Make::App(|app| Command::QuitApp(Some(app)), true),
     ),
     rule("switch to {}", Make::App(Command::SwitchApp, true)),
-    rule("no i meant {}", Make::Words(|said| Command::Meant(bare(said)))),
+    rule(
+        "no i meant {}",
+        Make::Words(|said| Command::Meant(bare(said))),
+    ),
     rule("i meant {}", Make::Words(|said| Command::Meant(bare(said)))),
     rule("press {}", Make::Words(|said| Command::Press(bare(said)))),
     rule("click {}", Make::Words(|said| Command::Press(bare(said)))),

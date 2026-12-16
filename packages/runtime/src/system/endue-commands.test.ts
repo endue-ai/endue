@@ -14,7 +14,7 @@ function desk() {
     state: "done",
     text: "The outline is ready.",
   };
-  const ask = vi.fn(async () => reply);
+  const ask = vi.fn(async (_question: unknown) => reply);
   const ctx = {
     bridge: {
       studio: {

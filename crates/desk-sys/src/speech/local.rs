@@ -203,7 +203,12 @@ struct Run {
 
 impl Run {
     fn hear(&self, samples: &[i16], slot: &Slot) -> std::io::Result<String> {
-        let cmd = helper::command(&self.helper, &self.model, &self.lang, self.prompt.as_deref());
+        let cmd = helper::command(
+            &self.helper,
+            &self.model,
+            &self.lang,
+            self.prompt.as_deref(),
+        );
         helper::run(cmd, &self.lang, self.rate, samples, slot)
     }
 

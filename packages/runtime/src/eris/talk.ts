@@ -99,7 +99,10 @@ export class Talk {
   toggle(now: number): void {
     this.#now = now;
     if (this.#phase === "asking") return;
-    if (this.#phase === "listening") return this.#think(now, now);
+    if (this.#phase === "listening") {
+      this.#think(now, now);
+      return;
+    }
     if (this.#phase === "thinking" && this.#sent === this.#turn) this.#detached.add(this.#turn);
     this.#stop();
     this.#listen(now);
