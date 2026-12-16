@@ -241,6 +241,8 @@
   "eris.progress.tool": "Tell how far along you are",
   "eris.check.tool": "Check before saying done",
   "eris.after.tool": "Wait for a running request",
+  "eris.split.tool": "Split a request into parts",
+  "eris.split.sum": "Sum up the parts",
   "eris.check.title": "Checked",
   "eris.check.met": "done",
   "eris.check.fixed": "fixed",

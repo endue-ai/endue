@@ -241,6 +241,8 @@
   "eris.progress.tool": "Sagen, wie weit die Arbeit ist",
   "eris.check.tool": "Vor dem Fertig prüfen",
   "eris.after.tool": "Auf eine laufende Anfrage warten",
+  "eris.split.tool": "Eine Bitte in Teile aufteilen",
+  "eris.split.sum": "Die Teile zusammenfassen",
   "eris.check.title": "Geprüft",
   "eris.check.met": "erledigt",
   "eris.check.fixed": "nachgeholt",

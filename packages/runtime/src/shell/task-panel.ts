@@ -13,11 +13,13 @@
  * lights its threads on the desk, and a thread pressed there opens here at its step
  * (`task-threads.ts`, ADR 0767). A line of work is one entry (ADR 0779): its first task, and under
  * it the tasks that follow, each marked "next", one that waits its turn as an empty ring; the line
- * is listed where its most pressing task would be.
+ * is listed where its most pressing task would be. A request she split (ADR 0781) shows its parts
+ * under it, "2-1", "2-2", then the sum that waits for them; while any runs, its first task runs too,
+ * saying how many parts ended, and its Stop stops them all.
  */
 
-import { linesIn, queued } from "../eris/task-lines";
-import type { ErisTask } from "../eris/tasks";
+import { linesIn, partLabel, queued } from "../eris/task-lines";
+import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
@@ -184,10 +186,23 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     const p = parts(s);
     const own = (t: ErisTask, id: Group) => (id === "ended" ? id : groupOf(t, s.helpers));
     const row = (id: Group) => (t: ErisTask) => {
-      const head = taskRow(p, t, own(t, id));
       const next = lines.find((l) => l[0]?.key === t.key)?.slice(1) ?? [];
+      const parts = next.filter((f) => f.part);
+      // A request she split runs while any of its line does (ADR 0781).
+      const going = parts.length > 0 && !isOpen(t) && next.some(isOpen);
+      const first: ErisTask = going ? { ...t, state: "running" } : t;
+      const split = t.parts
+        ? { count: t.parts, ended: parts.filter((f) => !isOpen(f)).length }
+        : undefined;
+      const head = taskRow(p, first, own(first, id), undefined, split);
       // The tasks that follow stay on the time line, under the first.
-      return [head, ...next.map((f) => taskRow(p, f, own(f, id), { queued: queued(f, tasks) }))];
+      const after = (f: ErisTask) =>
+        taskRow(p, f, own(f, id), {
+          queued: queued(f, tasks),
+          ...(f.part ? { part: partLabel(f) } : {}),
+          ...(f.sums ? { sums: true } : {}),
+        });
+      return [head, ...next.map(after)];
     };
     const handed = by("handed").reverse().map(row("handed"));
     const rows = [

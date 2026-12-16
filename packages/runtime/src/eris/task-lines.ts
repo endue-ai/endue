@@ -2,13 +2,14 @@
  * Her lines of work (ADR 0779): a task, and the tasks that follow it, one after another, each in
  * the session the one before ran in. A line is named by its first task's key; a task that follows
  * keeps it in `follows` and the first task's number, so "1번" names the whole line while any of it
- * runs. Lines run side by side; inside one, a task waits until every task before it ended. Pure.
+ * runs. Lines run side by side; inside one, a task waits until every task before it ended. A
+ * request she split (ADR 0781) has its parts in its line too, as "2-1", "2-2": they run at once,
+ * side by side, and what comes after them in the line waits for them all. Pure.
  */
 import type { FollowTarget } from "./task-follow";
-import { type ErisTask, isOpen } from "./tasks";
+import { type ErisTask, isOpen, lineOf } from "./tasks";
 
-/** The key of the line `t` is in: its first task's. */
-export const lineOf = (t: ErisTask): number => t.follows ?? t.key;
+export { lineOf };
 
 /** The tasks of line `line`, first to last. */
 export function tasksOf(tasks: readonly ErisTask[], line: number): ErisTask[] {
@@ -25,10 +26,19 @@ export function linesIn(tasks: readonly ErisTask[]): ErisTask[][] {
   return [...lines.values()];
 }
 
-/** Whether `t` waits its turn: a task before it in its line is still open. */
+/** Whether `t` waits its turn: a task before it in its line is still open. A part never waits. */
 export function queued(t: ErisTask, tasks: readonly ErisTask[]): boolean {
+  if (t.part) return false;
   return tasksOf(tasks, lineOf(t)).some((o) => o.key < t.key && isOpen(o));
 }
+
+/** A part's name, its line's number and its own: "2-1". */
+export const partLabel = (t: Pick<ErisTask, "n" | "part">): string =>
+  t.part ? `${t.n}-${t.part.i}` : String(t.n);
+
+/** The parts of line `line`, first to last. */
+export const partsOf = (tasks: readonly ErisTask[], line: number): ErisTask[] =>
+  tasksOf(tasks, line).filter((t) => t.part);
 
 /** The open task of `t`'s line that runs now: the first one still open. */
 export function runningOf(tasks: readonly ErisTask[], line: number): ErisTask | undefined {

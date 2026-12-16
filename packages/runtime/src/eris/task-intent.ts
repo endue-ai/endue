@@ -7,7 +7,8 @@
  */
 
 export type TaskAct = "stop" | "status";
-export type TaskTarget = { n: number } | { last: true } | { words: string[] };
+/** A task by its number, a part of a split one by both ("2-1", ADR 0781), the newest, or words. */
+export type TaskTarget = { n: number; part?: number } | { last: true } | { words: string[] };
 export interface TaskIntent {
   act: TaskAct;
   target: TaskTarget;
@@ -88,6 +89,12 @@ const clean = (text: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** "2-1", "2-1번", "task 2-1": a part of a request she split. */
+function partIn(text: string): { n: number; part: number } | undefined {
+  const m = /(?:^|[^\d])(\d+)\s*-\s*(\d+)(?![\d])/u.exec(text);
+  return m?.[1] && m[2] ? { n: Number(m[1]), part: Number(m[2]) } : undefined;
+}
+
 function numberIn(text: string): number | undefined {
   const digits = /(\d+)\s*번/u.exec(text) ?? /(?:task|number|#)\s*(\d+)/u.exec(text);
   if (digits?.[1]) return Number(digits[1]);
@@ -106,6 +113,8 @@ export function taskIntent(line: string): TaskIntent | null {
   const stop = !status && (STOP_END.has(words.at(-1) ?? "") || STOP_START.has(words[0] ?? ""));
   if (!stop && !status) return null;
   const act: TaskAct = stop ? "stop" : "status";
+  const part = partIn(text);
+  if (part && part.n > 0 && part.part > 0) return { act, target: part };
   const n = numberIn(text);
   if (n !== undefined && n > 0) return { act, target: { n } };
   if (LAST.some((w) => text.includes(w))) return { act, target: { last: true } };

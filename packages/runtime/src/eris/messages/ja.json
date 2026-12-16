@@ -223,6 +223,8 @@
   "eris.progress.tool": "進み具合を伝える",
   "eris.check.tool": "終える前に確かめる",
   "eris.after.tool": "実行中の依頼を待つ",
+  "eris.split.tool": "依頼を分けて進める",
+  "eris.split.sum": "分担をまとめて答える",
   "eris.check.title": "確かめたこと",
   "eris.check.met": "完了",
   "eris.check.fixed": "修正",

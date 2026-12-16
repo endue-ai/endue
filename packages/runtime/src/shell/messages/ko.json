@@ -317,6 +317,8 @@
   "shell.taskFollows": "이어서",
   "shell.taskQueuedFor": "대기",
   "shell.taskQueuedText": "앞 작업이 끝나면 시작",
+  "shell.taskSplitText": "{count}갈래로 나눠 동시에 · {ended}개 끝남",
+  "shell.taskSumQueuedText": "갈래가 다 끝나면 이 줄에서 시작",
   "shell.taskStartedAt": "{time}에 시작",
   "shell.taskHeadWaiting": "판단 {n}"
 }

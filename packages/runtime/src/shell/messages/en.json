@@ -317,6 +317,8 @@
   "shell.taskFollows": "next",
   "shell.taskQueuedFor": "queued",
   "shell.taskQueuedText": "Starts when the one before it ends",
+  "shell.taskSplitText": "Split into {count} parts at once · {ended} ended",
+  "shell.taskSumQueuedText": "Starts when every part has ended",
   "shell.taskStartedAt": "Started at {time}",
   "shell.taskHeadWaiting": "{n} need you"
 }

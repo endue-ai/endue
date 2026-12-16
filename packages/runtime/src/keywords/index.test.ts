@@ -13,9 +13,9 @@ import { DESK_WORDS, deskKeywords } from "./index";
 
 /**
  * The commands every brain turn names whatever the line says (crates/desk-core core_tools.rs
- * `PINNED`, ADR 0670 and ADR 0671): no line's words call for them, so they carry none.
+ * `PINNED`, ADR 0670, ADR 0671 and ADR 0781): no line's words call for them, so they carry none.
  */
-const PINNED = ["desk.eris.progress", "desk.eris.check"];
+const PINNED = ["desk.eris.progress", "desk.eris.check", "desk.eris.split"];
 
 afterEach(() => {
   vi.restoreAllMocks();

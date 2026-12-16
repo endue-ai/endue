@@ -399,7 +399,7 @@ fn a_command_that_worked_for_a_like_line_ranks_higher() {
 }
 
 #[test]
-fn every_crowded_turn_names_her_progress_and_check_tools() {
+fn every_crowded_turn_names_her_progress_check_and_split_tools() {
     let echo = Echo::start();
     let home = home("rank-pinned");
     let desk = desk(&echo, &home);
@@ -412,9 +412,13 @@ fn every_crowded_turn_names_her_progress_and_check_tools() {
     let check = json!({ "id": "desk.eris.check", "title": "Check before saying done",
         "agent": true, "readOnly": true, "description": "Check the task against the request." });
     call(&desk.core, "desk", "cmd.register", check).unwrap();
+    // And her split of a request into parts that run at once (ADR 0781).
+    let split = json!({ "id": "desk.eris.split", "title": "Split a request into parts",
+        "agent": true, "description": "Split this request into parts that run at the same time." });
+    call(&desk.core, "desk", "cmd.register", split).unwrap();
     let named = turn(&desk, "is there a forecast for tomorrow");
     assert_eq!(named.len(), 32, "{named:?}");
-    for pinned in ["desk_eris_progress", "desk_eris_check"] {
+    for pinned in ["desk_eris_progress", "desk_eris_check", "desk_eris_split"] {
         assert!(named.contains(&pinned.to_owned()), "{named:?}");
     }
     assert!(

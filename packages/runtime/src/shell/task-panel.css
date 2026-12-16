@@ -181,6 +181,17 @@
   font-size: var(--text-xs);
   line-height: var(--space-4);
 }
+/* A part of a request she split (ADR 0781): its name, "2-1", before its request. */
+.task-part-chip {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-primary-border);
+  border-radius: var(--radius-sm);
+  color: var(--desk-primary-text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--space-4);
+}
 .task-row[data-open="true"] .task-line { white-space: normal; overflow-wrap: anywhere; }
 /* Where it went: the set's icons in the muted text colour; one that waits or failed, its status dot. */
 .task-icons { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--desk-text-muted); }

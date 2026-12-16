@@ -15,6 +15,14 @@
     "fr": ["quel modèle", "modèle actuel"],
     "de": ["welches Modell", "aktuelles Modell"]
   },
+  "desk.eris.after": {
+    "en": ["when that is done", "after task", "wait for it", "then"],
+    "ko": ["끝나면", "끝나고", "그거 하고 나서", "기다렸다가"],
+    "ja": ["終わったら", "終わってから", "待ってから"],
+    "zh": ["做完后", "完成之后", "等它结束"],
+    "fr": ["quand c'est fini", "après la tâche", "attends la fin"],
+    "de": ["wenn das fertig ist", "danach", "warte darauf"]
+  },
   "desk.eris.card": {
     "en": ["show a chart", "show me a table", "compare", "show it as a card"],
     "ko": ["차트로 보여 줘", "표로 보여 줘", "비교해 줘", "카드로 보여 줘"],

@@ -98,4 +98,24 @@ describe("the person's word on one of her tasks (ADR 0728)", () => {
     expect(await stopTask(d.ctx, 2)).toBe(true);
     expect(d.stop.mock.calls.map(([turn]) => turn)).toEqual(["t2", "t3"]);
   });
+
+  it("stops a split request whole by its number, and a part alone by its name (ADR 0781)", async () => {
+    const tasks = [
+      task(1, 1, "세 폴더 정리해줘", { state: "done", parts: 2 }),
+      task(2, 1, "문서 폴더", { part: { of: 1, i: 1 } }),
+      task(3, 1, "사진 폴더", { part: { of: 1, i: 2 } }),
+      task(4, 1, "갈래 합쳐서 답하기", { follows: 1, sums: true }),
+    ];
+    const one = desk(tasks);
+    expect(named(tasks, { n: 1, part: 2 }).map((t) => t.key)).toEqual([3]);
+    expect(await controlTask(one.ctx, "1-2 멈춰")).toBe("1-2번 작업을 멈췄어요: 사진 폴더");
+    expect(one.stop.mock.calls.map(([turn]) => turn)).toEqual(["t3"]);
+    const all = desk(tasks);
+    expect(await controlTask(all.ctx, "1번 멈춰")).toBe("1번 작업을 멈췄어요: 세 폴더 정리해줘");
+    expect(all.stop.mock.calls.map(([turn]) => turn)).toEqual(["t2", "t3", "t4"]);
+    // The first task's Stop, once it split and ended, stops what is still open after it.
+    const head = desk(tasks);
+    expect(await stopTask(head.ctx, 1)).toBe(true);
+    expect(head.stop.mock.calls.map(([turn]) => turn)).toEqual(["t2", "t3", "t4"]);
+  });
 });

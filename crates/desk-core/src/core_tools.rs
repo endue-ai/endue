@@ -29,8 +29,13 @@ const DESK: &str = "desk";
 /// The most tools one brain turn offers (`specs/brain/v0`, `TurnRequest.tools`).
 const TURN_TOOLS: usize = 32;
 /// The desk's commands every turn names when not all fit, which no line's words call for: her word
-/// on how far along she is (ADR 0670) and her check before she says a task is done (ADR 0671).
-const PINNED: &[&str] = &["desk.eris.progress", crate::eris_lines::CHECK_COMMAND];
+/// on how far along she is (ADR 0670), her check before she says a task is done (ADR 0671) and her
+/// split of a request into parts that run at once (ADR 0781).
+const PINNED: &[&str] = &[
+    "desk.eris.progress",
+    crate::eris_lines::CHECK_COMMAND,
+    "desk.eris.split",
+];
 /// The desk's command a line follows a running request with (ADR 0779): pinned too while another
 /// of the person's requests goes on.
 const AFTER: &str = "desk.eris.after";

@@ -154,24 +154,48 @@ function detail(p: RowParts, t: ErisTask, handed: readonly Helper[]): Child {
   );
 }
 
-/** A task that follows another in its line (ADR 0779), and whether it still waits its turn. */
+/**
+ * A task after the first in its line (ADR 0779), and whether it still waits its turn: one that
+ * follows, a part of a split request named by `part` ("2-1"), or the sum of the parts (ADR 0781).
+ */
 export interface Next {
   queued: boolean;
+  part?: string;
+  sums?: boolean;
 }
 
-export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next): Child {
+/** The first task of a request she split (ADR 0781): into how many parts, how many ended. */
+export interface Split {
+  count: number;
+  ended: number;
+}
+
+/** The one line under its request: a task that waits its turn says what it waits for. */
+function sayOf(
+  p: RowParts,
+  t: ErisTask,
+  queued: boolean,
+  handed: Helper[],
+  split?: Split,
+): Summary {
+  if (queued) return { text: p.tr(t.sums ? "taskSumQueuedText" : "taskQueuedText") };
+  if (split && t.state !== "waiting" && t.state !== "failed")
+    return { text: p.tr("taskSplitText", { ...split }), working: isOpen(t) };
+  return summaryOf(p.lang, p.tr, t, handed, p.now);
+}
+
+export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next, split?: Split): Child {
   const open = isOpen(t);
   const handed = handedOf(t, p.helpers);
   const queued = open && next?.queued === true;
-  const said: Summary = queued
-    ? { text: p.tr("taskQueuedText") }
-    : summaryOf(p.lang, p.tr, t, handed, p.now);
+  const said = sayOf(p, t, queued, handed, split);
   const unfolded = p.unfolded(t);
   const took = timeOf(t, group, p.now);
   const time = elapsed(took.ms);
   const word = p.tr(queued ? "taskQueuedFor" : took.word);
   const began = clockOf(p.lang, p.wall - (p.now - t.startedAt));
-  const n = open && t.n > 0 ? p.tr("taskNumber", { n: t.n }) : "";
+  // A part's chip names it with its line's number: "2-1".
+  const n = open && t.n > 0 && !next?.part ? p.tr("taskNumber", { n: t.n }) : "";
   const head = h(
     "button",
     {
@@ -180,7 +204,7 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next): Ch
       "data-key": `task-toggle-${t.key}`,
       "aria-expanded": String(unfolded),
       "aria-controls": `task-detail-${t.key}`,
-      "aria-label": `${n ? `${n} ` : ""}${t.line}: ${said.text}, ${time} ${word}`,
+      "aria-label": `${n || next?.part ? `${n || next?.part} ` : ""}${t.line}: ${said.text}, ${time} ${word}`,
       title: p.tr("taskDetails", { line: t.line }),
       onClick: () => p.fold(t.key),
     },
@@ -192,7 +216,11 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next): Ch
       h(
         "span",
         { class: "task-top" },
-        next ? h("span", { class: "task-next-chip" }, p.tr("taskFollows")) : null,
+        next?.part
+          ? h("span", { class: "task-part-chip" }, next.part)
+          : next
+            ? h("span", { class: "task-next-chip" }, p.tr("taskFollows"))
+            : null,
         h("span", { class: "task-line" }, t.line),
         placeIcons(t, handed),
       ),
@@ -232,7 +260,7 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next): Ch
       "data-listed": group,
       "data-task": String(t.key),
       "data-open": String(unfolded),
-      "data-next": next ? (queued ? "queued" : "on") : null,
+      "data-next": next ? (queued ? "queued" : next.part ? "part" : "on") : null,
     },
     head,
     unfolded ? detail(p, t, handed) : null,
