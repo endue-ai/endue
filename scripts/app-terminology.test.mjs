@@ -40,6 +40,8 @@ function external(path, line) {
       trimmed.startsWith(`${earlier.many}: [`) && !terms.test(trimmed.slice(earlier.many.length))
     );
   }
+  // macOS's loadable bundle extension, among the file kinds computer use never opens.
+  if (path === "crates/desk-computer/src/open.rs") return trimmed === `"${earlier.one}",`;
   if (path === "apps/database/ui/editor/lexing.js")
     return /^View\w+ as EditorExtension,$/.test(trimmed);
   if (path === ".gitleaksignore") {

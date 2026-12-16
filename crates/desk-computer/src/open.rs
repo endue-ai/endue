@@ -145,7 +145,7 @@ const PROGRAMS: &[(&str, &[&str])] = &[
         ],
     ),
     (
-        "a library or plug-in",
+        "a library or loadable module",
         &[
             "dll",
             "ocx",

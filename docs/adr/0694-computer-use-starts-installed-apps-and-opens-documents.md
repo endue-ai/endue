@@ -62,7 +62,7 @@ alone does not say where an app came from.
 * **What opens a document** (`open.rs`). More types are refused as programs: interpreted scripts
   (`py`, `rb`, `pl`, `php`, `lua`, `mjs`, …), Windows shell files (`scf`, `inf`, `appref-ms`,
   `settingcontent-ms`, …), installers (`msp`, `mobileconfig`, `apk`, `xpi`, `vsix`, `flatpak`, …)
-  and libraries and plug-ins (`dll`, `so`, `dylib`, …). And a document never opens in an app whose
+  and libraries and loadable modules (`dll`, `so`, `dylib`, …). And a document never opens in an app whose
   role is running what it opens: terminals, Script Editor, Automator, Shortcuts, the installers,
   Python Launcher, the Windows shells and script hosts. Both checks run before the card and again
   just before the system is asked.
