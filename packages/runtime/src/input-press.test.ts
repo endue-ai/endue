@@ -53,6 +53,30 @@ describe("Enter and Space on the desk (ADR 0771)", () => {
     expect(ran).toEqual([]);
   });
 
+  it("stay the control's inside a component's shadow root, and a field there keeps its keys", () => {
+    const { ran, press } = rig();
+    const host = document.body.appendChild(document.createElement("desk-agent-session"));
+    const root = host.attachShadow({ mode: "open" });
+    const group = root.appendChild(document.createElement("button"));
+    const field = root.appendChild(document.createElement("input"));
+    const composed = (target: Element, key: string) => {
+      const event = new KeyboardEvent("keydown", {
+        key,
+        bubbles: true,
+        cancelable: true,
+        composed: true,
+      });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(composed(group, "Enter")).toBe(false);
+    expect(composed(group, " ")).toBe(false);
+    expect(composed(field, "Enter")).toBe(false);
+    // The component itself, with the focus on no control inside it, is the desk's.
+    expect(press(host, "Enter")).toBe(true);
+    expect(ran).toEqual(["Enter"]);
+  });
+
   it("leaves a chord with a modifier to the desk on a control, and a field its own keys", () => {
     const { ran, press } = rig();
     const button = document.body.appendChild(document.createElement("button"));
