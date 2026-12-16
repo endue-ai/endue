@@ -1,8 +1,10 @@
 // A desk nobody can see (#155): the main window closed with its red button (it only hides, #583),
 // then minimized, each for ten seconds once three have passed, then brought back as the Dock icon
 // does it. Measured: the app's own process's CPU as a share of one core, the event loop's turns a
-// second (`compositor_stats`' pump.turns), and from the window brought back to its first composed
-// frame. The window goes out of sight through the CEF shell's development command
+// second (`compositor_stats`' pump.turns), and from the window in sight again to its first composed
+// frame: a minimized window comes back through the Dock's animation, 0.5 to 0.7 s that are the OS's
+// and not the desk's, so the clock starts when the OS says it is back (kept beside as `backMs`).
+// The window goes out of sight through the CEF shell's development command
 // `compositor_window` (`to`: what the red button, the minimize button and the Dock icon do). The
 // shell says itself that a window it closed went and that one it brought back came (#237); of a
 // minimized one the OS says it. Where the OS says nothing of a window out of sight (a locked screen;
@@ -40,15 +42,23 @@ const window = (args: Record<string, unknown>) => shellCommand("compositor_windo
 const ps = () =>
   parseCpu(execFileSync("ps", ["-A", "-o", "pid=,ppid=,time=,comm="], { encoding: "utf8" }));
 
-/** Whether `ok` answers true within `ms`. */
-async function within(ms: number, ok: (stats: Stats) => boolean): Promise<boolean> {
+/** The first look within `ms` at which `ok` answers true, and when it was taken. */
+async function seen(
+  ms: number,
+  ok: (stats: Stats) => boolean,
+): Promise<{ stats: Stats; at: number } | undefined> {
   const until = Date.now() + ms;
   do {
-    if (ok(await stats())) return true;
+    const now = await stats();
+    if (ok(now)) return { stats: now, at: Date.now() };
     await browser.pause(LOOK_MS);
   } while (Date.now() < until);
-  return false;
+  return undefined;
 }
+
+/** Whether `ok` answers true within `ms`. */
+const within = async (ms: number, ok: (stats: Stats) => boolean) =>
+  (await seen(ms, ok)) !== undefined;
 
 /** What one way out of sight cost. */
 interface Sight {
@@ -56,6 +66,8 @@ interface Sight {
   treePercent: number;
   turnsPerSecond: number;
   shownFrameMs: number | null;
+  /** From the window asked back to the OS saying it is in sight; null where the spec said it. */
+  backMs: number | null;
   /** Whether the shell or the OS said the window went out of sight (else the spec said it). */
   told: boolean;
   /** Whether the window presented its first frame once back (a locked screen withholds them). */
@@ -75,25 +87,32 @@ async function outOfSight(pid: number, to: "closed" | "minimized"): Promise<Sigh
   const last = await stats();
   const seconds = (end - start) / 1000;
   const { app, tree } = cpuPercent(before, after, pid, seconds);
-  // Brought back: one frame at once, with whatever changed meanwhile.
-  const shown = Date.now();
+  // Brought back: one frame at once, with whatever changed meanwhile, from the moment the window
+  // is in sight again.
+  const asked = Date.now();
   await window({ to: "front" });
-  let since = shown;
-  let drawn = told && (await within(TOLD_MS, (s) => !s.occluded && s.composed > last.composed));
+  const inSight = told ? await seen(TOLD_MS, (s) => !s.occluded) : undefined;
+  const backMs = inSight ? inSight.at - asked : null;
+  let since = inSight?.at ?? Date.now();
+  let drawn =
+    inSight !== undefined &&
+    (inSight.stats.composed > last.composed ||
+      (await within(TOLD_MS, (s) => s.composed > last.composed)));
   if (!drawn) {
     since = Date.now();
     await window({ occluded: false });
     drawn = await within(TOLD_MS, (s) => s.composed > last.composed);
   }
   const shownFrameMs = drawn ? Date.now() - since : null;
-  const back = await stats();
+  const presented = await within(TOLD_MS, (s) => s.presented > last.presented);
   return {
     cpuPercent: app,
     treePercent: tree,
     turnsPerSecond: round1((last.pump.turns - first.pump.turns) / seconds),
     shownFrameMs,
+    backMs,
     told,
-    presented: back.presented > last.presented,
+    presented,
   };
 }
 
