@@ -18,7 +18,7 @@ import type {
 import { countMetric } from "../metrics/count";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
-import { replyVoice } from "./local-voice";
+import { herVoice } from "./her-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { keptRun, LISTED, ledgerOf, onTop, type RunActs } from "./protocol-acts";
@@ -37,7 +37,7 @@ const ANSWER_MS = 5000;
 const NAMED = 6;
 
 export interface UndoOptions {
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 
@@ -112,7 +112,7 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
   const { store, runtime } = ctx;
   const commands = runtime.commands;
   const lang = (): Language => store.get().lang;
-  const speak = options.speak ?? replyVoice(ctx.bridge.voice);
+  const speak = options.speak ?? herVoice(ctx);
   const aloud = voiceIf(() => mannerOf(store.get()).voice, speak);
   const say = (line: string, args: unknown) => {
     if ((args as { quiet?: boolean } | undefined)?.quiet) return;

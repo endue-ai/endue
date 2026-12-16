@@ -8,7 +8,8 @@
 import type { StudioAgentsFacetsResult } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
-import { agentHome, openOnWeb } from "../../../system/endue";
+import { agentHome } from "../../../system/endue";
+import { openPage } from "../../../system/endue-open";
 import { boardText } from "../board-copy";
 import type { EndueKey } from "../copy";
 import { text } from "../parts";
@@ -261,8 +262,8 @@ const web = (ctx: ShellCtx, agentId: string, section: string, label: EndueKey) =
       class: "btn btn-xs",
       type: "button",
       "data-action": `res-web-${section}`,
-      onClick: () =>
-        void openOnWeb(ctx, `${agentHome(agentId)}/studio/${section}`).catch(() => undefined),
+      onClick: (e: MouseEvent) =>
+        void openPage(ctx, `${agentHome(agentId)}/studio/${section}`, e).catch(() => undefined),
     },
     text(ctx, label),
   );

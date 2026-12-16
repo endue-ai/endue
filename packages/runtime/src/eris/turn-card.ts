@@ -31,16 +31,16 @@ type Key = Parameters<typeof erisText>[1];
 /** What the card's buttons do; the desk gives them their meaning. */
 export interface TurnActions {
   stop(): void;
-  /** A press on a row: its window forward, with its link. */
-  press(row: Row): void;
+  /** A press on a row: its window forward, with its link; `e` holds the keys it held (ADR 0774). */
+  press(row: Row, e?: MouseEvent): void;
   /** Bring the approval the row waits for forward. */
   review(row: Row): void;
   /** Stop a local agent's run. */
   stopRun(row: Row): void;
-  /** Open an endue agent's conversation. */
-  conversation(row: Row): void;
-  /** Open the conversation a delegated task went on in. */
-  openConversation(url: string): void;
+  /** Open an endue agent's conversation: in its window on the desk, with ⌘ on endue.ai. */
+  conversation(row: Row, e?: MouseEvent): void;
+  /** Open the conversation a delegated task went on in, as `conversation` does. */
+  openConversation(url: string, e?: MouseEvent): void;
 }
 
 export interface TurnCard {
@@ -107,7 +107,7 @@ export function mountTurnCard(
   const line = h("p", { class: "turn-line" }, label, " ", words);
   const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
-  const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url), face);
+  const helpers = mountTurnHelpers(lang, (url, e) => act.openConversation(url, e), face);
   const checks = mountTurnChecked(lang);
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
@@ -199,7 +199,7 @@ export function mountTurnCard(
     }
   };
   const extra = (row: Row): HTMLElement | null => {
-    const button = (label: string, run: () => void, kind: string) =>
+    const button = (label: string, run: (e: MouseEvent) => void, kind: string) =>
       h(
         "button",
         { class: "btn btn-xs turn-row-act", type: "button", "data-act": kind, onClick: run },
@@ -209,7 +209,7 @@ export function mountTurnCard(
     if (row.kind === "agent" && row.state === "working" && row.agent)
       return button(tr("turn.stopRun"), () => act.stopRun(row), "stop-run");
     if (row.kind === "endue" && row.agent)
-      return button(tr("turn.conversation"), () => act.conversation(row), "conversation");
+      return button(tr("turn.conversation"), (e) => act.conversation(row, e), "conversation");
     return null;
   };
   const rowEl = (row: Row) => {
@@ -230,7 +230,7 @@ export function mountTurnCard(
         class: "menu-item turn-row-main",
         type: "button",
         "aria-label": `${row.name}: ${said}`,
-        onClick: () => act.press(row),
+        onClick: (e: MouseEvent) => act.press(row, e),
       },
       mark,
       name,

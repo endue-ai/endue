@@ -6,8 +6,8 @@
  * it waits for the person it breathes; a failed one is red with a gap in it; when its task ends it
  * shrinks back into her, quickly if the task was stopped. With reduced motion, or her work shown
  * calm (ADR 0767), nothing runs, grows or breathes. A thread can be drawn fainter (calm, or another
- * task is pointed at in the task panel) or lit (its task is). Pure but for the drawing context it
- * draws on.
+ * task is pointed at in the task panel) or lit (its task is). Where it goes under a window and comes
+ * out, a ring marks it (ADR 0775). Pure but for the drawing context it draws on.
  */
 
 import type { Point } from "./errand-thread";
@@ -38,6 +38,8 @@ export interface Way {
   bend: number;
   /** The turns of a way round windows (`thread-way.ts`), when no bow keeps clear of them. */
   via?: readonly Point[];
+  /** Where it goes under a window and comes out, of the way (`thread-dive.ts`, ADR 0775). */
+  dives?: readonly number[];
 }
 
 /** How a thread is drawn besides its phase: fainter by `faint` (0 to 1), or `lit`, clear and bold. */
@@ -114,6 +116,13 @@ export function drawWay(
     const near = light >= 0 ? 1 - Math.min(1, Math.abs(t - light) / RUN_WIDTH) : 0;
     const p = pointOn(way, t);
     dot(pen, p, size * DOT * (1 + 0.8 * near), ink(colour, Math.min(1, clear + 0.6 * near)));
+  }
+  // Where it goes under a window and comes out: a ring, so its pieces read as one thread.
+  for (const t of way.dives ?? []) {
+    if (t < start || t > end) continue;
+    const p = pointOn(way, t);
+    dot(pen, p, size * 4, ink(colour, clear * 0.25));
+    dot(pen, p, size * 2, ink(colour, clear));
   }
   if (end >= 1 && thread.phase !== "back" && thread.phase !== "pulled") {
     // Where it meets the window's frame.

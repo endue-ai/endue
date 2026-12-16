@@ -5,11 +5,13 @@
  * charts, cards and pictures a reply drew there (ADR 0753), and the run in flight with what it needs:
  * the card of its question, answered in the window (ADR 0729), or a line that sends them to endue.ai.
  */
+
 import type { StudioMessage, StudioWork } from "@endue-ai/bridge";
 import { prose } from "../../../eris/prose";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
+import type { Press } from "../../../system/endue-open";
 import { text } from "../parts";
 import { answerable, waiting } from "./ask";
 import { type AskOptions, askAnswered, askCard } from "./ask-view";
@@ -20,7 +22,7 @@ export interface RowsOptions {
   open: Set<string>;
   toggle(id: string): void;
   retry(): void;
-  openWeb?(): void;
+  openWeb?(press?: Press): void;
   failure: string;
   /** Answer an agent's question in the window (ADR 0729); without it, a question sends to endue.ai. */
   ask?: AskOptions;

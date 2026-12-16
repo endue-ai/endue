@@ -8,8 +8,11 @@
  * window's section is marked too (`errand.css`), which lights it on a desk whose page draws its
  * windows. The window the person is using (the one that shows what has focus) glows only faintly,
  * whatever lights it, and no light runs round it (ADR 0760): it follows focus as it moves. Shown
- * calm, a window glows at most half; off, none glows (ADR 0767). With reduced motion nothing fades. A desk has one account of them (`visitingOf`): the
- * talk line's errands and a spoken turn's light the same windows.
+ * calm, a window glows at most half; off, none glows (ADR 0767). With reduced motion nothing fades.
+ * A desk has one account of them (`visitingOf`): the talk line's errands and a spoken turn's light
+ * the same windows. The windows an agent at work uses glow the same way in an account of their own
+ * (`agentWindows`, `shell/agent-glow.ts`), in the agents' colour where hers glow in her gold (ADR
+ * 0775).
  */
 import { cubicBezier } from "../ease";
 import { windowShowing } from "../shell/agent-ref";
@@ -26,6 +29,18 @@ export const GLOW_IN_MS = 240;
 export const GLOW_OUT_MS = 480;
 /** What marks an element Eris is at; a window's section also says how brightly (`--eris-glow`). */
 export const VISITING = "is-eris-visiting";
+/** What marks a window an agent at work uses, and how brightly (`--agent-glow`, ADR 0775). */
+export const AGENT_VISITING = "is-agent-visiting";
+
+/** Whose work lights a window: hers, or an agent's (ADR 0775). */
+export type Who = "eris" | "agent";
+const MARKS: Record<Who, { mark: string; glow: string }> = {
+  eris: { mark: VISITING, glow: "--eris-glow" },
+  agent: { mark: AGENT_VISITING, glow: "--agent-glow" },
+};
+type Glows = DeskState["erisWindows"];
+const keptOf = (s: DeskState, who: Who): Glows =>
+  (who === "eris" ? s.erisWindows : s.agentWindows) ?? [];
 const ease = cubicBezier(0.3, 0, 0.2, 1);
 
 interface Lit {
@@ -60,28 +75,30 @@ function sectionOf(ctx: Ctx, id: string): HTMLElement | null {
   return [...all].find((el) => el.dataset.surface === id) ?? null;
 }
 
-export function mountVisiting(ctx: Ctx): Visiting {
+/** The windows `who`'s work lights, kept in the store: hers (`erisWindows`) or the agents'. */
+export function mountVisiting(ctx: Ctx, who: Who = "eris"): Visiting {
   const lit = new Map<string, Lit>();
+  const { mark, glow: property } = MARKS[who];
   let marked: HTMLElement[] = [];
   let fades = 0;
   const publish = () => {
-    const erisWindows = [...lit]
+    const windows = [...lit]
       .map(([id, w]) => ({ id, glow: tenths(w.glow) }))
       .filter((w) => w.glow > 0);
-    if (JSON.stringify(erisWindows) === JSON.stringify(ctx.store.get().erisWindows)) return;
-    ctx.store.set({ erisWindows });
+    if (JSON.stringify(windows) === JSON.stringify(keptOf(ctx.store.get(), who))) return;
+    ctx.store.set(who === "eris" ? { erisWindows: windows } : { agentWindows: windows });
     const sections: HTMLElement[] = [];
-    for (const { id, glow } of erisWindows) {
+    for (const { id, glow } of windows) {
       const el = sectionOf(ctx, id);
       if (!el) continue;
-      el.classList.add(VISITING);
-      el.style.setProperty("--eris-glow", String(glow));
+      el.classList.add(mark);
+      el.style.setProperty(property, String(glow));
       sections.push(el);
     }
     for (const el of marked) {
       if (sections.includes(el)) continue;
-      el.classList.remove(VISITING);
-      el.style.removeProperty("--eris-glow");
+      el.classList.remove(mark);
+      el.style.removeProperty(property);
     }
     marked = sections;
   };
@@ -135,14 +152,16 @@ export function mountVisiting(ctx: Ctx): Visiting {
   };
 }
 
-const desks = new WeakMap<object, Visiting>();
+const desks = new WeakMap<object, Map<Who, Visiting>>();
 
-/** The one account of them on `ctx`'s desk. */
-export function visitingOf(ctx: Ctx): Visiting {
-  let visiting = desks.get(ctx.store);
+/** The one account of them on `ctx`'s desk: hers, or the agents'. */
+export function visitingOf(ctx: Ctx, who: Who = "eris"): Visiting {
+  const accounts = desks.get(ctx.store) ?? new Map<Who, Visiting>();
+  desks.set(ctx.store, accounts);
+  let visiting = accounts.get(who);
   if (!visiting) {
-    visiting = mountVisiting(ctx);
-    desks.set(ctx.store, visiting);
+    visiting = mountVisiting(ctx, who);
+    accounts.set(who, visiting);
   }
   return visiting;
 }

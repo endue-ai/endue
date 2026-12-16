@@ -41,7 +41,7 @@ export interface TurnHelpers {
 export function mountTurnHelpers(
   lang: () => Language,
   /** Open an endue agent's conversation. */
-  open: (url: string) => void,
+  open: (url: string, e?: MouseEvent) => void,
   /** The face of the agent a task went to; none leaves the row without one. */
   face?: (row: Helper) => Node,
 ): TurnHelpers {
@@ -81,7 +81,7 @@ export function mountTurnHelpers(
                     class: "btn btn-xs turn-row-act",
                     type: "button",
                     "data-act": "conversation",
-                    onClick: () => open(url),
+                    onClick: (e: MouseEvent) => open(url, e),
                   },
                   tr("turn.conversation"),
                 )

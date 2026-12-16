@@ -81,9 +81,11 @@ export interface DeskReport {
   map: { folded: boolean; width?: number; shift?: number; away?: true };
   /**
    * The windows Eris looks at or uses now, each with how brightly its frame glows, 0 to 1: the
-   * compositor draws the glow around the window where it is (ADR 0271).
+   * compositor draws the glow around the window where it is (ADR 0271). Then the windows an agent
+   * at work uses, `by` an agent, which glow in the agents' colour where hers glow in her gold; a
+   * window both use is hers (ADR 0775).
    */
-  lit: { window: string; level: number }[];
+  lit: { window: string; level: number; by?: "agent" }[];
   /**
    * Each agent at work's links to the windows it looks at, from its face (ADR 0460): the compositor
    * draws each to its window where it draws it. None, while no agent looks at a window.
@@ -195,6 +197,16 @@ const SAFETY_MS = 1000;
 
 /** Whether a CSS transition or animation that ends is under way: it moves a part of the page with no
  * change to the page that says so. One with no end would keep the page looking for good. */
+/** The windows lit for her work, then those an agent at work uses that she is not at (ADR 0775). */
+function litOf(s: ReturnType<Desk["store"]["get"]>): DeskReport["lit"] {
+  const hers = new Set(s.erisWindows.map((w) => w.id));
+  const agents = (s.agentWindows ?? []).filter((w) => !hers.has(w.id));
+  return [
+    ...s.erisWindows.map(({ id, glow }) => ({ window: id, level: glow })),
+    ...agents.map(({ id, glow }) => ({ window: id, level: glow, by: "agent" as const })),
+  ];
+}
+
 function moving(doc: Document): boolean {
   return (doc.getAnimations?.() ?? []).some(
     ({ playState, effect }) =>
@@ -271,7 +283,7 @@ export function startCompositorDesk(
         ...(s.mapWidth === null ? {} : { width: s.mapWidth }),
         ...mapAway(doc),
       },
-      lit: s.erisWindows.map(({ id, glow }) => ({ window: id, level: glow })),
+      lit: litOf(s),
       ...wm(),
     };
     const json = JSON.stringify(body);
@@ -304,7 +316,7 @@ export function startCompositorDesk(
   });
   win.addEventListener("resize", wake);
   // A window's glow changes nothing in the page where the compositor draws the windows.
-  const offLit = desk.store.watch((s) => s.erisWindows, wake);
+  const offLit = desk.store.watch((s) => [s.erisWindows, s.agentWindows], wake);
   const safety = win.setInterval(() => {
     const before = seq;
     report();

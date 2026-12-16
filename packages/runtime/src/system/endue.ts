@@ -154,10 +154,20 @@ export async function readSpace(ctx: Ctx, id: string, again = false): Promise<vo
   set(ctx, (e) => ({ details: { ...e.details, [id]: read } }));
 }
 
-/** Choose an agent: its window comes to the middle of the desk, its card to the front. */
-export function openEndueAgent(ctx: Ctx, id: string): void {
+/**
+ * Choose an agent: its window comes to the middle of the desk, its card to the front. With
+ * `conversation` it opens on that conversation, on its Home (ADR 0774).
+ */
+export function openEndueAgent(ctx: Ctx, id: string, conversation?: string): void {
+  const view = `${ENDUE_AGENT_VIEW}${id}`;
   ctx.store.set((s) => ({ popover: null, endue: { ...s.endue, agent: id } }));
-  openView(ctx, `${ENDUE_AGENT_VIEW}${id}`);
+  if (conversation) {
+    set(ctx, (e) => ({
+      asked: { ...e.asked, [id]: conversation },
+      flipped: e.flipped.filter((v) => v !== view),
+    }));
+  }
+  openView(ctx, view);
   void readFacets(ctx, id);
 }
 
@@ -182,7 +192,10 @@ export const LIVE = "https://endue.live";
 /** An agent's page on endue.live. */
 export const livePage = (slug: string) => `${LIVE}/@${encodeURIComponent(slug)}`;
 
-/** Open one of endue.ai's or endue.live's pages in the system browser; nothing else is ever opened. */
+/**
+ * Open one of endue.ai's or endue.live's pages in the system browser; nothing else is ever opened.
+ * The shell's links go through `openPage` (`endue-open.ts`), which shows them in the desk first.
+ */
 export function openOnWeb(ctx: Ctx, url: string): Promise<void> {
   if (!url.startsWith(`${WEB}/`) && !url.startsWith(`${LIVE}/`))
     return Promise.reject(new Error(`not an endue.ai or endue.live page: ${url}`));

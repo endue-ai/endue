@@ -342,5 +342,6 @@
   "eris.tag.quiet": "静かに作業中",
   "eris.thread.offScreen": "画面の外",
   "eris.agentSaid.answered": "返答あり",
+  "eris.agentSaid.asks": "質問あり",
   "eris.agentSaid.failed": "失敗"
 }

@@ -184,6 +184,34 @@ describe("the thread canvas", () => {
     expect(way?.bend).toBeLessThan(0);
   });
 
+  it("ends where its window's frame shows, not under a window in front of it (ADR 0775)", () => {
+    windowAt("w1", { left: 900, top: 300, width: 400, height: 300 });
+    windowAt("w2", { left: 850, top: 250, width: 300, height: 200 });
+    const stack = (w1: number, w2: number) =>
+      store.set((s) => ({
+        wm: {
+          ...s.wm,
+          front: [
+            { id: "w1", rect: { x: 900, y: 300, w: 400, h: 300 }, z: w1 },
+            { id: "w2", rect: { x: 850, y: 250, w: 300, h: 200 }, z: w2 },
+          ],
+        },
+      }));
+    // w2 behind w1: the frame facing her shows.
+    stack(1, 0);
+    expect([...windowBoxes(shell, { store }).keys()]).toEqual(["w2", "w1"]);
+    const [behind] = waysOf(shell, windowBoxes(shell, { store }), [thread()]);
+    expect(behind?.to.x).toBeCloseTo(908, 0);
+    expect(behind?.to.y).toBe(300);
+    // w2 in front covers that corner: the thread ends on the nearest part that shows.
+    stack(0, 1);
+    const [front] = waysOf(shell, windowBoxes(shell, { store }), [thread()]);
+    const to = front?.to ?? { x: 0, y: 0 };
+    const covered = to.x > 840 && to.x < 1160 && to.y > 240 && to.y < 460;
+    expect(covered, `${to.x},${to.y}`).toBe(false);
+    expect(to.x === 900 || to.x === 1300 || to.y === 300 || to.y === 600).toBe(true);
+  });
+
   it("ends a thread on each window it names that is on screen, and a chip can ride along it", () => {
     const boxes = new Map([["w1", { x: 900, y: 300, w: 400, h: 300 }]]);
     const both = thread({ windows: ["w1", "w9"] });

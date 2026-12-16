@@ -7,10 +7,11 @@
  * strongly it all shows is the person's (`threads-settings.ts`, ADR 0767): calm draws the threads
  * still and faint, off draws nothing; and pointing at a task in the task panel lights its threads
  * and dims the rest, as a press on a thread opens its step there (`thread-link.ts`). A thread to an
- * agent ends on its window, else on the ring of its
- * floating profile, else on its row on the agent bar (ADR 0766), and her moons draw no thread of
- * their own to it; any other thread whose place has no window on screen is drawn by her errand's
- * spark beside her. A baton passing from one agent to the next rides its own chip through her
+ * agent ends on the ring of its floating profile, else on its row on the agent bar (ADR 0766, ADR
+ * 0770), and her moons draw no thread of their own to it; any other thread whose place has no window
+ * on screen is drawn by her errand's spark beside her. On a crowded desk a thread ends on a part of
+ * its window's frame no window covers, goes round groups of touching windows, and marks where it
+ * goes under one and comes out (`thread-dive.ts`, ADR 0775). A baton passing from one agent to the next rides its own chip through her
  * (`thread-baton.ts`). It draws on the ticker while a thread moves, once when one changes, and
  * nothing while there is none. The canvas says what it drew (`data-ways`), how strongly
  * (`data-intensity`) and which threads it lit (`data-lit`).
@@ -24,14 +25,15 @@ import { h } from "../shell/dom";
 import { rowOf } from "../shell/hand-over";
 import { IDLE } from "../shell/ticker";
 import { scaleOf } from "../sweep/group";
-import { type Box, borderPoint, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
+import { type Box, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
 import type { Rgb } from "./palette";
 import { mountChips } from "./thread-chips";
-import { drawWay, type Inks, moving, type Way } from "./thread-draw";
+import { divesOf, openBorder, routeRound } from "./thread-dive";
+import { BODY_GAP, drawWay, type Inks, moving, type Way } from "./thread-draw";
 import { edgeLabel, edgeToward } from "./thread-edge";
 import { matches, mountThreadLink } from "./thread-link";
 import { drawTicks, type Region, ticksOf } from "./thread-ticks";
-import { type Route, routeOf } from "./thread-way";
+import type { Route } from "./thread-way";
 import type { PlacedThread, ThreadColour } from "./threads";
 import { chipsOn, FAINT, intensityOf, movesAt, touchesThreads } from "./threads-settings";
 
@@ -64,13 +66,21 @@ function readInks(el: Element): Inks {
   return Object.fromEntries(entries) as Inks;
 }
 
-/** The boxes of the windows of the desktop in front, in `host`'s coordinates, by id. */
+/**
+ * The boxes of the windows of the desktop in front, in `host`'s coordinates, by id, back to front:
+ * a window's box comes after those it stands in front of.
+ */
 export function windowBoxes(
   host: HTMLElement,
   ctx: Seen & Partial<Pick<ShellCtx, "held">>,
 ): Map<string, Box> {
   const boxes = new Map<string, Box>();
-  for (const w of windowsOf(ctx.store.get())) {
+  const s = ctx.store.get();
+  const z = new Map((s.wm.front ?? []).map((w) => [w.id, w.z]));
+  const stacked = windowsOf(s)
+    .map((w, at) => ({ w, at, z: z.get(w.id) ?? -1 }))
+    .sort((a, b) => a.z - b.z || a.at - b.at);
+  for (const { w } of stacked) {
     const box = windowBox(host, w.id, ctx);
     if (box && box.w > 0 && box.h > 0) boxes.set(w.id, box);
   }
@@ -152,15 +162,19 @@ export function endsOf(
 }
 
 /**
- * The way from her to `end`'s border, bent round the windows other than it, or round their corners
- * over the open desk when no bend keeps clear of them (`thread-way.ts`).
+ * The way from her to `end`'s border, on a part of it no window in front covers, bent round the
+ * windows other than it, round their corners over the open desk when no bend keeps clear of them
+ * (`thread-way.ts`), or round each group of touching windows (`thread-dive.ts`).
  */
 export function wayToEnd(host: HTMLElement, boxes: ReadonlyMap<string, Box>, end: End): Route {
   const from = erisAt(host);
-  const to = end.round ? roundPoint(end.box, from) : borderPoint(end.box, from);
+  const ids = [...boxes.keys()];
+  const at = ids.indexOf(end.id);
+  const above = at < 0 ? [] : ids.slice(at + 1).flatMap((id) => boxes.get(id) ?? []);
+  const to = end.round ? roundPoint(end.box, from) : openBorder(end.box, from, above);
   const others = [...boxes].filter(([other]) => other !== end.id).map(([, b]) => b);
   const bounds = { x: 0, y: 0, w: host.clientWidth, h: host.clientHeight };
-  return { from, to, ...routeOf(from, to, others, bounds.w && bounds.h ? bounds : undefined) };
+  return { from, to, ...routeRound(from, to, others, bounds.w && bounds.h ? bounds : undefined) };
 }
 
 /** The way from her to window `id`'s frame, round the other windows; none if it is not on screen. */
@@ -193,7 +207,15 @@ export function waysOf(
       const way = edge
         ? wayToEnd(host, boxes, { id: end.id, box: { x: edge.x, y: edge.y, w: 0, h: 0 } })
         : wayToEnd(host, boxes, end);
-      return { thread, end: end.id, ...way, ...(edge ? { edge: true } : {}) };
+      const others = [...boxes].filter(([id]) => id !== end.id).map(([, b]) => b);
+      const dives = divesOf(way, others, BODY_GAP);
+      return {
+        thread,
+        end: end.id,
+        ...way,
+        ...(dives.length ? { dives } : {}),
+        ...(edge ? { edge: true } : {}),
+      };
     }),
   );
 }

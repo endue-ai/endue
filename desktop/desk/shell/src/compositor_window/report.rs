@@ -226,19 +226,36 @@ pub struct TalkLink {
 }
 
 /// A window Eris is at, and how brightly its frame glows: softly while she looks at it, fully
-/// while she uses it, and in between while the glow comes and goes.
+/// while she uses it, and in between while the glow comes and goes. Or one an agent at work uses,
+/// `by` an agent, which glows in the agents' colour (ADR 0775).
 #[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct Lit {
     pub window: String,
     #[serde(default)]
     pub level: f32,
+    #[serde(default)]
+    pub by: LitWho,
+}
+
+/// Whose work lights a window, as the page names it.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum LitWho {
+    #[default]
+    Eris,
+    Agent,
 }
 
 impl DeskReport {
-    /// How brightly window `id`'s frame glows, 0 (Eris is not at it) to 1.
-    pub fn glow_of(&self, id: &str) -> f32 {
+    /// How brightly window `id`'s frame glows, 0 (no one is at it) to 1, and whose work it is.
+    pub fn glow_of(&self, id: &str) -> (f32, desk_compositor::LitBy) {
         let lit = self.lit.iter().find(|l| l.window == id);
-        lit.map_or(0.0, |l| l.level).clamp(0.0, 1.0)
+        let level = lit.map_or(0.0, |l| l.level).clamp(0.0, 1.0);
+        let by = match lit.map(|l| l.by) {
+            Some(LitWho::Agent) => desk_compositor::LitBy::Agent,
+            _ => desk_compositor::LitBy::Eris,
+        };
+        (level, by)
     }
 }
 
@@ -265,6 +282,7 @@ mod lit_tests;
 #[cfg(test)]
 mod tests {
     use super::{DeskReport, Layer};
+    use desk_compositor::LitBy;
     use desk_wm::{FrameState, Seen};
     use serde_json::json;
 
@@ -296,18 +314,23 @@ mod tests {
         let report: DeskReport = serde_json::from_value(json!({
             "seq": 1, "width": 1280, "height": 800,
             "lit": [{ "window": "endue.mail", "level": 0.6 }, { "window": "window-1", "level": 1 },
-                { "window": "window-2", "level": 4 }, { "window": "window-3" }]
+                { "window": "window-2", "level": 4 }, { "window": "window-3" },
+                { "window": "local:codex", "level": 0.6, "by": "agent" }]
         }))
         .unwrap();
-        assert_eq!(report.glow_of("endue.mail"), 0.6);
-        assert_eq!(report.glow_of("window-1"), 1.0);
-        assert_eq!(report.glow_of("window-2"), 1.0, "never past full");
-        assert_eq!(report.glow_of("window-3"), 0.0, "no level: dark");
-        assert_eq!(report.glow_of("endue.notes"), 0.0, "she is not at it");
+        let level = |id: &str| report.glow_of(id).0;
+        assert_eq!(level("endue.mail"), 0.6);
+        assert_eq!(level("window-1"), 1.0);
+        assert_eq!(level("window-2"), 1.0, "never past full");
+        assert_eq!(level("window-3"), 0.0, "no level: dark");
+        assert_eq!(level("endue.notes"), 0.0, "she is not at it");
+        // Hers unless the page says an agent's (ADR 0775).
+        assert_eq!(report.glow_of("endue.mail").1, LitBy::Eris);
+        assert_eq!(report.glow_of("local:codex"), (0.6, LitBy::Agent));
         // A page that says nothing of it lights nothing.
         let quiet: DeskReport =
             serde_json::from_value(json!({ "seq": 1, "width": 1280, "height": 800 })).unwrap();
-        assert_eq!(quiet.glow_of("endue.mail"), 0.0);
+        assert_eq!(quiet.glow_of("endue.mail"), (0.0, LitBy::Eris));
     }
 
     #[test]
