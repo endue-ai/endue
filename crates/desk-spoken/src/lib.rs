@@ -27,6 +27,6 @@ pub use keys::chord;
 pub use numbers::number;
 pub use outcome::{Mark, Outcome, Shown, shown};
 pub use route::{Answer, Learned, Mode, Route, Router, TeachError, expand};
-pub use tier::{Facts, Tier, press_tier, tier, tier_all, verb_tier};
 pub use skeleton::skeleton;
+pub use tier::{Facts, Tier, press_tier, tier, tier_all, verb_tier};
 pub use unsure::{Choice, MAX_CHOICES, Question, closest_word, corrected, name_spots, replaced};

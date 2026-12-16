@@ -132,7 +132,8 @@ impl ErisVoice {
                     self.player
                         .start_piped(model.as_deref(), &id, &text, &lang, voice)
                 } else {
-                    self.player.start(model.as_deref(), &id, &text, &lang, voice)
+                    self.player
+                        .start(model.as_deref(), &id, &text, &lang, voice)
                 };
                 said.map_err(|e| e.to_string())?;
                 return Ok(Value::Null);

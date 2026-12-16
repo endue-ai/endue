@@ -5,8 +5,8 @@
 
 use crate::Lang;
 use crate::grammar::{Context, phrases};
-use crate::route::Learned;
 pub(crate) use crate::pick::{Pick, pick};
+use crate::route::Learned;
 use crate::skeleton::{is_hangul, skeleton};
 use crate::soften::soften;
 use crate::text::{distance, normalize, same, sounds, squeeze};
@@ -36,14 +36,47 @@ pub struct Question {
 
 /// Korean particles after a name: "시드한테", "틴에게", "뮤즈랑".
 const KO_AFTER_NAME: &[&str] = &[
-    "한테서", "에게서", "한테", "에게", "께서", "께", "이랑", "랑",
+    "한테서",
+    "에게서",
+    "한테",
+    "에게",
+    "께서",
+    "께",
+    "이랑",
+    "랑",
 ];
 const KO_HONORIFIC: &[&str] = &["님", "씨"];
 /// What may follow a name in a Korean word and stays when the name is put right.
 const PARTICLES: &[&str] = &[
-    "한테서", "에게서", "한테", "에게", "께서", "께", "이랑", "랑", "하고", "은", "는", "이", "가",
-    "을", "를", "의", "도", "에", "에서", "으로", "로", "와", "과", "아", "야", "요", "이요",
-    "님", "씨",
+    "한테서",
+    "에게서",
+    "한테",
+    "에게",
+    "께서",
+    "께",
+    "이랑",
+    "랑",
+    "하고",
+    "은",
+    "는",
+    "이",
+    "가",
+    "을",
+    "를",
+    "의",
+    "도",
+    "에",
+    "에서",
+    "으로",
+    "로",
+    "와",
+    "과",
+    "아",
+    "야",
+    "요",
+    "이요",
+    "님",
+    "씨",
 ];
 /// English words a name follows: "ask Seed", "tell Tin".
 const EN_BEFORE_NAME: &[&str] = &[
@@ -109,8 +142,7 @@ pub(crate) fn ask_about(said: &str, line: &str, labels: Vec<String>) -> Question
 /// Whether `word` (normalized) is a name, a part of one or an app's name the person uses as is.
 pub(crate) fn known(word: &str, context: &Context) -> bool {
     let word = squeeze(word);
-    !word.is_empty()
-        && candidates(context).any(|name| squeeze(&normalize(&name)) == word)
+    !word.is_empty() && candidates(context).any(|name| squeeze(&normalize(&name)) == word)
 }
 
 /// The names and their parts, then the apps' names, most wanted first.
@@ -121,7 +153,12 @@ fn candidates(context: &Context) -> impl Iterator<Item = String> + '_ {
         let parts = if words.len() > 1 { words } else { Vec::new() };
         whole.chain(parts.into_iter().filter(|p| p.chars().count() >= 2))
     });
-    parts.chain(context.apps.iter().flat_map(|app| app.names.iter().cloned()))
+    parts.chain(
+        context
+            .apps
+            .iter()
+            .flat_map(|app| app.names.iter().cloned()),
+    )
 }
 
 /// Phrases the line is a slip off: the grammar's own, the taught ones and the person's shortcut
@@ -212,7 +249,9 @@ pub(crate) fn near_names(word: &str, context: &Context) -> Vec<String> {
     let mut near: Vec<(usize, String)> = Vec::new();
     for name in candidates(context) {
         if let Some(far) = how_near(word, &name)
-            && !near.iter().any(|(_, n)| n.to_lowercase() == name.to_lowercase())
+            && !near
+                .iter()
+                .any(|(_, n)| n.to_lowercase() == name.to_lowercase())
         {
             near.push((far, name));
         }
@@ -283,7 +322,9 @@ pub fn corrected(line: &str, taught: &[(String, String)]) -> String {
     taught.sort_by_key(|(heard, _)| std::cmp::Reverse(heard.chars().count()));
     taught
         .into_iter()
-        .fold(line.trim().to_owned(), |line, (heard, meant)| replaced(&line, heard, meant))
+        .fold(line.trim().to_owned(), |line, (heard, meant)| {
+            replaced(&line, heard, meant)
+        })
 }
 
 /// The word of `line` that `meant` was most likely heard as, for "그건 X라고 해".
@@ -305,4 +346,3 @@ pub fn closest_word(line: &str, meant: &str, lang: Lang) -> Option<String> {
         .min_by_key(|(far, _)| *far)
         .map(|(_, word)| word)
 }
-

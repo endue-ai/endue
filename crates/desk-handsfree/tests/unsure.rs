@@ -118,7 +118,8 @@ fn the_pick_is_remembered_for_that_wording() {
     assert_eq!(text, "Seed한테 보고서 부탁해");
     assert_eq!(words(&rig), [("시드".to_owned(), "Seed".to_owned())]);
     // The same wording again: put right at once, no question.
-    let Heard::Eris { text, .. } = rig.session.hear("시드한테 회의록 부탁해", true) else {
+    let Heard::Eris { text, .. } = rig.session.hear("시드한테 회의록 부탁해", true)
+    else {
         panic!("no question the second time");
     };
     assert_eq!(text, "Seed한테 회의록 부탁해");
@@ -163,7 +164,10 @@ fn that_is_x_teaches_the_word_of_the_line_before() {
     assert_eq!(shown.mark, Mark::Done);
     assert_eq!(shown.line, "기억할게요: 무즈 → Muse");
     assert_eq!(words(&rig), [("무즈".to_owned(), "Muse".to_owned())]);
-    assert_eq!(rig.session.corrected("무즈 시안 보여 줘"), "Muse 시안 보여 줘");
+    assert_eq!(
+        rig.session.corrected("무즈 시안 보여 줘"),
+        "Muse 시안 보여 줘"
+    );
     // Nothing near: the word is kept as the person's own.
     let rig = self::rig("word", Lang::Ko);
     rig.session.hear("볼륨 올려", true);

@@ -26,9 +26,7 @@ use objc2_speech::{
     SFSpeechRecognizer, SFSpeechRecognizerAuthorizationStatus,
 };
 
-use super::{
-    Authorization, FINAL_WAIT, MAX_WORDS, OnWords, Recogniser, Recognition, cut, locale,
-};
+use super::{Authorization, FINAL_WAIT, MAX_WORDS, OnWords, Recogniser, Recognition, cut, locale};
 use crate::{Error, ErrorCode};
 
 pub(super) struct System;
