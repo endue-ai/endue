@@ -174,6 +174,11 @@ export function mountDesk(options: DeskOptions): Desk {
       allowed: () => ctx.runtime?.settings.get<unknown>(HUD_SETTING) !== false,
       lang: () => store.get().lang,
     });
+  // The start's end, for the parts that wait for it (`ShellCtx.started`); `ready` below ends it.
+  let start = () => {};
+  const started = new Promise<void>((done) => {
+    start = done;
+  });
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
@@ -184,6 +189,7 @@ export function mountDesk(options: DeskOptions): Desk {
       storage: stampWrites(options.bridge.storage, () => ctx.wall()),
     },
     attention,
+    started,
     ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
     runtime: undefined as unknown as Runtime,
@@ -402,6 +408,7 @@ export function mountDesk(options: DeskOptions): Desk {
     .then(() => timed("agent directory", refresh))
     .then(() => brain)
     .then(() => runtime.commands.settled());
+  void ready.then(start, start);
 
   return {
     store,

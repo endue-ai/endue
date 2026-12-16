@@ -44,6 +44,8 @@ export function mount(
     unread?: () => number;
     has?: string[];
     call?: (method: string, params: unknown) => unknown;
+    /** The desk's start, when a test holds it (`ShellCtx.started`). */
+    started?: Promise<void>;
   } = {},
 ): Rig {
   const store = new Store(options.state ?? emptyState("en"));
@@ -101,6 +103,7 @@ export function mount(
     keyOf,
     wall: () => NOW,
     tr,
+    ...(options.started ? { started: options.started } : {}),
   } as unknown as ShellCtx;
   const dispose = mountRail(root, ctx, { call } as never);
   return { root, store, run, call, told: () => listener?.(), dispose };
