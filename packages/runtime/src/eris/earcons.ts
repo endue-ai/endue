@@ -5,7 +5,9 @@
  * spoken yes or a number; due, three rising tones, when a promise of hers comes due (ADR 0650).
  * A spoken turn has three more (ADR 0698, `turn-earcons.ts`): heard, two falling tones, when the
  * person's line ended; thinking, one soft low pulse, again and again while she thinks; answer, two
- * rising tones, as her answer begins.
+ * rising tones, as her answer begins. Her threads have three of their own, the softest
+ * (ADR 0791, `thread-earcons.ts`): reached, a tick; value, two soft notes as a line comes back;
+ * cut, a low tone.
  * Each is under 250 ms, made here with Web Audio (no file, no network),
  * and never louder than `QUIET`; a muted computer mutes them with everything else. The desk's
  * audio is not tied to a window, so they are heard over other apps. `desk.eris.earcons` turns
@@ -23,7 +25,10 @@ export type Earcon =
   | "due"
   | "heard"
   | "thinking"
-  | "answer";
+  | "answer"
+  | "reached"
+  | "value"
+  | "cut";
 
 /** One tone: its pitch (Hz), when it starts and how long it lasts (ms), and a softer peak. */
 export interface Note {
@@ -59,6 +64,13 @@ export const NOTES: Record<Earcon, readonly Note[]> = {
     { hz: 880, at: 0, ms: 50, gain: 0.08 },
     { hz: 1319, at: 60, ms: 90, gain: 0.08 },
   ],
+  // Her threads (ADR 0791): softer than any of hers above.
+  reached: [{ hz: 1760, at: 0, ms: 30, gain: 0.03 }],
+  value: [
+    { hz: 1175, at: 0, ms: 60, gain: 0.03 },
+    { hz: 1568, at: 80, ms: 80, gain: 0.03 },
+  ],
+  cut: [{ hz: 262, at: 0, ms: 200, gain: 0.035 }],
 };
 
 /** The loudest an earcon gets, as a gain (0 to 1). */
