@@ -387,10 +387,17 @@ fn user_themes_load_at_start_and_each_change_in_the_folder_is_announced_once() {
     let _watchers = (core.watch_apps().unwrap(), core.watch_themes().unwrap());
     save(&core, manifest(PAPER), files()).unwrap();
     fs::write(themes(&home).join("kept/images/paper.png"), b"redrawn").unwrap();
+    // Both changes, however long a busy machine takes to deliver them, then a quiet moment in
+    // which a second watcher would announce them again.
+    wait_for(&deliveries, "app.changed");
+    let redrawn = wait_for(&deliveries, "app.changed");
     std::thread::sleep(std::time::Duration::from_millis(400));
-    let once = named(&deliveries, "app.changed");
-    assert_eq!(once.len(), 2, "each change once, not once per watcher");
-    assert_eq!(once[1].data(), &changed("local.kept", "updated", 2));
+    let again = named(&deliveries, "app.changed");
+    assert!(
+        again.is_empty(),
+        "each change once, not once per watcher: {again:?}"
+    );
+    assert_eq!(redrawn.data(), &changed("local.kept", "updated", 2));
     write("dropped", manifest("local.dropped"));
     let added = wait_for(&deliveries, "app.changed").data().clone();
     assert_eq!(added, changed("local.dropped", "installed", 1));
