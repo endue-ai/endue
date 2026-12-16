@@ -1,10 +1,12 @@
 //! Her threads that reach windows outside the desk (ADR 0790): a window popped out of the desk, or
 //! another app's window she works in. Each is a strand: a still rim three points outside the
 //! window's frame, cut where a window in front of it lies, and a still line of her dots from where
-//! she is to the point of the rim nearest her, drawn only over open desktop, never over a window.
+//! she is to the point of the rim nearest her, drawn only over open desktop, never over a window;
+//! and in its margin, ticks beside where her latest answer lies in it (`ticks`, ADR 0792).
 //! All in global points; `layout` puts each on every display it crosses, cut at their edges.
 
 use crate::marks::Frame;
+use crate::ticks::{Region, Tick, ticks};
 
 /// How far outside a window's frame its rim lies, as on the desk (ADR 0760).
 pub const RIM: f64 = 3.0;
@@ -58,6 +60,8 @@ pub struct Strand {
     pub hue: Hue,
     /// How brightly its rim shows, 0 to 1 (the desk sends at most a half outside it).
     pub level: f32,
+    /// Where in the window her answers lie, for the ticks in its margin.
+    pub regions: Vec<Region>,
 }
 
 /// A strand as drawn: its rim, whole or in pieces, and its dots' centres.
@@ -68,6 +72,8 @@ pub struct Drawn {
     /// `None`: the whole rim shows. `Some`: only these thin pieces of it do.
     pub pieces: Option<Vec<Frame>>,
     pub dots: Vec<(f64, f64)>,
+    /// The ticks in its margin, and the dots of what she read there before.
+    pub ticks: Vec<Tick>,
 }
 
 /// The point of `frame` nearest `p`: `p` itself when it lies inside.
@@ -82,10 +88,14 @@ pub fn nearest(frame: &Frame, (x, y): (f64, f64)) -> (f64, f64) {
 pub fn drawn(strand: &Strand, covers: &[Frame]) -> Drawn {
     let rim = strand.to.grown(RIM);
     let front = &covers[..strand.depth.min(covers.len())];
+    let others: Vec<Frame> = (covers.iter().copied())
+        .filter(|f| *f != strand.to)
+        .collect();
     Drawn {
         rim,
         pieces: pieces(&rim, front),
         dots: dots(strand, &rim, covers),
+        ticks: ticks(&strand.to, strand.from, &strand.regions, &others),
     }
 }
 

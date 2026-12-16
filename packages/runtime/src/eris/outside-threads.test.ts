@@ -13,6 +13,7 @@ import {
   type OutsideReport,
   outsideOf,
 } from "./outside-threads";
+import { earlierReads } from "./thread-ticks";
 import type { PlacedThread } from "./threads";
 import { THREADS_INTENSITY, THREADS_OUTSIDE, THREADS_SETTINGS } from "./threads-settings";
 
@@ -99,6 +100,56 @@ describe("which threads leave the desk", () => {
     expect(outsideOf(s, [thread({ os: undefined })], "rich", true), "no app, no window").toEqual(
       [],
     );
+  });
+});
+
+describe("where in another app's window her answer lies (ADR 0792)", () => {
+  const send = { x: 600, y: 20, width: 60, height: 24, kind: "write" as const };
+  const subject = { x: 40, y: 80, width: 400, height: 22, kind: "read" as const };
+  const safari = (regions: (typeof send | typeof subject)[], more: Partial<PlacedThread> = {}) =>
+    thread({
+      id: "1:app:os:safari",
+      os: "Safari",
+      name: "Safari",
+      focus: { window: 21, regions },
+      ...more,
+    });
+
+  it("goes to the window the answer names, with its regions and what was read there before", () => {
+    const s = emptyState("en");
+    const earlier = earlierReads();
+    const first = outsideOf(s, [safari([subject])], "rich", true, earlier);
+    expect(first).toEqual([
+      {
+        id: "1:app:os:safari",
+        colour: "gold",
+        level: OUTSIDE_MOST,
+        app: "Safari",
+        window: 21,
+        regions: [subject],
+      },
+    ]);
+    const then = outsideOf(s, [safari([send])], "rich", true, earlier);
+    expect(then[0]).toMatchObject({ window: 21, regions: [send], earlier: [subject] });
+    // A thread with no app of its own (the Computer app's row) goes to that window too.
+    const computer = safari([send], { os: undefined, id: "1:app:endue.computer" });
+    expect(outsideOf(s, [computer], "rich", true)[0]).toMatchObject({ window: 21, regions: [send] });
+  });
+
+  it("marks nothing while the thread grows out, nor in a window the answer did not name", () => {
+    const s = emptyState("en");
+    expect(outsideOf(s, [safari([send], { phase: "out" })], "rich", true)[0]).toEqual({
+      id: "1:app:os:safari",
+      colour: "gold",
+      level: OUTSIDE_MOST,
+      app: "Safari",
+      window: 21,
+    });
+    const desk = thread({ focus: { regions: [send] } });
+    expect(outsideOf(s, [desk], "rich", true)[0]).not.toHaveProperty("regions");
+    // On the desk, with a window there in front, it stays on the desk.
+    const onDesk = safari([send], { os: undefined, windows: ["w2"] });
+    expect(outsideOf(s, [onDesk], "rich", true)).toEqual([]);
   });
 });
 

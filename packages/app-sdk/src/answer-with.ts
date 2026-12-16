@@ -1,8 +1,9 @@
-// What an answer showed (ADR 0760): where in the app's own window an invocation read or wrote
-// (`focus`) and one line of what it found or did (`gist`), for the desk to show Eris at work there
-// from outside the window. A handler returns `answerWith(result, { focus, gist })`; the SDK answers
-// the result as ever and sends both beside it in cmd.answer, fitted to the contract, so a region
-// off the window or a long line never costs the answer. `focusOn` measures elements of the page.
+// What an answer showed (ADR 0760): where an invocation read or wrote (`focus`), in the app's own
+// window or, through computer.*, in another app's window by its OS number (ADR 0792), and one line
+// of what it found or did (`gist`), for the desk to show Eris at work there from outside the window.
+// A handler returns `answerWith(result, { focus, gist })`; the SDK answers the result as ever and
+// sends both beside it in cmd.answer, fitted to the contract, so a region off the window or a long
+// line never costs the answer. `focusOn` measures elements of the page.
 import type { CmdFocus, CmdFocusKind, CmdFocusRegion } from "@endue-ai/bridge";
 
 /** What a handler says its answer showed: both optional, both checked before they go. */
@@ -161,8 +162,15 @@ export function fitShown(shown: AnswerShown | undefined, hasResult: boolean): An
       })
       .slice(0, REGIONS_MAX);
     if (regions.length > 0) {
+      // Another app's window (ADR 0792), else a surface of the provider's own.
+      const window = given.window;
+      const other = typeof window === "number" && Number.isInteger(window) && window >= 0;
       const surface = typeof given.surface === "string" && SURFACE.test(given.surface);
-      out.focus = surface ? { surface: given.surface, regions } : { regions };
+      out.focus = other
+        ? { window, regions }
+        : surface
+          ? { surface: given.surface, regions }
+          : { regions };
     }
   }
   const gist = hasResult ? gistOf(shown?.gist) : undefined;

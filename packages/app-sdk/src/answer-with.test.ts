@@ -109,4 +109,18 @@ describe("focus and gist", () => {
     expect(fitShown({ gist: "saved" }, true)).toEqual({ gist: "saved" });
     expect(fitShown(undefined, true)).toEqual({});
   });
+
+  it("keeps another app's window by its number, never with a surface (ADR 0792)", () => {
+    const regions = [{ x: 610, y: 12, width: 64, height: 28, kind: "write" as const }];
+    expect(fitShown({ focus: { window: 4182, regions } }, true)).toEqual({
+      focus: { window: 4182, regions },
+    });
+    expect(fitShown({ focus: { window: 4182, surface: "panel", regions } }, true)).toEqual({
+      focus: { window: 4182, regions },
+    });
+    expect(fitShown({ focus: { window: -1, regions } }, true)).toEqual({ focus: { regions } });
+    expect(fitShown({ focus: { window: 1.5, surface: "panel", regions } }, true)).toEqual({
+      focus: { surface: "panel", regions },
+    });
+  });
 });

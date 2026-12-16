@@ -45,6 +45,14 @@ export interface Hint {
   failed?: string;
 }
 
+/** `hint` with the window and the app an answer named (`more`) where the call named none. */
+export function learnedOf(hint: Hint, more: Hint): Hint | undefined {
+  const window = hint.window ? undefined : more.window;
+  const app = hint.app ? undefined : more.app;
+  if (!window && !app) return undefined;
+  return { ...hint, ...(window ? { window } : {}), ...(app ? { app } : {}) };
+}
+
 export interface Row extends Component {
   state: RowState;
   /** The title of the row's latest call. */

@@ -29,6 +29,7 @@ fn marks(from: (f64, f64), to: Frame) -> Marks {
             depth: 0,
             hue: Hue::Blue,
             level: 0.5,
+            regions: Vec::new(),
         }],
         covers: vec![to],
         ..Marks::default()

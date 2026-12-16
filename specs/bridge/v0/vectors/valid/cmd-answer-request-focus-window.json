@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "a computer tool answers with where in another app's window it found or pressed something (ADR 0792)",
+  "instance": {
+    "id": 21,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-12",
+      "result": { "summary": "pressed Send" },
+      "focus": {
+        "window": 4182,
+        "regions": [{ "x": 610.5, "y": 12.5, "width": 64.5, "height": 28.5, "kind": "write" }]
+      },
+      "gist": "Send"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 // The app outside the desk a call of hers works in (ADR 0790): her own Mac commands, and computer
 // calls that name an app or one of its windows.
 import { describe, expect, it } from "vitest";
-import { appName, osAppOf, osHintOf, osKey } from "./os-apps";
+import { appName, osAnsweredOf, osAppOf, osHintOf, osKey } from "./os-apps";
 
 describe("the app outside the desk a call works in", () => {
   it("her own Mac commands name their app", () => {
@@ -52,5 +52,14 @@ describe("the app outside the desk a call works in", () => {
     expect(appName("e.g")).toBe("e.g");
     expect(osKey({ app: "com.apple.Notes" })).toBe("app:os:com.apple.notes");
     expect(osKey({ app: "", window: 7 })).toBe("app:os:#7");
+  });
+
+  it("a computer call's answer names the app it reached, by its name (ADR 0792)", () => {
+    const pressed = { summary: "AXPress", app: { name: " Safari ", pid: 412 } };
+    expect(osAnsweredOf("endue.computer.click", pressed)).toEqual({ app: "Safari" });
+    expect(osAnsweredOf("endue.computer.type", { summary: "type" })).toBeUndefined();
+    expect(osAnsweredOf("endue.computer.look", { app: { name: "" } })).toBeUndefined();
+    expect(osAnsweredOf("endue.mail.find", pressed), "not a computer call").toBeUndefined();
+    expect(osAnsweredOf("endue.computer.click", null)).toBeUndefined();
   });
 });
