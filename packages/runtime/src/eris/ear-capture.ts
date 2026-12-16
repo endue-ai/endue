@@ -4,7 +4,8 @@
  * MIN_DB..MAX_DB, into the nine sound bands), so she shows the input level while she listens, and
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
  * so far while she listens, the final words when she stops. With the cloud voice on, endue AI
- * writes the turn down only when the device heard no words (`cloud-ear.ts`, ADR 0515, ADR 0730). The
+ * writes the turn down only when the device heard no words (`cloud-ear.ts`, ADR 0515, ADR 0730) in
+ * a listen that heard a voice (ADR 0780): a silent one, or one stopped unread, asks no one. The
  * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613).
  */
 import type { AudioLang } from "@endue-ai/bridge";
@@ -122,7 +123,7 @@ export async function captureEar(
     bands: () => (closed ? SILENT : latest),
     interim: () => words,
     voice: () => (turn.usable ? turn.samples() : undefined),
-    async close() {
+    async close(voiced = true) {
       if (closed) return "";
       closed = true;
       const heard = new Promise<string>((resolve) => {
@@ -131,9 +132,10 @@ export async function captureEar(
         setTimeout(() => resolve(words), FINAL_WORDS_MS);
       });
       await mic.stop();
-      // The device's words first: endue AI writes the line down only when it heard none (ADR 0730).
+      // The device's words first: endue AI writes the line down only when it heard none (ADR 0730),
+      // and only a line with a voice in it (ADR 0780).
       const local = (await heard).trim();
-      if (local || !cloud || !toCloud) return local;
+      if (local || !voiced || !cloud || !toCloud) return local;
       return (await cloudWords(cloud, turn, lang)) ?? local;
     },
   };

@@ -145,12 +145,12 @@ export class Talk {
     this.#deps.hearing("");
     const arrive = (opened: Opened) => {
       if (turn !== this.#turn || this.#phase !== "asking") {
-        if (typeof opened === "object") void opened.close();
+        if (typeof opened === "object") void opened.close(false);
         return;
       }
       // A follow-up window that cannot hear ends without a word.
       if (window > 0 && (typeof opened !== "object" || !opened.words)) {
-        if (typeof opened === "object") void opened.close();
+        if (typeof opened === "object") void opened.close(false);
         this.#lapse();
         return;
       }
@@ -160,7 +160,7 @@ export class Talk {
         return;
       }
       if (opened === "unheard" || opened === "speech-refused" || !opened.words) {
-        if (typeof opened === "object") void opened.close();
+        if (typeof opened === "object") void opened.close(false);
         this.#typeInstead(opened === "speech-refused");
         return;
       }
@@ -265,7 +265,7 @@ export class Talk {
     const lang = this.#deps.lang();
     const said = this.#speaker.begin(end, now, lang);
     void (async () => {
-      const text = ((await ear?.close().catch(() => "")) ?? "").trim();
+      const text = ((await ear?.close(this.#line.voiced).catch(() => "")) ?? "").trim();
       if (turn !== this.#turn) return;
       // The final words stay under her as the turn's first line.
       this.#deps.hearing(text, true);
@@ -353,7 +353,7 @@ export class Talk {
    */
   cutIn(ear: Ear, stopped: string, goesOn = false): void {
     if (this.#phase !== "off" && this.#phase !== "thinking") {
-      void ear.close().catch(() => {});
+      void ear.close(false).catch(() => {});
       return;
     }
     if (goesOn && this.#phase === "thinking" && this.#sent === this.#turn)
@@ -367,7 +367,7 @@ export class Talk {
   /** The person cut in over her (ADR 0610): what they say next is the next line, on that ear. */
   #cut(ear: Ear): void {
     if (this.#phase !== "speaking") {
-      void ear.close().catch(() => {});
+      void ear.close(false).catch(() => {});
       return;
     }
     this.#speaker.cutAt(this.#now);
@@ -391,7 +391,7 @@ export class Talk {
   #stop(): void {
     this.#opening?.abort();
     this.#turn++;
-    void this.#ear?.close().catch(() => {});
+    void this.#ear?.close(false).catch(() => {});
     this.#ear = undefined;
     this.#speaker.stop();
     if (this.#phase === "speaking") this.#deps.hush();
