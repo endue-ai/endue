@@ -156,12 +156,6 @@
           }
         }
       }
-    ],
-    "keys": [
-      {
-        "key": "Mod+T",
-        "command": "desk.today.open"
-      }
     ]
   }
 }

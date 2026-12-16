@@ -21,6 +21,12 @@ export default defineConfig({
         find: "@endue-ai/ui/elements",
         replacement: fileURLToPath(new URL("./packages/ui/src/elements/index.ts", import.meta.url)),
       },
+      // An app page's bare `@endue-ai/ui` (`/_desk/ui.js`): in tests its DOM-free part, as the
+      // workspace packages resolve it, so no element is defined on import.
+      {
+        find: /^@endue-ai\/ui$/,
+        replacement: fileURLToPath(new URL("./packages/ui/src/index.ts", import.meta.url)),
+      },
       {
         find: /^@endue-ai\/formats\//,
         replacement: fileURLToPath(new URL("./apps/formats/lib/", import.meta.url)),

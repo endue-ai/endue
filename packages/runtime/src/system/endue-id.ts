@@ -6,6 +6,7 @@
  * and words every failure with a way to try again. The runtime only ever sees the state and the
  * profile; the core keeps the session.
  */
+import { productText } from "@endue-ai/ui";
 import type { AccountStatus } from "../bridge/types";
 import { runGesture } from "../gesture";
 import type { ShellCtx } from "../shell/context";
@@ -121,7 +122,7 @@ export function mountEndueId(ctx: ShellCtx, redraw: () => void): EndueId {
         "data-key": key,
         onClick: () => void run(),
       },
-      tr(label),
+      productText(tr(label)),
     );
 
   const actions = (): Child => {
@@ -155,7 +156,7 @@ export function mountEndueId(ctx: ShellCtx, redraw: () => void): EndueId {
     h(
       "div",
       { class: "account-code", "data-screen": signIn.screen ?? "sign-in" },
-      h("p", {}, tr("confirmCode")),
+      h("p", {}, productText(tr("confirmCode"))),
       h("strong", { class: "account-user-code", "data-key": "account-code" }, signIn.userCode),
       h("small", { class: "pop-muted" }, pageOf(status)),
       signIn.screen === "sign-up" ? h("p", { class: "pop-muted" }, tr("signUpHint")) : null,
@@ -175,7 +176,7 @@ export function mountEndueId(ctx: ShellCtx, redraw: () => void): EndueId {
         h(
           "div",
           { class: "pop-row", "data-account": status.state },
-          tr("endueId"),
+          productText(tr("endueId")),
           h("span", { class: "pop-muted" }, label),
         ),
         status.state === "signing-in" && status.signIn ? waiting(status.signIn) : null,

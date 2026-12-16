@@ -111,6 +111,13 @@ describe("who gets a key pressed in a terminal", () => {
     expect(on("mac", press("q", { metaKey: true }), { deskKeys: ["Mod+Q"] })).toBe("desk");
   });
 
+  it("keeps Option and a digit for the shell on macOS, where a window's tabs are ⌘1…⌘9 (ADR 0777)", () => {
+    expect(on("mac", press("1", { altKey: true }))).toBe("terminal");
+    expect(on("mac", press("1", { metaKey: true }))).toBe("desk");
+    expect(on("linux", press("1", { altKey: true }))).toBe("desk");
+    expect(on("linux", press("d", { ctrlKey: true }))).toBe("terminal");
+  });
+
   it("lists the desk's keys as the core binds them", () => {
     for (const chord of ["Mod+K", "Mod+B", "Mod+W", "Control+Tab", "Control+1", "Mod+Shift+T"]) {
       expect(DESK_KEYS).toContain(chord);
@@ -135,14 +142,15 @@ describe("Desk navigation inside the terminal", () => {
   });
 
   it("every shipped desk chord except Escape and Enter reaches the desk", () => {
-    for (const { key: chord, command } of DEFAULT_KEYS) {
+    for (const { key, mac, command } of DEFAULT_KEYS) {
       // Escape cancels shell input and Enter runs it: both are the terminal's (Enter opens the
       // talk line on the desk itself only, ADR 0771).
-      if (chord === "Escape" || chord === "Enter") continue;
+      if (key === "Escape" || key === "Enter") continue;
       for (const platform of ["mac", "linux", "windows"] as const) {
+        const chord = (platform === "mac" && mac) || key;
         const parts = canonical(chord, platform).split("+");
-        const key = parts.pop() ?? "";
-        const event = press(key, {
+        const pressed = parts.pop() ?? "";
+        const event = press(pressed, {
           metaKey: parts.includes("Meta"),
           ctrlKey: parts.includes("Control"),
           altKey: parts.includes("Alt"),

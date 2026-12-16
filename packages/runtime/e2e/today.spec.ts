@@ -141,14 +141,9 @@ test.describe("desk.today", () => {
     await expect(section(frame, "Due")).toContainText("Today shows GitHub work");
   });
 
-  test("Mod+T opens today, and the palette lists Open today with its key", async ({ page }) => {
+  // Mod+T is a window's New tab (ADR 0777): Today has no key of its own until the person binds one.
+  test("the palette lists Open today, without a key, and opens it", async ({ page }) => {
     await load(page);
-    await page.keyboard.press("Control+T");
-    const frame = await todayFrame(page);
-    await expect(section(frame, "Schedule")).toHaveAttribute("state", "ready");
-    await page.keyboard.press("Escape");
-    await expect(page.locator(UNIVERSAL)).toBeHidden();
-
     await page.keyboard.press("Control+K");
     await expect(page.locator(PALETTE)).toBeVisible();
     const palette = page.frameLocator(`${PALETTE} iframe`);
@@ -157,7 +152,7 @@ test.describe("desk.today", () => {
     const options = palette.getByRole("option");
     const open = options.filter({ hasText: "Open today" });
     await expect(open).toHaveCount(1);
-    await expect(open).toContainText("Ctrl+T");
+    await expect(open).not.toContainText("Ctrl+T");
     const labels = await options.allTextContents();
     const at = labels.findIndex((label) => label.includes("Open today"));
     for (let i = 0; i < at; i++) await page.keyboard.press("ArrowDown");

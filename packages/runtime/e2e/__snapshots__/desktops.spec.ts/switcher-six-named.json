@@ -273,7 +273,7 @@
     {
      "tag": "button",
      "class": "desktop-button is-named",
-     "aria-label": "Desktop 5 · Research · empty (⌘5)",
+     "aria-label": "Desktop 5 · Research · empty (⌃5)",
      "aria-pressed": "false",
      "data-desktop": "5",
      "box": [
@@ -337,7 +337,7 @@
     {
      "tag": "button",
      "class": "desktop-button is-named",
-     "aria-label": "Desktop 6 · Write · empty (⌘6)",
+     "aria-label": "Desktop 6 · Write · empty (⌃6)",
      "aria-pressed": "false",
      "data-desktop": "6",
      "box": [

@@ -49,8 +49,8 @@ async function desk() {
   const wm = testWindowManager();
   wm.connect((published) => takeDesk(store, published));
   const keys: Record<string, string> = {
-    "desk.display.new-tab": "⌘D",
-    "desk.display.maximize": "⌃⌘F",
+    "desk.display.new-tab": "⌘T",
+    "desk.display.maximize": "⌃⌥↩",
   };
   const another = vi.fn((_app: string, _opening: (id: string) => void) => "mail-2");
   const pages = windowDocs((id) =>
@@ -176,8 +176,8 @@ describe("a window's menu", () => {
       r.querySelector(".pop-muted")?.textContent ?? null,
     ]);
     expect(shown.slice(0, 5)).toEqual([
-      ["New tab", "menuitem", null, "⌘D"],
-      ["Maximize or restore", "menuitem", null, "⌃⌘F"],
+      ["New tab", "menuitem", null, "⌘T"],
+      ["Maximize or restore", "menuitem", null, "⌃⌥↩"],
       ["Floating mode", "menuitemcheckbox", "false", null],
       ["Pin", "menuitemcheckbox", "false", null],
       ["Put in drawer", "menuitem", null, null],
@@ -185,6 +185,11 @@ describe("a window's menu", () => {
     // ADR 0117's rows follow, under a rule.
     expect(rows[5]?.dataset.key).toMatch(/^menu-to-/);
     expect(rows[4]?.nextElementSibling?.getAttribute("role")).toBe("separator");
+    // Change shortcuts… is last, under a rule of its own; off on a desk without Settings.
+    const last = rows.at(-1);
+    expect(last?.dataset.key).toBe("menu-keys");
+    expect(last?.previousElementSibling?.getAttribute("role")).toBe("separator");
+    expect(last?.hasAttribute("disabled")).toBe(true);
     // A key bound later shows the next time it opens; a window that takes no tab has no New tab.
     d.keys["desk.windows.put-away"] = "⌥⌘H";
     d.menus.dispose();
@@ -232,6 +237,23 @@ describe("a window's menu", () => {
     expect(ran).toHaveBeenCalledWith("desk.windows.put-away", { window: "endue.mail" });
     await vi.waitFor(() => expect(d.placed("endue.mail")).toBeUndefined());
     expect(d.store.get().drawer.map((item) => item.id)).toEqual(["surface-endue.mail"]);
+  });
+
+  it("Change shortcuts… opens Settings › Keyboard at a window's own keys (ADR 0777)", async () => {
+    const d = await desk();
+    const keyboard = vi.fn();
+    d.commands.define("desk.settings.keyboard", {
+      title: "Keyboard",
+      keywords: [],
+      owner: "desk",
+      run: keyboard,
+    });
+    await d.commands.settled();
+    d.bar("endue.mail").tool.click();
+    d.row("Change shortcuts…").click();
+    expect(d.menu(), "the menu closed first").toBeNull();
+    await vi.waitFor(() => expect(keyboard).toHaveBeenCalled());
+    expect(keyboard.mock.calls[0]?.[0]).toEqual({ group: "windows" });
   });
 
   it("it works by keyboard and gives the focus back", async () => {

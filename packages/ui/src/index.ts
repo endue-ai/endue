@@ -2,6 +2,15 @@
 // `@endue-ai/ui/elements`; the browser bundle (src/bundle.ts) carries both.
 
 export { hasIcon, ICONS, type IconName, iconPath } from "./icons";
+export { productName, productText } from "./product-name";
+export {
+  PRODUCT_SCALE,
+  PRODUCTS,
+  type Product,
+  type ProductPiece,
+  productSize,
+  splitProducts,
+} from "./products";
 export {
   type ColorTokens,
   colors,

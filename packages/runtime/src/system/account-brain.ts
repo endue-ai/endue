@@ -5,6 +5,7 @@
  * It left the rail, whose tiles are the computer's and the day's; `desk.eris.model` with nothing
  * named opens it here.
  */
+import { productText } from "@endue-ai/ui";
 import type { BrainName } from "../bridge/types";
 import { brainModelRow } from "../shell/brain-model";
 import type { ShellCtx } from "../shell/context";
@@ -61,7 +62,7 @@ export function brainChoice(ctx: ShellCtx, s: DeskState): Child[] {
             "data-key": `brain-${brain}`,
             onClick: async () => ctx.store.set({ brain: await ctx.bridge.brain.use(brain) }),
           },
-          ctx.tr(brain),
+          productText(ctx.tr(brain)),
         ),
       ),
     ),

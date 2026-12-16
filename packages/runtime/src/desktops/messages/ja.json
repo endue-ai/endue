@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "左下",
   "desktops.placeBottomRight": "右下",
   "desktops.putInDrawer": "引き出しにしまう",
+  "desktops.changeKeys": "ショートカットを変更…",
   "desktops.pinned": "固定",
   "desktops.floating": "フローティング",
   "desktops.full": "デスクトップは {n}個まで作成できます。",

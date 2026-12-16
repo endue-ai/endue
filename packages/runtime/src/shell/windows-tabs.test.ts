@@ -11,7 +11,16 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { settled, windowsOf } from "./actions";
 import { Store, sampleState } from "./state";
-import { closeTab, focusTab, newFocusedWindow, newTab, newWindow, stepTab } from "./windows";
+import {
+  closeTab,
+  closeWindowInUse,
+  focusTab,
+  newFocusedWindow,
+  newTab,
+  newWindow,
+  showTabAt,
+  stepTab,
+} from "./windows";
 
 const epoch = Date.parse("2026-10-28T09:00:00.000Z");
 
@@ -155,5 +164,48 @@ describe("a window's tabs (ADR 0270)", () => {
     expect(c.unmount).toHaveBeenCalledTimes(1);
     expect(tabs(c, "p.a")).toEqual(["app:p.a@2"]);
     expect(c.store.get().wm.focusedApp).toBe("p.a@2");
+  });
+
+  it("⌘1…⌘8 show a tab by its place and ⌘9 the last; past the last nothing moves (ADR 0777)", async () => {
+    const c = await ctx();
+    await focusTab(c, "p.a");
+    await newTab(c);
+    await settled(c);
+    await newTab(c);
+    await settled(c);
+    expect(tabs(c, "p.a")).toEqual(["app:p.a", "app:p.a@2", "app:p.a@3"]);
+    await showTabAt(c, 1);
+    expect(c.store.get().tab).toBe("p1");
+    expect(c.shortcuts.focused).toBe("p.a");
+    await showTabAt(c, 0);
+    expect(c.store.get().tab).toBe("p3");
+    expect(c.shortcuts.focused).toBe("p.a@3");
+    await showTabAt(c, 2);
+    await showTabAt(c, 5);
+    expect(c.store.get().tab).toBe("p2");
+    expect(c.shortcuts.focused).toBe("p.a@2");
+  });
+
+  it("⇧⌘W closes the window in use with every tab, and leaves the others (ADR 0777)", async () => {
+    const c = await ctx();
+    await focusTab(c, "p.a");
+    await newTab(c);
+    await settled(c);
+    await closeWindowInUse(c);
+    await settled(c);
+    const ids = windowsOf(c.store.get()).map((p) => p.id);
+    expect(ids).not.toContain("p.a");
+    expect(ids).toContain("p.b");
+    expect(c.unmount).toHaveBeenCalledWith("p.a");
+    expect(c.unmount).toHaveBeenCalledWith("p.a@2");
+  });
+
+  it("with no window in use, ⌘1 and ⇧⌘W do nothing", async () => {
+    const c = await ctx();
+    c.store.set({ focused: null });
+    await showTabAt(c, 1);
+    await closeWindowInUse(c);
+    expect(windowsOf(c.store.get()).map((p) => p.id)).toEqual(["p.a", "p.b"]);
+    expect(c.unmount).not.toHaveBeenCalled();
   });
 });

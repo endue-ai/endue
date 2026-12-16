@@ -68,6 +68,9 @@ const ROLES: Record<string, string> = {
   primaryBorder: "primary-border",
   accent: "primary",
   star: "star",
+  // endue.ai's product mark (ADR 0778): its sheets give it the lavender, which the published tokens
+  // name as `brand-lavender`.
+  productMark: "brand-lavender",
   ...status("success", "success"),
   ...status("warning", "warning"),
   ...status("danger", "destructive"),
@@ -108,6 +111,9 @@ const APART: Record<Scheme, Record<string, { is: string; why: string }>> = {
     danger: { is: "destructive-text", why: "a fill is read as text on a card" },
     info: { is: "info-text", why: "a fill is read as text on a card" },
     infoForeground: { is: "#ffffff", why: "ink on the darker fill" },
+    // endue.ai's own sheets give the mark one step deeper in light (`--product-mark`), since the
+    // lavender stands only 2.2:1 on white; the published tokens do not carry that step yet.
+    productMark: { is: "#8f7ae8", why: "the lavender is 2.2:1 on white" },
   },
   dark: {},
 };

@@ -87,12 +87,17 @@ test("says when nothing is found, and when this computer has no search", async (
   );
 });
 
-test("endue ID is drawn with its purple ID mark wherever the sign-in names it", () => {
+test("endue ID is drawn with its hand-written ID mark wherever the sign-in names it", () => {
   const mark = idMark();
   expect(mark.textContent).toBe("endue ID");
-  expect(mark.querySelector(".id-mark")?.textContent).toBe("ID");
+  expect(mark.dataset.product).toBe("id");
+  expect(mark.querySelector("svg.desk-product-mark")?.getAttribute("aria-hidden")).toBe("true");
+  expect(mark.querySelector(".desk-product-word")?.textContent).toBe("ID");
   const parts = withIdMark("Sign in with endue ID");
-  expect(parts[0]).toBe("Sign in with ");
-  expect((parts[1] as HTMLElement).className).toBe("endue-id");
+  expect(parts).toHaveLength(1);
+  const line = parts[0] as HTMLElement;
+  expect(line.textContent).toBe("Sign in with endue ID");
+  expect(line.childNodes[0]?.textContent).toBe("Sign in with ");
+  expect((line.childNodes[1] as HTMLElement).classList.contains("endue-id")).toBe(true);
   expect(withIdMark("No name here")).toEqual(["No name here"]);
 });

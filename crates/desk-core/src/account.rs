@@ -274,6 +274,12 @@ impl Account {
         snapshot(&self.lock())
     }
 
+    /// The session's refresh cookie, for the one call that signs the desk's Browser in as this
+    /// session (ADR 0777); `None` while signed out. It never leaves the core otherwise.
+    pub(crate) fn refresh_cookie(&self) -> Option<String> {
+        (self.lock().session.as_ref()).map(|session| session.refresh_cookie.clone())
+    }
+
     /// End the session: forget it on this desk and stop any sign-in under way, then ask endue to
     /// revoke it. Without a connection it is forgotten all the same.
     pub fn sign_out(&self) -> Snapshot {

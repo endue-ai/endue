@@ -4,13 +4,22 @@
  * Eris's settings to desk.shell. Profiles and agents come and go, so their commands follow them.
  */
 import type { AgentSpec, CommandHandler, CommandInfo, CommandSpec } from "../commands";
+import { TABS_BY_NUMBER } from "../core/window-keys";
 import { defineDesktopCommands, defineNumbered } from "../desktops/commands";
 import { selectAgent, spaceAgents } from "../system/agents";
 import { desktopsOf } from "./actions";
 import type { ShellCtx } from "./context";
 import type { CopyKey } from "./copy";
 import { defineWindowCommands } from "./window-commands";
-import { closeTab, newFocusedWindow, newTab, openView, stepTab } from "./windows";
+import {
+  closeTab,
+  closeWindowInUse,
+  newFocusedWindow,
+  newTab,
+  openView,
+  showTabAt,
+  stepTab,
+} from "./windows";
 
 const VIEWS: [string, CopyKey, string[]][] = [
   ["calendar", "surfaceCalendar", ["calendar", "캘린더", "일정"]],
@@ -101,6 +110,27 @@ export function defineCommands(ctx: ShellCtx): () => void {
     () => ctx.tr("cmdPreviousTab"),
     ["previous", "tab", "이전", "탭"],
     () => stepTab(ctx, -1),
+  );
+  // A window's tab by its place (⌘1…⌘8, ⌘9 the last) and closing the whole window (ADR 0777).
+  for (let n = 1; n <= TABS_BY_NUMBER; n++) {
+    display(
+      `tab-${n}`,
+      () => ctx.tr("cmdTabN", { n }),
+      ["tab", `${n}`, "탭", "go", "이동"],
+      () => showTabAt(ctx, n),
+    );
+  }
+  display(
+    "last-tab",
+    () => ctx.tr("cmdLastTab"),
+    ["last", "tab", "마지막", "탭"],
+    () => showTabAt(ctx, 0),
+  );
+  display(
+    "close-window",
+    () => ctx.tr("cmdCloseWindow"),
+    ["close", "window", "닫기", "창"],
+    () => closeWindowInUse(ctx),
   );
   // Maximize, the eight snaps, and moving and resizing by a step (ADR 0128, ADR 0153).
   defineWindowCommands(ctx, display);

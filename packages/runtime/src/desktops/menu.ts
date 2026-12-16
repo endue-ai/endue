@@ -16,7 +16,7 @@ import type { DeskState } from "../shell/state";
 import { moveToNew, moveWindowTo, newDesktop, ownWindows, reorder, tx } from "./actions";
 import { MAX_DESKTOPS } from "./model";
 import { placeStep, windowPlaces } from "./window-places";
-import { type WindowRow, windowRows } from "./window-rows";
+import { keysRow, type WindowRow, windowRows } from "./window-rows";
 
 /** The desktop that shows `window`: the one in front first, then those whose layout places it. */
 function holderOf(s: DeskState, window: string): DesktopId | undefined {
@@ -160,6 +160,8 @@ export function mountMenus(root: HTMLElement, ctx: ShellCtx, switcher: HTMLEleme
         () => moveToNew(ctx, window),
         list.length < MAX_DESKTOPS,
       ),
+      h("div", { class: "desktops-menu-rule", role: "separator" }),
+      row(keysRow(ctx)),
     ];
   };
 

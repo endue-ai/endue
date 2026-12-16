@@ -12,7 +12,7 @@ use std::time::Duration;
 
 use desk_bridge::{WebActResult, WebAction, WebReadResult, WebStep};
 use desk_compositor::input::Out;
-use desk_core::{WebError, WebHistoryTarget, WebPlace, WebViews};
+use desk_core::{WebCookie, WebError, WebHistoryTarget, WebPlace, WebViews};
 use desk_surface::generated::CompositorMessage;
 
 use super::CompositorWindow;
@@ -21,6 +21,8 @@ use crate::web_host::web_rules;
 
 /// How long a call waits for the event loop.
 const WAIT: Duration = Duration::from_secs(10);
+/// How long a cookie may take to be in the jar once CEF has it: the Browser waits on it.
+const PLANT: Duration = Duration::from_secs(2);
 
 /// What the core shows web views through while the compositor window is open.
 pub struct Web {
@@ -107,6 +109,17 @@ impl WebViews for Web {
 
     fn act(&self, view: &str, at: &str, action: &WebAction) -> Result<WebActResult, WebError> {
         self.act_in(view, at, action)
+    }
+
+    fn set_cookie(&self, cookie: &WebCookie) -> Result<(), WebError> {
+        let (planted, took) = mpsc::channel();
+        let cookie = cookie.clone();
+        self.ask(move |c| c.host.web_set_cookie(&cookie, planted))?;
+        match took.recv_timeout(PLANT) {
+            Ok(true) => Ok(()),
+            Ok(false) => Err(WebError::Failed("CEF did not take the cookie".into())),
+            Err(_) => Err(WebError::Failed("the cookie jar did not answer".into())),
+        }
     }
 
     // Nobody waits for a close: the core forgot the view before it asked.

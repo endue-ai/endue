@@ -33,6 +33,7 @@
   "desktops.placeBottomLeft": "左下角",
   "desktops.placeBottomRight": "右下角",
   "desktops.putInDrawer": "收进抽屉",
+  "desktops.changeKeys": "更改快捷键…",
   "desktops.pinned": "固定",
   "desktops.floating": "浮动",
   "desktops.full": "最多可以有 {n} 个桌面。",
