@@ -9,6 +9,7 @@ import { schemaFits } from "../settings";
 const PROTECTED = new Set([
   "desk.buffers.confirm-unsaved",
   "desk.design.markets",
+  "desk.eris.answers",
   "desk.eris.approvals",
   "desk.eris.send-pause",
   "desk.files.fallback",

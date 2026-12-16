@@ -182,6 +182,8 @@ export interface DeskState {
   listening: boolean;
   /** Kept listening (a long press on Eris, ADR 0711): her ear opens again after every line. */
   keepListening: boolean;
+  /** She answers on the screen only, never aloud (`desk.eris.answers`, ADR 0788). */
+  answersInText?: boolean;
   popover: Popover;
   dialog: "new-mode" | null;
   eris: { state: ErisState; density: DensityName; soul: SoulStyle; saying: string };

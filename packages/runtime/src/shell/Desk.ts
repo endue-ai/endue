@@ -16,6 +16,7 @@ import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
 import { mountAbilities } from "../eris/abilities";
 import { mountAccessOffer } from "../eris/access-offer";
+import { mountAnswers } from "../eris/answers";
 import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
@@ -332,6 +333,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountUndo(ctx, options.core),
     // Her teaching marks that stay on the screen, counted and cleared on "지워" (ADR 0787).
     mountMarks(ctx, options.core),
+    // Her answers on the screen only, when the person chose text (ADR 0788).
+    mountAnswers(ctx),
     // The routine runs the person started get progress lines too (ADR 0670).
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0666).

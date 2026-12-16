@@ -3,7 +3,8 @@
  * Listening is on and `desk.eris.hud` is not off; hands-free use's numbered lists reach it, a choice
  * picked on it is heard as its number, and `desk.eris.hud.reset` puts it back at the top centre.
  * Her promises' timers and cards (ADR 0650) reach it from the desk's promise hub, and how many of
- * her teaching marks stay, with Clear, from the marks the desk counts (ADR 0787).
+ * her teaching marks stay, with Clear, from the marks the desk counts (ADR 0787). In text only
+ * (ADR 0788) her line stays long enough to read.
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import { hubFor } from "../promise/hub";
@@ -44,6 +45,7 @@ export function mountHud(
     allowed: () => ctx.runtime.settings.get<unknown>(HUD_SETTING) !== false,
     marks: () => kept.count(),
     unmark: () => void ctx.runtime.commands?.run(UNMARK).catch(() => {}),
+    reading: () => ctx.store.get().answersInText === true,
   });
   huds.set(ctx.store, hud);
   const offs = [

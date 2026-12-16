@@ -131,6 +131,7 @@ export const DESK_OWN: Readonly<Record<string, string>> = {
 export const NOT_PERSONAL: Readonly<Record<string, string>> = {
   "agents.reporter.remove": "An agent's reporter is the person's own setup, managed in Agents.",
   "app.remove": "Removes an app, not data about the person.",
+  "computer.point.clear": "Clears her teaching marks on the screen; nothing is kept (ADR 0787).",
   "db.passwords.delete": "A database password an app keeps, managed in Database.",
   "mcp.remove": "A local MCP server the person added, managed in Settings › Connections.",
   "routines.remove": "Routines are the person's own, managed in Routines.",

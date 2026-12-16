@@ -3,6 +3,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { answersFirst } from "./answers";
 import { onAsking } from "./ask-mount";
 import { echoEar } from "./barge";
 import { mountCheck } from "./check-mount";
@@ -182,7 +183,10 @@ export function mountEris(
     }),
     // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
     // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
-    answer: marksFirst(ctx, undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands }))),
+    answer: answersFirst(
+      ctx,
+      marksFirst(ctx, undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands }))),
+    ),
     hearing: (words) => {
       said.hearing(words);
       turnSounds.words(words);

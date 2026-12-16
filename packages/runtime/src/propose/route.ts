@@ -2,7 +2,8 @@
  * Where a sentence said on the talk line goes: to the desk's stop or resume when it says "stop
  * everything" or "resume" (halt-intent.ts), to her undo, redo or what she did when it asks for one
  * (undo-intent.ts), to clearing her teaching marks on "표시 지워", or "지워" while some stay
- * (eris/marks.ts, ADR 0787), to what she can do here when it asks only that (eris/abilities.ts), to her walk
+ * (eris/marks.ts, ADR 0787), to answering in text only or aloud again on "글로만 답해" or "말로 답해"
+ * (eris/answers.ts, ADR 0788), to what she can do here when it asks only that (eris/abilities.ts), to her walk
  * through the permissions on "Eris 설정" (eris/setup-walk.ts), to the work list when it asks for her
  * workers, to a pack
  * when it asks to set a service up (pack.ts),
@@ -14,6 +15,7 @@
  * desk.propose makes (a view or one of its kinds of layout, a profile, shortcuts) and not the theme.
  */
 import { ABILITIES, abilitiesIntent } from "../eris/abilities";
+import { ANSWER_TEXT, ANSWER_VOICE, answersIntent } from "../eris/answers";
 import { haltIntent, RESUME_ALL, STOP_ALL } from "../eris/halt-intent";
 import { wantsHelpers } from "../eris/helper-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
@@ -37,6 +39,8 @@ export type Route =
   | { to: "redo" }
   | { to: "acts" }
   | { to: "unmark" }
+  | { to: "answer-text" }
+  | { to: "answer-voice" }
   | { to: "talk" };
 
 /** The desk command a route runs at once, with or without a brain. */
@@ -48,6 +52,8 @@ export const GESTURES: Partial<Record<Route["to"], string>> = {
   redo: REDO_HERS,
   acts: HER_ACTS,
   unmark: UNMARK,
+  "answer-text": ANSWER_TEXT,
+  "answer-voice": ANSWER_VOICE,
   abilities: ABILITIES,
   setup: SETUP,
 };
@@ -70,6 +76,9 @@ export function routeOf(text: string, proposing = true, marked = false): Route {
   if (undo) return { to: undo === UNDO_HERS ? "undo" : undo === REDO_HERS ? "redo" : "acts" };
   // "표시 지워", or "지워" while her marks stay: they go, brain or not (ADR 0787).
   if (unmarkIntent(text, marked)) return { to: "unmark" };
+  // "글로만 답해", "말로 답해": how she answers, brain or not (ADR 0788).
+  const answers = answersIntent(text);
+  if (answers) return { to: answers === ANSWER_TEXT ? "answer-text" : "answer-voice" };
   // "뭐 할 수 있어?": what works on this computer and what a permission would add (#1317).
   if (abilitiesIntent(text)) return { to: "abilities" };
   // "Eris 설정": a walk through the permissions that are off (#1347).
