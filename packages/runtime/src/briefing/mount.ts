@@ -13,7 +13,7 @@
  * as an answer for her to say; `desk.briefing.find-place` finds the weather's place for Settings.
  */
 import type { BridgeClient, Language, NetFetchParams } from "@endue-ai/bridge";
-import { replyVoice } from "../eris/local-voice";
+import { herVoice } from "../eris/her-voice";
 import { dayOf, mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { GREETED_KEY } from "../eris/speak-up";
@@ -37,7 +37,7 @@ export interface BriefingOptions {
   /** Where the card goes; none, no card. */
   root?: HTMLElement;
   doc?: Document;
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** Run `run` every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
@@ -63,10 +63,7 @@ export function mountBriefing(
   const settings = ctx.runtime.settings;
   const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
   const lang = (): Language => store.get().lang;
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   const card = options.root ? mountCard(options.root, doc) : undefined;
   let kept: Stored = {};
   let loaded = false;

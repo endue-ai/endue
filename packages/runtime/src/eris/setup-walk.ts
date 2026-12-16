@@ -16,8 +16,8 @@ import type {
 import type { ShellCtx } from "../shell/context";
 import { abilitiesLine, featuresOf } from "./abilities";
 import { erisText } from "./copy";
+import { herVoice } from "./her-voice";
 import { HEY_SETTING } from "./hey";
-import { replyVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOf, OFFER_MS, offersFor } from "./offer";
@@ -89,7 +89,7 @@ const skips = (line: string) => SKIPS.includes(plain(line));
 type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "wall">;
 
 export interface SetupWalkOptions {
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 
@@ -103,10 +103,7 @@ export function mountSetupWalk(
   const lang = (): Language => store.get().lang;
   const t = (key: Parameters<typeof erisText>[1], params?: Record<string, string | number>) =>
     erisText(lang(), key, params);
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   const say = (line: string) => {
     ctx.eris.say(line);
     aloud(line, lang());

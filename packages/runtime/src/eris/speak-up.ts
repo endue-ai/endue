@@ -20,7 +20,7 @@ import type {
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import type { Helper } from "./delegation";
-import { replyVoice } from "./local-voice";
+import { herVoice } from "./her-voice";
 import { dayOf, greetingDue, mannerOf, type NewsKind, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
 import { type Waiting, waitingFor, waitingLine, waitingNow, waitingText } from "./waiting";
@@ -35,7 +35,7 @@ export interface SpeakUpOptions {
   doc?: Document;
   /** Resolves once the desk has its profiles: the first show greets after it (at once without). */
   ready?: Promise<unknown>;
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** Whether the morning briefing is due: it opens with the greeting, so this one waits (ADR 0626). */
   briefingDue?: () => boolean;
@@ -53,7 +53,7 @@ export function mountSpeakUp(
   const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
   const list = waitingFor(store);
   const lang = (): Language => store.get().lang;
-  const speak = options.speak ?? replyVoice(ctx.bridge.voice);
+  const speak = options.speak ?? herVoice(ctx);
   const aloud = voiceIf(() => mannerOf(store.get()).voice, speak);
   const dnd = () => ({
     on: settings.get<boolean>(DND, false) === true,

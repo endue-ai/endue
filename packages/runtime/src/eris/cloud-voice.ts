@@ -7,7 +7,9 @@
  * Where the desk has its own output, the clips play there (ADR 0610), so the person can cut in over
  * her: a cut ends the reply, and whoever listens for it hears the words that cut her. A reply that
  * streams in is said the same way, each sentence asked for as it comes (ADR 0611). The desk's own
- * voice, where it plays through the desk too (ADR 0759), can be cut in on the same way.
+ * voice, where it plays through the desk too (ADR 0759), can be cut in on the same way. A line endue
+ * AI was saying, or only missed in passing, goes on in the voice that stands in for hers there
+ * (ADR 0772); signed out or closed, the desk's own voice says it.
  */
 import { queueOf } from "./speech-queue";
 import type { Speech, TalkLang } from "./talk";
@@ -111,6 +113,11 @@ export interface CloudReplyDeps {
   on: () => boolean;
   /** The desk's own voice. */
   local: (text: string, lang: TalkLang) => Speech | null;
+  /**
+   * The desk's voice nearest endue AI's, for a line endue AI was to say and missed in passing
+   * (ADR 0772); the desk's own voice where there is none.
+   */
+  standIn?: (text: string, lang: TalkLang) => Speech | null;
   /** Whether the desk's own voice can be cut in on too (ADR 0759). */
   localCuts?: boolean;
   play?: (format: string, data: string) => Speech | null;
@@ -133,15 +140,22 @@ export function player(
 
 type Begin = (index: number, text: string, exact: boolean) => void;
 
+/** Why endue AI does not speak for her for a while: it said so, rather than missed one line. */
+const resting = (reason: CloudMissReason) => reason === "closed" || reason === "signed_out";
+
 /** Her voices through endue AI where it can, else the desk's own: a whole reply, or a stream. */
 export function cloudVoices(deps: CloudReplyDeps): {
   reply(text: string, lang: TalkLang): Speech | null;
   queue(lang: TalkLang): SpeechQueue;
+  /** endue AI said it does not speak for her now (closed, signed out): it rests a while. */
+  resting(): boolean;
 } {
   const now = deps.now ?? Date.now;
   const play = player(deps);
   let restingUntil = 0;
-  const local = (lang: TalkLang) => queueOf((text) => deps.local(text, lang), deps.localCuts);
+  const standIn = deps.standIn ?? deps.local;
+  const local = (lang: TalkLang, near = false) =>
+    queueOf((text) => (near ? standIn : deps.local)(text, lang), deps.localCuts);
   /** endue AI, when it is on and can speak `lang` now. */
   const open = (lang: TalkLang) =>
     deps.host && deps.on() && CLOUD_LANGS.includes(lang) && now() >= restingUntil
@@ -176,9 +190,12 @@ export function cloudVoices(deps: CloudReplyDeps): {
       );
       return asked[i];
     };
-    /** The rest of the reply, from sentence `i`, in the desk's own voice. */
-    const toRest = async (i: number) => {
-      const desk = local(lang);
+    /**
+     * The rest of the reply, from sentence `i`, said by the desk: in the voice standing in for
+     * endue AI's once endue AI spoke in it or only missed in passing, else in the desk's own.
+     */
+    const toRest = async (i: number, reason?: CloudMissReason) => {
+      const desk = local(lang, i > 0 || reason === undefined || !resting(reason));
       desk.onBegin?.((j, text, exact) => {
         for (const begin of begins) begin(i + j, text, exact);
       });
@@ -203,9 +220,8 @@ export function cloudVoices(deps: CloudReplyDeps): {
         if (stopped || !spoken) return;
         ask(i + 1);
         if (!spoken.ok) {
-          if (spoken.reason === "closed" || spoken.reason === "signed_out")
-            restingUntil = now() + RESTING_MS;
-          return toRest(i);
+          if (resting(spoken.reason)) restingUntil = now() + RESTING_MS;
+          return toRest(i, spoken.reason);
         }
         const clip = play(spoken.format, spoken.data, parts[i] ?? "");
         if (!clip) return toRest(i);
@@ -275,6 +291,7 @@ export function cloudVoices(deps: CloudReplyDeps): {
       const host = open(lang);
       return host ? cloud(host, lang) : local(lang);
     },
+    resting: () => now() < restingUntil,
   };
 }
 

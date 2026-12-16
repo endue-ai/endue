@@ -95,17 +95,18 @@ fn espeak_voice(lang: &str) -> &str {
     }
 }
 
-/// The system's voice for `lang`, reading what to say from its stdin.
-pub(crate) fn speaker(lang: &str) -> io::Result<Command> {
-    speaker_on(Os::this(), lang, &DIRS)
+/// The system's voice for `lang`, reading what to say from its stdin; on a Mac a woman's first where
+/// `woman` (ADR 0772).
+pub(crate) fn speaker(lang: &str, woman: bool) -> io::Result<Command> {
+    speaker_on(Os::this(), lang, woman, &DIRS)
 }
 
-pub(crate) fn speaker_on(os: Os, lang: &str, dirs: &[&str]) -> io::Result<Command> {
+pub(crate) fn speaker_on(os: Os, lang: &str, woman: bool, dirs: &[&str]) -> io::Result<Command> {
     match os {
         Os::Mac => {
             let mut cmd = Command::new("/usr/bin/say");
             // With no recognised voice installed, leave the Mac's chosen default in effect.
-            if let Some(voice) = crate::system_voice::for_language(lang) {
+            if let Some(voice) = crate::system_voice::for_language(lang, woman) {
                 cmd.args(["-v", voice]);
             }
             Ok(cmd)
@@ -136,18 +137,18 @@ pub(crate) const RENDER_RATE: u32 = 24_000;
 
 /// The system's voice for `lang` saying its stdin into a 16-bit mono WAV at `path` instead of the
 /// device, for the desk to play (ADR 0759). Only the Mac's `say` does; elsewhere none.
-pub(crate) fn renderer(lang: &str, path: &Path) -> io::Result<Command> {
-    renderer_on(Os::this(), lang, path)
+pub(crate) fn renderer(lang: &str, woman: bool, path: &Path) -> io::Result<Command> {
+    renderer_on(Os::this(), lang, woman, path)
 }
 
-pub(crate) fn renderer_on(os: Os, lang: &str, path: &Path) -> io::Result<Command> {
+pub(crate) fn renderer_on(os: Os, lang: &str, woman: bool, path: &Path) -> io::Result<Command> {
     if os != Os::Mac {
         return Err(io::Error::new(
             io::ErrorKind::Unsupported,
             "only the Mac's system voice renders a line to a file",
         ));
     }
-    let mut cmd = speaker_on(os, lang, &DIRS)?;
+    let mut cmd = speaker_on(os, lang, woman, &DIRS)?;
     cmd.args([
         "--file-format=WAVE",
         &format!("--data-format=LEI16@{RENDER_RATE}"),
@@ -207,7 +208,7 @@ mod tests {
     #[test]
     fn only_the_mac_renders_a_line_to_a_file_with_fixed_arguments() {
         let path = Path::new("/tmp/eris say.wav");
-        let cmd = renderer_on(Os::Mac, "ko", path).unwrap();
+        let cmd = renderer_on(Os::Mac, "ko", false, path).unwrap();
         assert_eq!(cmd.get_program(), "/usr/bin/say");
         let all = args(&cmd);
         let tail = &all[all.len() - 4..];
@@ -220,13 +221,13 @@ mod tests {
                 "/tmp/eris say.wav"
             ]
         );
-        assert!(renderer_on(Os::Linux, "ko", path).is_err());
-        assert!(renderer_on(Os::Windows, "ko", path).is_err());
+        assert!(renderer_on(Os::Linux, "ko", false, path).is_err());
+        assert!(renderer_on(Os::Windows, "ko", false, path).is_err());
     }
 
     #[test]
     fn windows_says_stdin_with_a_fixed_script_and_the_language_beside_it() {
-        let cmd = speaker_on(Os::Windows, "ko", &DIRS).unwrap();
+        let cmd = speaker_on(Os::Windows, "ko", false, &DIRS).unwrap();
         assert!(
             cmd.get_program()
                 .to_string_lossy()
@@ -248,13 +249,13 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let bin = dir.path().to_str().unwrap().to_owned();
         let dirs = [bin.as_str()];
-        let none = speaker_on(Os::Linux, "en", &dirs).unwrap_err();
+        let none = speaker_on(Os::Linux, "en", false, &dirs).unwrap_err();
         assert!(none.to_string().contains("espeak-ng"));
         std::fs::write(dir.path().join("spd-say"), "").unwrap();
-        let spd = speaker_on(Os::Linux, "ko", &dirs).unwrap();
+        let spd = speaker_on(Os::Linux, "ko", false, &dirs).unwrap();
         assert_eq!(args(&spd), ["--wait", "--pipe-mode", "--language", "ko"]);
         std::fs::write(dir.path().join("espeak-ng"), "").unwrap();
-        let espeak = speaker_on(Os::Linux, "zh", &dirs).unwrap();
+        let espeak = speaker_on(Os::Linux, "zh", false, &dirs).unwrap();
         assert_eq!(espeak.get_program(), dir.path().join("espeak-ng"));
         assert_eq!(args(&espeak), ["--stdin", "-v", "cmn"]);
         assert!(player_on(Os::Linux, Path::new("/a.wav"), &dirs).is_err());

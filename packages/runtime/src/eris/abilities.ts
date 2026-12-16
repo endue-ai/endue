@@ -15,7 +15,7 @@ import type {
 } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
-import { replyVoice } from "./local-voice";
+import { herVoice } from "./her-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 
@@ -138,7 +138,7 @@ export function abilitiesIntent(text: string): boolean {
 type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime">;
 
 export interface AbilitiesOptions {
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
 }
 
@@ -151,10 +151,7 @@ export function mountAbilities(
   const { store, runtime } = ctx;
   const commands = runtime.commands;
   const lang = (): Language => store.get().lang;
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   const read = async () => (await core.call("system.access", {})).needs;
 
   const offs = [

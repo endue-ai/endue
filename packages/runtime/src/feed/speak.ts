@@ -22,7 +22,7 @@
  */
 import type { BridgeClient, Language } from "@endue-ai/bridge";
 import { attentionText, thingsText } from "../attention/copy";
-import { replyVoice } from "../eris/local-voice";
+import { herVoice } from "../eris/her-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
@@ -70,7 +70,7 @@ const METRIC_OF = {
 } as const satisfies Record<CountKind, CountName>;
 
 export interface FeedOptions {
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** Run `run` now and every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
@@ -95,10 +95,7 @@ export function mountFeed(
   const settings = ctx.runtime.settings;
   const every = options.every ?? timers;
   const lang = (): Language => store.get().lang;
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   let feed: Feed | undefined;
   let locked = false;
   let quietUntil = 0;

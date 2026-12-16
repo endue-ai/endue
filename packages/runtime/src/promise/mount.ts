@@ -8,7 +8,7 @@
 import type { BridgeClient, EventItem, RunItem } from "@endue-ai/bridge";
 import { DEFAULT_TIME, timeKey } from "../briefing/settings";
 import { EARCONS_SETTING, earconContext, earcons } from "../eris/earcons";
-import { replyVoice } from "../eris/local-voice";
+import { herVoice } from "../eris/her-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { feedInlet } from "../feed/inlet";
@@ -35,7 +35,7 @@ type Core = Pick<BridgeClient, "call" | "onEvent">;
 export interface PromiseOptions {
   /** Run `run` now and every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0772); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** The chime of a promise kept; the `due` earcon by default. */
   chime?: () => void;
@@ -123,10 +123,7 @@ export function mountPromises(ctx: Ctx, core: Core, options: PromiseOptions = {}
     };
     return { morning: time("morning"), evening: time("evening") };
   };
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   const sounds = earcons({
     on: () => settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,

@@ -18,6 +18,14 @@ fn mac() -> Hardware {
 }
 
 #[test]
+fn sohee_vivian_serena_and_ono_anna_are_a_womans_voice() {
+    use desk_voice::voices::{VOICES, woman};
+    let women: Vec<_> = VOICES.into_iter().filter(|v| woman(v)).collect();
+    assert_eq!(women, ["sohee", "vivian", "serena", "ono_anna"]);
+    assert!(!woman("aiden") && !woman("someone-else"));
+}
+
+#[test]
 fn the_chosen_voice_is_kept_and_an_unknown_one_falls_back() {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path().join("eris-voice");

@@ -249,3 +249,17 @@ it("plays no clip once the person picked another voice for her (ADR 0618)", asyn
   expect(voice.recording).not.toHaveBeenCalled();
   expect(voice.speak).toHaveBeenCalledWith(erisText("ko", "talk.refused"), "ko");
 });
+
+it("a voice standing in for endue AI's says every line in it, and plays no clip of hers (ADR 0772)", async () => {
+  const voice = {
+    ...host(),
+    recording: vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() })),
+  };
+  const refused = erisText("ko", "talk.refused");
+  await replyVoice(voice, "sohee")(refused, "ko")?.done;
+  expect(voice.recording).not.toHaveBeenCalled();
+  expect(voice.speak).toHaveBeenCalledWith(refused, "ko", "sohee");
+  // In the voice her clips are in, a fixed line still plays its clip.
+  await replyVoice(voice, "aiden")(refused, "ko")?.done;
+  expect(voice.recording).toHaveBeenCalledTimes(1);
+});

@@ -14,9 +14,18 @@ pub const VOICES: [&str; 9] = [
 /// The voice when none is picked, or the one picked is no longer offered.
 pub const DEFAULT: &str = "aiden";
 
+/// The presets that are a woman's voice: where the local voice is not, the system's voice keeps to a
+/// woman's for them too (ADR 0772).
+const WOMEN: [&str; 4] = ["sohee", "vivian", "serena", "ono_anna"];
+
 /// Whether the local model offers `name`.
 pub fn offered(name: &str) -> bool {
     VOICES.contains(&name)
+}
+
+/// Whether `name` is one of the presets that are a woman's voice.
+pub fn woman(name: &str) -> bool {
+    WOMEN.contains(&name)
 }
 
 /// `name` when the model offers it, else the default.
