@@ -88,6 +88,10 @@ impl Computer for Windows {
         events::pointer_position()
     }
 
+    fn input_age(&self) -> Result<std::time::Duration, Error> {
+        events::input_age()
+    }
+
     fn post(&self, event: &Event, _: &Permit) -> Result<(), Error> {
         let _session = session::enter();
         events::post(event)

@@ -10,7 +10,7 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   `request`, `open_settings` (the System Settings pane; `Permission::settings_url`), `displays`,
   `windows(WindowScope)`, `screenshot(&Capture)` (PNG, size, scale, bounds; `Capture::fit`),
   `focused`, `front(pid)` (title, selection, page, document; ADR 0615), `element_at(point)` (ADR 0617),
-  `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`; acts take a `Permit`:
+  `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`, `input_age` (ADR 0784); acts take a `Permit`:
   `post(Event)`, `perform(AxAction)`, `set(Setting)`, `launch(Launch)`, `app(pid, AppOp)`,
   `window(id, WindowAct)`, `opener(file, app)` and `open(Open)` (ADR 0477; macOS only). `open::check_document`
   refuses programs, folders, links and executable files, before the guard and again before the open.
@@ -22,18 +22,18 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   plans the events, asks the `Guard` (`Verdict::Refuse` is `permission_denied`), queues one action
   at a time, waits for the `RateLimit` and checks the `StopFlag` before every event (`cancelled`),
   releases keys and buttons an aborted action held, and answers `Done { summary, events, .. }`.
+  `with_hands(Hands)`: an input event waits while the person's own input is newer than `still`, and
+  an act holding a key or button stops (ADR 0784); `act_watching` hears `HandsState` Waiting / Back.
   `Action::describe` says an action in words before it runs, for the core's approval card.
-- `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget`
-  (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
-  over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading
-  order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.
+- `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget` (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
+  over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.
 - `input`: `Mouse`, `Event`, `plan_mouse`, `plan_chord`, `plan_text`, `chunks` (≤ 20 UTF-16 units on
   grapheme boundaries); `keys`: `Chord::parse("cmd+shift+t")`, `Key`, `Modifiers`, `mac_code`.
 
 ## Testing
 
 `cargo test -p desk-computer`: `tests/fake.rs`, `tests/control.rs` (`Control` over the fake), `tests/open.rs`
-(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/unsupported.rs`,
+(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/hands.rs`, `tests/unsupported.rs`,
 `tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`.
 Ignored, by hand: `tests/macos.rs` on a Mac (`-- --ignored`; read-only, never posts input),
 `tests/windows.rs` on Windows (`docs/qa/computer-use-windows.md`), and `tests/linux.rs` in a Wayland

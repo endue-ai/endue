@@ -9,13 +9,14 @@
 #![allow(unsafe_code)]
 
 use ::windows::Win32::Foundation::{HWND, POINT};
+use ::windows::Win32::System::SystemInformation::GetTickCount;
 use ::windows::Win32::UI::Input::KeyboardAndMouse::{
-    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
-    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS,
-    MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
-    MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
-    MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyW,
-    SendInput, VIRTUAL_KEY,
+    GetLastInputInfo, INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, LASTINPUTINFO, MAPVK_VK_TO_VSC,
+    MOUSE_EVENT_FLAGS, MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN,
+    MOUSEEVENTF_LEFTUP, MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE,
+    MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL,
+    MOUSEINPUT, MapVirtualKeyW, SendInput, VIRTUAL_KEY,
 };
 use ::windows::Win32::UI::WindowsAndMessaging::{
     GA_ROOT, GetAncestor, GetCursorPos, GetForegroundWindow, WindowFromPoint,
@@ -40,6 +41,31 @@ pub(super) fn pointer_position() -> Result<Point, Error> {
         )
     })?;
     Ok(Point::new(f64::from(at.x), f64::from(at.y)))
+}
+
+/// How long ago the last keyboard or mouse input reached this session, the desk's own SendInput
+/// included (ADR 0784).
+pub(super) fn input_age() -> Result<std::time::Duration, Error> {
+    let failed = || {
+        Error::new(
+            ErrorCode::IoError,
+            "Windows did not say when input last came",
+        )
+    };
+    let size = u32::try_from(std::mem::size_of::<LASTINPUTINFO>()).map_err(|_| failed())?;
+    let mut info = LASTINPUTINFO {
+        cbSize: size,
+        dwTime: 0,
+    };
+    // SAFETY: a valid out-pointer whose size is set.
+    if !unsafe { GetLastInputInfo(&mut info) }.as_bool() {
+        return Err(failed());
+    }
+    // SAFETY: no arguments; both counts are milliseconds since boot and wrap together.
+    let now = unsafe { GetTickCount() };
+    Ok(std::time::Duration::from_millis(u64::from(
+        now.wrapping_sub(info.dwTime),
+    )))
 }
 
 fn mouse(flags: MOUSE_EVENT_FLAGS, at: Option<Point>, data: i32) -> INPUT {

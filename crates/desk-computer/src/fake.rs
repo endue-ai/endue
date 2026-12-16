@@ -85,6 +85,10 @@ struct State {
     fronts: BTreeMap<i32, Result<Front, Error>>,
     /// What `element_at` finds, first match first: the element under any point of each rect.
     hits: Vec<(Rect, Element)>,
+    /// When the person's own keyboard or pointer input came, on the clock (`input_age`).
+    touches: Vec<Duration>,
+    /// Whether the desk's own posted input counts as input too, as on most systems.
+    counts_own: bool,
     calls: Vec<(Duration, Call)>,
 }
 
@@ -200,6 +204,25 @@ impl FakeComputer {
     pub fn with_focus(self, window: Option<Vec<u32>>, element: Option<Vec<u32>>) -> Self {
         self.state().focus = (window, element);
         self
+    }
+
+    /// The person's own keyboard or pointer input came at each of `times` on the clock given to
+    /// `with_clock`; `input_age` answers from them (ADR 0784). Without a clock it is `unsupported`.
+    pub fn with_touches(self, times: Vec<Duration>) -> Self {
+        self.state().touches = times;
+        self
+    }
+
+    /// The desk's own posted input counts as input for `input_age`, as most systems count it.
+    pub fn counting_own_input(self) -> Self {
+        self.state().counts_own = true;
+        self
+    }
+
+    /// The person touches the keyboard or pointer now, on the fake's clock.
+    pub fn touch(&self) {
+        let at = self.clock.as_ref().map(|c| c.now()).unwrap_or_default();
+        self.state().touches.push(at);
     }
 
     /// Stamp every call with this clock's time (see `timeline`).

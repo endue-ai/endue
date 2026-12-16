@@ -13,7 +13,7 @@ use desk_bridge::{
 };
 use desk_computer::apps::{App, AppOp};
 use desk_computer::screen::WindowAct;
-use desk_computer::{Action, Computer, Done, Point};
+use desk_computer::{Action, Computer, Done, HandsState, Point};
 
 use super::{app_at, app_of, frontmost, label, map, run};
 use crate::agent_runs::RUNS;
@@ -207,6 +207,19 @@ impl Core {
             self.activity(state, caller, agent, action, name, run_id.as_deref());
         };
         tell(ComputerActivityState::Acting);
+        // While the person's hands are on the computer its next input waits; it goes on only
+        // into the app it was allowed for (ADR 0784).
+        let watch = |hands| {
+            if hands == HandsState::Back {
+                (still(computer.as_ref(), &act.reach, (&app, &end)))
+                    .map_err(|e| desk_computer::Error::new(e.code, e.message))?;
+            }
+            tell(match hands {
+                HandsState::Waiting => ComputerActivityState::Waiting,
+                HandsState::Back => ComputerActivityState::Acting,
+            });
+            Ok(())
+        };
         let mut events = 0;
         let mut last: Option<Done> = None;
         for action in act.actions {
@@ -214,7 +227,7 @@ impl Core {
             // may have brought another app to the front while the card waited, or an earlier
             // step may have.
             let moved = still(computer.as_ref(), &act.reach, (&app, &end))
-                .and_then(|()| run(&control, action));
+                .and_then(|()| run(&control, action, &watch));
             match moved {
                 Ok(done) => {
                     events += u64::from(done.events);

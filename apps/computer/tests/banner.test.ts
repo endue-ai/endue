@@ -1,8 +1,10 @@
 // The banner while an agent operates the computer (ADR 0123): it shows from her first act, says
-// what she does and where, stays between acts, says Stopped after the stop until Resume, and leaves
-// the person's own acts alone. Stop and Resume go back to the desk.
-import { describe, expect, it } from "vitest";
+// what she does and where, stays between acts, says when she waits for the person's hands
+// (ADR 0784), says Stopped after the stop until Resume, and leaves the person's own acts alone.
+// Stop and Resume go back to the desk.
+import { describe, expect, it, vi } from "vitest";
 import { bannerModel, firstActivity, HIDDEN } from "../ui/banner.js";
+import { LINGER } from "../ui/page.js";
 import { mount } from "./harness";
 import { say } from "./say";
 
@@ -30,6 +32,18 @@ describe("the banner", () => {
     );
     const mira = bannerModel(HIDDEN, { ...acting, agent: "mira" }, say);
     expect(mira.title).toBe(say("banner.using", { who: "Mira" }));
+  });
+
+  it("says she waits while the person uses the mouse or keys, then what she does again", () => {
+    const shown = bannerModel(HIDDEN, acting, say);
+    const waiting = bannerModel(shown, { ...acting, state: "waiting" }, say);
+    expect(waiting).toEqual({
+      visible: true,
+      stopped: false,
+      title: say("banner.using", { who: "Eris" }),
+      detail: say("banner.waiting"),
+    });
+    expect(bannerModel(waiting, acting, say).detail).toBe(shown.detail);
   });
 
   it("leaves the person's own acts alone", () => {
@@ -70,5 +84,23 @@ describe("the banner", () => {
     host.emit({ event: "computer.activity", data: { state: "stopped", caller: "endue.computer" } });
     expect(last().banner.stopped).toBe(true);
     expect(last().stopped).toBe(true);
+  });
+
+  it("keeps the banner up on the page while an act waits, and adds no row for it", async () => {
+    const { host, last } = await mount();
+    vi.useFakeTimers();
+    try {
+      host.emit({ event: "computer.activity", data: acting as never });
+      host.emit({ event: "computer.activity", data: { ...acting, state: "waiting" } as never });
+      vi.advanceTimersByTime(LINGER * 3);
+      expect(last().banner).toMatchObject({ visible: true, detail: say("banner.waiting") });
+      expect(last().recent).toEqual([]);
+      host.emit({ event: "computer.activity", data: { ...acting, state: "done" } as never });
+      vi.advanceTimersByTime(LINGER);
+      expect(last().banner.visible).toBe(false);
+      expect(last().recent.map((row: { state: string }) => row.state)).toEqual(["done"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

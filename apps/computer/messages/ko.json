@@ -107,6 +107,7 @@
   "banner.didIn": "완료: {app}에서 {what}",
   "banner.failed": "실패: {what}",
   "banner.failedIn": "실패: {app}에서 {what}",
+  "banner.waiting": "기다리는 중: 마우스와 키보드에서 손을 떼면 이어서 합니다",
   "banner.hold": "Esc를 길게 눌러 중지",
   "banner.key": "{key} 키로 중단"
 }

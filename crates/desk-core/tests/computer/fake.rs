@@ -54,28 +54,31 @@ pub fn window(id: u32, pid: i32, name: &str, bundle: &str, x: f64) -> Window {
 
 /// Safari (frontmost, on the left) and TextEdit (on the right), and a main display to capture.
 pub fn fake() -> Arc<FakeComputer> {
+    Arc::new(fake_computer())
+}
+
+/// The fake before it is shared, to add to.
+pub fn fake_computer() -> FakeComputer {
     let screen = Rect::new(0.0, 0.0, 1440.0, 900.0);
     let shot = Screenshot::solid(screen, 0.1, [20, 40, 60, 255]).unwrap();
-    Arc::new(
-        FakeComputer::new()
-            .with_apps(vec![
-                app(412, "Safari", SAFARI, true),
-                app(530, "TextEdit", TEXTEDIT, false),
-            ])
-            .with_windows(vec![
-                window(7, 412, "Safari", SAFARI, 0.0),
-                window(9, 530, "TextEdit", TEXTEDIT, 720.0),
-            ])
-            .with_screenshot(Target::MainDisplay, shot.clone())
-            .with_screenshot(Target::Window(9), shot)
-            .with_tree(
-                412,
-                Node::new(Element::new("AXApplication").title("Safari")).with(vec![Node::new(
-                    Element::new("AXWindow").title("Start Page"),
-                )]),
-            )
-            .with_focus(Some(vec![0]), None),
-    )
+    FakeComputer::new()
+        .with_apps(vec![
+            app(412, "Safari", SAFARI, true),
+            app(530, "TextEdit", TEXTEDIT, false),
+        ])
+        .with_windows(vec![
+            window(7, 412, "Safari", SAFARI, 0.0),
+            window(9, 530, "TextEdit", TEXTEDIT, 720.0),
+        ])
+        .with_screenshot(Target::MainDisplay, shot.clone())
+        .with_screenshot(Target::Window(9), shot)
+        .with_tree(
+            412,
+            Node::new(Element::new("AXApplication").title("Safari")).with(vec![Node::new(
+                Element::new("AXWindow").title("Start Page"),
+            )]),
+        )
+        .with_focus(Some(vec![0]), None)
 }
 
 /// A core on the fake keeping screenshots and runs, `desk` holding perm:manage and reading runs.

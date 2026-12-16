@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::time::Duration;
 
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
@@ -88,6 +89,15 @@ pub trait Computer: Send + Sync {
         Err(Error::new(
             ErrorCode::Unsupported,
             "the computer driver cannot read the pointer",
+        ))
+    }
+
+    /// How long ago the last keyboard or pointer input reached the OS, the desk's own posted input
+    /// included where the OS counts it (ADR 0784). `unsupported` where the OS cannot say.
+    fn input_age(&self) -> Result<Duration, Error> {
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "the computer driver cannot tell when input last came",
         ))
     }
 

@@ -107,6 +107,7 @@
   "banner.didIn": "完了: {app} で {what}",
   "banner.failed": "失敗: {what}",
   "banner.failedIn": "失敗: {app} で {what}",
+  "banner.waiting": "待機中: マウスとキーボードから手を離すと続けます",
   "banner.hold": "Esc を長押しで停止",
   "banner.key": "{key} で停止"
 }

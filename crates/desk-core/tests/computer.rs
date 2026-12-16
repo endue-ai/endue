@@ -11,6 +11,8 @@ mod app_approvals;
 mod common;
 #[path = "computer/fake.rs"]
 mod fake;
+#[path = "computer/hands.rs"]
+mod hands;
 #[path = "computer/launch.rs"]
 mod launch;
 #[path = "computer/open.rs"]

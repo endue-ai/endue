@@ -122,6 +122,7 @@
   "banner.didIn": "Did: {what} in {app}",
   "banner.failed": "Could not {what}",
   "banner.failedIn": "Could not {what} in {app}",
+  "banner.waiting": "Waiting for you: it goes on once you let go of the mouse and keys",
   "banner.hold": "Hold Esc to stop",
   "banner.key": "{key} stops"
 }

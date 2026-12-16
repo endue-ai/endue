@@ -100,7 +100,7 @@ objc2-screen-capture-kit = { version = "0.3.2", default-features = false, featur
 serde.workspace = true
 futures-core = "0.3"
 tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "time", "sync"] }
-x11rb = { version = "0.13", default-features = false, features = ["randr", "xtest"] }
+x11rb = { version = "0.13", default-features = false, features = ["randr", "screensaver", "xtest"] }
 zbus = { version = "6.2", default-features = false, features = ["tokio"] }
 
 # UI Automation for the interface tree and its actions, SendInput for input, GDI for screenshots, the
@@ -116,6 +116,7 @@ windows = { version = "0.62", features = [
   "Win32_System_Com",
   "Win32_System_Ole",
   "Win32_System_Registry",
+  "Win32_System_SystemInformation",
   "Win32_System_Threading",
   "Win32_System_Variant",
   "Win32_UI_Accessibility",

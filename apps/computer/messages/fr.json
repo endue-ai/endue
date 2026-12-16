@@ -127,6 +127,7 @@
   "banner.didIn": "Fait : {what} dans {app}",
   "banner.failed": "Échec : {what}",
   "banner.failedIn": "Échec : {what} dans {app}",
+  "banner.waiting": "En attente : reprend dès que vous lâchez la souris et le clavier",
   "banner.hold": "Maintenez Esc pour arrêter",
   "banner.key": "{key} pour arrêter"
 }
