@@ -143,6 +143,14 @@ export function paletteFrom(colors: readonly string[], scheme: Scheme): BrandPal
       [`${s}Border`]: tint(fill, 0.4),
     });
   }
+  // Needs the person: endue's attention rose, standing 3:1 from the card like a status.
+  const attention = parseColor(desk.statusAttention) ?? BLACK;
+  const mark = contrast(attention, card) >= 3 ? attention : reach(attention, card, 3);
+  Object.assign(out, {
+    statusAttention: hex(mark),
+    statusAttentionText: hex(mark),
+    statusAttentionSoft: tint(mark, 0.16),
+  });
   const { tokens, fixes } = gate(out);
   return { colors: tokens, brand: hex(brand), fixes };
 }

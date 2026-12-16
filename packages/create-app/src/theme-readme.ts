@@ -36,6 +36,10 @@ const PALETTE: ReadonlyArray<readonly [readonly string[], string]> = [
       ] as const,
   ),
   [
+    ["statusAttention", "statusAttentionSoft", "statusAttentionText"],
+    "Needs the person: a dot or border, its soft surface, its text (never a failure)",
+  ],
+  [
     ["border", "input", "ring"],
     "Dividers, the border of an input or an idle control, the focus ring",
   ],
@@ -91,6 +95,12 @@ const LAYERS: ReadonlyArray<readonly [string, string, string, string]> = [
     "terminal",
     "the desk's",
     "per scheme: `ansi`, sixteen colours from black to bright white",
+  ],
+  [
+    "Paper",
+    "paper",
+    "Ink's, in both schemes",
+    "per scheme: the `surface`, `text`, `textMuted` and `border` of the page a person's document sits on; text at 4.5:1 on it",
   ],
 ];
 

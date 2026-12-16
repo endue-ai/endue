@@ -15,6 +15,7 @@
   --desk-text3xl: 32px;
   --desk-text-4xl: 40px;
   --desk-text4xl: 40px;
+  --desk-text-brief: 32px;
   --desk-tracking: 0em;
   --desk-space-1: 4px;
   --desk-space1: 4px;
@@ -43,6 +44,7 @@
   --desk-radius-sm: 4px;
   --desk-radius-md: 8px;
   --desk-radius-lg: 12px;
+  --desk-radius-xl: 16px;
   --desk-radius-full: 9999px;
   --desk-motion-fast: 150ms;
   --desk-motion-base: 220ms;
@@ -86,6 +88,9 @@
   --desk-info-text: #6cadff;
   --desk-info-soft: rgba(91, 155, 245, 0.12);
   --desk-info-border: rgba(91, 155, 245, 0.34);
+  --desk-status-attention: #e0738a;
+  --desk-status-attention-soft: rgba(224, 115, 138, 0.14);
+  --desk-status-attention-text: #fa8aa1;
   --desk-border: #32302b;
   --desk-input: #858177;
   --desk-ring: #f3f1ec;
@@ -124,6 +129,10 @@
   --desk-code-function: #6cadff;
   --desk-code-tag: #ff8484;
   --desk-code-property: #3cacb8;
+  --desk-paper: #ffffff;
+  --desk-paper-text: #18171a;
+  --desk-paper-text-muted: #6a6668;
+  --desk-paper-border: #e8e6e5;
   --desk-surface-opacity: 1;
   --desk-blur: 0px;
   --desk-noise: 0;

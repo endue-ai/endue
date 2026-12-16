@@ -10,10 +10,10 @@ import type {
 } from "@endue-ai/bridge";
 
 export const RADIUS: Record<ThemeRadius, Record<string, string>> = {
-  none: { radiusSm: "0px", radiusMd: "0px", radiusLg: "0px" },
-  subtle: { radiusSm: "2px", radiusMd: "4px", radiusLg: "6px" },
-  soft: { radiusSm: "4px", radiusMd: "8px", radiusLg: "12px" },
-  round: { radiusSm: "6px", radiusMd: "12px", radiusLg: "18px" },
+  none: { radiusSm: "0px", radiusMd: "0px", radiusLg: "0px", radiusXl: "0px" },
+  subtle: { radiusSm: "2px", radiusMd: "4px", radiusLg: "6px", radiusXl: "8px" },
+  soft: { radiusSm: "4px", radiusMd: "8px", radiusLg: "12px", radiusXl: "16px" },
+  round: { radiusSm: "6px", radiusMd: "12px", radiusLg: "18px", radiusXl: "24px" },
 };
 
 export const DENSITY: Record<ThemeDensity, Record<string, string>> = {

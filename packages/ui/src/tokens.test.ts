@@ -5,6 +5,7 @@ import {
   cssVariables,
   layers,
   material,
+  paper,
   propertyOf,
   scale,
   terminal,
@@ -16,9 +17,16 @@ const RGBA = /^rgba\(\d{1,3}, \d{1,3}, \d{1,3}, 0(\.\d+)?\)$/;
 const SHADOW = /^0 \d+px \d+px rgba\(0, 0, 0, 0\.\d+\)$/;
 
 describe("design tokens", () => {
-  it("are the scale, the role colours, the material, the terminal and the component tokens, under distinct names (and the layers' names are their own)", () => {
-    expect(tokens).toEqual({ ...scale, ...colors, ...material, ...terminal, ...components });
-    const groups = [scale, colors, material, layers, terminal, components].map((group) =>
+  it("are the scale, the role colours, the paper, the material, the terminal and the component tokens, under distinct names (and the layers' names are their own)", () => {
+    expect(tokens).toEqual({
+      ...scale,
+      ...colors,
+      ...paper,
+      ...material,
+      ...terminal,
+      ...components,
+    });
+    const groups = [scale, colors, paper, material, layers, terminal, components].map((group) =>
       Object.keys(group),
     );
     const all = groups.flat();
