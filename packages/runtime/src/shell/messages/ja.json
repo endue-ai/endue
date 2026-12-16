@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "セッションを開く",
   "shell.taskWhenYesterday": "昨日 {time}",
   "shell.taskFollowUp": "追加の指示",
-  "shell.taskHandedFrom": "{name}からのバトン"
+  "shell.taskHandedFrom": "{name}からのバトン",
+  "shell.taskNumber": "{n}番",
+  "shell.taskWaitingFor": "待機中",
+  "shell.taskWorkingFor": "作業中",
+  "shell.taskHandedFor": "任せてから",
+  "shell.taskTook": "所要",
+  "shell.taskStartedAt": "{time} に開始",
+  "shell.taskHeadWaiting": "判断待ち {n}"
 }

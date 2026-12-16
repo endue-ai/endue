@@ -305,5 +305,12 @@
   "shell.taskOpenSession": "Sitzung öffnen",
   "shell.taskWhenYesterday": "gestern {time}",
   "shell.taskFollowUp": "Nachtrag",
-  "shell.taskHandedFrom": "Staffelstab von {name}"
+  "shell.taskHandedFrom": "Staffelstab von {name}",
+  "shell.taskNumber": "Nr. {n}",
+  "shell.taskWaitingFor": "wartet",
+  "shell.taskWorkingFor": "läuft",
+  "shell.taskHandedFor": "seit Übergabe",
+  "shell.taskTook": "Dauer",
+  "shell.taskStartedAt": "Begonnen um {time}",
+  "shell.taskHeadWaiting": "{n} zu entscheiden"
 }
