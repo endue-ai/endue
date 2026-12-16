@@ -38,4 +38,17 @@ describe("which task a run of hers belongs to (ADR 0758)", () => {
     runs.call("four", "endue.mail.latest", "c4");
     expect(got).toEqual(["four"]);
   });
+
+  it("tells a run which call of the task it is: calls that run together start in order", () => {
+    const runs = new RunMatcher<string>();
+    const got: string[] = [];
+    runs.call("one", "desk.windows.close", "c1");
+    runs.call("one", "desk.windows.close", "c2");
+    runs.run("desk.windows.close").do((t, call) => got.push(`${t}:${call}`));
+    const early = runs.run("desk.agents.open");
+    runs.call("one", "desk.agents.open", "c3");
+    runs.run("desk.windows.close").do((t, call) => got.push(`${t}:${call}`));
+    early.do((t, call) => got.push(`${t}:${call}`));
+    expect(got).toEqual(["one:c1", "one:c2", "one:c3"]);
+  });
 });

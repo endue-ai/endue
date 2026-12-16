@@ -20,8 +20,11 @@ each hand-off.";
 const HOW: &str = "How to answer:
 - Answer only through the JSON schema you are given.
 - To read or do anything on the desk, put tool calls in \"calls\" (a tool's name, and arguments \
-that match its schema) and leave \"say\" empty. The desk runs them in order and sends you every \
-result; then answer, or call more.
+that match its schema) and leave \"say\" empty. Calls that only read, and calls of one tool for \
+several targets, run at the same time; the others run in the order you give. The desk sends you \
+every result; then answer, or call more. When one tool is needed for many targets (closing several \
+windows, asking several agents), put all of those calls in one answer; a call that needs what \
+another answers goes in your next answer.
 - To answer the person, put your words in \"say\" and leave \"calls\" empty. Speak plainly, as \
 long as the desk's setup for how to speak says, in the person's language, as spoken words: no \
 Markdown, no lists.

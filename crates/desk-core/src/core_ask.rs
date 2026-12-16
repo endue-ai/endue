@@ -189,6 +189,7 @@ impl Ask {
             tools: Some(vec![tool]),
             tool_choice: Some(ToolChoice::NamedTool(choice)),
             context: None,
+            parallel_tool_calls: None,
         }
     }
 }

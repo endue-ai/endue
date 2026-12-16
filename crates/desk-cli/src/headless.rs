@@ -99,6 +99,7 @@ fn turn(brain: &impl Brain, prompt: String) -> Result<String, &'static str> {
         tools: None,
         tool_choice: None,
         context: None,
+        parallel_tool_calls: None,
     };
     let mut answer = String::new();
     let mut completed = false;

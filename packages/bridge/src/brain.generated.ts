@@ -43,6 +43,8 @@ export interface TurnRequest {
   tools?: ToolDefinition[];
   toolChoice?: ToolChoice;
   context?: TurnContext;
+  /** The client runs the calls of one answer together (endue ADR 0776): the brain sends every call of an answer as its own tool.call before turn.completed with stopReason tool_call, and takes their results in the order of the calls. A result that leaves calls of the answer waiting is answered with turn.completed tool_call alone. Absent or false, one tool.call at a time. */
+  parallelToolCalls?: boolean;
 }
 
 /** What the desk tells the brain before a turn, in the same shape for every brain (endue ADR 0096): the facts it keeps that bear on the line, its newest episodes, and what is open on the desk now. The brain reads it as background, not as the person's words. */
@@ -482,6 +484,11 @@ export const brainSchema = {
         },
         context: {
           $ref: "#/$defs/TurnContext",
+        },
+        parallelToolCalls: {
+          description:
+            "The client runs the calls of one answer together (endue ADR 0776): the brain sends every call of an answer as its own tool.call before turn.completed with stopReason tool_call, and takes their results in the order of the calls. A result that leaves calls of the answer waiting is answered with turn.completed tool_call alone. Absent or false, one tool.call at a time.",
+          type: "boolean",
         },
       },
       required: ["leaseId", "message"],
