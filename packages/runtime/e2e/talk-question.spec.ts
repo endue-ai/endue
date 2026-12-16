@@ -55,7 +55,7 @@ test("one of many is asked on the line, narrowed as typed, and Enter picks", asy
 });
 
 test("Escape cancels it, and what the line held comes back", async ({ page }) => {
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await page.keyboard.type("a line half written");
   await ask(page, { title: "Which side?", items: [{ id: "left", label: "Left" }] });
   await expect(heading(page)).toHaveText("Which side?");
@@ -80,7 +80,7 @@ test("under a dialog the line declines, and the palette's window asks", async ({
 });
 
 test("a command's values are asked on the line one at a time, then it runs", async ({ page }) => {
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await page.keyboard.type("sweep: choose");
   await step(page, 240);
   await expect(labels(page).first()).toHaveText("Sweep: choose what Cmd+drag does");

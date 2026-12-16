@@ -119,9 +119,10 @@ describe("who gets a key pressed in a terminal", () => {
 });
 
 describe("Desk navigation inside the terminal", () => {
-  it("forwards the Eris chord with the browser's literal Space key on every platform", () => {
+  it("keeps Option-Space and Enter for the shell: the desk opens its talk line with Enter on the desk itself", () => {
     for (const platform of ["mac", "linux", "windows"] as const) {
-      expect(on(platform, press(" ", { altKey: true }))).toBe("desk");
+      expect(on(platform, press(" ", { altKey: true }))).toBe("terminal");
+      expect(on(platform, press("Enter"))).toBe("terminal");
     }
   });
   it("buffer navigation reaches the desk on every platform", () => {
@@ -133,10 +134,11 @@ describe("Desk navigation inside the terminal", () => {
     }
   });
 
-  it("every shipped desk chord except Escape reaches the desk", () => {
+  it("every shipped desk chord except Escape and Enter reaches the desk", () => {
     for (const { key: chord, command } of DEFAULT_KEYS) {
-      // Escape cancels shell input and is intentionally owned by the terminal.
-      if (chord === "Escape") continue;
+      // Escape cancels shell input and Enter runs it: both are the terminal's (Enter opens the
+      // talk line on the desk itself only, ADR 0771).
+      if (chord === "Escape" || chord === "Enter") continue;
       for (const platform of ["mac", "linux", "windows"] as const) {
         const parts = canonical(chord, platform).split("+");
         const key = parts.pop() ?? "";

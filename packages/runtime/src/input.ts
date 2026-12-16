@@ -8,22 +8,27 @@ import { type Handler, SequenceRouter } from "./sequences/router";
 
 export { comboOf, type KeyLike, type Platform } from "./sequences/chord";
 
-/** Route window keys while leaving composition and plain text editing to their controls. */
+/** What presses a control with the focus: a binding of these keys runs only where the focus is on
+ * no control, the desk itself (ADR 0771). */
+const PRESS_KEYS = new Set(["Enter", " "]);
+/** A control that does something when Enter or Space presses it, or a row of a list that does. */
+const CONTROL =
+  'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="row"], [role="gridcell"], [tabindex]:not([tabindex="-1"])';
+
+/** Route window keys while leaving composition, plain text editing and a control's own Enter and
+ * Space to their controls. */
 export function listenForShortcuts(win: Window, shortcuts: ShortcutRouter): () => void {
   const onKey = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.isComposing || event.keyCode === 229) return;
-    const editable = (event.target as Element | null)?.closest?.(
+    const target = event.target as Element | null;
+    const editable = target?.closest?.(
       "input, textarea, select, [contenteditable]:not([contenteditable=false])",
     );
     // While a prefix is pending the next key is the desk's, typed in a field or not.
     const pending = shortcuts.sequences.pending.length > 0;
-    if (
-      editable &&
-      !pending &&
-      !(event.metaKey || event.ctrlKey || event.altKey) &&
-      event.key !== "Escape"
-    )
-      return;
+    const plain = !(event.metaKey || event.ctrlKey || event.altKey);
+    if (editable && !pending && plain && event.key !== "Escape") return;
+    if (plain && !pending && PRESS_KEYS.has(event.key) && target?.closest?.(CONTROL)) return;
     if (shortcuts.handle(event)) event.preventDefault();
   };
   win.addEventListener("keydown", onKey);

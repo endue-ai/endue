@@ -22,7 +22,6 @@ const MAC_TYPED = { "Alt+ArrowLeft": "\x1bb", "Alt+ArrowRight": "\x1bf" };
  * Meta on macOS and Control elsewhere, as in the runtime's keymap.
  */
 export const DESK_KEYS = Object.freeze([
-  "Alt+Space",
   "Mod+K",
   "Mod+Shift+P",
   "Mod+/",

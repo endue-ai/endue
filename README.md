@@ -46,7 +46,7 @@ steps toward the interface you would have built yourself, then lets you take the
 ### Every app in one place, and AI you can ask directly
 
 Your tools are windows of one desk instead of separate apps, so one request reaches all of them.
-`Alt+Space` opens the talk line: type a command's name to run it, or say what you want and Eris does it
+`Enter` on the desk opens the talk line: type a command's name to run it, or say what you want and Eris does it
 with the desk's own commands, using files, Git, databases, the browser and the viewers through the access
 you grant. She keeps her memory on this computer, asks before anything irreversible, and what she changes
 can be undone. The agent programs already installed here and your endue agents work beside her.
@@ -91,7 +91,8 @@ that app.
    same for `notes`. `Mod+K` searches apps, commands, documents and files in one list.
 4. **Move around.** Scroll, or hold Shift and drag, to pan the canvas. Drag a window's title to the left
    edge to give it half the screen.
-5. **Ask.** Press `Alt+Space`, type `tile` and press Enter, or say what you want in a sentence.
+5. **Ask.** Press `Enter` on the desk, type `tile` and press Enter again, or say what you want in a
+   sentence.
 6. **Make it yours.** Type `theme studio` in the talk line, then pick a theme with the arrows and Enter.
 
 Everything you shape lives in `~/.desk`: `init.yaml`, your profiles, `keys.yaml`, your views and

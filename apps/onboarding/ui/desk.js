@@ -55,7 +55,7 @@ function rail() {
 function dock() {
   const box = element("div", "dock");
   const talk = element("div", "talk");
-  talk.append(element("span", "talk-text", t("frame.talk")), element("i", "talk-keys", "⌥ Space"));
+  talk.append(element("span", "talk-text", t("frame.talk")), element("i", "talk-keys", "↩"));
   box.append(element("div", "slot eris-slot"), talk);
   return box;
 }
