@@ -4,7 +4,8 @@
  * on the person (a held call, a run that needs input, a routine that failed); `all`, of results that
  * are ready too. Do-not-disturb holds every line whose level the person did not let through
  * (`desk.notify.dnd-allows`): what waits is a warning, a result is info. The greeting is due once
- * a day, at the first show of a local calendar day.
+ * a day, at the first show of a local calendar day. Answers in text only (`desk.eris.answers`,
+ * ADR 0788) keep `voice` off for every line, whatever the profile says.
  */
 import type { NotifyLevel } from "@endue-ai/bridge";
 import type { Mode, ModeEris } from "../modes/types";
@@ -25,9 +26,11 @@ export const MANNER: Manner = { interrupt: "attention-only", voice: false, greet
 export const activeMode = (s: { modes: Mode[]; modeId: string }): Mode | undefined =>
   s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
 
-/** The manner in force. */
-export const mannerOf = (s: { modes: Mode[]; modeId: string }): Manner =>
-  activeMode(s)?.eris.manner ?? MANNER;
+/** The manner in force; answers in text only (ADR 0788) keep her voice off whatever it says. */
+export const mannerOf = (s: { modes: Mode[]; modeId: string; answersInText?: boolean }): Manner => {
+  const manner = activeMode(s)?.eris.manner ?? MANNER;
+  return s.answersInText === true && manner.voice ? { ...manner, voice: false } : manner;
+};
 
 /** What waits on the person shows as a warning; a result that is ready, as info. */
 export const levelOf = (kind: NewsKind): NotifyLevel => (kind === "ready" ? "info" : "warning");

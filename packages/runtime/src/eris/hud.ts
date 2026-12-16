@@ -9,8 +9,9 @@
  * off as well, unless `desk.eris.hud` is off: the timers that run, counted down by the page, and the
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
  * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
- * with Clear (ADR 0787), as her promises do. The shell draws it, keeps it out of the desk's way
- * (hidden while the desk has the focus) and remembers where the person put it.
+ * with Clear (ADR 0787), as her promises do. When she answers on the screen only (ADR 0788) her
+ * line stays as long as it takes to read, `READING_MS` a character (under 10 s). The shell draws it, keeps it out
+ * of the desk's way (hidden while the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
@@ -24,6 +25,8 @@ export const HUD_RESET = "desk.eris.hud.reset";
 export const LINGER_MS = 3000;
 /** How long a line waiting for the person's yes or number stays. */
 export const ASKING_MS = 20_000;
+/** In text only, how long each character of her line (at most `MAX_LINE`) stays (ADR 0788). */
+export const READING_MS = 70;
 const MAX_CHOICES = 6;
 const MAX_LINE = 140;
 
@@ -90,6 +93,8 @@ export interface HudDeps {
   /** How many teaching marks stay on the screen, and clearing them (ADR 0787). */
   marks?(): number;
   unmark?(): void;
+  /** She answers on the screen only: her line stays long enough to read (ADR 0788). */
+  reading?(): boolean;
 }
 
 const ACTIVE = new Set<TalkPhase>(["thinking", "speaking"]);
@@ -134,7 +139,7 @@ export class Hud {
     if (phase !== was) {
       this.#phase = phase;
       if (phase === "off") this.#awake = false;
-      if (ACTIVE.has(was) && !ACTIVE.has(phase)) this.#linger(LINGER_MS);
+      if (ACTIVE.has(was) && !ACTIVE.has(phase)) this.#linger(this.#rest());
     }
     const left = followLeft ?? 0;
     if (left <= 0) this.#follow = 0;
@@ -169,7 +174,7 @@ export class Hud {
     this.#line = oneLine(line);
     this.#mark = mark;
     this.#awake = false;
-    this.#linger(mark === "asking" ? ASKING_MS : LINGER_MS);
+    this.#linger(mark === "asking" ? ASKING_MS : this.#rest());
     this.#push();
   }
 
@@ -179,7 +184,7 @@ export class Hud {
     this.#line = oneLine(text);
     this.#mark = problem ? "problem" : "done";
     this.#awake = false;
-    this.#linger(LINGER_MS);
+    this.#linger(this.#rest());
     this.#push();
   }
 
@@ -298,6 +303,12 @@ export class Hud {
   }
 
   /** Keep what shows for `ms`, then look again: no frame may come to hide it. */
+  /** How long her line stays once her turn ended: `LINGER_MS`, or time to read it in text only. */
+  #rest(): number {
+    if (!this.#deps.reading?.()) return LINGER_MS;
+    return Math.max(LINGER_MS, this.#line.length * READING_MS);
+  }
+
   #linger(ms: number): void {
     const { clock, host } = this.#deps;
     if (!host) return;

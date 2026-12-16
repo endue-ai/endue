@@ -7,7 +7,8 @@
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
  * switch here, and a row that puts it back at the top centre. What she sees of the app in front
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
- * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
+ * manner (ADR 0616), how she addresses the person, how much she says and whether she answers aloud
+ * or in text only (ADR 0788), another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
  * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
  * promised to say and cancels it (`eris-promises.ts`); Your phrases (ADR 0622) lists what she was
@@ -23,7 +24,9 @@
  */
 import type { Commands } from "../commands";
 import {
+  ANSWERS_CHOICES,
   ERIS_ADDRESS,
+  ERIS_ANSWERS,
   ERIS_CONTEXT,
   ERIS_CONTEXT_SKIP,
   ERIS_TALK,
@@ -217,9 +220,24 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     ),
   );
   talk.value = talkOf();
+  // Aloud and on the screen, or on the screen only (ADR 0788).
+  const answersOf = () => (text(ERIS_ANSWERS) === "text" ? "text" : "voice");
+  const answerNames = { voice: "erisAnswersVoice", text: "erisAnswersText" } as const;
+  const answers = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("erisAnswers"),
+      "data-key": "eris-answers",
+      onChange: () => settings.set(ERIS_ANSWERS, answers.value),
+    },
+    ANSWERS_CHOICES.map((choice) => h("option", { value: choice }, tr(answerNames[choice]))),
+  );
+  answers.value = answersOf();
   const manner = [
     row(ERIS_ADDRESS, "erisAddress", "erisAddressHint", address),
     row(ERIS_TALK, "erisTalk", "erisTalkHint", talk),
+    row(ERIS_ANSWERS, "erisAnswers", "erisAnswersHint", answers),
   ];
   const approvals = settingsLink("general", tr("erisApprovalsLink"), (to) => options.navigate(to));
   // What changes elsewhere (the rail's button, the settings file) shows here at once.
@@ -233,6 +251,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(ERIS_CONTEXT_SKIP)) skip.value = skipOf();
     if (keys.includes(ERIS_ADDRESS)) address.value = text(ERIS_ADDRESS);
     if (keys.includes(ERIS_TALK)) talk.value = talkOf();
+    if (keys.includes(ERIS_ANSWERS)) answers.value = answersOf();
     const listen = el.querySelector<HTMLInputElement>('[data-key="eris-listen"]');
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;

@@ -5,11 +5,13 @@
 // #1262 (VC-04) adds the HUD over other apps: a switch, and a row that puts it back at the top.
 // #1272 (JV-03) adds what Eris sees in the app in front: a switch, and the apps kept out of it.
 // #1279 (JV-09) adds her manner: how she addresses the person and how much she says.
+// ADR 0788 adds how she answers: aloud and on the screen, or text only.
 import { LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import {
   CORE_SETTINGS,
   ERIS_ADDRESS,
+  ERIS_ANSWERS,
   ERIS_CONTEXT,
   ERIS_CONTEXT_SKIP,
   ERIS_TALK,
@@ -145,6 +147,23 @@ describe("Settings › Eris voice", () => {
     expect(talk.value).toBe("normal");
     for (const lang of LANGUAGES) {
       expect(findSections(settingsText(lang, "erisManner").toLowerCase()), lang).toContain("voice");
+    }
+  });
+
+  it("how she answers: aloud and on the screen by default, or text only", () => {
+    const { settings, q } = mount();
+    const answers = q<HTMLSelectElement>("eris-answers") as HTMLSelectElement;
+    expect(answers.value).toBe("voice");
+    expect([...answers.options].map((o) => o.value)).toEqual(["voice", "text"]);
+    answers.value = "text";
+    answers.dispatchEvent(new Event("change"));
+    expect(settings.get(ERIS_ANSWERS)).toBe("text");
+    settings.set(ERIS_ANSWERS, "voice");
+    expect(answers.value).toBe("voice");
+    for (const lang of LANGUAGES) {
+      expect(findSections(settingsText(lang, "erisAnswers").toLowerCase()), lang).toContain(
+        "voice",
+      );
     }
   });
 

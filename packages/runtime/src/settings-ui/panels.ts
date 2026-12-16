@@ -119,6 +119,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "erisManner",
     "erisAddress",
     "erisTalk",
+    "erisAnswers",
     "erisApprovalsLink",
   ],
   phone: ["phone", "phoneDescription", "phone.title", "phone.page", "phone.pair", "phone.devices"],

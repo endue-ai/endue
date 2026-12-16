@@ -24,6 +24,9 @@ export const ERIS_TALK = "desk.eris.talk";
 /** The names and phrases Eris should hear as the person says them (ADR 0696). */
 export const ERIS_WORDS = "desk.eris.words";
 export const TALK_CHOICES = ["brief", "normal", "chatty"] as const;
+/** How Eris answers (ADR 0788): aloud and on the screen, or on the screen only. */
+export const ERIS_ANSWERS = "desk.eris.answers";
+export const ANSWERS_CHOICES = ["voice", "text"] as const;
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
     kind: "array",
@@ -251,6 +254,13 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: [...TALK_CHOICES],
     description:
       "How much Eris says (ADR 0616): brief, one or two short sentences unless you ask for more; normal, as much as the question needs; chatty, a few sentences and a remark of her own when it fits.",
+  },
+  [ERIS_ANSWERS]: {
+    kind: "string",
+    default: "voice",
+    choices: [...ANSWERS_CHOICES],
+    description:
+      'How Eris answers (ADR 0788): voice, aloud as her profile allows and on the screen; text, on the screen only (her line, her caption and the HUD), never aloud, whatever the profile says. "글로만 답해" and "말로 답해" switch it too. Only you change it: Eris cannot.',
   },
   [ERIS_APPROVALS]: {
     kind: "string",
