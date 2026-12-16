@@ -46,6 +46,19 @@ pub(crate) fn result_step(
     }
 }
 
+/// What one call of a group did: its output, whether it failed, and what its answer showed.
+pub(crate) struct Ran {
+    pub(crate) output: Value,
+    pub(crate) failed: bool,
+    pub(crate) shown: Shown,
+}
+
+/// A call of a group, by its place in the group, starts or ends (ADR 0776).
+pub(crate) enum GroupEvent {
+    Started(usize),
+    Done(usize, Ran),
+}
+
 /// What runs the tools the brain asks for: the core, once it routes them (CORE-14, ADR 0088), and
 /// the step the desk shows for each command call of Eris's loop (ADR 0089).
 pub(crate) trait Tools: Send + Sync {
@@ -63,6 +76,34 @@ pub(crate) trait Tools: Send + Sync {
     /// What the answer to turn `turn`'s last call showed, taken once after `run` (ADR 0760).
     fn shown(&self, _turn: &str) -> Shown {
         Shown::default()
+    }
+    /// Which calls of one answer may run at the same time as this one: those with the same key
+    /// (ADR 0776). `None`: it runs alone, in its place.
+    fn together(&self, _call: &ToolCall) -> Option<String> {
+        None
+    }
+    /// Run `calls` of turn `turn`, starting them in their order with at most `most` running at a
+    /// time; `on` hears each start and each end. This default runs them one after another.
+    fn run_group(
+        &self,
+        turn: &str,
+        calls: &[ToolCall],
+        _most: usize,
+        on: &mut dyn FnMut(GroupEvent),
+    ) {
+        for (at, call) in calls.iter().enumerate() {
+            on(GroupEvent::Started(at));
+            let (output, failed) = self.run(turn, call);
+            let shown = self.shown(turn);
+            on(GroupEvent::Done(
+                at,
+                Ran {
+                    output,
+                    failed,
+                    shown,
+                },
+            ));
+        }
     }
     fn session(&self, _turn: &str, _mode: &BrainMode, _session: &str) {}
     fn session_closed(&self) {}

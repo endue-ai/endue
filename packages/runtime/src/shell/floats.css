@@ -168,12 +168,19 @@
 .btn.agent-float-said[data-state="failed"] {
   border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
 }
+.btn.agent-float-said[data-state="asks"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border));
+}
 .agent-float-said:focus-visible { outline: 2px solid var(--desk-ring); outline-offset: 2px; }
 .agent-float-said-head { color: var(--desk-text-muted); white-space: nowrap; }
 .agent-float-said-head::before { content: "✓ "; color: var(--desk-success); font-weight: 600; }
 .agent-float-said[data-state="failed"] .agent-float-said-head::before {
   content: "✕ ";
   color: var(--desk-danger);
+}
+.agent-float-said[data-state="asks"] .agent-float-said-head::before {
+  content: "? ";
+  color: var(--desk-warning);
 }
 .agent-float-said-line {
   display: -webkit-box;

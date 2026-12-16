@@ -24,9 +24,9 @@ import { watchInput } from "./ask-input";
 import { voiceGate } from "./ask-voice";
 import { type Ask, asksFor, type Taken } from "./asks";
 import { erisText } from "./copy";
+import { herVoice } from "./her-voice";
 import type { Hud } from "./hud";
 import { hudFor } from "./hud-mount";
-import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
@@ -52,7 +52,7 @@ type Key = Parameters<typeof erisText>[1];
 
 export interface AsksOptions {
   doc?: Document;
-  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  /** Say a line aloud (her voice on this desk by default, ADR 0773); called only while it is on. */
   speak?: Parameters<typeof voiceIf>[1];
   /** Picks a tier 3 question's number (tests fix it). */
   random?: () => number;
@@ -130,10 +130,7 @@ export function mountAsks(
   const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
   const lang = (): Language => store.get().lang;
   const t = (key: Key, params?: Record<string, string | number>) => erisText(lang(), key, params);
-  const aloud = voiceIf(
-    () => mannerOf(store.get()).voice,
-    options.speak ?? replyVoice(ctx.bridge.voice),
-  );
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, options.speak ?? herVoice(ctx));
   const hud = options.hud ?? (() => hudFor(store));
   const dnd = () => ({
     on: settings.get<boolean>(DND, false) === true,

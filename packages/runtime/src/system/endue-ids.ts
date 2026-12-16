@@ -42,6 +42,11 @@ export interface EndueState {
   space: string | null;
   /** The windows that show their back (Studio), by view; never kept across a relaunch. */
   flipped: string[];
+  /**
+   * The conversation each agent's window is asked to open on, by agent (ADR 0774): a row of Eris's
+   * card names one; the window takes it, then the ask goes.
+   */
+  asked: Record<string, string>;
 }
 
 export function emptyEndue(): EndueState {
@@ -56,6 +61,7 @@ export function emptyEndue(): EndueState {
     agent: null,
     space: null,
     flipped: [],
+    asked: {},
   };
 }
 

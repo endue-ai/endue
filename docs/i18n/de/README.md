@@ -47,7 +47,7 @@ wegnehmen.
 ### Jede App an einem Ort und eine KI, die Sie direkt fragen können
 
 Ihre Werkzeuge sind Fenster eines einzigen Desktops statt getrennter Apps, sodass eine einzige Bitte sie
-alle erreicht. `Alt+Space` öffnet das Eingabefeld für Eris: Tippen Sie den Namen eines Befehls, um ihn
+alle erreicht. `Enter` öffnet das Eingabefeld für Eris: Tippen Sie den Namen eines Befehls, um ihn
 auszuführen, oder sagen Sie, was Sie wollen, und Eris erledigt es mit den eigenen Befehlen des Desktops;
 dabei nutzt sie Dateien, Git, Datenbanken, den Browser und die Betrachter über den Zugriff, den Sie
 gewähren. Ihr Gedächtnis behält sie auf diesem Rechner, sie fragt nach, bevor etwas Unumkehrbares
@@ -101,7 +101,7 @@ nur diese App neu.
    Dateien in einer Liste.
 4. **Bewegen Sie sich.** Scrollen Sie, oder halten Sie Shift gedrückt und ziehen Sie, um den Canvas zu
    schwenken. Ziehen Sie den Titel eines Fensters an den linken Rand, um ihm den halben Bildschirm zu geben.
-5. **Fragen Sie.** Drücken Sie `Alt+Space`, tippen Sie `tile` und drücken Sie Enter, oder sagen Sie in
+5. **Fragen Sie.** Drücken Sie `Enter`, tippen Sie `tile` und drücken Sie Enter, oder sagen Sie in
    einem Satz, was Sie wollen.
 6. **Machen Sie es sich zu eigen.** Tippen Sie `theme studio` in das Eingabefeld für Eris und wählen Sie
    dann mit den Pfeiltasten und Enter ein Theme.

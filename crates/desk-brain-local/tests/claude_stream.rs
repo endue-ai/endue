@@ -101,6 +101,7 @@ fn request(lease: &str, parts: Vec<ContentPart>, tool_name: &str) -> TurnRequest
         tools: Some(vec![tool(tool_name)]),
         tool_choice: None,
         context: None,
+        parallel_tool_calls: None,
     }
 }
 

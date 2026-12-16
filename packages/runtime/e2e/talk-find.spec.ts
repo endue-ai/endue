@@ -23,7 +23,7 @@ test("the list finds an app, a window, a command and a setting, the whole matche
   page,
 }) => {
   await openShell(page, "?lang=en");
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await expect(input(page)).toBeFocused();
   // An installed app, by its name: Enter opens it, and its row says so.
   await type(page, "fleet");
@@ -62,7 +62,7 @@ test("Enter runs the first row, and Mod+Enter on a window hands it to Eris with 
   page,
 }) => {
   await openShell(page, "?lang=en");
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await type(page, "notes");
   // The window's row: Enter goes to it, Mod+Enter attaches it.
   const window_ = page.locator('.composer-option[data-choice="window:notes"]');
@@ -89,7 +89,7 @@ test("the empty line lists what was run from here last, and chooses none until a
   page,
 }) => {
   await openShell(page, "?lang=en");
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   // Nothing was run from here yet: the empty line lists nothing.
   await expect(rows(page)).toHaveCount(0);
   await type(page, "night");
@@ -97,7 +97,7 @@ test("the empty line lists what was run from here last, and chooses none until a
   await page.keyboard.press("Enter");
   await expect(page.locator(".mode-chip.is-current")).toHaveAttribute("data-mode", "night");
   // Opened again with nothing typed: what was run last, none chosen.
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await expect(input(page)).toBeFocused();
   await expect(labels(page)).toHaveText(["Profile · Night"]);
   await expect(chosen(page)).toHaveCount(0);

@@ -71,8 +71,8 @@ mod types;
 pub use attach::{AttachError, Attached, Frames, Source, Submitted};
 pub use camera::{DEFAULT_FOV_Y, Projection};
 pub use chrome::{
-    Chrome, LAP_MS, LIGHT_FROM, MapChrome, MapPart, Role, SpreadChrome, SpreadPart, SpreadText,
-    WindowChrome, light_at, rim_point,
+    Chrome, LAP_MS, LIGHT_FROM, LitBy, MapChrome, MapPart, Role, SpreadChrome, SpreadPart,
+    SpreadText, WindowChrome, light_at, rim_point,
 };
 pub use compositor::{Compositor, FrameStats, LayerTargets};
 pub use gpu_time::GpuTime;

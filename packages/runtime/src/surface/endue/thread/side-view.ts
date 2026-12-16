@@ -5,10 +5,12 @@
  * a topic named in the side when the host makes one. Every list says when it is reading, empty or
  * could not be read.
  */
+
 import type { StudioAgentsFacetsResult, StudioConversation, StudioOutputs } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
+import type { Press } from "../../../system/endue-open";
 import type { EndueKey } from "../copy";
 import { text } from "../parts";
 import { when } from "./model";
@@ -33,11 +35,12 @@ export interface SideViewOptions {
   row(c: StudioConversation, section: string): HTMLElement;
   newThread(topicId: string): void;
   /** Open the agent's page on endue.ai (outputs show there; topics are added there on an old host). */
-  openWeb(): void;
+  /** endue.ai's page for the agent: in the desk, or with ⌘ in the system browser (ADR 0774). */
+  openWeb(press?: Press): void;
   /** Turn the window to Studio, where connectors and devices change. */
   openStudio(): void;
   /** Open a routine's page on endue.ai, or the page where one is made (ADR 0753). */
-  openRoutines?(routineId?: string): void;
+  openRoutines?(routineId?: string, press?: Press): void;
   /** The files the agent made, drawn in the Outputs panel (ADR 0753); else how many it made. */
   filesPart?(): Child[];
 }
@@ -239,7 +242,7 @@ export function topicsSection(ctx: ShellCtx, o: SideViewOptions): HTMLElement {
           "aria-label": text(ctx, o.lists.edits ? "sideTopicCreate" : "sideAddTopic"),
           "data-action": "add-topic",
           ...(o.lists.edits ? { "aria-expanded": s.naming ? "true" : "false" } : {}),
-          onClick: () => (o.lists.edits ? o.lists.naming(!s.naming) : o.openWeb()),
+          onClick: (e: MouseEvent) => (o.lists.edits ? o.lists.naming(!s.naming) : o.openWeb(e)),
         },
         icon("plus", 12),
       ),

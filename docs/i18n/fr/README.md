@@ -47,7 +47,7 @@ pas vers l'interface que vous auriez construite vous-même, puis vous laisse ret
 ### Toutes les apps au même endroit, et une IA à qui demander directement
 
 Vos outils sont les fenêtres d'un seul bureau au lieu d'apps séparées : une seule demande les atteint donc
-tous. `Alt+Space` ouvre le champ de conversation : tapez le nom d'une commande pour la lancer, ou dites ce
+tous. `Enter` ouvre le champ de conversation : tapez le nom d'une commande pour la lancer, ou dites ce
 que vous voulez et Eris le fait avec les commandes du bureau lui-même, en utilisant les fichiers, Git, les
 bases de données, le navigateur et les visionneuses par les accès que vous accordez. Elle garde sa mémoire
 sur cet ordinateur, demande avant toute action irréversible, et ce qu'elle modifie peut être annulé. Les
@@ -101,7 +101,7 @@ app.
    documents et les fichiers en une seule liste.
 4. **Déplacez-vous.** Faites défiler, ou maintenez Shift et faites glisser, pour parcourir le canevas.
    Faites glisser le titre d'une fenêtre vers le bord gauche pour lui donner la moitié de l'écran.
-5. **Demandez.** Appuyez sur `Alt+Space`, tapez `tile` et appuyez sur Enter, ou dites ce que vous voulez en
+5. **Demandez.** Appuyez sur `Enter`, tapez `tile` et appuyez sur Enter, ou dites ce que vous voulez en
    une phrase.
 6. **Faites-le vôtre.** Tapez `theme studio` dans le champ de conversation, puis choisissez un thème avec
    les flèches et Enter.

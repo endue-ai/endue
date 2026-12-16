@@ -14,6 +14,7 @@ import { heldWindows } from "../wm/host";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { mountAgentFloats } from "./agent-floats";
+import { windowShowing } from "./agent-ref";
 import { agentSaid, saidHead } from "./agent-said";
 import type { ShellCtx } from "./context";
 import { emptyState, Store } from "./state";
@@ -152,5 +153,98 @@ describe("what an agent answered, by its face", () => {
     await settle();
     expect(store.get().floats).toEqual([]);
     expect(bubble()).toBeNull();
+  });
+
+  it("shows what the agent answered a line the talk line sent it, the newer ask winning (ADR 0775)", () => {
+    const sent = {
+      view: "local:codex",
+      line: "test",
+      state: "working" as const,
+      at: 50,
+      runId: "r2",
+    };
+    const run = (more: Partial<LocalAgentRun>) =>
+      ({
+        runId: "r2",
+        agent: "codex",
+        state: "running",
+        startedAt: "2026-12-16T00:00:00.000Z",
+        ...more,
+      }) as LocalAgentRun;
+    const s = { erisThreads: [], erisTasks: [], agentSends: [sent], localRuns: [run({})] };
+    expect(agentSaid(s, "local:codex"), "nothing while it runs").toBeUndefined();
+    const done = {
+      ...s,
+      localRuns: [
+        run({ state: "done", text: "## Passed\nAll 12", endedAt: "2026-12-16T00:00:04.200Z" }),
+      ],
+    };
+    expect(agentSaid(done, "local:codex")).toEqual({ state: "done", line: "Passed", took: 4_200 });
+    const failed = { ...s, localRuns: [run({ state: "failed", error: "Not logged in" })] };
+    expect(agentSaid(failed, "local:codex")).toMatchObject({
+      state: "failed",
+      line: "Not logged in",
+    });
+    // An endue agent's line keeps its own end; asking the person reads as a question.
+    const asks = {
+      view: "endue-agent:a1",
+      line: "book",
+      state: "asks" as const,
+      at: 50,
+      said: "Which day?",
+    };
+    expect(agentSaid({ ...s, agentSends: [asks] }, "endue-agent:a1")).toEqual({
+      state: "asks",
+      line: "Which day?",
+    });
+    expect(saidHead("ko", { state: "asks", line: "" })).toBe("물어봄");
+    // Her task to the agent started after the line: her thread's row shows instead.
+    const hers = {
+      ...done,
+      erisThreads: [thread()],
+      erisTasks: [{ ...task([row({ state: "done", gist: "Hers" })]), startedAt: 60 }],
+    };
+    expect(agentSaid(hers, "local:codex")?.line).toBe("Hers");
+    expect(agentSaid({ ...hers, agentSends: [{ ...sent, at: 70 }] }, "local:codex")?.line).toBe(
+      "Passed",
+    );
+  });
+
+  it("puts the bubble on the face the line went to, and a press opens it and lets it go", async () => {
+    const { store, bubble } = setup();
+    store.set({
+      floats: [{ view: "local:codex" }],
+      agentSends: [
+        {
+          view: "local:codex",
+          line: "test",
+          state: "working",
+          at: 0,
+          runId: "r2",
+          sessionId: "s-2",
+        },
+      ],
+      localRuns: [
+        {
+          runId: "r2",
+          agent: "codex",
+          state: "done",
+          text: "Done.",
+          startedAt: "2026-12-16T00:00:00.000Z",
+          endedAt: "2026-12-16T00:00:01.500Z",
+        } as LocalAgentRun,
+      ],
+    });
+    await settle();
+    expect(bubble()?.dataset.state).toBe("done");
+    expect(bubble()?.textContent).toBe("답함 · 1.5초Done.");
+    bubble()?.click();
+    await settle();
+    expect(store.get().agentSends).toEqual([]);
+    expect(
+      windowShowing(store.get(), "local:codex"),
+      "its screen opens on the session",
+    ).toBeDefined();
+    expect(bubble()?.hidden).toBe(true);
   });
 });

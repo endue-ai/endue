@@ -9,30 +9,22 @@
 //! Each call runs as part of its desk turn, the task an approval's "Allow for this task" lasts for
 //! (ADR 0078); a call the person did not approve says `reason: "not-approved"`.
 
-use std::sync::mpsc::RecvTimeoutError;
 use std::sync::{Arc, Weak};
-use std::time::{Duration, Instant};
 
 use desk_brain::{ToolCall, ToolDefinition, TurnContext};
 use desk_bridge::{
-    BrainDesk, BrainTurnReason, BrainTurnTool, BridgeError, BridgeEvent, BridgeRequest,
-    BridgeResponse, ErrorCode, LogLevel, MemoryStep,
+    BrainDesk, BrainTurnReason, BrainTurnTool, BridgeError, BridgeRequest, ErrorCode, LogLevel,
+    MemoryStep,
 };
 use serde_json::{Map, Value, json};
 
 use crate::agents::agent_caller;
 use crate::answer_shown::Shown;
-use crate::approvals::in_task;
 use crate::conversation::{BrainMode, Tools};
-use crate::conversation_tools::call_step;
+use crate::conversation_tools::{GroupEvent, call_step};
 use crate::core_tools::{DESK_RUN, DESK_TOOLS};
 use crate::eris_context::{DESK_REMEMBER, remember_request};
 use crate::handler::{Core, error};
-
-/// How long a command run from a tool call may take to answer.
-const COMMAND_WAIT: Duration = Duration::from_secs(300);
-/// How often a call waiting on a command looks whether its turn was stopped.
-const STOP_POLL: Duration = Duration::from_millis(100);
 
 impl Core {
     /// Run the brain's tool calls through this core from now on, each as the agent that asks for
@@ -48,7 +40,12 @@ impl Core {
     }
 
     /// The tool's output from a bridge failure, with why the agent was refused when it was.
-    fn tool_error(&self, caller: &str, failed: BridgeError, denied: bool) -> (Value, bool) {
+    pub(crate) fn tool_error(
+        &self,
+        caller: &str,
+        failed: BridgeError,
+        denied: bool,
+    ) -> (Value, bool) {
         if denied {
             return (json!({ "error": failed, "reason": "not-approved" }), true);
         }
@@ -68,63 +65,9 @@ impl Core {
         (output, true)
     }
 
-    /// cmd.invoke as `caller`, then the command's answer (`cmd.answered`) as the tool's output.
-    pub(crate) fn invoke_for(
-        &self,
-        turn: &str,
-        caller: &str,
-        request: BridgeRequest,
-    ) -> (Value, bool) {
-        let events = self.events().subscribe_to(|event| {
-            matches!(
-                event,
-                BridgeEvent::AgentsRun(_) | BridgeEvent::CmdAnswered(_)
-            )
-        });
-        let started = match in_task(turn, || self.handle(caller, request)) {
-            (BridgeResponse::BridgeSuccess(ok), _) => ok.result,
-            (BridgeResponse::BridgeFailure(failure), denied) => {
-                return self.tool_error(caller, failure.error, denied);
-            }
-        };
-        let invocation = started["invocationId"].as_str().unwrap_or_default();
-        let deadline = Instant::now() + COMMAND_WAIT;
-        loop {
-            // A stopped turn waits no longer: the command was sent and cannot be taken back.
-            if self.turn_stops.stopped(turn) {
-                let sent = "stopped: the command was sent and cannot be taken back".to_owned();
-                return (json!({ "error": error(ErrorCode::Cancelled, sent) }), true);
-            }
-            let left = deadline.saturating_duration_since(Instant::now());
-            match events.recv_timeout(left.min(STOP_POLL)) {
-                // A local agent run the command started is the turn's: brain.stop stops it too.
-                Ok(BridgeEvent::AgentsRun(run))
-                    if run.data.kind == desk_bridge::LocalAgentRunKind::Started =>
-                {
-                    self.turn_stops.ran(turn, &run.data.run_id);
-                }
-                Ok(BridgeEvent::CmdAnswered(answered))
-                    if answered.data.invocation_id == invocation =>
-                {
-                    let data = answered.data;
-                    return match data.error {
-                        Some(failure) if !data.ok => (json!({ "error": failure }), true),
-                        _ => (data.result.unwrap_or(Value::Null), false),
-                    };
-                }
-                Ok(_) => {}
-                Err(RecvTimeoutError::Timeout) if !left.is_zero() => {}
-                Err(RecvTimeoutError::Timeout | RecvTimeoutError::Disconnected) => {
-                    let late = format!("the command did not answer within {COMMAND_WAIT:?}");
-                    return (json!({ "error": error(ErrorCode::Timeout, late) }), true);
-                }
-            }
-        }
-    }
-
     /// The bridge request a tool call makes: the bridge method it names, cmd.tools for desk-tools,
     /// or cmd.invoke of the command desk-run or the call's name names.
-    fn tool_request(&self, call: &ToolCall) -> Result<BridgeRequest, String> {
+    pub(crate) fn tool_request(&self, call: &ToolCall) -> Result<BridgeRequest, String> {
         let arguments = Value::Object(call.arguments.clone());
         if call.name == DESK_TOOLS {
             let request = json!({ "id": 0, "method": "cmd.tools", "params": arguments });
@@ -189,16 +132,21 @@ impl Tools for Core {
     }
 
     fn run(&self, turn: &str, call: &ToolCall) -> (Value, bool) {
-        if call.name == "echo" {
-            return echo(call);
-        }
-        // A brain.say call that names no agent is Eris's (ADR 0089): she may use the desk's tools
-        // (desk-tools, desk-run and the commands), never a bridge method on her own.
-        let agent = call
-            .agent_id
-            .as_deref()
-            .or_else(|| self.for_eris(call).then_some(ERIS));
-        self.run_as(turn, agent.and_then(agent_caller), call)
+        self.run_as(turn, self.caller_of(call), call)
+    }
+
+    fn together(&self, call: &ToolCall) -> Option<String> {
+        self.together_key(call)
+    }
+
+    fn run_group(
+        &self,
+        turn: &str,
+        calls: &[ToolCall],
+        most: usize,
+        on: &mut dyn FnMut(GroupEvent),
+    ) {
+        self.run_group_as(turn, calls, most, &|call| self.caller_of(call), on);
     }
 
     fn shown(&self, turn: &str) -> Shown {
@@ -312,38 +260,32 @@ impl Core {
         caller: Option<String>,
         call: &ToolCall,
     ) -> (Value, bool) {
-        let Some(caller) = caller else {
-            let anonymous = format!(
-                "{} runs only for a tool call that names its agent; this one names none endue can use",
-                call.name
+        let mut ran = None;
+        let calls = std::slice::from_ref(call);
+        self.run_group_as(turn, calls, 1, &|_| caller.clone(), &mut |event| {
+            if let GroupEvent::Done(_, done) = event {
+                ran = Some(done);
+            }
+        });
+        let Some(done) = ran else {
+            let stopped = "stopped before it ran".to_owned();
+            return (
+                json!({ "error": error(ErrorCode::Cancelled, stopped) }),
+                true,
             );
-            let failed = error(ErrorCode::PermissionDenied, anonymous);
-            return (json!({ "error": failed }), true);
         };
-        let request = match self.tool_request(call) {
-            Ok(request) => request,
-            Err(unknown) => {
-                return (
-                    json!({ "error": error(ErrorCode::InvalidParams, unknown) }),
-                    true,
-                );
-            }
-        };
-        if let Some(refused) = self.routine_gate(turn, &request) {
-            return refused;
-        }
-        if is_invoke(&request) {
-            let answered = self.invoke_for(turn, &caller, request);
-            // What a routine's run got back is its own change (ADR 0501).
-            self.mark_turn(turn, &answered.0);
-            return answered;
-        }
-        match in_task(turn, || self.handle(&caller, request)) {
-            (BridgeResponse::BridgeSuccess(ok), _) => (ok.result, false),
-            (BridgeResponse::BridgeFailure(failure), denied) => {
-                self.tool_error(&caller, failure.error, denied)
-            }
-        }
+        // A call run alone leaves what it showed as its turn's latest, for `shown` (ADR 0760).
+        self.answers_shown.answered(turn, &call.call_id, done.shown);
+        (done.output, done.failed)
+    }
+
+    /// The caller a call runs as: the agent it names, or Eris for a call that names none and is
+    /// one of the desk's tools (ADR 0089): desk-tools, desk-run and the commands, never a bridge
+    /// method on her own.
+    fn caller_of(&self, call: &ToolCall) -> Option<String> {
+        let agent = call.agent_id.as_deref();
+        let agent = agent.or_else(|| self.for_eris(call).then_some(ERIS));
+        agent.and_then(agent_caller)
     }
 
     /// Whether a call that names no agent is one of the desk's tools, which Eris runs.
@@ -357,7 +299,7 @@ impl Core {
     }
 }
 
-fn is_invoke(request: &BridgeRequest) -> bool {
+pub(crate) fn is_invoke(request: &BridgeRequest) -> bool {
     matches!(request, BridgeRequest::CmdInvoke(_))
 }
 

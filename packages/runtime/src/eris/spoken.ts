@@ -9,14 +9,14 @@
 import type { Language } from "@endue-ai/bridge";
 import { answerTiming } from "../attention/timing";
 import { timeMetric } from "../metrics/count";
-import { activeMode } from "../modes/profiles";
 import type { ShellCtx } from "../shell/context";
 import { answerSpoken } from "./ask-mount";
 import { erisText } from "./copy";
 import type { Errands } from "./errand";
 import { wantsHelpers } from "./helper-intent";
+import { herVoices } from "./her-voice";
 import { keepLatency } from "./latency";
-import { erisVoices, offerVoice } from "./local-voice";
+import { offerVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { speaks, voiceIf } from "./mouth";
 import { answerProgress } from "./progress-mount";
@@ -78,16 +78,8 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
 
 /** Her voices for spoken turns, the ear endue AI lends (`ear`), and `warm` for her acks. */
 export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSignal) {
-  const erisMode = () => activeMode(ctx.store.get())?.eris;
-  const told = () =>
-    ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
-  const voices = erisVoices(
-    ctx.bridge.voice,
-    erisMode,
-    told,
-    ctx.bridge.audio.out,
-    ctx.bridge.storage,
-  );
+  // The same voices as every other line of hers on this desk (ADR 0773).
+  const voices = herVoices(ctx);
   const aloud = () => mannerOf(ctx.store.get()).voice;
   /** The local voice is offered as she says a reply aloud: the reply does not wait for it. */
   const offer = (lang: Language) => {

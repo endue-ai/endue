@@ -163,17 +163,20 @@ function inHerVoice(host: ErisVoiceHost, play: () => Speech): Speech {
  * (ADR 0697). Other lines go to the native host, which already falls back to macOS speech. A host
  * without native playback, and any step that fails, ends in Web Speech. Where the host's lines can
  * be cut in on (`cuts`, ADR 0759), so can the line it says, and the words that cut her are passed on.
+ * With `voice` the host says every line in that voice instead of hers, and no recording plays unless
+ * it is in that voice (ADR 0773).
  */
-export function replyVoice(host?: ErisVoiceHost) {
+export function replyVoice(host?: ErisVoiceHost, voice?: string) {
   if (!host) return speakAloud;
+  const recorded = voice === undefined || voice === RECORDED_VOICE;
   return (text: string, lang: TalkLang): Speech => {
     let stopped = false;
     const cuts: ((heard: string) => void)[] = [];
-    const record = host.recording?.bind(host);
+    const record = recorded ? host.recording?.bind(host) : undefined;
     const clip = record ? recordedClip(text, lang) : undefined;
     const tries: Array<() => Speech | null> = [
       ...(record && clip ? [() => inHerVoice(host, () => record(clip))] : []),
-      () => host.speak(text, lang),
+      () => (voice ? host.speak(text, lang, voice) : host.speak(text, lang)),
       () => speakAloud(text, lang),
     ];
     let active: Speech | null = null;
@@ -205,6 +208,13 @@ export function replyVoice(host?: ErisVoiceHost) {
     };
   };
 }
+
+/**
+ * The local voice nearest endue AI's, a woman's (ADR 0773): it says what endue AI was to say and
+ * missed in passing, so her voice does not turn into another person's in the middle of a reply.
+ * The shell keeps to a woman's system voice for it where the local voice is not here.
+ */
+export const STAND_IN_VOICE = "sohee";
 
 /** Where the desk keeps that it told the person their voice goes to endue AI. */
 const TOLD = "endue.eris.cloudVoiceTold";
@@ -250,7 +260,11 @@ export function erisVoices(
   };
   const ear: CloudEar | undefined = cloud ? { host: cloud, on } : undefined;
   const local = replyVoice(host);
-  const voices = cloudVoices({ host: cloud, on, local, out, localCuts: host?.cuts === true });
-  const acks = ackVoice({ host: cloud, on, local, play: player({ out }), storage });
+  const standIn = replyVoice(host, STAND_IN_VOICE);
+  const localCuts = host?.cuts === true;
+  const voices = cloudVoices({ host: cloud, on, local, standIn, out, localCuts });
+  // Her ack and her answer come the same way: while endue AI rests, both are the desk's own.
+  const speaking = () => on() && !voices.resting();
+  const acks = ackVoice({ host: cloud, on: speaking, local, play: player({ out }), storage });
   return { aloud: voices.reply, queue: voices.queue, acks, ear };
 }

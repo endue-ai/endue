@@ -5,12 +5,14 @@
  * which becomes Stop while a run is in flight. Built once, so the draft and the caret survive
  * every redraw; `update` changes only what it says. Enter sends, Shift+Enter starts a line.
  */
+
 import { spokenLanguage } from "@endue-ai/bridge";
 import { audioContext, openMic } from "../../../eris/ear";
 import type { Ear } from "../../../eris/talk";
 import type { ShellCtx } from "../../../shell/context";
 import { h, render } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
+import type { Press } from "../../../system/endue-open";
 import { text } from "../parts";
 import { type Attachment, composerFiles } from "./attach";
 import { summary } from "./conditions";
@@ -45,7 +47,7 @@ export function composer(
   act: {
     send(text: string, files: Attachment[]): void;
     stop(): void;
-    openWeb(): void;
+    openWeb(press?: Press): void;
     copyLink(): void;
   },
   conditions?: ConditionsPort,
@@ -106,9 +108,9 @@ export function composer(
         type: "button",
         role: "menuitem",
         "data-action": "open-web",
-        onClick: () => {
+        onClick: (e: MouseEvent) => {
           close();
-          act.openWeb();
+          act.openWeb(e);
         },
       },
       text(ctx, "threadOpenWeb"),

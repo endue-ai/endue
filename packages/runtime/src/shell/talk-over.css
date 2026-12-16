@@ -17,6 +17,12 @@
 .talk-mic,
 .talk-pill .composer-send { grid-area: act; border-radius: calc(var(--desk-button-radius) * 999); }
 .composer:not(.talk-pill) .composer-send { display: none; }
+/* Open, that button stands as far from the capsule's edge above, below and at the end as the row's
+   padding, so its circle is the capsule's end drawn smaller and the two read as one shape. */
+.talk-pill.is-open :is(.talk-mic, .composer-send) {
+  width: calc(var(--desk-control-lg) - 2 * var(--space-2));
+  height: calc(var(--desk-control-lg) - 2 * var(--space-2));
+}
 /* Send is the line's one filled button (design-system.md principle 1). */
 .talk-pill .composer-send {
   border-color: var(--desk-button-primary-border);

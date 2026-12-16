@@ -82,7 +82,8 @@ describe("the talk line's address", () => {
   it("only_an_agent_that_can_take_a_line_is_an_address", () => {
     expect(canTake({ kind: "local", id: "claude", view: "local:claude" })).toBe(true);
     expect(canTake({ kind: "directory", id: "ag_1", view: "agent:ag_1" })).toBe(false);
-    expect(canTake({ kind: "endue", id: "a1", view: "endue-agent:a1" })).toBe(false);
+    // An endue agent takes it into its latest conversation (ADR 0775).
+    expect(canTake({ kind: "endue", id: "a1", view: "endue-agent:a1" })).toBe(true);
     // Chosen and floating, one that cannot gives Eris.
     const s = desk({ talkTo: "agent:ag_1", floats: [{ view: "agent:ag_1" }] });
     expect(currentAddress(s)).toEqual({ kind: "eris" });

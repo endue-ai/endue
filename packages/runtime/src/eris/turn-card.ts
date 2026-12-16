@@ -31,16 +31,16 @@ type Key = Parameters<typeof erisText>[1];
 /** What the card's buttons do; the desk gives them their meaning. */
 export interface TurnActions {
   stop(): void;
-  /** A press on a row: its window forward, with its link. */
-  press(row: Row): void;
+  /** A press on a row: its window forward, with its link; `e` holds the keys it held (ADR 0774). */
+  press(row: Row, e?: MouseEvent): void;
   /** Bring the approval the row waits for forward. */
   review(row: Row): void;
   /** Stop a local agent's run. */
   stopRun(row: Row): void;
-  /** Open an endue agent's conversation. */
-  conversation(row: Row): void;
-  /** Open the conversation a delegated task went on in. */
-  openConversation(url: string): void;
+  /** Open an endue agent's conversation: in its window on the desk, with ⌘ on endue.ai. */
+  conversation(row: Row, e?: MouseEvent): void;
+  /** Open the conversation a delegated task went on in, as `conversation` does. */
+  openConversation(url: string, e?: MouseEvent): void;
 }
 
 export interface TurnCard {
@@ -51,7 +51,10 @@ export interface TurnCard {
    */
   begin(line: string, about?: Component[], spoken?: boolean): void;
   step(step: BrainStep, hint?: Hint): void;
-  hint(command: string, hint: Hint): void;
+  /** What a call of `command` names; `callId` is that call when the run knows it (ADR 0776). */
+  hint(command: string, hint: Hint, callId?: string): void;
+  /** The call of `command` the desk starts now: the newest one. */
+  callOf(command: string): string | undefined;
   needs(approvalId: string, waiting: boolean): void;
   answer(soFar: string): void;
   /** The turn ended; true when the card stays: it has rows to show. */
@@ -74,6 +77,8 @@ export interface TurnCard {
 }
 
 const seconds = (ms: number) => Math.max(0, Math.round(ms / 1000));
+/** How near its foot the body must be for what comes next to keep it at the foot. */
+const STICK = 24;
 
 /**
  * A turn with no step yet shows the card this long after it began: "Eris is thinking" with Stop,
@@ -102,7 +107,7 @@ export function mountTurnCard(
   const line = h("p", { class: "turn-line" }, label, " ", words);
   const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
-  const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url), face);
+  const helpers = mountTurnHelpers(lang, (url, e) => act.openConversation(url, e), face);
   const checks = mountTurnChecked(lang);
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
@@ -127,18 +132,36 @@ export function mountTurnCard(
     ((text: string) => {
       if (told) told.textContent = text;
     });
-  const el = h(
+  // Everything that grows scrolls in one body, so the card keeps to the room her card has
+  // (`said.ts`): the working line with Stop stays at the foot, however long the turn gets.
+  const body = h(
     "div",
-    { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
+    { class: "turn-body" },
     before.el,
     line,
     rows,
     answer,
     checks.el,
     helpers.el,
+  );
+  const el = h(
+    "div",
+    { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
+    body,
     working,
     told,
   );
+  /** Whether the body follows what comes last: until the person scrolls up from its foot. */
+  let stuck = true;
+  body.addEventListener("scroll", () => {
+    stuck = body.scrollHeight - body.scrollTop - body.clientHeight < STICK;
+  });
+  /** While the turn runs, the newest part shows; once it ends, the top of her answer. */
+  const follow = () => {
+    if (!stuck || el.hidden) return;
+    if (turn?.outcome && !answer.hidden) body.scrollTop = answer.offsetTop;
+    else body.scrollTop = body.scrollHeight;
+  };
   let turn: TurnModel | undefined;
   let closed = false;
   let announced = "";
@@ -176,7 +199,7 @@ export function mountTurnCard(
     }
   };
   const extra = (row: Row): HTMLElement | null => {
-    const button = (label: string, run: () => void, kind: string) =>
+    const button = (label: string, run: (e: MouseEvent) => void, kind: string) =>
       h(
         "button",
         { class: "btn btn-xs turn-row-act", type: "button", "data-act": kind, onClick: run },
@@ -186,7 +209,7 @@ export function mountTurnCard(
     if (row.kind === "agent" && row.state === "working" && row.agent)
       return button(tr("turn.stopRun"), () => act.stopRun(row), "stop-run");
     if (row.kind === "endue" && row.agent)
-      return button(tr("turn.conversation"), () => act.conversation(row), "conversation");
+      return button(tr("turn.conversation"), (e) => act.conversation(row, e), "conversation");
     return null;
   };
   const rowEl = (row: Row) => {
@@ -207,7 +230,7 @@ export function mountTurnCard(
         class: "menu-item turn-row-main",
         type: "button",
         "aria-label": `${row.name}: ${said}`,
-        onClick: () => act.press(row),
+        onClick: (e: MouseEvent) => act.press(row, e),
       },
       mark,
       name,
@@ -277,6 +300,7 @@ export function mountTurnCard(
     bar.hidden = percent === undefined;
     if (percent !== undefined && bar.value !== percent) bar.value = percent;
     el.dataset.outcome = t.outcome ?? "running";
+    follow();
   };
 
   stop.textContent = tr("turn.stop");
@@ -294,6 +318,7 @@ export function mountTurnCard(
       turn = new TurnModel(said, now(), about);
       closed = false;
       progress = null;
+      stuck = true;
       announced = "";
       shownAnswer = "";
       label.textContent = tr(spoken ? "turn.heard" : "turn.wrote");
@@ -308,8 +333,11 @@ export function mountTurnCard(
       turn?.step(step, now(), hint);
       draw();
     },
-    hint(command, hint) {
-      turn?.hint(command, hint);
+    callOf(command) {
+      return turn?.newest(command);
+    },
+    hint(command, hint, callId) {
+      turn?.hint(command, hint, callId);
       draw(true);
     },
     needs(approvalId, waiting) {
@@ -329,6 +357,7 @@ export function mountTurnCard(
     work(list) {
       const changed = helpers.show(list);
       if (changed && !el.hidden) say(changed);
+      follow();
     },
     showing: () => !el.hidden,
     running: () => turn !== undefined && !turn.outcome,
@@ -349,6 +378,7 @@ export function mountTurnCard(
     checked(parts) {
       const changed = checks.show(parts);
       if (changed && !el.hidden) say(changed);
+      follow();
     },
   };
 }

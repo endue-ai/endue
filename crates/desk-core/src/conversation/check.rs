@@ -54,7 +54,7 @@ impl Check {
     /// Whether the brain answered after a change without checking, and is to be asked: once.
     pub(super) fn due(&mut self, sink: &Sink<'_>) -> bool {
         let due = self.acted && !self.called && !self.asked;
-        let answered = sink.completed && !sink.failed && sink.pending.is_none();
+        let answered = sink.completed && !sink.failed && sink.pending.is_empty();
         self.asked |= due && answered && !sink.stopped();
         due && answered && !sink.stopped()
     }
@@ -81,6 +81,7 @@ impl Conversation {
                 tools: tools.map(<[ToolDefinition]>::to_vec),
                 tool_choice: None,
                 context: crate::eris_context::reply_language(None, line.language),
+                parallel_tool_calls: Some(true),
             };
             sink.completed = false;
             self.brain
@@ -90,7 +91,7 @@ impl Conversation {
             return true;
         }
         // Her words stand as she said them.
-        sink.pending = None;
+        sink.pending.clear();
         sink.failed = false;
         sink.completed = true;
         if !said.is_empty() {

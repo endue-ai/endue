@@ -108,7 +108,10 @@ paths:
       operationId: submitToolResult
       tags: [turns]
       summary: Return a tool result
-      description: Sends the result of a tool.call event and streams the rest of the turn.
+      description: >-
+        Sends the result of a tool.call event and streams the rest of the turn. With
+        parallelToolCalls, results go in the order of their calls, and the turn goes on after the
+        last one.
       requestBody:
         required: true
         content:
@@ -451,6 +454,14 @@ components:
           maxItems: 32
         toolChoice: { $ref: "#/components/schemas/ToolChoice" }
         context: { $ref: "#/components/schemas/TurnContext" }
+        parallelToolCalls:
+          description: >-
+            The client runs the calls of one answer together (endue ADR 0776): the brain sends every
+            call of an answer as its own tool.call before turn.completed with stopReason tool_call,
+            and takes their results in the order of the calls. A result that leaves calls of the
+            answer waiting is answered with turn.completed tool_call alone. Absent or false, one
+            tool.call at a time.
+          type: boolean
       required: [leaseId, message]
       additionalProperties: false
     TurnContext:

@@ -5,6 +5,7 @@ import { SAY_TO_ERIS } from "../eris/look";
 import type { LocalWindowManager } from "../wm/local";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
+import { windowShowing } from "./agent-ref";
 import { mountComposer, wayOf } from "./Composer";
 import type { ShellCtx } from "./context";
 import { Store, sampleState } from "./state";
@@ -51,7 +52,7 @@ describe("the talk line", () => {
         setState: (state: Parameters<ShellCtx["eris"]["setState"]>[0]) =>
           store.set((s) => ({ eris: { ...s.eris, state } })),
       },
-      ticker: { animate: () => Promise.resolve() },
+      ticker: { animate: () => Promise.resolve(), now: () => 0 },
       reduced: () => true,
       keyOf: () => undefined,
       tr: (key: string) => `${store.get().lang}:${key}`,
@@ -281,6 +282,11 @@ describe("the talk line", () => {
     );
     expect(brainSay).not.toHaveBeenCalled();
     expect(notify).not.toHaveBeenCalled();
+    // Sent straight away: no window opens for it, and its face keeps the line (ADR 0775).
+    expect(windowShowing(store.get(), "local:claude")).toBeUndefined();
+    expect(store.get().agentSends).toMatchObject([
+      { view: "local:claude", line: "are you there?" },
+    ]);
     // Sent, the line is empty and folded.
     expect(input.value).toBe("");
     expect(store.get().composer).toMatchObject({ open: false, text: "" });

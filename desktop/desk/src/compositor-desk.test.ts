@@ -24,6 +24,7 @@ function runtime(adopted: string[]) {
     drawer: [],
     wm: { here: "1", windows: { "1": [launcher] } },
     erisWindows: [] as { id: string; glow: number }[],
+    agentWindows: [] as { id: string; glow: number }[],
   };
   // The store's watch, as far as the reporter uses it: told of every change.
   const watching = new Set<() => void>();
@@ -47,7 +48,9 @@ function runtime(adopted: string[]) {
   const release = () => desk.store.set({ adopted: [] });
   /** Eris turns to these windows, or away from them all (`eris/visiting.ts`). */
   const lit = (erisWindows: typeof state.erisWindows) => desk.store.set({ erisWindows });
-  return { desk: desk as never, asleep, states, release, lit, watching };
+  /** The agents at work use these windows (`shell/agent-glow.ts`). */
+  const used = (agentWindows: typeof state.agentWindows) => desk.store.set({ agentWindows });
+  return { desk: desk as never, asleep, states, release, lit, used, watching };
 }
 
 /** The runtime's surface pages, played by the test: each surface's place in its section. */
@@ -259,6 +262,31 @@ describe("the desk the page publishes", () => {
     expect(reports.at(-1)?.lit).toEqual([]);
     stop();
     expect(r.watching.size, "stopped, it no longer listens").toBe(0);
+  });
+
+  it("names the windows an agent at work uses as an agent's, and a window she is at too as hers (ADR 0775)", () => {
+    const { win, tick, pending } = frames();
+    const r = runtime([]);
+    const reports: DeskReport[] = [];
+    const stop = startCompositorDesk(win, r.desk, pages(), (report) => reports.push(report));
+    for (let i = 0; i < 40; i++) tick();
+    r.used([
+      { id: "local:codex", glow: 0.6 },
+      { id: "endue.mail", glow: 0.6 },
+    ]);
+    expect(pending(), "the agents' glow starts the look too").toBe(1);
+    tick();
+    expect(reports.at(-1)?.lit).toEqual([
+      { window: "local:codex", level: 0.6, by: "agent" },
+      { window: "endue.mail", level: 0.6, by: "agent" },
+    ]);
+    r.lit([{ id: "endue.mail", glow: 1 }]);
+    tick();
+    expect(reports.at(-1)?.lit).toEqual([
+      { window: "endue.mail", level: 1 },
+      { window: "local:codex", level: 0.6, by: "agent" },
+    ]);
+    stop();
   });
 
   it("places a surface of its own system layer where the page lays it out, in its layer", () => {

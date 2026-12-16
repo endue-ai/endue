@@ -19,12 +19,13 @@ import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
 import { ASK_ENDUE } from "../system/endue-commands";
+import { openTalk, type Press } from "../system/endue-open";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
 import { helperFace } from "./faces";
 import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
-import { conversationOf, pressRow } from "./row-press";
+import { pressRow } from "./row-press";
 import type { Avoid, Box } from "./said";
 import { RunMatcher } from "./task-runs";
 import { type TaskHandle, trackTask } from "./tasks";
@@ -99,10 +100,11 @@ export function mountTurns(
     s.helpers.filter((row) => batches.has(row.batch));
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
 
-  const press = (row: Row) => pressRow(ctx, row, urls.get(row.key));
-  const conversation = (row: Row) => {
-    const url = conversationOf(row, urls.get(row.key));
-    if (url) void ctx.bridge.studio?.open(url);
+  const press = (row: Row, e?: Press) => pressRow(ctx, row, urls.get(row.key), e);
+  // An endue agent's conversation opens in its window on the desk; ⌘ opens endue.ai (ADR 0774).
+  const conversation = (row: Row, e?: Press) => {
+    const url = urls.get(row.key);
+    openTalk(ctx, { ...(row.agent ? { agent: row.agent } : {}), ...(url ? { url } : {}) }, e);
   };
   const stop = (): boolean => {
     if (!card.running()) return false;
@@ -127,7 +129,7 @@ export function mountTurns(
         if (run) void ctx.bridge.localAgents?.stop(run.runId);
       },
       conversation,
-      openConversation: (url) => void ctx.bridge.studio?.open(url),
+      openConversation: (url, e) => openTalk(ctx, { url }, e),
     },
     announce,
     (row) => helperFace(ctx.store.get(), row),
@@ -186,13 +188,13 @@ export function mountTurns(
     const mine = runs.run(id);
     if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
     if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
-    if (hint.window || hint.agent) mine.do((t) => t.hint(id, hint));
+    if (hint.window || hint.agent) mine.do((t, call) => t.hint(id, hint, call));
     return ({ batch, url, failed, more }: Said) =>
-      mine.do((t) => {
+      mine.do((t, call) => {
         if (batch) t.handed(batch);
         if (url && hint.agent) t.url(`endue:${hint.agent.id}`, url);
-        if (failed !== undefined) t.hint(id, { ...hint, failed });
-        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window });
+        if (failed !== undefined) t.hint(id, { ...hint, failed }, call);
+        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window }, call);
       });
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
@@ -204,7 +206,9 @@ export function mountTurns(
       checked = mergeParts(checked, partsOf(args));
       card.checked(checked);
     }
-    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint);
+    // Calls that run together answer in any order: each answer goes to its own call (ADR 0776).
+    const call = live ? card.callOf(id) : undefined;
+    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint, call);
     return (result) => {
       const said = answered(id, hint, result);
       task(said);
@@ -214,8 +218,9 @@ export function mountTurns(
         work(handed(ctx.store.get()));
       }
       if (said.url && hint.agent) urls.set(`endue:${hint.agent.id}`, said.url);
-      if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed });
-      if (said.more.window && !hint.window) card.hint(id, { ...hint, window: said.more.window });
+      if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed }, call);
+      if (said.more.window && !hint.window)
+        card.hint(id, { ...hint, window: said.more.window }, call);
     };
   });
 

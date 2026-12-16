@@ -38,7 +38,7 @@ test("Eris has idle, hover and editing states with keyboard and pointer input", 
   await page.keyboard.press("Enter");
   await expect(page.locator(".absorb")).toHaveText("hello pond");
   await page.mouse.move(1000, 600);
-  await page.keyboard.press("Alt+Space");
+  await page.keyboard.press("Enter");
   await expect(page.locator(".composer-input")).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(pill).toHaveAttribute("data-state", "idle");
@@ -123,8 +123,9 @@ test("app side windows use the same normal and floating modes", async ({ page })
     .getByRole("button")
     .first()
     .focus();
-  await page.keyboard.press("Alt+Space");
-  await expect(page.locator(".composer-input")).toBeFocused();
+  // Enter presses the app's own button: the line opens with it only from the desk (ADR 0771).
+  await page.keyboard.press("Enter");
+  await expect(page.locator(".composer-input")).not.toBeFocused();
 });
 
 test("live scenery respects reduced motion", async ({ page }) => {

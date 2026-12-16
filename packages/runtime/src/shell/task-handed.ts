@@ -12,6 +12,7 @@ import { rowGist } from "../eris/agent-steps";
 import { erisText } from "../eris/copy";
 import { type Helper, helperLabel, STOP_TASK } from "../eris/delegation";
 import { runGesture } from "../gesture";
+import { openTalk } from "../system/endue-open";
 import { isLocalAgent } from "../system/local-ids";
 import { type Child, h } from "./dom";
 import { icon } from "./icons";
@@ -24,7 +25,7 @@ export const mark = (state: string) =>
     ? icon("check", 14)
     : h("span", { class: "task-mark", "data-state": state, "aria-hidden": "true" });
 
-export const button = (key: string, words: string, press: () => void) =>
+export const button = (key: string, words: string, press: (e: MouseEvent) => void) =>
   h(
     "button",
     { class: "btn btn-outline btn-xs", type: "button", "data-key": key, onClick: press },
@@ -151,9 +152,9 @@ export function handedRow(p: RowParts, r: Helper): Child {
         )
       : h("span", { class: "task-step-text" }, ...text),
     url
-      ? button(`handed-open-${r.id}`, erisText(p.lang, "turn.conversation"), () => {
-          void p.ctx.bridge.studio?.open(url);
-        })
+      ? button(`handed-open-${r.id}`, erisText(p.lang, "turn.conversation"), (e) =>
+          openTalk(p.ctx, { url, ...(r.agent ? { agent: r.agent } : {}) }, e),
+        )
       : null,
     busy(r)
       ? button(`helper-stop-${r.id}`, p.tr("taskStop"), () => {

@@ -143,18 +143,25 @@ export class TurnModel {
     if (step.gist && call.ok) call.gist = step.gist;
   }
 
+  /** The newest call of `command`: the one the desk starts now, as it starts them in order. */
+  newest(command: string): string | undefined {
+    return [...this.calls].findLast(([, c]) => c.command === command)?.[0];
+  }
+
   /**
    * The window or agent a call of `command` names, known once the desk runs it, and whether its
-   * answer says it failed. What the arguments name goes to the newest call of `command`; an answer
-   * goes to the call already on the row it names, as asks to several agents answer in any order.
+   * answer says it failed. `callId` names the call when the run knows it, as calls that run
+   * together answer in any order (ADR 0776). Otherwise what the arguments name goes to the newest
+   * call of `command`, and an answer to the call already on the row it names.
    */
-  hint(command: string, hint: Hint): void {
+  hint(command: string, hint: Hint, callId?: string): void {
     const mine = [...this.calls.values()].filter((c) => c.command === command);
+    const own = callId === undefined ? undefined : this.calls.get(callId);
     const answered =
       hint.failed === undefined
         ? undefined
         : mine.findLast((c) => c.row === componentOf(c, hint).key);
-    const call = answered ?? mine.at(-1);
+    const call = own ?? answered ?? mine.at(-1);
     if (!call) return;
     if (hint.failed !== undefined) this.refuse(call, hint.failed);
     const who = componentOf(call, hint);
