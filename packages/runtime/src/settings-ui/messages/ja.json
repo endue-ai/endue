@@ -518,5 +518,7 @@
   "settingsUi.erisThreadsCalm": "落ち着いて",
   "settingsUi.erisThreadsOff": "オフ",
   "settingsUi.erisThreadsChips": "値のチップを表示",
-  "settingsUi.erisThreadsChipsHint": "空いたデスクの糸のそばに「メールを3件見つけました」のような最新の一行を出します。画面共有中は出しません。"
+  "settingsUi.erisThreadsChipsHint": "空いたデスクの糸のそばに「メールを3件見つけました」のような最新の一行を出します。画面共有中は出しません。",
+  "settingsUi.erisThreadsOutside": "デスクの外にも表示",
+  "settingsUi.erisThreadsOutsideHint": "デスクから出したウインドウや、Erisが使うほかのアプリのウインドウまで糸が届きます。そこで作業している間だけ落ち着いて表示し、画面共有中は出しません。"
 }

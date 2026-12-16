@@ -63,6 +63,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "app_window",
     // What Eris's HUD over other apps shows, and putting it back at the top (ADR 0604).
     "eris_hud",
+    // Her threads that leave the desk, which the overlay over other apps draws on (ADR 0790).
+    "eris_threads",
     // A desk.edit.* command: the Edit menu's command where the keys are (ADR 0296).
     "compositor_edit_command",
     // Accessibility (#57): the tree the platform adapter has, and a screen reader's request, for

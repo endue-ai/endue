@@ -214,4 +214,21 @@ describe("how a turn ends", () => {
     expect(rows.map((r) => r.key).sort()).toEqual(["window:w1", "window:w2", "window:w3"]);
     expect(rows.every((r) => r.calls === 1)).toBe(true);
   });
+
+  it("a_call_into_a_mac_app_is_that_apps_row_outside_the_desk", () => {
+    // ADR 0790: her Mac commands, and a computer call once its arguments name the app.
+    const turn = new TurnModel("Draft the reply in Mail", 0);
+    const find = call("c1", "desk.apple-mail.find", "desk", "Find mail");
+    const click = call("c2", "endue.computer.click", "endue.computer", "Click");
+    turn.step(find.out, 0);
+    turn.step(click.out, 10);
+    expect(turn.rows().map((r) => [r.key, r.name])).toEqual([
+      ["app:os:com.apple.mail", "Mail"],
+      ["app:endue.computer", "Computer"],
+    ]);
+    turn.hint("endue.computer.click", { app: { app: "com.apple.mail", window: 31 } }, "c2");
+    expect(turn.rows()).toMatchObject([
+      { key: "app:os:com.apple.mail", name: "Mail", os: "com.apple.mail", osWindow: 31, calls: 2 },
+    ]);
+  });
 });

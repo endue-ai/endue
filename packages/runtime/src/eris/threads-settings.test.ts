@@ -7,8 +7,10 @@ import {
   chipsOn,
   intensityOf,
   movesAt,
+  outsideOn,
   THREADS_CHIPS,
   THREADS_INTENSITY,
+  THREADS_OUTSIDE,
   THREADS_SETTINGS,
   touchesThreads,
 } from "./threads-settings";
@@ -21,6 +23,8 @@ describe("how strongly her work shows", () => {
     expect(chipsOn(settings)).toBe(true);
     expect(intensityOf(undefined)).toBe("rich");
     expect(chipsOn(undefined)).toBe(true);
+    expect(outsideOn(settings), "outside the desk too (ADR 0790)").toBe(true);
+    expect(outsideOn(undefined)).toBe(true);
     for (const key of Object.keys(THREADS_SETTINGS)) expect(CORE_SETTINGS[key]).toBeDefined();
   });
 
@@ -35,6 +39,8 @@ describe("how strongly her work shows", () => {
     expect(intensityOf(settings)).toBe("rich");
     settings.set(THREADS_CHIPS, false);
     expect(chipsOn(settings)).toBe(false);
+    settings.set(THREADS_OUTSIDE, false);
+    expect(outsideOn(settings)).toBe(false);
   });
 
   it("moves only when rich and motion is not reduced", () => {
@@ -47,6 +53,7 @@ describe("how strongly her work shows", () => {
   it("hears its own keys only", () => {
     expect(touchesThreads([THREADS_INTENSITY])).toBe(true);
     expect(touchesThreads(["desk.theme.motion", THREADS_CHIPS])).toBe(true);
+    expect(touchesThreads([THREADS_OUTSIDE])).toBe(true);
     expect(touchesThreads(["desk.eris.hud"])).toBe(false);
   });
 });

@@ -6,6 +6,7 @@
 
 use crate::marks::{Display, Frame, Hand, Marks, Ring, Tag};
 use crate::steps::arrows;
+use crate::strands::{BEAD, Hue, drawn};
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -65,6 +66,17 @@ pub struct Handed {
     pub name: (String, Frame),
 }
 
+/// A thread to a window outside the desk, as one display draws it (ADR 0790): its rim, whole or in
+/// pieces, and its dots, each a dot's box.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Strung {
+    pub hue: Hue,
+    pub level: f32,
+    pub rim: Frame,
+    pub pieces: Option<Vec<Frame>>,
+    pub dots: Vec<Frame>,
+}
+
 /// What one display's window draws.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Plan {
@@ -78,6 +90,8 @@ pub struct Plan {
     pub kept: Vec<Ringed>,
     pub dots: Vec<Frame>,
     pub hand: Option<Handed>,
+    /// Her threads to windows outside the desk, drawn under everything else.
+    pub strands: Vec<Strung>,
 }
 
 impl Plan {
@@ -88,6 +102,7 @@ impl Plan {
             && self.kept.is_empty()
             && self.dots.is_empty()
             && self.hand.is_none()
+            && self.strands.is_empty()
     }
 }
 
@@ -129,8 +144,35 @@ pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
     {
         plans[at].hand = place_hand(hand, &displays[at]);
     }
+    for strand in &marks.strands {
+        if let Some(at) = most(&strand.to, displays) {
+            let strung = place_strand(&drawn(strand, &marks.covers), strand, &displays[at]);
+            plans[at].strands.push(strung);
+        }
+    }
     plans.retain(|plan| !plan.is_empty());
     plans
+}
+
+/// A strand on the display that holds most of the window it reaches: its rim and pieces there, and
+/// the dots that display holds.
+fn place_strand(
+    drawn: &crate::strands::Drawn,
+    strand: &crate::strands::Strand,
+    display: &Display,
+) -> Strung {
+    let half = BEAD / 2.0;
+    let dots = (drawn.dots.iter())
+        .filter(|p| display.frame.holds(**p))
+        .map(|&(x, y)| local(&Frame::new(x - half, y - half, BEAD, BEAD), display))
+        .collect();
+    Strung {
+        hue: strand.hue,
+        level: strand.level.clamp(0.0, 1.0),
+        rim: local(&drawn.rim, display),
+        pieces: (drawn.pieces.as_ref()).map(|p| p.iter().map(|f| local(f, display)).collect()),
+        dots,
+    }
 }
 
 /// The display `frame` overlaps most, if any.

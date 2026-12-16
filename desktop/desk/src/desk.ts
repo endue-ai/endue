@@ -40,6 +40,7 @@ import { sendThemeToPalette } from "./palette-theme";
 import { installQuit } from "./quit";
 import { shellBridge } from "./shell-bridge";
 import { hudHost } from "./shell-hud";
+import { threadsHost } from "./shell-threads";
 import { readStart, relauncher } from "./start";
 import { nextPaint, reportStartup } from "./startup";
 import { followSystemNotices } from "./system-notices";
@@ -102,6 +103,7 @@ const desk = mountDesk({
   bridge: {
     ...bridge,
     hud: hudHost(),
+    threads: threadsHost(),
     // macOS hears with its own recogniser; elsewhere Eris's hearing model is asked for (ADR 0546).
     // Her local and system voices play through the desk's own output, so she can be cut in on
     // there too (ADR 0759).

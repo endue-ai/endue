@@ -518,5 +518,7 @@
   "settingsUi.erisThreadsCalm": "Ruhig",
   "settingsUi.erisThreadsOff": "Aus",
   "settingsUi.erisThreadsChips": "Wert-Chips zeigen",
-  "settingsUi.erisThreadsChipsHint": "Ein Faden zeigt seine letzte Zeile, etwa wie viele Nachrichten sie fand, auf dem freien Schreibtisch. Nie, solange der Bildschirm geteilt wird."
+  "settingsUi.erisThreadsChipsHint": "Ein Faden zeigt seine letzte Zeile, etwa wie viele Nachrichten sie fand, auf dem freien Schreibtisch. Nie, solange der Bildschirm geteilt wird.",
+  "settingsUi.erisThreadsOutside": "Auch außerhalb des Schreibtischs zeigen",
+  "settingsUi.erisThreadsOutsideHint": "Ihre Fäden reichen bis zu Fenstern, die aus dem Schreibtisch gelöst sind, und zu Fenstern anderer Apps, in denen sie arbeitet, ruhig und nur solange sie dort ist. Nie, solange der Bildschirm geteilt wird."
 }

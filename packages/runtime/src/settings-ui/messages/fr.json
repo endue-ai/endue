@@ -522,5 +522,7 @@
   "settingsUi.erisThreadsCalm": "Calme",
   "settingsUi.erisThreadsOff": "Désactivé",
   "settingsUi.erisThreadsChips": "Afficher les pastilles de valeur",
-  "settingsUi.erisThreadsChipsHint": "Un fil affiche sa dernière ligne, comme le nombre de messages trouvés, sur le bureau libre. Jamais pendant un partage d'écran."
+  "settingsUi.erisThreadsChipsHint": "Un fil affiche sa dernière ligne, comme le nombre de messages trouvés, sur le bureau libre. Jamais pendant un partage d'écran.",
+  "settingsUi.erisThreadsOutside": "Afficher hors du bureau",
+  "settingsUi.erisThreadsOutsideHint": "Ses fils atteignent les fenêtres sorties du bureau et les fenêtres des autres apps où elle travaille, calmes et seulement pendant qu'elle y est. Jamais pendant un partage d'écran."
 }

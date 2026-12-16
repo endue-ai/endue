@@ -111,6 +111,8 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
         // Eris's HUD over other apps: what it shows, and its page's own commands (ADR 0604).
         "eris_hud" => crate::eris_hud::answer(desk, &call.args),
         cmd if cmd.starts_with("hud_") => crate::eris_hud::command(desk, cmd, &call.args),
+        // Her threads that leave the desk, drawn on over other apps (ADR 0790).
+        "eris_threads" => crate::eris_overlay::outside::answer(desk, &call.args),
         // The windows out of the canvas, for checks in development builds (#235).
         "compositor_window" if cfg!(debug_assertions) && call.args.get("app").is_some() => {
             crate::app_windows::check(desk, &call.args)

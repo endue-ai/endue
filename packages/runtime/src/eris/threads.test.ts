@@ -67,6 +67,18 @@ describe("which threads a task has", () => {
     expect(endue?.view).toBe("endue-agent:hacker");
   });
 
+  it("an app outside the desk names it, and its window, and has no app of the desk's (ADR 0790)", () => {
+    const t = task(1, [
+      row("app:os:com.apple.mail", "working", { name: "Mail", os: "com.apple.mail" }),
+      row("app:os:#31", "working", { name: "Computer", os: "", osWindow: 31 }),
+    ]);
+    const [mail, window] = liveThreads([t], []);
+    expect(mail).toMatchObject({ os: "com.apple.mail", name: "Mail", colour: "gold" });
+    expect(mail?.provider).toBeUndefined();
+    expect(window).toMatchObject({ osWindow: 31 });
+    expect(window?.os).toBeUndefined();
+  });
+
   it("a place done with fades, one waiting for the person is amber, one that failed is red", () => {
     const t = task(1, [
       row("app:endue.calendar", "done"),

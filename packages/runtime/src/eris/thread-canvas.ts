@@ -26,6 +26,7 @@ import { rowOf } from "../shell/hand-over";
 import { IDLE } from "../shell/ticker";
 import { scaleOf } from "../sweep/group";
 import { type Box, boxOf, erisAt, type Seen, windowBox } from "./errand-targets";
+import { outsideBoxes, outsideWay } from "./outside-way";
 import type { Rgb } from "./palette";
 import { mountChips } from "./thread-chips";
 import { divesOf, openBorder, routeRound } from "./thread-dive";
@@ -191,7 +192,7 @@ export function wayTo(
  * A way drawn: its thread and what it ends on; `edge` when that lies off the screen (the canvas
  * zoomed in or panned away, ADR 0550), and the way stops at the screen's edge on its way there.
  */
-export type Placed = Way & { thread: PlacedThread; end: string; edge?: boolean };
+export type Placed = Way & { thread: PlacedThread; end: string; edge?: boolean; outside?: true };
 
 /** The ways of `threads`, one per end each has: to it on the screen, else to the screen's edge. */
 export function waysOf(
@@ -199,10 +200,19 @@ export function waysOf(
   boxes: ReadonlyMap<string, Box>,
   threads: readonly PlacedThread[],
   agent?: AgentEnd,
+  outside?: ReadonlyMap<string, Box>,
 ): Placed[] {
   const from = erisAt(host);
-  return threads.flatMap((thread) =>
-    endsOf(thread, boxes, agent).map((end) => {
+  return threads.flatMap((thread): Placed[] => {
+    // To a window outside the desk: straight toward it, as the overlay goes on (ADR 0790).
+    const there = thread.windows.length ? undefined : outside?.get(thread.id);
+    const straight = there && outsideWay(from, there);
+    if (straight) {
+      const dives = divesOf(straight, [...boxes.values()], BODY_GAP);
+      const end = `outside:${thread.id}`;
+      return [{ thread, end, ...straight, outside: true, ...(dives.length ? { dives } : {}) }];
+    }
+    return endsOf(thread, boxes, agent).map((end) => {
       const edge = edgeToward(from, end.box, host.clientWidth, host.clientHeight);
       const way = edge
         ? wayToEnd(host, boxes, { id: end.id, box: { x: edge.x, y: edge.y, w: 0, h: 0 } })
@@ -216,8 +226,8 @@ export function waysOf(
         ...(dives.length ? { dives } : {}),
         ...(edge ? { edge: true } : {}),
       };
-    }),
-  );
+    });
+  });
 }
 
 /** Mount the canvas and its chips on `host`; returns their end. */
@@ -287,7 +297,8 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     const reduced = !movesAt(intensity, ctx.reduced());
     const boxes = windowBoxes(host, ctx);
     // Off, nothing of her work is drawn round the windows.
-    const ways = intensity === "off" ? [] : waysOf(host, boxes, threads, agentEnd);
+    const outside = outsideBoxes(s, host);
+    const ways = intensity === "off" ? [] : waysOf(host, boxes, threads, agentEnd, outside);
     drawnWays = ways;
     // A task pointed at in the panel: its threads lit, the others dimmed, if it has any here.
     const lit = s.erisThreadLit;
@@ -351,7 +362,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   const off = ctx.ticker.add(draw);
   const offStore = ctx.store.watch(
     // The canvas's zoom and pan move every window with it (ADR 0550).
-    (s) => [s.erisThreads, s.wm.front, s.floats, s.erisThreadLit, s.zoom, s.pan],
+    (s) => [s.erisThreads, s.erisOutside, s.wm.front, s.floats, s.erisThreadLit, s.zoom, s.pan],
     () => ctx.ticker.wake(),
   );
   const offShare = ctx.attention?.watch(() => ctx.ticker.wake());

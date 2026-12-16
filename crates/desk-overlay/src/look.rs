@@ -1,10 +1,14 @@
 //! The overlay's colours, from the theme's tokens: the badges in `primary` with
 //! `primaryForeground` on them, the ring in `accent`, the caption in `tooltip` and `tooltipText`,
-//! a step's badge and its arrows in `accent` too, the hand on the pointer in her own `eris` gold.
+//! a step's badge and its arrows in `accent` too, the hand on the pointer in her own `eris` gold,
+//! and her threads to windows outside the desk in the desk's thread colours (`eris`, `info`,
+//! `textMuted`, `warning`, `danger`, ADR 0760).
 //! A missing token keeps the overlay's own colour; a number or caption that would not read on its
 //! box (under 4.5:1) turns white or near black, whichever reads better.
 
 use desk_compositor::{Color, Tokens};
+
+use crate::strands::Hue;
 
 /// The least contrast of words on their box (WCAG AA for normal text).
 pub const READABLE: f32 = 4.5;
@@ -25,6 +29,8 @@ pub struct Look {
     /// The hand on the pointer: its ring and pill, and the name on the pill.
     pub hand: Color,
     pub hand_text: Color,
+    /// Her threads, by hue: gold, blue, grey, amber, red.
+    pub threads: [Color; 5],
 }
 
 const INK: Color = Color::new(0.067, 0.071, 0.086, 1.0);
@@ -41,6 +47,13 @@ impl Default for Look {
             // Her gold, as the desk's own theme gives `eris`.
             hand: Color::hex(0xe8c98a),
             hand_text: INK,
+            threads: [
+                Color::hex(0xe8c98a),
+                Color::hex(0x60a5fa),
+                Color::hex(0x94a3b8),
+                Color::hex(0xf59e0b),
+                Color::hex(0xef4444),
+            ],
         }
     }
 }
@@ -54,6 +67,14 @@ impl Look {
         let caption = color("tooltip", own.caption);
         let hand = opaque(color("eris", own.hand));
         let ring = color("accent", own.ring);
+        let [gold, blue, grey, amber, red] = own.threads;
+        let threads = [
+            opaque(color("eris", gold)),
+            opaque(color("info", blue)),
+            opaque(color("textMuted", grey)),
+            opaque(color("warning", amber)),
+            opaque(color("danger", red)),
+        ];
         Look {
             badge,
             number: readable(color("primaryForeground", own.number), badge),
@@ -63,7 +84,20 @@ impl Look {
             caption_text: readable(color("tooltipText", own.caption_text), opaque(caption)),
             hand,
             hand_text: readable(INK, hand),
+            threads,
         }
+    }
+
+    /// A thread's colour.
+    pub fn thread(&self, hue: Hue) -> Color {
+        let at = match hue {
+            Hue::Gold => 0,
+            Hue::Blue => 1,
+            Hue::Grey => 2,
+            Hue::Amber => 3,
+            Hue::Red => 4,
+        };
+        self.threads[at]
     }
 }
 

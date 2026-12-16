@@ -26,6 +26,7 @@ import { openTalk, type Press } from "../system/endue-open";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
 import { helperFace } from "./faces";
+import { osHintOf } from "./os-apps";
 import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
 import { pressRow } from "./row-press";
@@ -153,6 +154,8 @@ export function mountTurns(
     (rows) => work(rows ?? []),
   );
 
+  /** Whether `hint` names anything a row is named after: a window, an agent, an app. */
+  const named = (hint: Hint) => !!(hint.window || hint.agent || hint.app);
   /** What a call's arguments (or answer) name: a window, a local agent, an endue agent. */
   const hintOf = (said: unknown): Hint => {
     const named = (said ?? {}) as Record<string, unknown>;
@@ -209,7 +212,7 @@ export function mountTurns(
     if (id === PROGRESS_COMMAND) mine.do((t) => t.plan(planOf(args)));
     if (id === CHECK_COMMAND) mine.do((t) => t.checked(partsOf(args)));
     if (id === AFTER_COMMAND) mine.do((t) => joinTurn(t, turnOf(args)));
-    if (hint.window || hint.agent) mine.do((t, call) => t.hint(id, hint, call));
+    if (named(hint)) mine.do((t, call) => t.hint(id, hint, call));
     return ({ batch, url, failed, more }: Said) =>
       mine.do((t, call) => {
         if (batch) t.handed(batch);
@@ -220,7 +223,9 @@ export function mountTurns(
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
     if (caller !== ERIS) return undefined;
-    const hint = hintOf(args);
+    // A computer call names the app outside the desk it acts in (ADR 0790).
+    const app = osHintOf(id, args);
+    const hint = { ...hintOf(args), ...(app ? { app } : {}) };
     const task = toTask(id, args, hint);
     const live = card.running();
     if (live && id === CHECK_COMMAND) {
@@ -229,7 +234,7 @@ export function mountTurns(
     }
     // Calls that run together answer in any order: each answer goes to its own call (ADR 0776).
     const call = live ? card.callOf(id) : undefined;
-    if (live && id !== CHECK_COMMAND && (hint.window || hint.agent)) card.hint(id, hint, call);
+    if (live && id !== CHECK_COMMAND && named(hint)) card.hint(id, hint, call);
     return (result) => {
       const said = answered(id, hint, result);
       task(said);
