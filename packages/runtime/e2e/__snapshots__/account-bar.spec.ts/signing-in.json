@@ -153,11 +153,35 @@
   {
    "tag": "div",
    "class": "pop-row",
-   "style": {
-    "color": "rgb(243, 241, 236)"
-   },
-   "text": "endue ID",
    "children": [
+    {
+     "tag": "span",
+     "children": [
+      {
+       "tag": "span",
+       "class": "desk-product",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "endue",
+       "children": [
+        {
+         "tag": "svg",
+         "class": "desk-product-mark",
+         "icon": null
+        },
+        {
+         "tag": "span",
+         "class": "desk-product-word",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "ID"
+        }
+       ]
+      }
+     ]
+    },
     {
      "tag": "span",
      "class": "pop-muted",
@@ -177,10 +201,40 @@
    "children": [
     {
      "tag": "p",
-     "style": {
-      "color": "rgb(243, 241, 236)"
-     },
-     "text": "Confirm this code on the endue ID page in your browser."
+     "children": [
+      {
+       "tag": "span",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "Confirm this code on the page in your browser.",
+       "children": [
+        {
+         "tag": "span",
+         "class": "desk-product",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "endue",
+         "children": [
+          {
+           "tag": "svg",
+           "class": "desk-product-mark",
+           "icon": null
+          },
+          {
+           "tag": "span",
+           "class": "desk-product-word",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "ID"
+          }
+         ]
+        }
+       ]
+      }
+     ]
     },
     {
      "tag": "strong",

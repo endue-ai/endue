@@ -38,6 +38,7 @@ const css = `
   border-color: var(--desk-button-primary-border);
   background: var(--desk-button-primary-bg);
   color: var(--desk-button-primary-fg);
+  --desk-product-ink: currentColor;
 }
 :host([variant="primary"]:hover:not([disabled])) {
   border-color: var(--desk-button-primary-hover-border);
@@ -48,6 +49,7 @@ const css = `
   border-color: var(--desk-button-danger-border);
   background: var(--desk-button-danger-bg);
   color: var(--desk-button-danger-fg);
+  --desk-product-ink: currentColor;
 }
 :host([variant="danger"]:hover:not([disabled])) {
   border-color: var(--desk-button-danger-hover-border);

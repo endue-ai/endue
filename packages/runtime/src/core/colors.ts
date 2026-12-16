@@ -16,6 +16,7 @@ export const LIGHT_COLORS = {
   primaryBorder: "#e8e6e5",
   accent: "#18171a",
   star: "#7a6bed",
+  productMark: "#8f7ae8",
   success: "#006c44",
   successForeground: "#ffffff",
   successText: "#006c44",
