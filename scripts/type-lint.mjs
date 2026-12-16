@@ -6,7 +6,8 @@
 //
 //   derived  a text size worked out in page CSS (`calc(var(--desk-text-sm) - 1px)`), not a role
 //   2xs      11px or less outside a badge, a count, a rail or an axis
-//   small    12px or less on body text: a rule that sets it and leaves the colour the text's
+//   small    12px or less on body text: a rule that sets it and leaves the colour the text's (a
+//            status line in its status's text colour is secondary text, as text-muted is)
 //
 // A dense view (a table, the terminal, a code editor) keeps its sizes: a `type: dense` comment marks
 // it, in the file's first comment for the whole file, else on a rule's line, the line before it or
@@ -28,6 +29,8 @@ export const BASELINES = join(ROOT, "scripts/type-lint-baseline");
 export const RULES = ["derived", "2xs", "small"];
 const DENSE = /type:\s*dense/;
 const LABEL = /type:\s*label/;
+/** The colours of secondary text: muted, or a status's own text colour (an error under a field). */
+const SECONDARY = /--desk-(text-muted|(danger|warning|success|info|attention|status-attention)-text)\b/;
 const SKIP_DIRS = new Set(["vendor", "node_modules", "dist", "tests", "e2e", "lib", "test-dom"]);
 /** Where 11px belongs: a count badge, a rail label, a calendar or chart axis. */
 const LABEL_PLACE = /badge|count|rail|axis/i;
@@ -72,7 +75,7 @@ export function judgeRule({ selector, size, color, dense, label }) {
   const px = pxOf(size);
   if (px === undefined || dense) return [];
   if (px <= 11) return label || LABEL_PLACE.test(selector) ? [] : ["2xs"];
-  if (px <= 12 && !/--desk-text-muted/.test(color ?? "")) return ["small"];
+  if (px <= 12 && !SECONDARY.test(color ?? "")) return ["small"];
   return [];
 }
 

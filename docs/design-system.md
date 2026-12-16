@@ -156,7 +156,7 @@ worked out in its CSS.
 | A page header's title (`.desk-header-title`) | `text-lg` (18px) | 600 | `text` |
 | UI text: names, titles, values, a row's first line, a button, a field | `text-sm` (14px) | 400 to 600 | `text` |
 | A document's body (notes, a reader's page) | `text-base` (16px) | 400 | `text` |
-| Secondary text: a row's second line, a hint, a time, a header's sentence | `text-xs` (12px) | 400 | `text-muted` |
+| Secondary text: a row's second line, a hint, a time, a header's sentence | `text-xs` (12px) | 400 | `text-muted`, or a status's `*-text` for a status line (an error under a field) |
 | A count badge, a rail label, a calendar or chart axis | `text-2xs` (11px) | 500 | `text-muted` or the badge's ink |
 
 - Names, titles and values are `text`; `text-muted` is for secondary text only, never for what the
@@ -171,7 +171,8 @@ worked out in its CSS.
 
 `node scripts/type-lint.mjs` counts, per app (and `_runtime`, `_examples`), a text size derived in page
 CSS (`calc(var(--desk-text-sm) - 1px)`), 11px outside a badge, a count, a rail or an axis, and 12px or
-less on body text (a rule that sets it and leaves the colour the text's), outside a dense view.
+less on body text (a rule that sets it and leaves the colour the text's, not `text-muted` or a status's
+`*-text`), outside a dense view.
 `node scripts/icon-lint.mjs` counts every SVG a page or a script makes: an inline `<svg>` or one made
 with `createElementNS`. A file's own drawing (a chart, a diagram, a logo as supplied) carries an
 `icon: own` comment on its line or the line before, or in the file's first comment. Both are ratchets
