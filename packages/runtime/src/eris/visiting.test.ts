@@ -7,6 +7,7 @@ import { Store, sampleState } from "../shell/state";
 import { Ticker } from "../shell/ticker";
 import { THREADS_INTENSITY, THREADS_SETTINGS } from "./threads-settings";
 import {
+  AGENT_VISITING,
   GLOW_IN_MS,
   GLOW_OUT_MS,
   mountVisiting,
@@ -125,6 +126,23 @@ describe("the windows Eris is at", () => {
     await settle();
     expect(section.classList.contains(VISITING)).toBe(false);
     expect(section.style.getPropertyValue("--eris-glow")).toBe("");
+  });
+
+  it("keeps the windows the agents use in an account of their own, marked as theirs (ADR 0775)", async () => {
+    reduced = true;
+    const agents = visitingOf(ctx(), "agent");
+    expect(visitingOf(ctx(), "agent")).toBe(agents);
+    expect(visitingOf(ctx())).not.toBe(agents);
+    const leave = agents.enter("endue.mail", SOFT);
+    expect(store.get().agentWindows).toEqual([{ id: "endue.mail", glow: SOFT }]);
+    expect(glows(), "nothing of hers").toEqual([]);
+    expect(section.classList.contains(AGENT_VISITING)).toBe(true);
+    expect(section.classList.contains(VISITING)).toBe(false);
+    expect(section.style.getPropertyValue("--agent-glow")).toBe(String(SOFT));
+    leave();
+    await settle();
+    expect(store.get().agentWindows).toEqual([]);
+    expect(section.classList.contains(AGENT_VISITING)).toBe(false);
   });
 
   it("nothing fades with reduced motion: lit at once and dark at once", async () => {

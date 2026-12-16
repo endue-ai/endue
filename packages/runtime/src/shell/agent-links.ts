@@ -15,6 +15,7 @@ import { type Box, borderPoint, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { intensityOf, touchesThreads } from "../eris/threads-settings";
 import { desktopId } from "./actions";
+import { mountAgentGlow } from "./agent-glow";
 import { agentLooksAt, agentOfView } from "./agent-ref";
 import type { ShellCtx } from "./context";
 import { attr, listen } from "./dom";
@@ -202,6 +203,8 @@ export function mountAgentLinks(host: HTMLElement, ctx: ShellCtx) {
   const offs = [
     // What the Git and terminal windows show, so an agent at work points at its own (JN-06).
     mountWindowFolders(ctx),
+    // The windows the agents at work use glow in their colour (ADR 0775).
+    mountAgentGlow(ctx),
     ctx.store.watch(
       (s) => [
         s.wm,

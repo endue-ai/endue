@@ -1,8 +1,10 @@
 /**
- * What an agent Eris asked answered, beside its face (ADR 0770): once it answered, a bubble by its
- * floating profile says so, how long it took and the first line of its reply; once it failed, that
- * it failed and why, in its own words. It stays while her thread to the agent does, until the task
- * ends, and is hidden while the screen is shared. A press on it opens where the answer is: the
+ * What an agent answered, beside its face (ADR 0770, ADR 0775): once it answered, a bubble by its
+ * floating profile says so, how long it took and the first line of its reply; once it asks the
+ * person something, what it asks; once it failed, that it failed and why, in its own words. For an
+ * agent Eris asked, it stays while her thread to the agent does, until the task ends; for a line the
+ * talk line sent it (`talk-send.ts`), until the next line or a press on it. The newer of the two
+ * shows. It is hidden while the screen is shared. A press on it opens where the answer is: the
  * agent's session on its screen, or the endue agent's conversation. Her thread carries the same
  * line back to her (`eris/thread-chips.ts`). Its words are the row of her task (`eris/turn-model.ts`).
  */
@@ -10,18 +12,20 @@ import { showsOverApps } from "../attention/state";
 import { erisText } from "../eris/copy";
 import type { ErisThread } from "../eris/threads";
 import type { Row } from "../eris/turn-model";
-import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
+import { agentConversationPage, ENDUE_AGENT_VIEW } from "../system/endue-ids";
 import { openTalk } from "../system/endue-open";
+import { replyGist } from "../system/local-agent-answers";
 import { selectLocalAgent } from "../system/local-agents";
 import { isLocalAgent, LOCAL_VIEW } from "../system/local-ids";
 import { agentOfView, openAgent } from "./agent-ref";
 import type { ShellCtx } from "./context";
 import { h, listen } from "./dom";
 import type { DeskState } from "./state";
+import type { AgentSend } from "./talk-send";
 
 /** An agent's answer as its bubble shows it. */
 export interface AgentSaid {
-  state: "done" | "failed";
+  state: "done" | "asks" | "failed";
   /** The first line of its reply, or why it failed. */
   line: string;
   /** Milliseconds it took, when known. */
@@ -33,15 +37,20 @@ export interface AgentSaid {
 const ASKED = new Set<ErisThread["kind"]>(["agent", "endue"]);
 const gone = (t: ErisThread) => t.phase === "back" || t.phase === "pulled";
 
-/** What agent `view` answered her last, while her thread to it stays; none while it works. */
-export function agentSaid(
-  s: Pick<DeskState, "erisThreads" | "erisTasks">,
-  view: string,
-): AgentSaid | undefined {
+type Seen = Pick<DeskState, "erisThreads" | "erisTasks"> &
+  Partial<Pick<DeskState, "agentSends" | "localRuns">>;
+
+/**
+ * What agent `view` answered last: to the line the talk line sent it, or to her while her thread to
+ * it stays, whichever was asked later; none while it works.
+ */
+export function agentSaid(s: Seen, view: string): AgentSaid | undefined {
   const threads = s.erisThreads.filter((t) => t.view === view && ASKED.has(t.kind) && !gone(t));
   const newest = threads.sort((a, b) => b.task - a.task)[0];
+  const task = newest && s.erisTasks.find((t) => t.key === newest.task);
+  const sent = s.agentSends?.find((x) => x.view === view);
+  if (sent && (!task || sent.at >= task.startedAt)) return sentSaid(s, sent);
   if (!newest) return undefined;
-  const task = s.erisTasks.find((t) => t.key === newest.task);
   const row: Row | undefined = task?.steps?.find((r) => r.key === newest.place);
   if (!row || (row.state !== "done" && row.state !== "failed")) return undefined;
   const url = task?.urls?.[row.key];
@@ -54,9 +63,37 @@ export function agentSaid(
   };
 }
 
+/** What a line sent straight to an agent came to; none while it works. */
+function sentSaid(s: Seen, sent: AgentSend): AgentSaid | undefined {
+  const run = sent.runId ? s.localRuns?.find((r) => r.runId === sent.runId) : undefined;
+  if (run) {
+    if (run.state !== "done" && run.state !== "failed" && run.state !== "stopped") return undefined;
+    const took = run.endedAt ? Date.parse(run.endedAt) - Date.parse(run.startedAt) : undefined;
+    const done = run.state === "done";
+    const line = done ? (replyGist({ state: "done", text: run.text }) ?? "") : (run.error ?? "");
+    return {
+      state: done ? "done" : "failed",
+      line,
+      ...(took !== undefined && Number.isFinite(took) ? { took } : {}),
+    };
+  }
+  if (sent.state === "working") return undefined;
+  return {
+    state: sent.state,
+    line: sent.said ?? "",
+    ...(sent.took !== undefined ? { took: sent.took } : {}),
+  };
+}
+
 /** The bubble's head: answered or failed, and how long it took. */
 export function saidHead(lang: DeskState["lang"], said: AgentSaid): string {
-  const word = erisText(lang, said.state === "done" ? "agentSaid.answered" : "agentSaid.failed");
+  const key =
+    said.state === "done"
+      ? "agentSaid.answered"
+      : said.state === "asks"
+        ? "agentSaid.asks"
+        : "agentSaid.failed";
+  const word = erisText(lang, key);
   if (said.took === undefined || said.took < 100) return word;
   return `${word} · ${erisText(lang, "turn.took", { s: (said.took / 1000).toFixed(1) })}`;
 }
@@ -72,6 +109,19 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
   const bubbles = new Map<HTMLElement, HTMLElement>();
   const press = (view: string, e: MouseEvent) => {
     const s = ctx.store.get();
+    const sent = s.agentSends?.find((x) => x.view === view);
+    if (sent && agentSaid(s, view) === undefined) return;
+    if (sent) {
+      // Opened, the line's answer is seen: its bubble goes.
+      ctx.store.set((now) => ({ agentSends: now.agentSends.filter((x) => x !== sent) }));
+      const ref = agentOfView(view);
+      if (ref?.kind === "local" && isLocalAgent(ref.id))
+        return selectLocalAgent(ctx, ref.id, sent.sessionId);
+      // An endue agent's window on the conversation the line went into; ⌘ opens endue.ai.
+      if (ref?.kind === "endue" && sent.conversationId)
+        return openTalk(ctx, { url: agentConversationPage(ref.id, sent.conversationId) }, e);
+      if (ref) return openAgent(ctx, ref);
+    }
     const said = agentSaid(s, view);
     if (said?.url) {
       // Its conversation in its window on the desk; ⌘ opens endue.ai (ADR 0774).
@@ -132,7 +182,7 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
   const offs = [
     // After the profiles draw in the same change.
     ctx.store.watch(
-      (s) => [s.erisThreads, s.erisTasks, s.floats, s.lang, s.localRuns.length],
+      (s) => [s.erisThreads, s.erisTasks, s.floats, s.lang, s.localRuns, s.agentSends],
       later,
     ),
     ...(ctx.attention ? [ctx.attention.watch(later)] : []),

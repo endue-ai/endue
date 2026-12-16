@@ -67,7 +67,7 @@ function mounted(native: boolean) {
   } as unknown as DeskState);
   const ticker = new Ticker(new ManualClock());
   const settings = new Settings();
-  const ctx = { store, ticker, runtime: { settings } } as unknown as ShellCtx;
+  const ctx = { store, ticker, reduced: () => true, runtime: { settings } } as unknown as ShellCtx;
   cleanups.push(mountAgentLinks(host, ctx), () => ticker.dispose());
   const eris = host.querySelector<HTMLElement>(".eris-anchor") as HTMLElement;
   const claude = host.querySelector<HTMLElement>(".agent-float-anchor") as HTMLElement;

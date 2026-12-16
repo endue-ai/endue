@@ -1,0 +1,186 @@
+/**
+ * A line the talk line sends straight to the agent chosen for it (ADR 0775), with no window opened:
+ * to a local agent, its run (`desk.agents.ask`, with ADR 0099's approval); to an endue agent, its
+ * latest conversation on endue AI (`studio.chat.send`), a new one when it has none, followed until
+ * the run ends. What the agent answered shows beside its face (`agent-said.ts`): the latest line to
+ * each agent is kept in `agentSends` until the next one, or until the person opens it.
+ */
+import type { StudioChatEventData } from "@endue-ai/bridge";
+import { isCancelled } from "../gesture";
+import { agentConversations } from "../surface/endue/thread/side";
+import { replyGist } from "../system/local-agent-answers";
+import type { AgentRef } from "./agent-ref";
+import type { ShellCtx } from "./context";
+import type { DeskState } from "./state";
+
+/** A line sent straight to an agent, and how it stands. */
+export interface AgentSend {
+  view: string;
+  line: string;
+  state: "working" | "done" | "asks" | "failed";
+  /** When it was sent, on the desk's ticker. */
+  at: number;
+  /** How long it took, once it ended. */
+  took?: number;
+  /** The reply's first line, what the agent asks, or why it failed. */
+  said?: string;
+  /** A local agent's run, whose state the desk's runs keep. */
+  runId?: string;
+  /** Where the answer is: the endue agent's conversation, or the local agent's session. */
+  conversationId?: string;
+  sessionId?: string;
+}
+
+type Ctx = Pick<ShellCtx, "store" | "ticker" | "runtime" | "bridge">;
+
+/** A message id endue AI keeps one send of: letters and digits, 8 to 64. */
+function messageId(): string {
+  const bytes = new Uint8Array(12);
+  crypto.getRandomValues(bytes);
+  return `desk_${[...bytes].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+
+/** Keep `send` as agent `send.view`'s latest. */
+function put(ctx: Ctx, send: AgentSend): void {
+  ctx.store.set((s) => ({
+    agentSends: [...(s.agentSends ?? []).filter((x) => x.view !== send.view), send],
+  }));
+}
+
+/** Change the line sent at `at` to its agent, if it is still its latest. */
+function settle(ctx: Ctx, view: string, at: number, change: Partial<AgentSend>): void {
+  const now = ctx.ticker.now();
+  ctx.store.set((s) => ({
+    agentSends: (s.agentSends ?? []).map((x) =>
+      x.view === view && x.at === at
+        ? {
+            ...x,
+            ...change,
+            ...(change.state && change.state !== "working" ? { took: now - at } : {}),
+          }
+        : x,
+    ),
+  }));
+}
+
+/** The first line of `text`, plain. */
+const firstLine = (text: string | undefined) =>
+  replyGist({ state: "done", text: text ?? "" }) ?? (text ?? "").trim();
+
+/**
+ * The endue agent's conversation a line continues: the one its window opens on, its most recently
+ * active of its own (`agentConversations`), if it has one.
+ */
+function latestChat(s: DeskState, agentId: string): string | undefined {
+  const { pinned, recent } = agentConversations(s.endue.conversations, agentId);
+  const at = (c: (typeof recent)[number]) => c.lastMessageAt ?? c.updatedAt;
+  return [...pinned, ...recent].sort((a, b) => at(b).localeCompare(at(a)))[0]?.id;
+}
+
+/** Send `text` to agent `ref` straight away; false when it could not leave. */
+export async function sendToAgent(ctx: Ctx, ref: AgentRef, text: string): Promise<boolean> {
+  const line = text.trim();
+  const at = ctx.ticker.now();
+  put(ctx, { view: ref.view, line, state: "working", at });
+  try {
+    if (ref.kind === "local") await toLocal(ctx, ref, line, at);
+    else if (ref.kind === "endue") await toEndue(ctx, ref, line, at);
+    else throw new Error("This agent is written to in its window.");
+    return true;
+  } catch (error) {
+    // The person backed out of the approval: nothing was sent, so nothing shows.
+    if (isCancelled(error)) drop(ctx, ref.view, at);
+    else settle(ctx, ref.view, at, { state: "failed", said: reasonOf(error) });
+    return false;
+  }
+}
+
+/** Why a send failed, without the command or bridge method put before it. */
+function reasonOf(error: unknown): string {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.replace(/^[a-z][\w.-]*(?:\.[\w-]+)+: (?:[a-z_]+: )?/, "");
+}
+
+/** Forget the line sent at `at` to its agent. */
+function drop(ctx: Ctx, view: string, at: number): void {
+  ctx.store.set((s) => ({
+    agentSends: (s.agentSends ?? []).filter((x) => !(x.view === view && x.at === at)),
+  }));
+}
+
+/** Whether the line sent at `at` is still its agent's latest. */
+const latest = (ctx: Ctx, view: string, at: number) =>
+  (ctx.store.get().agentSends ?? []).some((x) => x.view === view && x.at === at);
+
+async function toLocal(ctx: Ctx, ref: AgentRef, line: string, at: number): Promise<void> {
+  const run = (await ctx.runtime.commands.run("desk.agents.ask", {
+    agent: ref.id,
+    prompt: line,
+  })) as { runId?: string; sessionId?: string } | undefined;
+  // How the run stands is read from the desk's runs, which its events keep.
+  settle(ctx, ref.view, at, {
+    ...(run?.runId ? { runId: run.runId } : {}),
+    ...(run?.sessionId ? { sessionId: run.sessionId } : {}),
+  });
+}
+
+async function toEndue(ctx: Ctx, ref: AgentRef, line: string, at: number): Promise<void> {
+  const studio = ctx.bridge.studio;
+  const thread = studio?.thread;
+  if (!thread) {
+    // An older host: a question of its own, in a new conversation.
+    if (!studio?.ask) throw new Error("This desk cannot write to endue agents.");
+    const answer = await studio.ask({ agentId: ref.id, question: line });
+    settle(ctx, ref.view, at, {
+      conversationId: answer.conversationId,
+      ...endOf(answer.state, answer.text, answer.message),
+    });
+    return;
+  }
+  const conversationId = latestChat(ctx.store.get(), ref.id);
+  let mine: string | undefined = conversationId;
+  const early: StudioChatEventData[] = [];
+  const hear = (e: StudioChatEventData) => {
+    // A newer line to the agent took its place: this one is no longer followed.
+    if (!latest(ctx, ref.view, at)) {
+      off();
+      return;
+    }
+    if (!mine) return void early.push(e);
+    if (e.conversationId !== mine) return;
+    const end = endOf(e.kind, e.text, e.message);
+    if (end) {
+      settle(ctx, ref.view, at, end);
+      off();
+    }
+  };
+  const off = thread.onEvent(hear);
+  try {
+    const sent = await thread.send({
+      agentId: ref.id,
+      ...(conversationId ? { conversationId } : {}),
+      text: line,
+      messageId: messageId(),
+    });
+    mine = sent.conversationId;
+    settle(ctx, ref.view, at, { conversationId: sent.conversationId });
+    for (const e of early.splice(0)) hear(e);
+  } catch (error) {
+    off();
+    throw error;
+  }
+}
+
+/** How a run's end reads beside the agent's face; none while it goes on. */
+function endOf(
+  kind: string,
+  text: string | undefined,
+  message: string | undefined,
+): Partial<AgentSend> | undefined {
+  if (kind === "completed" || kind === "done") return { state: "done", said: firstLine(text) };
+  if (kind === "needsInput") return { state: "asks", said: firstLine(message) };
+  if (kind === "failed" || kind === "interrupted")
+    return { state: "failed", said: firstLine(message) };
+  if (kind === "cancelled") return { state: "failed", said: "" };
+  return undefined;
+}
