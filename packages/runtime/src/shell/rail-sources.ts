@@ -4,8 +4,10 @@
  * the person has let the desk read the calendar (`perm.query` asks nobody; the clock's card asks
  * once, through the feed's shared answer, `feed/reads.ts`); the notices since the centre was last
  * open; do not disturb; the computer's sound, battery and radios, read from the core
- * (`system.state`) every so often and again after the rail changes them; and Eris's timers
- * (`promise/hub.ts`). A look at the computer never runs the System app's command: that would wake
+ * (`system.state`) once the desk has started, every so often and again after the rail changes
+ * them, one look at a time; and Eris's timers (`promise/hub.ts`). A look takes 0.3 to 1 s on a
+ * Mac, and the desk's calls after it wait up to 250 ms for it (ADR 0169): two looks at a start held
+ * the agent directory, and the start with it, 500 ms. A look at the computer never runs the System app's command: that would wake
  * the app, and its window opened at a start and again after it was closed (ADR 0782). The tiles
  * come with the System app all the same, whose commands make the rail's changes. Nothing here
  * leaves the computer, and a source the desk lacks stays empty.
@@ -121,20 +123,26 @@ export function watchRail(ctx: ShellCtx, core: Core | undefined, changed: () => 
   };
   // A failed look waits for the next one; the tile keeps what it had.
   const quietly = (look: () => Promise<void>) => () => void look().catch(() => {});
+  // The looks at the computer go one after another, each once the one before it has answered.
+  let looking = Promise.resolve();
+  const inTurn = (look: () => Promise<void>) => () => {
+    looking = looking.then(look).catch(() => {});
+  };
   const timers: ReturnType<typeof setInterval>[] = [];
   const every = (ms: number, look: () => void) => {
-    look();
     timers.push(setInterval(look, ms));
   };
-  every(EVERY.system, quietly(lookSystem));
-  every(EVERY.radios, quietly(lookRadios));
+  every(EVERY.system, inTurn(lookSystem));
+  every(EVERY.radios, inTurn(lookRadios));
   every(EVERY.calendar, quietly(lookCalendar));
-  // The core's commands arrive with the apps: look again once they are there.
-  void Promise.resolve(ctx.runtime?.apps?.ready ?? ctx.runtime?.ready)
+  quietly(lookCalendar)();
+  // The first look at the computer, once the desk has started: the core's commands arrive with
+  // the apps, and the start's own calls go first.
+  void Promise.resolve(ctx.started ?? ctx.runtime?.apps?.ready ?? ctx.runtime?.ready)
     .then(() => {
       if (!alive) return;
-      quietly(lookSystem)();
-      quietly(lookRadios)();
+      inTurn(lookSystem)();
+      inTurn(lookRadios)();
     })
     .catch(() => {});
 
@@ -200,8 +208,8 @@ export function watchRail(ctx: ShellCtx, core: Core | undefined, changed: () => 
       await lookCalendar().catch(() => {});
     },
     refresh: () => {
-      quietly(lookSystem)();
-      quietly(lookRadios)();
+      inTurn(lookSystem)();
+      inTurn(lookRadios)();
     },
     guess: (patch) => {
       if (!system) return;

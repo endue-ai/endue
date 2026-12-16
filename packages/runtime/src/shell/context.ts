@@ -36,6 +36,12 @@ export interface ShellCtx extends Ctx {
    * attention.changed. Whoever has Eris speak first asks it (`gate.ts`); absent in a desk without.
    */
   attention?: Attention;
+  /**
+   * Resolves once the desk's start is done (`Desk.ready`): a part whose first read is slow waits
+   * for it, so as not to hold the start's calls behind it in the desk's lane (ADR 0169's hold).
+   * Absent in a desk without.
+   */
+  started?: Promise<void>;
   /** Show a line on her HUD for a while without a sound (ADR 0631); absent without a HUD. */
   brief?: (line: string) => void;
   /** Eris's controls for parts that make her react (the composer, the rail). */

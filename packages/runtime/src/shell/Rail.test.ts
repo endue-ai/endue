@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
+
+import type { SystemState } from "@endue-ai/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { hubFor } from "../promise/hub";
 import { card, MINUTE, mount, NOW, parts, type Rig, SYSTEM, settle, tileOf } from "./rail-fixtures";
+import { SYSTEM_RADIOS, SYSTEM_STATE } from "./rail-sources";
 import { sampleState } from "./state";
 
 describe("the rail's live tiles (ADR 0710)", () => {
@@ -136,6 +139,40 @@ describe("a tile's card", () => {
     const ran = rig.run.mock.calls.map(([id]) => id);
     expect(ran).not.toContain("endue.system.state");
     expect(ran).not.toContain("endue.system.radios");
+    expect(tileOf(rig.root, "sound")?.querySelector(".rail-value")?.textContent).toBe("60");
+  });
+
+  it("looks at the computer once the desk has started, one look at a time", async () => {
+    // A look takes 0.3 to 1 s on a Mac, and the desk's calls after it wait up to 250 ms for it
+    // (ADR 0169): the sound's and the radios' looks at a start held the agent directory 500 ms.
+    let start = () => {};
+    const started = new Promise<void>((done) => {
+      start = done;
+    });
+    const asked: unknown[] = [];
+    let answer: (state: SystemState) => void = () => {};
+    rig = mount({
+      started,
+      has: [SYSTEM_STATE, SYSTEM_RADIOS],
+      call: (method, params) => {
+        if (method !== "system.state") return undefined;
+        asked.push(params);
+        return new Promise<SystemState>((done) => {
+          answer = done;
+        });
+      },
+    });
+    await settle();
+    expect(asked).toEqual([]);
+    start();
+    await settle();
+    expect(asked).toEqual([{ scope: { permission: "system:read" } }]);
+    answer(SYSTEM);
+    await settle();
+    expect(asked).toEqual([
+      { scope: { permission: "system:read" } },
+      { scope: { permission: "system:read" }, radios: true },
+    ]);
     expect(tileOf(rig.root, "sound")?.querySelector(".rail-value")?.textContent).toBe("60");
   });
 
