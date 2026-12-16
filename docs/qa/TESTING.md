@@ -707,6 +707,7 @@ Notes opens a 4 MiB note and types in it and while Explorer previews a 7.1 MiB i
 | `session` | None: a policy, no frame | — | — | — |
 | `sheets` | XLSX, ODS, CSV parsed | Worker (`ui/worker.js`), always | Unchanged (confirmed); the lint keeps `book.js`, SheetJS and the ODS reader there | 45.5 MB XLSX (PR #224) |
 | `shell` | None: a policy, no frame | — | — | — |
+| `shortcuts` | None: the person's macOS Shortcuts as rows (one list from the core), each with a tier and at most 16 phrases | Frame | Stays: bounded input | `apps/shortcuts/tests` |
 | `sidebar` | One row per app | Frame | None | — |
 | `slides` | PPTX, PPT, ODP parsed | Worker over 8 MiB, frame below | Unchanged (confirmed; out of scope) | PR #253 fixtures |
 | `social` | None: a connector, data only | — | — | — |

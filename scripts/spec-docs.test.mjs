@@ -173,8 +173,12 @@ describe("spec-docs on the real specs", () => {
   it("renders every event of the real specs", () => {
     const events = consts(bridge, "event");
     assert.ok(events.length >= 10, `found only ${events.length} events`);
+    // Looked up under Events: a name can be a method's too (computer.point rings what it is asked
+    // to and tells the desk it did).
+    const page = pages["bridge.md"];
+    const part = page.slice(page.indexOf("\n## Events\n"));
     for (const event of events) {
-      const text = section(pages["bridge.md"], `\`${event}\``);
+      const text = section(part, `\`${event}\``);
       assert.ok(text.includes("**Data**"), `${event} has no data`);
       assert.ok(text.includes("**Permission:**"), `${event} does not say who receives it`);
     }
