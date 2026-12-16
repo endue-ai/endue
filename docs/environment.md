@@ -72,6 +72,8 @@ read counts as unset, and one line in the log says so.
 | `DESK_RENAME_SMOKE_PUBLISHER` | path | scripts/github-upgrade-path.mjs | The script that publishes in the test of the repository's new name. |
 | `DESK_SHELL_REQUIRE_PROBE` | flag | off | Fails the shell's tests that need a built bundle where there is none, rather than skip them. |
 | `DESK_SOCKET_ANSWERS` | 0 or 1 | 0 | `1` lets the desk's socket grant, answer prompts and approve for the person. |
+| `DESK_SPEAKER_MODEL` | path | none | The speaker model's file the voice check's test on recorded voices loads. |
+| `DESK_SPEAKER_SET` | path | none | The recorded voices that test runs on, laid out as the measurement's. |
 | `DESK_SYS_TEST_ADD` | text | none | A `NAME=value` for the environment of a child of desk-sys's tests. |
 | `DESK_SYS_TEST_CHILD` | text | none | What a child of desk-sys's tests does. |
 | `DESK_SYS_TEST_DIR` | path | none | The folder a child of desk-sys's tests works in. |
