@@ -9,11 +9,14 @@
 // shell page to time. So each press first takes the keyboard, and a press that still went through a
 // surface is named and pressed again.
 //
-// takeKeyboard, armProbe, readProbe and paletteShown run in the shell page: support/probe.ts hands
+// takeKeyboard, armProbe, readProbe and talkLineOpen run in the shell page: support/probe.ts hands
 // each one whole to browser.execute, so they use the page's globals only, never a name from this
 // module or an import. Unit tested in probe.test.ts (jsdom).
 
-/** What a key is expected to change: the palette's surface shown, or the focus moved. */
+/**
+ * What a key is expected to change: the palette's key (Mod+K) opens the desk's talk line, where the
+ * desk is searched (ADR 0732), or the focus moved.
+ */
 export type Change = "palette" | "focus";
 
 /** What an armed probe saw (window.__deskProbe). */
@@ -49,12 +52,7 @@ export function armProbe(change: Change): void {
   const before = document.activeElement;
   const changed =
     change === "palette"
-      ? () => {
-          const section = document.querySelector<HTMLElement>(
-            '.desk-surface[data-surface="desk.palette"]',
-          );
-          return section !== null && !section.hidden;
-        }
+      ? () => document.querySelector<HTMLElement>(".talk-pill")?.dataset.state === "edit"
       : () => document.activeElement !== before;
   const modifier = (key: unknown) => ["Control", "Shift", "Alt", "Meta"].includes(String(key));
   const once = (seen: (painted: number) => void) => {
@@ -92,10 +90,9 @@ export function readProbe(): Probe {
   return (window as unknown as { __deskProbe?: Probe }).__deskProbe ?? {};
 }
 
-/** Whether the palette's surface is shown (armProbe looks for the same section). */
-export function paletteShown(): boolean {
-  const section = document.querySelector<HTMLElement>('.desk-surface[data-surface="desk.palette"]');
-  return section !== null && !section.hidden;
+/** Whether the desk's talk line is open for typing (armProbe looks for the same state). */
+export function talkLineOpen(): boolean {
+  return document.querySelector<HTMLElement>(".talk-pill")?.dataset.state === "edit";
 }
 
 /** How many times a key that went through a frame is pressed again. */

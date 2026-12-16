@@ -67,6 +67,7 @@ defineUiApp({
           if (session) app?.focus(session.id);
         },
         ratio: (tab, path, ratio, min) => app?.ratio(tab, path, ratio, min),
+        pane: (direction) => app?.focusPane(direction),
       },
       options(),
       {

@@ -1,19 +1,33 @@
 /**
- * desk.eris.approvals (ADR 0464): how often Eris's irreversible calls wait for the person. The core
- * holds those calls, so the runtime writes the person's choice to it as its own `eris.approvals`,
- * once the settings are in and after each change. Agents cannot change it (settings-commands.ts).
+ * Eris's settings the core acts on, written to it as its own once the settings are in and after
+ * each change. desk.eris.approvals (ADR 0464): how often her irreversible calls wait for the person,
+ * the core's `eris.approvals`. desk.eris.check (ADR 0671): her check before she says a task is
+ * done, the core's `eris.check`, which leaves the check out of her turns while it is off. Agents
+ * cannot change the approvals (settings-commands.ts).
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import { ERIS_APPROVALS } from "../core/defaults";
+import { CHECK_SETTING } from "../eris/check";
 import type { Settings } from "../settings";
 import { mirrorSetting } from "./language";
 
 /** The setting in the core, which reads no value as `important`. */
 export const CORE_ERIS_APPROVALS = "eris.approvals";
+/** The setting in the core, which reads no value as on. */
+export const CORE_ERIS_CHECK = "eris.check";
 
-export function mirrorApprovals(
+export function mirrorEris(
   settings: Pick<Settings, "get" | "onChange">,
   bridge: Pick<BridgeClient, "call">,
 ): { synced: Promise<void>; stop(): void } {
-  return mirrorSetting(settings, bridge, ERIS_APPROVALS, CORE_ERIS_APPROVALS, "important");
+  const mirrors = [
+    mirrorSetting(settings, bridge, ERIS_APPROVALS, CORE_ERIS_APPROVALS, "important"),
+    mirrorSetting(settings, bridge, CHECK_SETTING, CORE_ERIS_CHECK, true),
+  ];
+  return {
+    synced: Promise.all(mirrors.map((mirror) => mirror.synced)).then(() => undefined),
+    stop: () => {
+      for (const mirror of mirrors) mirror.stop();
+    },
+  };
 }

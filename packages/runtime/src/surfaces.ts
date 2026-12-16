@@ -53,6 +53,8 @@ export class SurfaceHost {
   readonly #kept = new Set<string>();
   /** The surfaces a saved session puts back that have not opened yet (`returning`). */
   readonly #returning = new Set<string>();
+  /** The page's own field an overlay took the keys from (the talk line's): it has them back once none shows. */
+  #fieldBefore: HTMLElement | undefined;
   readonly #listeners = new Set<() => void>();
 
   /** Without `edges`, edge surfaces sit in `container` like the rest; without `pages`, frames. */
@@ -196,7 +198,8 @@ export class SurfaceHost {
    * Show or hide a surface without unloading it; a shown surface takes the keyboard focus. An
    * overlay with the focus that hides gives it to the overlay still shown in front (a permission
    * question answered over the palette leaves the keys with the palette, not with the window under
-   * them both).
+   * them both), and the last one gives it back to the page's own field it took it from (a question
+   * answered while the talk line was open leaves the keys there, ADR 0732).
    */
   show(id: string, visible: boolean): void {
     const section = this.#surfaces.get(id);
@@ -207,6 +210,9 @@ export class SurfaceHost {
     if (!visible) {
       const front = had ? this.#frontOverlay() : undefined;
       if (front) this.#focusView(front);
+      const field = this.#fieldBefore;
+      if (this.#frontOverlay() === undefined) this.#fieldBefore = undefined;
+      if (had && !front && field?.isConnected) field.focus();
       return;
     }
     // An overlay shown over another (the palette over a view) is drawn above it; the asking
@@ -217,7 +223,12 @@ export class SurfaceHost {
     if (!asks && this.#asking()) return;
     // An overlay shows when it is called for: it takes the keys, its page loading again or not
     // (an overlay sleeps until it is first shown, ADR 0453).
-    if (this.overlay(id)) this.#pages.focused(id, section);
+    if (this.overlay(id)) {
+      const active = section.ownerDocument.activeElement;
+      const own = active instanceof HTMLElement && active !== section.ownerDocument.body;
+      if (own && !active.closest(".desk-surface")) this.#fieldBefore = active;
+      this.#pages.focused(id, section);
+    }
     this.#focusView(id);
   }
 

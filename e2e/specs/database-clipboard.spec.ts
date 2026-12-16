@@ -1,9 +1,10 @@
-// A copy from endue.database reaches the system clipboard when the person asks for it in the
-// palette (#504, ADR 0318). The palette runs the command in another page, so the app's page has
-// no key or press of its own to write with: the shell gives it one for a command the palette runs or
-// a question it answers, and lends it the focus when another window is in use. A clipboard call
-// the person did not start is refused at once, never left hanging. A copy past 100,000 cells asks
-// first in the palette. Every check reads the clipboard back through a paste in the app's page
+// A copy from endue.database reaches the system clipboard when the person asks for it on the talk
+// line (#504, ADR 0318), where ⌘K searches the desk and the app's questions are asked (ADR 0732,
+// ADR 0755). The command runs from another page, so the app's page has no key or press of its own
+// to write with: the shell gives it one for a question the person answers there, and lends it the
+// focus when another window is in use. A clipboard call the person did not start is refused at
+// once, never left hanging. A copy past 100,000 cells asks first on the line. Every check reads the
+// clipboard back through a paste in the app's page
 // (Mod+V, whose event carries the text and the HTML the clipboard holds) and, on macOS, `pbpaste`
 // too. The keys are winit's, fed to the compositor (support/compositor.ts); the app opens a
 // SQLite file the spec writes with `sqlite3`, and is skipped where there is none.
@@ -13,11 +14,11 @@ import { $, browser, expect } from "@wdio/globals";
 import { click, feed, keyPress, pointIn } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
+import { talk, talkAsks } from "../support/talk";
 import { byId, clearDesk, deskNow, run, windowUntil } from "../support/windows";
 
 const DATABASE = "endue.database";
 const HOST = "main.endue-database";
-const PALETTE = "desk.palette";
 const HELLO = "e2e.hello";
 const mac = process.platform === "darwin";
 const MOD: Record<string, boolean> = mac ? { meta: true } : { ctrl: true };
@@ -46,34 +47,22 @@ async function type(text: string) {
   }
 }
 
-/** The palette's question and its first rows. */
-const palette = () =>
-  inFrame(PALETTE, () =>
-    browser.execute(() => ({
-      title: document.querySelector("[data-testid=title]")?.textContent ?? "",
-      rows: [...document.querySelectorAll("[role=option] .label")].map((r) => r.textContent),
-    })),
-  );
-
-async function paletteAsks(title: string) {
-  await browser.waitUntil(async () => (await palette()).title === title, {
-    timeout: 10_000,
-    timeoutMsg: `the palette never asked "${title}"`,
-  });
-}
-
 /** Mod+K, the command picked by its words, then each answer typed and picked in turn. */
-async function fromPalette(words: string, ...answers: Array<[title: string, typed: string]>) {
+async function fromTalkLine(words: string, ...answers: Array<[title: string, typed: string]>) {
   await chord(MOD, "k", "KeyK");
-  await paletteAsks("Search endue");
-  await type(words);
-  await browser.waitUntil(async () => (await palette()).rows[0] === `Database: ${words}`, {
+  await browser.waitUntil(async () => (await talk()).open, {
     timeout: 10_000,
-    timeoutMsg: `the palette never offered "${words}"`,
+    timeoutMsg: "⌘K never opened the talk line",
+  });
+  await type(words);
+  // What holds the words whole is the first row, the one Enter runs (ADR 0732).
+  await browser.waitUntil(async () => (await talk()).rows[0] === `Database: ${words}`, {
+    timeout: 10_000,
+    timeoutMsg: `the talk line never offered "${words}" first`,
   });
   await enter();
   for (const [title, typed] of answers) {
-    await paletteAsks(title);
+    await talkAsks(title, 10_000);
     await type(typed);
     await browser.pause(300);
     await enter();
@@ -167,7 +156,7 @@ const forget = (text: string) => {
 };
 
 (has("sqlite3") ? describe : describe.skip)(
-  "database: a copy from the palette reaches the clipboard",
+  "database: a copy asked for on the talk line reaches the clipboard",
   () => {
     let kept: string | undefined;
 
@@ -240,9 +229,9 @@ const forget = (text: string) => {
       expect(answers).toEqual({ active: false, write: "NotAllowedError", read: "NotAllowedError" });
     });
 
-    it("Copy as TSV from the palette puts the rows and an HTML table on the clipboard", async () => {
+    it("Copy as TSV from the talk line puts the rows and an HTML table on the clipboard", async () => {
       forget("before");
-      await fromPalette("copy the result as", ["Database: copy the result as", "tsv"]);
+      await fromTalkLine("copy the result as", ["Database: copy the result as", "tsv"]);
       await says("Copied as TSV.");
       if (mac) expect(pbpaste()).toBe(PEOPLE_TSV);
       const back = await pasted();
@@ -251,12 +240,12 @@ const forget = (text: string) => {
       expect(back.html).toContain(PEOPLE_ROWS);
     });
 
-    it("Copy as CSV from the palette while another window is in use", async () => {
+    it("Copy as CSV from the talk line while another window is in use", async () => {
       forget("before");
       await run("desk.apps.open", { app: HELLO });
       await windowUntil(HELLO, (w) => !w.hidden, "the hello window shows");
       await inUse(HELLO);
-      await fromPalette("copy the result as", ["Database: copy the result as", "csv"]);
+      await fromTalkLine("copy the result as", ["Database: copy the result as", "csv"]);
       await says("Copied as CSV.");
       const csv = "id,name,note\r\n1,Ada,one\r\n2,Bob,";
       if (mac) expect(pbpaste()).toBe(csv);
@@ -273,7 +262,7 @@ const forget = (text: string) => {
       expect((await pasted()).text).toBe("1");
     });
 
-    it("a copy past 100,000 cells asks first: No copies nothing, Yes copies it all", async () => {
+    it("a copy past 100,000 cells asks first: keeping copies nothing, Copy copies it all", async () => {
       await run("endue.database.open-table", { connection: "shop", schema: "", table: "wide" });
       await browser.waitUntil(
         async () => (await inFrame(DATABASE, () => $("#page").getText())).startsWith("1–500"),
@@ -281,22 +270,19 @@ const forget = (text: string) => {
       );
       forget("before");
       const question = "Copy 120,000 cells to the clipboard?";
-      await fromPalette("copy the result as", ["Database: copy the result as", "tsv"]);
-      await paletteAsks(question);
-      expect((await palette()).rows).toEqual(["Yes", "No"]);
-      await inFrame(PALETTE, () =>
-        browser.saveScreenshot("e2e/test-results/database-clipboard-question.png"),
-      );
-      await type("no");
+      await fromTalkLine("copy the result as", ["Database: copy the result as", "tsv"]);
+      // The line asks a yes or no in its own words, the answer that changes nothing first.
+      expect(await talkAsks(question, 10_000)).toEqual(["Keep everything as it is", "Copy"]);
+      await type("keep");
       await browser.pause(300);
       await enter();
       await says("Nothing copied.");
       if (mac) expect(pbpaste()).toBe("before");
 
-      await fromPalette(
+      await fromTalkLine(
         "copy the result as",
         ["Database: copy the result as", "tsv"],
-        [question, "yes"],
+        [question, "copy"],
       );
       await says("Copied as TSV.");
       const back = await pasted();

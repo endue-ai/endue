@@ -3,11 +3,20 @@
  * minute (and once a second while a timer runs); today's events from the desk's index, only once
  * the person has let the desk read the calendar (`perm.query` asks nobody; the clock's card asks
  * once, through the feed's shared answer, `feed/reads.ts`); the notices since the centre was last
- * open; do not disturb; the computer's sound, battery and radios through `endue.system.*`, looked
- * at every so often and again after the rail changes them; and Eris's timers (`promise/hub.ts`).
- * Nothing here leaves the computer, and a source the desk lacks stays empty.
+ * open; do not disturb; the computer's sound, battery and radios, read from the core
+ * (`system.state`) every so often and again after the rail changes them; and Eris's timers
+ * (`promise/hub.ts`). A look at the computer never runs the System app's command: that would wake
+ * the app, and its window opened at a start and again after it was closed (ADR 0782). The tiles
+ * come with the System app all the same, whose commands make the rail's changes. Nothing here
+ * leaves the computer, and a source the desk lacks stays empty.
  */
-import type { BridgeClient, DataReadPermission, EventItem, SystemState } from "@endue-ai/bridge";
+import type {
+  BridgeClient,
+  DataReadPermission,
+  EventItem,
+  SystemReadPermission,
+  SystemState,
+} from "@endue-ai/bridge";
 import { readsOf } from "../feed/reads";
 import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "./context";
@@ -24,6 +33,7 @@ export const EVERY = { system: 30 * SECOND, radios: 2 * MINUTE, calendar: 5 * MI
 type Core = Pick<BridgeClient, "call">;
 type Calendar = "unknown" | "off" | "on";
 const EVENTS: DataReadPermission = { permission: "data:read", kinds: ["event"] };
+const COMPUTER: SystemReadPermission = { permission: "system:read" };
 
 export interface RailSources {
   facts(): Pick<RailFacts, "now" | "next" | "unread" | "dnd" | "system" | "timers">;
@@ -64,15 +74,18 @@ export function watchRail(ctx: ShellCtx, core: Core | undefined, changed: () => 
   const has = (id: string) => typeof commands?.has === "function" && commands.has(id);
 
   const lookSystem = async () => {
-    if (!has(SYSTEM_STATE)) return;
-    const state = (await commands?.run(SYSTEM_STATE)) as SystemState | undefined;
+    if (!core || !has(SYSTEM_STATE)) return;
+    const state = await core.call("system.state", { scope: COMPUTER });
     if (!state || typeof state.volume !== "number") return;
     system = state;
     told();
   };
   const lookRadios = async () => {
-    if (!has(SYSTEM_RADIOS)) return;
-    const said = (await commands?.run(SYSTEM_RADIOS)) as Partial<SystemState> | undefined;
+    if (!core || !has(SYSTEM_RADIOS)) return;
+    const said: Partial<SystemState> | undefined = await core.call("system.state", {
+      scope: COMPUTER,
+      radios: true,
+    });
     radios = {
       ...(said?.wifi ? { wifi: said.wifi } : {}),
       ...(said?.bluetooth ? { bluetooth: said.bluetooth } : {}),

@@ -3,10 +3,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   armProbe,
   type Probe,
-  paletteShown,
   pressUntilTimed,
   readProbe,
   takeKeyboard,
+  talkLineOpen,
 } from "./probe";
 
 /**
@@ -41,9 +41,13 @@ function forwarded(host: string, name: string) {
 const NOTES = "main.desk-notes";
 const PAGE = `
   <section class="desk-surface" data-surface="desk.notes" tabindex="-1"><div data-surface-host="${NOTES}" tabindex="-1"></div></section>
-  <section class="desk-surface desk-surface--overlay" data-surface="desk.palette" hidden></section>`;
+  <div class="talk-pill" data-state="idle"></div>`;
 const section = (id: string) =>
   document.querySelector<HTMLElement>(`.desk-surface[data-surface="${id}"]`) as HTMLElement;
+/** Open or close the desk's talk line as the desk's page does. */
+const line = (open: boolean) => {
+  (document.querySelector(".talk-pill") as HTMLElement).dataset.state = open ? "edit" : "idle";
+};
 const notesFrame = () => section("desk.notes").querySelector("[data-surface-host]") as HTMLElement;
 
 beforeEach(() => {
@@ -77,14 +81,14 @@ describe("the input-latency probe in the shell page", () => {
     expect(inPage(takeKeyboard)()).toBe("desk.notes");
   });
 
-  it("times a key from its keydown in the shell page to the frame after the palette's surface shows", () => {
+  it("times a key from its keydown in the shell page to the frame after the talk line opens", () => {
     inPage(armProbe)("palette");
     key("Control");
     expect(frames).toHaveLength(0);
     key("k", 990);
     tick(1016);
     expect(probe()).toEqual({});
-    section("desk.palette").hidden = false;
+    line(true);
     tick(1033);
     expect(probe()).toEqual({});
     tick(1050);
@@ -115,7 +119,7 @@ describe("the input-latency probe in the shell page", () => {
     forwarded(NOTES, "k");
     tick(1016);
     expect(probe()).toEqual({});
-    section("desk.palette").hidden = false;
+    line(true);
     tick(1033);
     tick(1050);
     expect(probe()).toEqual({ frame: "desk.notes" });
@@ -125,12 +129,12 @@ describe("the input-latency probe in the shell page", () => {
     expect(probe()).toEqual({ frame: "desk.notes" });
   });
 
-  it("says whether the palette's surface is shown", () => {
-    expect(inPage(paletteShown)()).toBe(false);
-    section("desk.palette").hidden = false;
-    expect(inPage(paletteShown)()).toBe(true);
+  it("says whether the talk line is open", () => {
+    expect(inPage(talkLineOpen)()).toBe(false);
+    line(true);
+    expect(inPage(talkLineOpen)()).toBe(true);
     document.body.innerHTML = "";
-    expect(inPage(paletteShown)()).toBe(false);
+    expect(inPage(talkLineOpen)()).toBe(false);
   });
 });
 

@@ -1,10 +1,11 @@
 /**
  * Where Eris's feed looks (ADR 0625), each source behind its switch in Settings › Eris voice:
  * the calendar and the mail in the desk's index (`data.query`, data:read of that kind asked of the
- * core once, `reads.ts`), the computer through `endue.system.state` (battery and disk), and the notices
- * Usage, Traffic and Fleet raise. Nothing here leaves the computer.
+ * core once, `reads.ts`), the computer's battery and disk as the core reads them (`system.state`,
+ * while the System app is there; its command would wake the app and open its window, ADR 0782),
+ * and the notices Usage, Traffic and Fleet raise. Nothing here leaves the computer.
  */
-import type { BridgeClient, EventItem, Language, MessageItem, SystemState } from "@endue-ai/bridge";
+import type { BridgeClient, EventItem, Language, MessageItem } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
 import { readsOf } from "./reads";
 import { BATTERY, batteryItem, DISK, diskItem, mailItem, meetingItem, noticeItem } from "./rules";
@@ -87,7 +88,7 @@ export function watchSources(
 
   const system = async () => {
     if (!deps.on("system") || !ctx.runtime.commands.has(SYSTEM_STATE)) return;
-    const state = (await ctx.runtime.commands.run(SYSTEM_STATE)) as SystemState | undefined;
+    const state = await core.call("system.state", { scope: { permission: "system:read" } });
     if (!state?.power) return;
     const now = ctx.wall();
     const battery = batteryItem(state.power, now, lang());

@@ -87,7 +87,7 @@ export function desk(
       commands: {
         define: vi.fn(() => () => {}),
         has: (id: string) => id === "endue.system.state",
-        run: vi.fn(async () => system),
+        run: vi.fn(async () => undefined),
       },
       notices: {
         onPushed: (listener: (n: Notice) => void) => {
@@ -106,6 +106,8 @@ export function desk(
         params: { query?: { kinds?: string[] }; permission?: { kinds?: string[] } },
       ) => {
         if (method === "perm.request") return { granted: true };
+        // The computer as the core reads it: the feed never runs the System app's command.
+        if (method === "system.state") return system;
         if (method !== "data.query") return {};
         const kind = params.query?.kinds?.[0];
         return { items: kind === "event" ? events : kind === "message" ? messages : [] };

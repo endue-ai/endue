@@ -41,6 +41,7 @@ import { wireProgram } from "./wire.js";
  *   move(id: string, index: number): unknown, restart(id: string): unknown, attend(): unknown,
  *   session?(id: string): import("./types.js").Session | undefined,
  *   split?(id: string, direction: import("./layout.js").Split): unknown,
+ *   pane?(direction: import("./layout.js").Direction): unknown,
  *   ratio?(tab: string, path: string, ratio: number, min: import("./layout.js").Min): unknown,
  * }} Actions
  * @typedef {{

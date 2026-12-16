@@ -8,18 +8,19 @@
 //
 // Every card answers, the first or the seventh: a press on its button, Escape, Tab and Enter,
 // with a window's edge under its buttons (a press there went to the page alone, which gave the keys
-// to the window in use), after the palette opened and closed, over the palette (which has the keys
-// again once it is answered), two at once, and one right after the last one hid.
+// to the window in use), after the talk line opened and closed, over the talk line (which has the
+// keys again once it is answered; ⌘K opens it in the desk's own page, ADR 0732), two at once, and
+// one right after the last one hid.
 import { $, browser, expect } from "@wdio/globals";
 import { DeskSocket, socketPath } from "../perf/support/socket";
 import { click, feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import { drag, titleAt } from "../support/gestures";
+import { DESK_PAGE, talk } from "../support/talk";
 import { deskNow, inUse, openApps, rectOf, run, windowUntil } from "../support/windows";
 
 const PERMISSIONS = "endue.permissions";
-const PALETTE = "main.desk-palette";
 const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
 
 interface Stats {
@@ -89,13 +90,22 @@ const buttonsOf = (panel: string) =>
 /** A question's allowing buttons wait this long after it comes (ADR 0438, ARM_MS). */
 const ARMED = async () => browser.pause(700);
 
-/** A real Tab reaches the next button once the overlay's renderer receives it. */
+/**
+ * Tab until Allow once has the focus: a real Tab moves it once the overlay's renderer receives it.
+ * The card has three answers (ADR 0636) and Tab goes round them, so from Don't allow, the last,
+ * Allow once is two away; each Tab is seen to move the focus before the next.
+ */
 async function tabToAllowOnce(): Promise<void> {
-  await feed(keyPress("Tab", "Tab", "\t"));
-  await until(
-    "Tab did not focus Allow once",
-    async () => (await buttonsOf("#prompt")).focused === "Allow once",
-  );
+  for (let presses = 0; presses < 3; presses++) {
+    const from = (await buttonsOf("#prompt")).focused;
+    if (from === "Allow once") return;
+    await feed(keyPress("Tab", "Tab", "\t"));
+    await until(
+      `Tab did not move the focus from ${from}`,
+      async () => (await buttonsOf("#prompt")).focused !== from,
+    );
+  }
+  expect((await buttonsOf("#prompt")).focused).toBe("Allow once");
 }
 
 describe("a permission question always reaches the person", () => {
@@ -249,7 +259,10 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
   /** The window whose left edge runs under the card's buttons. */
   let edge = { id: "", x: 0, y: 0, h: 0 };
 
-  /** Press the card's `text` button where the window's left grip lies under it. */
+  /**
+   * Press the card's `text` button where the window's left grip lies under it. The answers stand in
+   * a row (ADR 0636), and the edge runs under Allow once, the one these presses answer with.
+   */
   async function pressOverEdge(text: string): Promise<void> {
     const [, y] = await middleOf(text);
     const at: [number, number] = [edge.x + 4, y];
@@ -286,11 +299,11 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     await until("the overlay stayed up", async () => !(await overlay()).shown);
   });
 
-  it("after the palette opened and closed, Tab and Enter answer the next card", async () => {
+  it("after the talk line opened and closed, Tab and Enter answer the next card", async () => {
     await chord(MOD, "k", "KeyK", "k");
-    await until("the palette never had the keys", async () => (await focused()) === PALETTE);
+    await until("the talk line never had the keys", async () => (await focused()) === DESK_PAGE);
     await feed(keyPress("Escape", "Escape"));
-    await until("the palette kept the keys", async () => (await focused()) !== PALETTE);
+    await until("the talk line stayed open", async () => !(await talk()).open);
     const { answer } = await card("three.example");
     await tabToAllowOnce();
     await ARMED();
@@ -298,17 +311,21 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     expect(await within(answer, "Enter never answered")).toMatchObject({ granted: true });
   });
 
-  it("a card over the palette is in front with the keys; answered, the palette has them", async () => {
+  it("a card over the talk line is in front with the keys; answered, the line has them", async () => {
     await chord(MOD, "k", "KeyK", "k");
-    await until("the palette never had the keys", async () => (await focused()) === PALETTE);
+    await until("the talk line never had the keys", async () => (await focused()) === DESK_PAGE);
     const { answer } = await card("four.example");
-    await pressOverEdge("Don't allow");
+    await ARMED();
+    await pressOverEdge("Allow once");
     expect(await within(answer, "the press never reached the card")).toMatchObject({
-      granted: false,
+      granted: true,
     });
-    await until("the palette never had the keys again", async () => (await focused()) === PALETTE);
+    await until(
+      "the talk line never had the keys again",
+      async () => (await focused()) === DESK_PAGE && (await talk()).open,
+    );
     await feed(keyPress("Escape", "Escape"));
-    await until("Escape never closed the palette", async () => (await focused()) !== PALETTE);
+    await until("Escape never closed the talk line", async () => !(await talk()).open);
   });
 
   it("two cards at once, then one right after the last one hid", async () => {
@@ -328,9 +345,10 @@ describe("every card answers, the first or the seventh, by pointer and by keys",
     await feed(keyPress("Escape", "Escape"));
     expect(await within(sixth, "Escape never answered")).toMatchObject({ granted: false });
     const { answer: seventh } = await card("seven.example");
-    await pressOverEdge("Don't allow");
+    await ARMED();
+    await pressOverEdge("Allow once");
     expect(await within(seventh, "the press never reached the card")).toMatchObject({
-      granted: false,
+      granted: true,
     });
     await until("the overlay stayed up", async () => !(await overlay()).shown);
     // Answered, the keys are with the window in use again.

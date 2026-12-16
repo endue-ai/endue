@@ -24,7 +24,7 @@ import { installCustomize } from "./policies/customize";
 import { keepLooks } from "./policies/design";
 import { deskFolder } from "./policies/desk-folder";
 import { installDisplay } from "./policies/display";
-import { mirrorApprovals } from "./policies/eris-approvals";
+import { mirrorEris } from "./policies/eris-approvals";
 import { installFiles } from "./policies/files";
 import type { FileFilter } from "./policies/files-open";
 import { installGithubWork } from "./policies/github-work";
@@ -256,13 +256,13 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const reducedMotion = () => theme.state().reducedMotion;
   const startup = startStatus(ctx, statusLine, { say: notify.setBase, reducedMotion });
 
-  let approvals: ReturnType<typeof mirrorApprovals> | undefined;
+  let eris: ReturnType<typeof mirrorEris> | undefined;
   const ready = bridge.call("perm.query", {}).then(
     async () => {
       await Promise.all([hub.readInit(bridge), files.load(), preferences.load()]);
-      // The core holds Eris's acts as the person's approval level says (ADR 0464).
-      approvals = mirrorApprovals(hub.settings, bridge);
-      await Promise.all([commands.settled(), speech.loaded(), approvals.synced]);
+      // The core holds Eris's acts and checks her tasks as the person's settings say (ADR 0464, 0671).
+      eris = mirrorEris(hub.settings, bridge);
+      await Promise.all([commands.settled(), speech.loaded(), eris.synced]);
       startup.over(true);
       if (hub.initProblem) {
         notify.notify({
@@ -388,7 +388,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
     uncover,
     status: startup.status,
     dispose() {
-      approvals?.stop();
+      eris?.stop();
       appTools.dispose();
       settingsWindow.dispose();
       preferences.dispose();

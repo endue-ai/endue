@@ -64,7 +64,7 @@ export function mirrorSetting(
   bridge: Pick<BridgeClient, "call">,
   name: string,
   key: string,
-  fallback: string,
+  fallback: unknown,
 ): { synced: Promise<void>; stop(): void } {
   let held: unknown;
   let queue: Promise<void> = bridge.call("settings.get", { key }).then(
@@ -76,7 +76,7 @@ export function mirrorSetting(
   const write = () => {
     queue = queue
       .then(async () => {
-        const value = settings.get<string>(name, fallback);
+        const value = settings.get<unknown>(name, fallback);
         if (value === held) return;
         await bridge.call("settings.set", { key, value });
         held = value;

@@ -49,9 +49,6 @@ export function mount(
   const store = new Store(options.state ?? emptyState("en"));
   let system = options.system;
   const run = vi.fn(async (id: string, args?: { change?: number; muted?: boolean }) => {
-    if (id === "endue.system.state") return system;
-    if (id === "endue.system.radios")
-      return system ? { wifi: system.wifi, bluetooth: system.bluetooth } : undefined;
     if (id === "endue.system.volume" && system)
       system = { ...system, volume: system.volume + (args?.change ?? 0) };
     return undefined;
@@ -73,7 +70,11 @@ export function mount(
     ...(options.has ?? []),
   ]);
   let listener: (() => void) | undefined;
-  const call = vi.fn(async (method: string, params: unknown) => options.call?.(method, params));
+  // The computer as the core reads it (system.state): the rail looks there, not at the System
+  // app's commands, which would wake the app (ADR 0782).
+  const call = vi.fn(async (method: string, params: unknown) =>
+    method === "system.state" && system ? system : options.call?.(method, params),
+  );
   const root = document.createElement("div");
   document.body.append(root);
   const ctx = {

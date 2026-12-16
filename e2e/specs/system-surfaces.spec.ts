@@ -1,6 +1,7 @@
 // System surfaces (#55, ADR 0160): the desk is the compositor and its system surfaces. What stays
 // web of the shell runs in browsers with fixed callers (the desk's own page and the palette's), and the compositor places them in its system layer, above every window: the
-// desk's parts whole, the dock's surface under them, an overlay's (the palette) over them. No app
+// desk's parts whole, the dock's surface under them, an overlay's (the palette) over them. The
+// palette's overlay shows where the desk's talk line cannot ask (ADR 0732), as under a dialog. No app
 // runs in the desk's page: the runtime keeps only each app surface's place there, and its app
 // host talks to each app's own browser through the shell. Read through the shell's development
 // command `compositor_stats` and the pages' DOM; keys and the pointer are fed as winit would hand them
@@ -9,7 +10,7 @@ import { browser, expect } from "@wdio/globals";
 import { feed, inputState, keyPress, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { inWindowPage } from "../support/pages";
-import { deskNow, onScreen, openApps } from "../support/windows";
+import { deskNow, onScreen, openApps, run } from "../support/windows";
 
 interface Stats {
   system: {
@@ -108,7 +109,7 @@ describe("system surfaces: the desk is the compositor and its system surfaces", 
     expect(palette).toEqual({ app: "desk.palette", shown: false, layer: "overlay" });
   });
 
-  it("puts the palette's overlay above every window and the desk's own surface: it paints there, takes the pointer, and Escape closes it", async () => {
+  it("puts the palette's overlay above every window and the desk's own surface: it paints there, takes the pointer, and a press beside its panel closes it", async () => {
     const win = onScreen(await deskNow()).find((w) => w.panes.some((p) => p.app));
     if (!win) throw new Error("no app window on screen");
     const at = { x: win.x + win.w / 2, y: win.y + win.h / 2 };
@@ -122,14 +123,21 @@ describe("system surfaces: the desk is the compositor and its system surfaces", 
       return (await inputState()).pointer.hearing[0] === palette;
     };
     expect(await reaches(at)).toBe(false);
-    // Mod+K opens it as a person does: the compositor draws its surface over the desk's page, which
-    // lies over every window.
-    const mod = process.platform === "darwin" ? { meta: true } : { ctrl: true };
-    await feed([
-      { type: "modifiers", ...mod },
-      ...keyPress("k", "KeyK", "k"),
-      { type: "modifiers" },
-    ]);
+    const dialogOpen = () =>
+      browser.execute(() => document.querySelector("dialog[open], .scrim") !== null);
+    // The talk line searches the desk (ADR 0732) but not under a dialog, where the palette's own
+    // overlay opens instead: the New profile dialog, opened from the profiles' menu as a person
+    // does, and the palette asked for as an app asks. The compositor draws the overlay over the
+    // desk's page, which lies over every window.
+    const press = (key: string) =>
+      browser.execute(
+        (k) => document.querySelector<HTMLElement>(`[data-key="${k}"]`)?.click(),
+        key,
+      );
+    await press("mode-current");
+    await press("menu-new");
+    await browser.waitUntil(dialogOpen, { timeoutMsg: "the New profile dialog never opened" });
+    await run("desk.palette.open");
     await browser.waitUntil(
       async () => {
         const order = (await stats()).system.order;
@@ -147,10 +155,21 @@ describe("system surfaces: the desk is the compositor and its system surfaces", 
     await browser.waitUntil(() => reaches(at), {
       timeoutMsg: `the pointer over ${win.id} never reached the palette`,
     });
-    await feed(keyPress("Escape", "Escape"));
+    // Its panel stands at the top middle: a press on its scrim at the left edge closes it.
+    const beside = { x: 24, y: at.y };
+    expect(await reaches(beside)).toBe(true);
+    await feed([
+      { type: "pointerButton", button: "left", pressed: true },
+      { type: "pointerButton", button: "left", pressed: false },
+    ]);
     await browser.waitUntil(async () => !(await stats()).system.order.includes("desk.palette"), {
-      timeoutMsg: "Escape did not close the palette",
+      timeoutMsg: "a press beside its panel did not close the palette",
     });
     expect(await reaches({ x: at.x + 1, y: at.y })).toBe(false);
+    // The dialog still has the keys: Escape closes it.
+    await feed(keyPress("Escape", "Escape"));
+    await browser.waitUntil(async () => !(await dialogOpen()), {
+      timeoutMsg: "Escape did not close the New profile dialog",
+    });
   });
 });

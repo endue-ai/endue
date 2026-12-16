@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_KEYS } from "../../../packages/runtime/src/core/keys";
-import { canonical, comboOf, DESK_KEYS, decide, type KeyPress } from "../ui/keys.js";
+import { canonical, comboOf, DESK_KEYS, decide, type KeyPress, keyHandler } from "../ui/keys.js";
 import type { Platform } from "../ui/shell.js";
 
 const press = (
@@ -116,6 +116,42 @@ describe("who gets a key pressed in a terminal", () => {
     expect(on("mac", press("1", { metaKey: true }))).toBe("desk");
     expect(on("linux", press("1", { altKey: true }))).toBe("desk");
     expect(on("linux", press("d", { ctrlKey: true }))).toBe("terminal");
+  });
+
+  it("moves the focus to the pane beside with Mod, Shift and an arrow, its own keys and not the desk's", () => {
+    for (const platform of ["mac", "linux", "windows"] as const) {
+      const mod = platform === "mac" ? "metaKey" : "ctrlKey";
+      for (const [arrow, pane] of [
+        ["ArrowLeft", "left"],
+        ["ArrowRight", "right"],
+        ["ArrowUp", "up"],
+        ["ArrowDown", "down"],
+      ] as const) {
+        const chord = press(arrow, { [mod]: true, shiftKey: true });
+        expect(on(platform, chord), `${platform}: ${arrow}`).toEqual({ pane });
+      }
+    }
+    // A person who hands them to the desk has them there.
+    const left = press("ArrowLeft", { metaKey: true, shiftKey: true });
+    expect(on("mac", left, { deskKeys: ["Mod+Shift+ArrowLeft"] })).toBe("desk");
+  });
+
+  it("moves the focus itself on such a key, which neither the shell nor the page gets", () => {
+    const pane = vi.fn();
+    const handle = keyHandler({
+      actions: { key: (p) => decide(p, { platform: "mac" }), input: vi.fn(), pane },
+      copy: vi.fn(),
+      find: vi.fn(),
+    });
+    const event = {
+      ...press("ArrowUp", { metaKey: true, shiftKey: true }),
+      type: "keydown",
+      preventDefault: vi.fn(),
+    } as unknown as KeyboardEvent;
+    const term = { hasSelection: () => false } as unknown as Parameters<typeof handle>[1];
+    expect(handle("t-1", term, event)).toBe(false);
+    expect(pane).toHaveBeenCalledWith("up");
+    expect(event.preventDefault).toHaveBeenCalled();
   });
 
   it("lists the desk's keys as the core binds them", () => {

@@ -1,5 +1,6 @@
-// Input latency on the Default profile (fresh data folder, no dev app): the palette from Mod+K
-// (Command+K on macOS, Control+K elsewhere) to its surface shown, and the surface focus switch
+// Input latency on the Default profile (fresh data folder, no dev app): the palette's key, Mod+K
+// (Command+K on macOS, Control+K elsewhere), to the desk's talk line open, where the desk is
+// searched (ADR 0732), and the surface focus switch
 // (Control+Tab, desk.display.focus-next) to the focus moved, each the p95 of 60 tries after two
 // warm-ups. Before the focus is timed it goes round every surface once: the first time some take it
 // is several times slower, and a third of the tries would be a first.
@@ -12,7 +13,7 @@ import { openApps } from "../support/windows";
 import { percentile, round1 } from "./lib/stats";
 import { APPS } from "./support/apps";
 import { measured as save } from "./support/out";
-import { type Change, focusedSurface, paletteShown, timed } from "./support/probe";
+import { type Change, focusedSurface, talkLineOpen, timed } from "./support/probe";
 
 const WARM_UP = 2;
 const TRIES = 60;
@@ -48,9 +49,9 @@ describe("input latency: the palette and the focus switch, p95 of 60", () => {
     await openApps(...APPS);
     const palette = await tries("palette", [MOD, "k"], async () => {
       await browser.keys("Escape");
-      await browser.waitUntil(async () => !(await paletteShown()), {
+      await browser.waitUntil(async () => !(await talkLineOpen()), {
         timeout: 5_000,
-        timeoutMsg: "Escape did not close the palette",
+        timeoutMsg: "Escape did not close the talk line",
       });
     });
     await goRound();

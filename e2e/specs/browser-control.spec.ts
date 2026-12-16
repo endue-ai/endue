@@ -13,6 +13,8 @@ import { BRAINS, closeBrains, openBrains, press, shellReady, waitForData } from 
 import { call, run, windowUntil } from "../support/windows";
 
 const BROWSER = "endue.browser";
+/** Eris checks a task before she says it is done (ADR 0671). */
+const CHECK = "desk.eris.check";
 
 const PAGES: Record<string, string> = {
   "/": `<!doctype html><title>Shop</title><body style="margin:8px;font:14px sans-serif">
@@ -197,6 +199,15 @@ describe("the Browser, read and operated by the desk's assistant (ADR 0272)", ()
   });
 
   it("holds history steps that can resend a form and traverses ordinary entries", async () => {
+    // brain-echo cannot check a task before it says it is done (ADR 0671): asked to, it answers
+    // its line again and takes the step twice. The steps here are counted, so the check is off,
+    // as the person turns it off: the desk's setting, which the core reads as its own.
+    await run("desk.settings.set", { key: CHECK, value: false });
+    await waitForData(
+      "settings.json",
+      (value) => (value as { desk?: Record<string, unknown> })?.desk?.["eris.check"] === false,
+      "the check turned off",
+    );
     echo = await serve({ port: 18788, delayMs: 0 });
     await openBrains();
     await press(`${BRAINS} [data-key=brain-echo]`);
@@ -280,5 +291,6 @@ describe("the Browser, read and operated by the desk's assistant (ADR 0272)", ()
       expect(await pending()).toBeUndefined();
     }
     expect(posts).toBe(2);
+    await run("desk.settings.set", { key: CHECK, value: true });
   });
 });
