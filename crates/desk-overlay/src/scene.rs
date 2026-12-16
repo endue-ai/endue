@@ -1,6 +1,7 @@
 //! A display's plan as a desk-compositor scene, in that display's pixels, on a clear background:
 //! outlined grid cells, pill badges with their numbers, the ring with a soft glow outside it (never
-//! inside, so what it rings shows through) and the caption's box with its words.
+//! inside, so what it rings shows through), the caption's box with its words, and the hand: a thin
+//! gold ring round the pointer's tip and the agent's name on a gold pill beside it.
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::{
@@ -17,10 +18,12 @@ const CELL_RADIUS: f64 = 6.0;
 const RING_LINE: f64 = 3.0;
 const RING_RADIUS: f64 = 10.0;
 const CAPTION_RADIUS: f64 = 10.0;
+const HALO_LINE: f64 = 2.0;
 /// Text sizes, in points.
 const NUMBER: f64 = 12.0;
 const CELL_NUMBER: f64 = 18.0;
 const CAPTION: f64 = 14.0;
+const NAME: f64 = 12.0;
 
 /// The scene for `plan` on a window of `size` pixels, `scale` pixels a point.
 pub fn scene(plan: &Plan, size: (u32, u32), scale: f64, look: &Look) -> Scene {
@@ -103,6 +106,39 @@ pub fn scene(plan: &Plan, size: (u32, u32), scale: f64, look: &Look) -> Scene {
             let style = text(px(CAPTION), 500, look.caption_text);
             add(&mut scene, TextNode::new(words_box, words, style).into());
         }
+    }
+    if let Some(hand) = &plan.hand {
+        let halo = rect(&hand.halo);
+        let node = RectNode {
+            stroke: Some(Stroke {
+                width: px(HALO_LINE),
+                color: look.hand.fade(0.8),
+            }),
+            radius: halo.height / 2.0,
+            shadow: Some(Shadow {
+                offset: Vec2::ZERO,
+                blur: px(6.0),
+                spread: 0.0,
+                color: look.hand.fade(0.45),
+            }),
+            ..RectNode::new(halo, Color::TRANSPARENT)
+        };
+        add(&mut scene, node.into());
+        let (name, frame) = &hand.name;
+        let frame = rect(frame);
+        let node = RectNode {
+            radius: frame.height / 2.0,
+            shadow: Some(Shadow {
+                offset: Vec2::new(0.0, px(1.0)),
+                blur: px(4.0),
+                spread: 0.0,
+                color: Color::new(0.0, 0.0, 0.0, 0.35),
+            }),
+            ..RectNode::new(frame, Fill::from(look.hand))
+        };
+        add(&mut scene, node.into());
+        let style = text(px(NAME), 600, look.hand_text);
+        add(&mut scene, TextNode::new(frame, name, style).into());
     }
     scene
 }

@@ -42,6 +42,7 @@ fn a_tag_is_drawn_on_the_display_that_holds_its_centre() {
             tag(2, 1420.0, 300.0, 80.0, 24.0),
         ],
         ring: None,
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 2, "one plan per display with something on it");
@@ -75,6 +76,7 @@ fn tags_off_every_display_are_left_out() {
             tag(2, 5000.0, 10.0, 40.0, 20.0),
         ],
         ring: None,
+        hand: None,
     };
     assert!(plan(&marks, &displays()).is_empty());
 }
@@ -94,7 +96,14 @@ fn the_grid_numbers_each_cell_in_its_middle() {
             tag(i + 1, col * w, row * h, w, h)
         })
         .collect();
-    let plans = plan(&Marks { tags, ring: None }, &displays());
+    let plans = plan(
+        &Marks {
+            tags,
+            ring: None,
+            hand: None,
+        },
+        &displays(),
+    );
     assert_eq!(plans.len(), 1);
     let main = &plans[0];
     assert_eq!(main.cells.len(), 9, "every cell is outlined");
@@ -124,6 +133,7 @@ fn a_control_gets_its_number_at_its_corner_inside_the_display() {
             tag(12, 0.0, 0.0, 40.0, 20.0),
         ],
         ring: None,
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     let main = &plans[0];
@@ -162,6 +172,7 @@ fn the_ring_goes_round_the_frame_with_its_caption_below() {
             frame: target,
             caption: Some("저장 버튼은 여기 있어요".to_owned()),
         }),
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 1);
@@ -191,6 +202,7 @@ fn the_caption_goes_above_when_there_is_no_room_below() {
             frame: target,
             caption: Some("Here is the button you asked about".to_owned()),
         }),
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     assert_eq!(plans.len(), 1);
@@ -216,6 +228,7 @@ fn a_long_caption_is_cut_to_one_line() {
             frame: Frame::new(100.0, 100.0, 40.0, 40.0),
             caption: Some(long),
         }),
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     let ringed = plans[0].ring.as_ref().expect("a ring");
@@ -242,7 +255,65 @@ fn an_empty_caption_draws_no_box() {
             frame: Frame::new(100.0, 100.0, 40.0, 40.0),
             caption: Some("  \n ".to_owned()),
         }),
+        hand: None,
     };
     let plans = plan(&marks, &displays());
     assert!(plans[0].ring.as_ref().expect("a ring").caption.is_none());
+}
+
+fn hand_at(x: f64, y: f64, who: &str) -> Marks {
+    Marks {
+        hand: Some(desk_overlay::Hand {
+            at: (x, y),
+            who: who.to_owned(),
+        }),
+        ..Marks::default()
+    }
+}
+
+#[test]
+fn the_hand_rings_the_pointers_tip_with_its_name_below_and_right() {
+    let plans = plan(&hand_at(300.0, 200.0, "Eris"), &displays());
+    assert_eq!(plans.len(), 1);
+    let hand = plans[0].hand.as_ref().expect("a hand on the main display");
+    assert_eq!(hand.halo.centre(), (300.0, 200.0));
+    let (name, pill) = &hand.name;
+    assert_eq!(name, "Eris");
+    assert!(pill.x > 300.0 && pill.y > 200.0, "{pill:?}");
+    assert!(inside(pill, &displays()[0]));
+}
+
+#[test]
+fn the_name_flips_left_and_up_where_the_display_ends() {
+    let plans = plan(&hand_at(1430.0, 890.0, "Eris"), &displays());
+    let hand = plans[0].hand.as_ref().expect("a hand");
+    let pill = hand.name.1;
+    assert!(pill.right() < 1430.0 && pill.bottom() < 890.0, "{pill:?}");
+    assert!(inside(&pill, &displays()[0]));
+}
+
+#[test]
+fn the_hand_is_drawn_on_the_display_that_holds_the_tip_in_its_points() {
+    let plans = plan(&hand_at(1500.0, 0.0, "Mira"), &displays());
+    assert_eq!(plans.len(), 1);
+    assert_eq!(plans[0].display, 1);
+    let hand = plans[0].hand.as_ref().expect("a hand on the side display");
+    // 1500 - 1440 = 60 across, 0 + 120 = 120 down.
+    assert_eq!(hand.halo.centre(), (60.0, 120.0));
+    assert_eq!(hand.name.0, "Mira");
+}
+
+#[test]
+fn a_tip_on_no_display_or_a_blank_name_draws_nothing() {
+    assert!(plan(&hand_at(-50.0, -400.0, "Eris"), &displays()).is_empty());
+    assert!(plan(&hand_at(300.0, 200.0, "  "), &displays()).is_empty());
+}
+
+#[test]
+fn a_long_name_is_cut() {
+    let long = "a".repeat(60);
+    let plans = plan(&hand_at(300.0, 200.0, &long), &displays());
+    let name = &plans[0].hand.as_ref().expect("a hand").name.0;
+    assert_eq!(name.chars().count(), 24);
+    assert!(name.ends_with('…'));
 }
