@@ -117,6 +117,8 @@ check:
     node scripts/spec-lint.mjs
     node scripts/ui-lint.mjs
     node scripts/ds-lint.mjs
+    node scripts/type-lint.mjs
+    node scripts/icon-lint.mjs
     node scripts/copy-lint.mjs
     node scripts/catalog-lint.mjs
     node scripts/strings-lint.mjs
