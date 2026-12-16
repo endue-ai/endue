@@ -1,0 +1,38 @@
+/* The talk line's light (ADR 0772): its edge stays a hairline at rest; under the pointer, with the
+   keyboard on it or open, the edge melts into an even light inside the capsule, the same all round so
+   its rounded ends weigh what its long sides do. The light takes her state's colour: her gold while
+   she listens or speaks, the warning while she asks the person something. While she thinks it stays
+   neutral: the star elsewhere says she is at work. */
+.talk-pill {
+  --talk-glow: var(--desk-ring);
+  --talk-glow-edge: 34%;
+  --talk-glow-fill: 9%;
+}
+.shell:has(.eris[data-talk="listening"]) .talk-pill,
+.shell:has(.eris[data-talk="speaking"]) .talk-pill {
+  --talk-glow: var(--desk-eris);
+  --talk-glow-edge: 55%;
+  --talk-glow-fill: 16%;
+}
+.shell:has(.eris[data-talk="speaking"]) .talk-pill { --talk-glow-fill: 11%; }
+.talk-pill[data-asking],
+.shell:has(.eris[data-talk="asking"]) .talk-pill {
+  --talk-glow: var(--desk-warning);
+  --talk-glow-edge: 60%;
+  --talk-glow-fill: 14%;
+}
+.talk-pill:is([data-state="hover"], .is-open, [data-asking]),
+.shell:has(.eris:is([data-talk="listening"], [data-talk="speaking"], [data-talk="asking"])) .talk-pill {
+  border-color: transparent;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--talk-glow) var(--talk-glow-edge), transparent),
+    inset 0 0 var(--space-6) color-mix(in srgb, var(--talk-glow) var(--talk-glow-fill), transparent),
+    var(--desk-shadow-md);
+}
+/* High contrast: the light's edge at full strength, whatever her state. */
+[data-contrast="more"] .talk-pill { --talk-glow-edge: 100% !important; }
+@media (forced-colors: active) {
+  .talk-pill:is([data-state="hover"], .is-open, [data-asking]),
+  .shell:has(.eris:is([data-talk="listening"], [data-talk="speaking"], [data-talk="asking"])) .talk-pill {
+    border-color: Highlight;
+  }
+}

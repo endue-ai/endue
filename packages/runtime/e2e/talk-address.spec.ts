@@ -373,7 +373,7 @@ test("@ lists Eris and the agents, the key is keycaps, and the grip shows under 
   // No agent works: no link, under the pointer or not (ADR 0460).
   const link = page.locator(".talk-link");
   // The key: one keycap per key.
-  await expect(page.locator(".talk-shortcut kbd.kbd")).toHaveText(["⌥", "Space"]);
+  await expect(page.locator(".talk-shortcut kbd.kbd")).toHaveText(["↩"]);
   // At rest, no grip.
   await expect(grip).toBeHidden();
   await expect(link).toHaveCount(0);
