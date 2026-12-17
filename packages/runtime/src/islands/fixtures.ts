@@ -1,8 +1,10 @@
 /**
  * The desk the islands' tests run on (ADR 0800): desk-wm as WebAssembly on a 1440 × 900 app, the
- * person's notes window in use, her tasks set by hand, on a clock that moves when told to. Only
- * tests import this.
+ * person's notes window in use, her tasks set by hand, on a clock that moves when told to, with
+ * the desk's buffers (none unsaved until a test says so) and what she says kept. Only tests import
+ * this.
  */
+import { Buffers } from "../buffers";
 import { ManualClock } from "../clock";
 import type { Helper } from "../eris/delegation";
 import type { ErisTask } from "../eris/tasks";
@@ -99,13 +101,28 @@ export async function islandDesk() {
     has: (id: string) => defined.has(id),
     run: async (id: string, args: unknown = {}) => defined.get(id)?.run(args, undefined),
   };
+  const buffers = new Buffers();
+  /** What she said on the desk, in order. */
+  const said: string[] = [];
+  const runtime = {
+    settings,
+    commands,
+    buffers,
+    shortcuts: { focused: null },
+    followSurface() {},
+    focusSurface() {},
+    apps: { unmount() {} },
+  };
   const ctx = {
     store,
     wm,
     ticker: clock,
-    runtime: { settings, commands },
+    runtime,
     tr,
     reduced: () => true,
+    now: () => clock.now(),
+    wall: () => clock.now(),
+    eris: { say: (text: string) => said.push(text) },
   } as unknown as ShellCtx;
   /** Her tasks are `tasks` from now on. */
   const tasks = (...tasks: ErisTask[]) => store.set({ erisTasks: tasks });
@@ -126,5 +143,22 @@ export async function islandDesk() {
   const settle = async () => {
     for (let i = 0; i < 6; i++) await new Promise((next) => setTimeout(next, 0));
   };
-  return { store, wm, ctx, clock, settings, commands, tasks, open, at, settle };
+  /** Window `id` holds unsaved changes from now on. */
+  const unsaved = (id: string) =>
+    buffers.add({ id: `${id}:draft`, name: "Draft", app: id, modified: true, surface: false });
+  return {
+    store,
+    wm,
+    ctx,
+    clock,
+    settings,
+    commands,
+    buffers,
+    said,
+    tasks,
+    open,
+    at,
+    settle,
+    unsaved,
+  };
 }

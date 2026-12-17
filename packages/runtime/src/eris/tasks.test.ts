@@ -139,6 +139,23 @@ describe("her tasks (ADR 0728)", () => {
     expect(shows()).toBe(0);
   });
 
+  it("marks the rows where a call of hers may have made something (ADR 0802)", () => {
+    const store = new Store(emptyState("en"));
+    const looks = (command: string) => command.endsWith(".latest");
+    const one = trackTask(store, "Answer the latest mail", false, () => 0, undefined, looks);
+    one.step(tool("example.mail.latest"));
+    one.step({ ...tool("example.notes.create"), provider: "example.notes" });
+    const rows = store.get().erisTasks[0]?.steps ?? [];
+    expect(rows.map((r) => [r.key, r.made ?? false])).toEqual([
+      ["app:example.mail", false],
+      ["app:example.notes", true],
+    ]);
+    // With no word on which commands only look, no row is marked.
+    const two = trackTask(store, "Write a note", false, () => 0);
+    two.step(tool("example.notes.create"));
+    expect(store.get().erisTasks[1]?.steps?.[0]).not.toHaveProperty("made");
+  });
+
   it("marks a row by what a call names, even once the turn ended", () => {
     const store = new Store(emptyState("en"));
     const one = trackTask(store, "Ask Mina's agent", false, () => 0);

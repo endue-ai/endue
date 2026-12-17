@@ -5,21 +5,25 @@
  * of the app, one under another, while the island is out of sight, and in the island's own column
  * while the person is at it, where a button goes back to their own work. A press on a card's
  * request brings its island into sight (`go.ts`); one with no window opens its task in the task
- * panel. The cards are not shown while the screen is shared: they say what was asked. This file
- * draws what `model.ts` works out from the store, whenever the store changes or an ended island
- * is due to go.
+ * panel. The cards are not shown while the screen is shared: they say what was asked. A card's
+ * buttons also close the windows her work is done with and bring back those she closed
+ * (`close.ts`, ADR 0802). This file draws what `model.ts` works out from the store, whenever the
+ * store changes or an ended island is due to go.
  */
 import { showsOverApps } from "../attention/state";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen, render } from "../shell/dom";
 import { panOf } from "../shell/Pan";
-import { surfaceTitle } from "../shell/titles";
 import { zoomOf } from "../sweep/group";
+import { mountClosingAsk } from "./ask";
 import { cardOf, homeButton } from "./card";
+import { closeSpare, mountClosing, reopen } from "./close";
+import { defineClosingCommands } from "./close-commands";
 import { islandsText } from "./copy";
 import { defineIslandCommands, goHome, goTo, leftIsland, openRow, putAway } from "./go";
 import { type Island, islandsOf, nextChange } from "./model";
 import { mountIslands, screenOf } from "./mount";
+import { windowName } from "./names";
 import { GAP, inSight, seen } from "./place";
 
 /** The most rows a card shows in its island's column, and at the edge of the app. */
@@ -71,7 +75,7 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
       return;
     }
     const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
-    listed = sharing ? [] : islandsOf(s, ctx.tr, now, (id) => surfaceTitle(ctx, id));
+    listed = sharing ? [] : islandsOf(s, ctx.tr, now, (id) => windowName(ctx, id));
     const [pan, zoom, screen] = [panOf(s), zoomOf(s), screenOf(s)];
     const lines = new Set(listed.map((i) => i.line));
     for (const [line, entry] of entries) {
@@ -158,7 +162,12 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
     if (act === "home") void goHome(ctx);
     else if (!island) return;
     else if (act === "dismiss") putAway(ctx, island.line);
-    else if (act === "open") {
+    else if (act === "close") void closeSpare(ctx, island.line).catch(() => undefined);
+    else if (act === "reopen") {
+      // A row brings back its own windows; the card's line, every one she closed.
+      const row = island.rows.find((r) => r.key === el.dataset.row);
+      void reopen(ctx, island.line, row?.closed).catch(() => undefined);
+    } else if (act === "open") {
       const row = island.rows.find((r) => r.key === el.dataset.row);
       if (row) void openRow(ctx, island, row).catch(() => undefined);
     } else
@@ -172,7 +181,10 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
 
   const offs = [
     mountIslands(ctx),
+    mountClosing(ctx),
+    mountClosingAsk(ctx),
     defineIslandCommands(ctx),
+    defineClosingCommands(ctx),
     listen(cards, "click", press),
     ctx.store.watch(
       (s) => [

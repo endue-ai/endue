@@ -18,5 +18,15 @@
   "islands.stateQueued": "順番待ち",
   "islands.stateDone": "完了",
   "islands.stateFailed": "失敗",
-  "islands.stateStopped": "停止"
+  "islands.stateStopped": "停止",
+  "islands.close": "使い終わったウインドウを閉じる",
+  "islands.reopenAll": "閉じたウインドウをもう一度開く",
+  "islands.reopen": "もう一度開く",
+  "islands.rowClosed": "ウインドウを閉じました",
+  "islands.spareCount": "使い終わったウインドウ {n}個",
+  "islands.closedCount": "使い終わったウインドウを{n}個閉じました",
+  "islands.noSpare": "閉じるウインドウはありません",
+  "islands.noClosed": "もう一度開くウインドウはありません",
+  "islands.askCloseOne": "この作業で使い終わったウインドウを閉じましょうか？",
+  "islands.askCloseMany": "この作業で使い終わったウインドウ{n}個を閉じましょうか？"
 }

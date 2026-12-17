@@ -18,5 +18,15 @@
   "islands.stateQueued": "차례 기다림",
   "islands.stateDone": "끝남",
   "islands.stateFailed": "실패",
-  "islands.stateStopped": "멈춤"
+  "islands.stateStopped": "멈춤",
+  "islands.close": "다 쓴 창 닫기",
+  "islands.reopenAll": "닫은 창 다시 열기",
+  "islands.reopen": "다시 열기",
+  "islands.rowClosed": "창 닫음",
+  "islands.spareCount": "다 쓴 창 {n}개",
+  "islands.closedCount": "다 쓴 창 {n}개 닫음",
+  "islands.noSpare": "닫을 창이 없어요",
+  "islands.noClosed": "다시 열 창이 없어요",
+  "islands.askCloseOne": "이 일에 쓴 창 하나를 닫을까요?",
+  "islands.askCloseMany": "이 일에 쓴 창 {n}개를 닫을까요?"
 }

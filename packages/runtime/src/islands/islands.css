@@ -154,15 +154,36 @@
   border: 1px solid var(--desk-text-muted);
   border-radius: 50%;
 }
-.island-card .icon-button.island-row-open {
+.island-card .icon-button.island-row-open,
+.island-card .icon-button.island-row-reopen,
+.island-card .icon-button.island-note-act {
   width: var(--control-xs);
   height: var(--control-xs);
   border-color: transparent;
   background: transparent;
   color: var(--desk-text-muted);
 }
-.island-card .icon-button.island-row-open:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
+.island-card .icon-button.island-row-open:hover:not(:disabled),
+.island-card .icon-button.island-row-reopen:hover:not(:disabled),
+.island-card .icon-button.island-note-act:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
 .island-more { color: var(--desk-text-muted); font-size: var(--text-xs); }
+/* What became of the windows her work is done with (ADR 0802): one line, one button. */
+.island-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+  margin: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.island-note-mark { display: grid; place-items: center; width: var(--space-4); }
+.island-note[data-note="closed"] .island-note-mark { color: var(--desk-success-text); }
+.island-note-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 @media (forced-colors: active) {
   .island-card,

@@ -66,6 +66,11 @@ export interface Row extends Component {
   focus?: CmdFocus;
   /** One line of the latest answer that gave one (ADR 0760). */
   gist?: string;
+  /**
+   * One of its calls may have made or changed something there: its command neither only reads nor
+   * only moves what a window shows (`islands/looks.ts`). Such a place holds a result (ADR 0802).
+   */
+  made?: true;
 }
 
 const LOCAL_AGENTS = "desk.agents.";
@@ -127,6 +132,8 @@ interface Call {
   refused?: string;
   focus?: CmdFocus;
   gist?: string;
+  /** It may make or change something where it goes (`Row.made`). */
+  makes?: true;
 }
 
 export type Outcome = "done" | "failed" | "stopped";
@@ -148,15 +155,25 @@ export class TurnModel {
     for (const c of about) this.place(c);
   }
 
-  /** A step of her loop: a call goes out, or comes back. */
-  step(step: BrainStep, now: number, hint?: Hint): void {
+  /**
+   * A step of her loop: a call goes out, or comes back. `makes`: the call that goes out may make
+   * or change something where it goes.
+   */
+  step(step: BrainStep, now: number, hint?: Hint, makes = false): void {
     if (this.outcome) return;
     if (step.kind === "tool") {
       if (this.calls.has(step.callId)) return;
       const who = componentOf(step, hint);
       this.place(who);
       const { command, provider, title } = step;
-      this.calls.set(step.callId, { row: who.key, command, provider, start: now, title });
+      this.calls.set(step.callId, {
+        row: who.key,
+        command,
+        provider,
+        start: now,
+        title,
+        ...(makes ? { makes: true } : {}),
+      });
       return;
     }
     const call = this.calls.get(step.callId);
@@ -280,6 +297,7 @@ export class TurnModel {
     const gist = calls.findLast((call) => call.gist)?.gist;
     if (focus) row.focus = focus;
     if (gist) row.gist = gist;
+    if (calls.some((call) => call.makes)) row.made = true;
     if (this.outcome === "stopped" && (open || calls.length === 0))
       row.state = calls.length === 0 || c.kind === "agent" ? "stopped" : "sent";
     else if (needs) row.state = "needs";

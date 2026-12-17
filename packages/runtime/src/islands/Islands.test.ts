@@ -3,10 +3,13 @@
 // island's own column once the person is there, the way back, and nothing while sharing.
 import { afterEach, describe, expect, it } from "vitest";
 import { Attention } from "../attention/state";
+import { watchClosed } from "../eris-context/closed";
 import { panOf } from "../shell/Pan";
 import { islandDesk, row, task } from "./fixtures";
 import { mountIslandCards } from "./Islands";
 import { GAP, panFor } from "./place";
+import { ISLANDS_CLOSING } from "./settings";
+import { DONE_WITH_MS } from "./spare";
 
 async function desk() {
   const d = await islandDesk();
@@ -152,6 +155,64 @@ describe("the islands on the desk", () => {
     expect(d.card(2)?.dataset.status).toBe("failed");
     d.clock.advance(60_001);
     expect(d.card(2)).toBeUndefined();
+    d.end();
+  });
+
+  it("says how many windows she closed, and brings them back on its button (ADR 0802)", async () => {
+    const d = await desk();
+    const log = watchClosed({ ...d.ctx });
+    await log.ready;
+    d.tasks(task(1, [row("browser"), row("sheet")]));
+    await d.open("browser");
+    await d.open("sheet");
+    await d.settle();
+    d.tasks(
+      task(1, [row("browser", "done"), row("sheet", "done", { made: true })], {
+        state: "done",
+        endedAt: d.clock.now(),
+      }),
+    );
+    d.clock.advance(DONE_WITH_MS + 100);
+    await d.settle();
+    expect(d.store.get().wm.ids).not.toContain("browser");
+    const card = d.card();
+    // Ended, the card lists the result and says what she closed.
+    expect([...(card?.querySelectorAll(".island-row") ?? [])].map((r) => r.textContent)).toEqual([
+      "sheetSearch",
+    ]);
+    const note = card?.querySelector('.island-note[data-note="closed"]');
+    expect(note?.textContent).toBe("Windows closed after use: 1");
+    const again = note?.querySelector('[data-act="reopen"]');
+    expect(again?.getAttribute("aria-label")).toBe("Reopen the windows Eris closed");
+    await d.press(again);
+    expect(d.store.get().wm.ids).toContain("browser");
+    expect(d.store.get().islands.away).toMatchObject({ line: 1 });
+    expect(d.card()?.querySelector(".island-note")).toBeNull();
+    d.end();
+  });
+
+  it("lists what waits for the person's word when she asks first, and closes it on its button (ADR 0802)", async () => {
+    const d = await desk();
+    d.settings.set(ISLANDS_CLOSING, "ask");
+    d.tasks(task(1, [row("browser"), row("sheet")]));
+    await d.open("browser");
+    await d.open("sheet");
+    await d.settle();
+    d.tasks(
+      task(1, [row("browser", "done"), row("sheet", "done", { made: true })], {
+        state: "done",
+        endedAt: d.clock.now(),
+      }),
+    );
+    d.clock.advance(DONE_WITH_MS + 100);
+    await d.settle();
+    const note = d.card()?.querySelector('.island-note[data-note="spare"]');
+    expect(note?.textContent).toBe("Windows no longer needed: 1");
+    const close = note?.querySelector('[data-act="close"]');
+    expect(close?.getAttribute("aria-label")).toBe("Close the windows Eris is done with");
+    await d.press(close);
+    expect(d.store.get().wm.ids).not.toContain("browser");
+    expect(d.card()?.querySelector('.island-note[data-note="closed"]')).not.toBeNull();
     d.end();
   });
 

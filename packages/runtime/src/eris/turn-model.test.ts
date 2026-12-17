@@ -145,6 +145,21 @@ describe("the turn's rows", () => {
   });
 });
 
+describe("a row where she made something (ADR 0802)", () => {
+  it("is marked by a call that may make or change something there, and by no call that only looks", () => {
+    const m = new TurnModel("Compare the prices in a sheet", 0);
+    const look = call("c1", "example.browser.go", "example.browser");
+    const write = call("c2", "example.sheets.write", "example.sheets");
+    m.step(look.out, 10);
+    m.step(look.back(), 20);
+    m.step(write.out, 30, undefined, true);
+    m.step(write.back(), 40);
+    const [browser, sheets] = m.rows();
+    expect(browser).not.toHaveProperty("made");
+    expect(sheets).toMatchObject({ key: "app:example.sheets", made: true });
+  });
+});
+
 describe("how a turn ends", () => {
   it("windows the line names wait in rows before the first call", () => {
     const about = [

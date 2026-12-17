@@ -244,5 +244,21 @@
     "zh": ["回到我的工作", "我的窗口", "离开工作岛"],
     "fr": ["revenir à mon travail", "mes fenêtres", "quitter l'île"],
     "de": ["zurück zu meiner Arbeit", "meine Fenster", "Insel verlassen"]
+  },
+  "desk.islands.close": {
+    "en": ["close the used windows", "close finished windows", "clean up her windows"],
+    "ko": ["다 쓴 창 닫아", "쓴 창 닫기", "작업 창 치워 줘", "섬 창 닫아"],
+    "ja": ["使い終わったウィンドウを閉じて", "作業のウィンドウを片付けて"],
+    "zh": ["关闭用完的窗口", "把工作窗口收拾掉"],
+    "fr": ["fermer les fenêtres utilisées", "ranger ses fenêtres"],
+    "de": ["benutzte Fenster schließen", "ihre Fenster aufräumen"]
+  },
+  "desk.islands.reopen": {
+    "en": ["reopen what she closed", "bring her windows back", "windows Eris closed"],
+    "ko": ["Eris가 닫은 창 다시 열어", "닫은 작업 창 열어 줘", "아까 닫은 창"],
+    "ja": ["Eris が閉じたウィンドウを開いて", "閉じた作業のウィンドウ"],
+    "zh": ["重新打开 Eris 关闭的窗口", "恢复工作窗口"],
+    "fr": ["rouvrir ce qu'Eris a fermé", "ramener ses fenêtres"],
+    "de": ["von Eris geschlossene Fenster öffnen", "ihre Fenster zurückholen"]
   }
 }

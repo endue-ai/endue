@@ -10,14 +10,20 @@
 import { lineOf } from "../eris/task-lines";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import { endsIn } from "../eris/threads-mount";
+import { appOf } from "../instances";
 import { windowsOf } from "../shell/actions";
 import type { DeskState } from "../shell/state";
+import { windowApps } from "../surface/placed";
 
 /** How long after her call to an app ended a window of it may still be her work's. */
 export const CLAIM_MS = 1500;
 const APP = "app:";
 /** The desk's own tools answer as this provider: no window is theirs. */
 const DESK = "desk";
+
+/** Whether window `id` shows app `app`: its own surface, one it holds, or another of its windows. */
+export const showsApp = (s: DeskState, id: string, app: string): boolean =>
+  endsIn(s, { provider: app })(id) || windowApps(s, id).some((key) => appOf(key) === app);
 
 /** The apps `t` has a call under way to. */
 function appsAt(t: ErisTask): string[] {
@@ -56,7 +62,7 @@ export class AtWork {
     if (!p || p.floating || p.fill || p.restore || p.pinned) return undefined;
     // The line she was at its app last, if more than one was.
     const lines = [...this.#seen.values()]
-      .filter((seen) => now - seen.at <= CLAIM_MS && endsIn(s, { provider: seen.app })(id))
+      .filter((seen) => now - seen.at <= CLAIM_MS && showsApp(s, id, seen.app))
       .sort((a, b) => b.at - a.at);
     return lines[0]?.line;
   }

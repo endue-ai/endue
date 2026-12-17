@@ -18,5 +18,15 @@
   "islands.stateQueued": "Waiting its turn",
   "islands.stateDone": "Done",
   "islands.stateFailed": "Failed",
-  "islands.stateStopped": "Stopped"
+  "islands.stateStopped": "Stopped",
+  "islands.close": "Close the windows Eris is done with",
+  "islands.reopenAll": "Reopen the windows Eris closed",
+  "islands.reopen": "Reopen",
+  "islands.rowClosed": "Window closed",
+  "islands.spareCount": "Windows no longer needed: {n}",
+  "islands.closedCount": "Windows closed after use: {n}",
+  "islands.noSpare": "There is no window to close",
+  "islands.noClosed": "There is no closed window to reopen",
+  "islands.askCloseOne": "Shall I close the window this work is done with?",
+  "islands.askCloseMany": "Shall I close the {n} windows this work is done with?"
 }

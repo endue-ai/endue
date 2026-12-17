@@ -137,6 +137,64 @@ describe("her work's islands", () => {
     expect(nextChange(without, 10_000 + LINGER_MS)).toBeUndefined();
   });
 
+  it("says on its row that she closed a place's window, and counts what she closed (ADR 0802)", () => {
+    const s = desk(["notes", "sheet"], { sheet: 1 });
+    const closed = [
+      { id: "endue.browser", line: 1, title: "Browser", app: "endue.browser", at: 5_000 },
+      { id: "reader", line: 1, title: "Price list", at: 6_000 },
+      {
+        id: "endue.mail",
+        line: 1,
+        title: "Mail",
+        app: "endue.mail",
+        at: 7_000,
+        quiet: true as const,
+      },
+    ];
+    const working = {
+      ...s,
+      islands: { ...s.islands, closed, spare: ["sheet"] },
+      erisTasks: [task(1, [row("endue.browser", "done"), row("sheet", "working")])],
+    };
+    const [island] = islandsOf(working, tr, 8_000);
+    expect(island?.closed).toEqual(["endue.browser", "reader"]);
+    expect(island?.spare).toEqual(["sheet"]);
+    expect(island?.rows.map((r) => [r.key, r.windows, r.closed ?? []])).toEqual([
+      ["app:endue.browser", [], ["endue.browser"]],
+      ["app:sheet", ["sheet"], []],
+      ["closed:reader", [], ["reader"]],
+    ]);
+  });
+
+  it("lists only what the work left once it ended: its results and what failed (ADR 0802)", () => {
+    const s = desk(["notes", "sheet"], { sheet: 1 });
+    const ended = {
+      ...s,
+      islands: {
+        ...s.islands,
+        closed: [
+          { id: "endue.browser", line: 1, title: "Browser", app: "endue.browser", at: 5_000 },
+        ],
+      },
+      helpers: [helper("h1", { state: "done" as const })],
+      erisTasks: [
+        task(
+          1,
+          [
+            row("endue.browser", "done"),
+            row("sheet", "done", { made: true }),
+            row("endue.mail", "failed", { message: "No network" }),
+          ],
+          { state: "done" as const, endedAt: 9_000, batches: ["b1"] },
+        ),
+      ],
+    };
+    const [island] = islandsOf(ended, tr, 10_000);
+    expect(island?.group).toBe("ended");
+    expect(island?.rows.map((r) => r.key)).toEqual(["app:sheet", "app:endue.mail"]);
+    expect(island?.closed).toEqual(["endue.browser"]);
+  });
+
   it("shows no island the person put away, and only the windows of the desktop in front", () => {
     const s = {
       ...desk(["notes", "browser"], { browser: 1, elsewhere: 1 }),

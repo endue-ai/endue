@@ -3,8 +3,11 @@
  * sentence, how far her plan is, and a row per piece of work: whose it is, what it does now, how
  * it stands, and a button that opens its window. The request is a button that brings the island
  * into sight. A card whose work ended can be put away. Rows that wait for the person come first,
- * then those at work; past `rows` of them the card says how many more there are. The card draws
- * what `model.ts` worked out and holds no state: `Islands.ts` places it and hears its presses by
+ * then those at work; past `rows` of them the card says how many more there are. Under the rows
+ * the card says what became of the windows her work is done with (ADR 0802): how many wait for
+ * the person's word, with a button that closes them, and how many she closed, with one that
+ * reopens them; a row whose own window she closed says so and reopens it. The card draws what
+ * `model.ts` worked out and holds no state: `Islands.ts` places it and hears its presses by
  * `data-act`.
  */
 import type { Language } from "@endue-ai/bridge";
@@ -82,9 +85,32 @@ function statusMark(status: IslandStatus): Child {
   return h("span", { class: "task-status", "data-status": status, "aria-hidden": "true" }, inner);
 }
 
-function rowOf(lang: Language, island: Island, row: IslandRow): HTMLElement {
+/** A row's one button: open its window, or bring back the one she closed. */
+function rowButton(lang: Language, island: Island, row: IslandRow): Child {
   const opens = row.windows.length > 0 || !!row.view;
-  const name = `${row.who}: ${islandsText(lang, "open")}`;
+  if (!opens && !row.closed?.length) return null;
+  const act = opens ? "open" : "reopen";
+  const name = `${row.who}: ${islandsText(lang, act)}`;
+  return h(
+    "button",
+    {
+      class: `icon-button island-row-${act}`,
+      type: "button",
+      title: name,
+      "aria-label": name,
+      "data-act": act,
+      "data-line": island.line,
+      "data-row": row.key,
+      "data-key": `island-${act}-${island.line}-${row.key}`,
+    },
+    icon(opens ? "pop-out" : "rotate-ccw", 14),
+  );
+}
+
+function rowOf(lang: Language, island: Island, row: IslandRow): HTMLElement {
+  // Its window closed: that is what there is to say of it now.
+  const gone = !row.windows.length && !!row.closed?.length;
+  const what = gone ? islandsText(lang, "rowClosed") : row.what;
   return h(
     "li",
     { class: "island-row", "data-state": row.state, "data-row": row.key },
@@ -93,25 +119,45 @@ function rowOf(lang: Language, island: Island, row: IslandRow): HTMLElement {
       "span",
       { class: "island-row-text" },
       h("span", { class: "island-row-who" }, row.who),
-      row.what ? h("span", { class: "island-row-what", title: row.what }, row.what) : null,
+      what ? h("span", { class: "island-row-what", title: what }, what) : null,
     ),
     stateMark(lang, row.state),
-    opens
-      ? h(
-          "button",
-          {
-            class: "icon-button island-row-open",
-            type: "button",
-            title: name,
-            "aria-label": name,
-            "data-act": "open",
-            "data-line": island.line,
-            "data-row": row.key,
-            "data-key": `island-open-${island.line}-${row.key}`,
-          },
-          icon("pop-out", 14),
-        )
-      : null,
+    rowButton(lang, island, row),
+  );
+}
+
+/** One line under the rows: what it says, and the button that acts on it. */
+function note(
+  lang: Language,
+  island: Island,
+  kind: "spare" | "closed",
+  text: string,
+  act: "close" | "reopen",
+  label: IslandsCopyKey,
+): HTMLElement {
+  return h(
+    "p",
+    { class: "island-note", "data-note": kind },
+    h(
+      "span",
+      { class: "island-note-mark", "aria-hidden": "true" },
+      icon(kind === "closed" ? "check" : "panel", 12),
+    ),
+    h("span", { class: "island-note-text" }, text),
+    h(
+      "button",
+      {
+        class: "icon-button island-note-act",
+        type: "button",
+        title: islandsText(lang, label),
+        "aria-label": islandsText(lang, label),
+        "data-act": act,
+        "data-line": island.line,
+        "data-key": `island-${act}-${island.line}`,
+      },
+      // Not the cross: on a card that one puts the card away.
+      icon(act === "close" ? "broom" : "rotate-ccw", 14),
+    ),
   );
 }
 
@@ -179,6 +225,27 @@ export function cardOf(lang: Language, island: Island, rows: number): Child[] {
       ? h("ul", { class: "island-rows" }, ...shown.map((row) => rowOf(lang, island, row)))
       : null,
     more > 0 ? h("span", { class: "island-more" }, islandsText(lang, "more", { n: more })) : null,
+    // A card that says its request and state only keeps to that.
+    rows > 0 && island.spare.length
+      ? note(
+          lang,
+          island,
+          "spare",
+          islandsText(lang, "spareCount", { n: island.spare.length }),
+          "close",
+          "close",
+        )
+      : null,
+    rows > 0 && island.closed.length
+      ? note(
+          lang,
+          island,
+          "closed",
+          islandsText(lang, "closedCount", { n: island.closed.length }),
+          "reopen",
+          "reopenAll",
+        )
+      : null,
   ];
 }
 

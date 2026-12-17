@@ -14,12 +14,12 @@ import { agentOfView, openAgent, windowShowing } from "../shell/agent-ref";
 import type { ShellCtx } from "../shell/context";
 import { panOf } from "../shell/Pan";
 import type { DeskState } from "../shell/state";
-import { surfaceTitle } from "../shell/titles";
 import { zoomOf } from "../sweep/group";
 import type { Edit } from "../wm/types";
 import { islandsText } from "./copy";
 import { type Island, type IslandRow, islandsOf } from "./model";
 import { placed, screenOf, take } from "./mount";
+import { windowName } from "./names";
 import { inSight, panFor } from "./place";
 import type { IslandsState } from "./types";
 
@@ -149,7 +149,7 @@ export function defineIslandCommands(ctx: ShellCtx): () => void {
       run: async (args) => {
         const n = (args as { island?: unknown } | undefined)?.island;
         const all = islandsOf(ctx.store.get(), ctx.tr, ctx.ticker.now(), (id) =>
-          surfaceTitle(ctx, id),
+          windowName(ctx, id),
         );
         const island = typeof n === "number" ? all.find((i) => i.n === n) : all[0];
         if (!island) throw new CommandError("failed", say("none"));
