@@ -162,13 +162,14 @@ fn an_image_goes_to_the_agent_program_as_a_file_it_reads() {
     brain.create_turn(&session, &request, &mut |_| {}).unwrap();
 
     // While it ran, the picture was a file in its folder, and the prompt named it.
-    assert!(
-        read(&program, "files-0")
-            .lines()
-            .any(|f| f == "picture-1.png")
-    );
+    let files = read(&program, "files-0");
+    let name = files
+        .lines()
+        .find(|f| f.starts_with("picture-") && f.ends_with("-1.png"))
+        .expect("the picture's file")
+        .to_owned();
     let stdin = read(&program, "stdin-0");
-    assert!(stdin.contains("picture-1.png in your folder"), "{stdin}");
+    assert!(stdin.contains(&format!("{name} in your folder")), "{stdin}");
     assert!(
         !stdin.contains(PNG),
         "the bytes go as a file, never in the prompt"
@@ -181,18 +182,28 @@ fn an_image_goes_to_the_agent_program_as_a_file_it_reads() {
     );
     assert!(args.contains("\n--allowedTools\nRead\n"), "{args}");
     // The turn is over: the file is gone, and the state keeps no bytes.
-    assert!(!brain_folder.join("picture-1.png").exists());
+    assert!(!brain_folder.join(&name).exists());
     for entry in fs::read_dir(&brain_folder).unwrap() {
         let kept = fs::read_to_string(entry.unwrap().path()).unwrap_or_default();
         assert!(!kept.contains(PNG));
     }
 }
 
-/// A fake `codex`: says hello in the file it is told to answer in.
+/// A fake `codex`: keeps the schema it was given as `asked-schema.json`, and says hello in the
+/// file it is told to answer in.
 const FAKE_CODEX: &str = r#"#!/bin/sh
-while [ "$1" != "--output-last-message" ]; do shift; done
+answer=""
+schema=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --output-last-message) answer="$2"; shift ;;
+    --output-schema) schema="$2"; shift ;;
+  esac
+  shift
+done
 cat > /dev/null
-echo '{ "say": "Hello.", "calls": [] }' > "$2"
+if [ -n "$schema" ]; then cp "$schema" asked-schema.json; fi
+echo '{ "say": "Hello.", "calls": [] }' > "$answer"
 "#;
 
 /// Whether Claude Code and Codex were told that their answer to the turn must call a tool.
@@ -216,7 +227,7 @@ fn must_call(choice: Option<Value>) -> [bool; 2] {
         request.context = Some(serde_json::from_value(fact).unwrap());
         brain.create_turn(&session, &request, &mut |_| {}).unwrap();
     }
-    let schema = fs::read_to_string(codex_folder.join("codex-schema.json")).unwrap();
+    let schema = fs::read_to_string(codex_folder.join("asked-schema.json")).unwrap();
     [read(&program, "args-0"), schema].map(|asked| asked.contains("\"minItems\":1"))
 }
 

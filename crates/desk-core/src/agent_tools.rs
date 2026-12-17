@@ -250,6 +250,18 @@ impl Tools for Core {
     fn finished(&self, asked: &str, answered: &str, steps: Vec<MemoryStep>) {
         self.keep_turn(asked, answered, steps);
     }
+
+    fn offers(&self) -> bool {
+        self.offers_tools()
+    }
+
+    fn handed(&self, turn: &str, to: desk_bridge::BrainName) {
+        self.log_handed(turn, to);
+    }
+
+    fn timed(&self, turn: &str, part: &str, took: std::time::Duration) {
+        self.log_timed(turn, part, took);
+    }
 }
 
 /// The agent a brain.say call that names none runs as: Eris (ADR 0089).
@@ -338,7 +350,12 @@ fn turn_fields(
                 "refused"
             }
             desk_brain::BrainFailure::Protocol(_) => "protocol",
-            desk_brain::BrainFailure::Unreachable(_) => "unreachable",
+            desk_brain::BrainFailure::Unreachable(why) => {
+                // What kept it out of reach, so the log says why (ADR 0794).
+                let why: String = why.chars().take(200).collect();
+                fields.insert("why".to_owned(), json!(why));
+                "unreachable"
+            }
         };
         fields.insert("kind".to_owned(), json!(kind));
     }

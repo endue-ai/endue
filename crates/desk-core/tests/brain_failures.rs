@@ -111,9 +111,10 @@ fi
         )
         .unwrap();
         let entries = result["entries"].as_array().unwrap();
+        // The turn's other lines (how long its parts took, ADR 0794) are debug.
         let entry = entries
             .iter()
-            .find(|entry| entry["fields"]["turn"] == turn)
+            .find(|entry| entry["fields"]["turn"] == turn && entry["level"] != "debug")
             .expect("the failed brain request is logged");
         assert_eq!(entry["level"], "warn");
         let disk = fs::read_to_string(self.home.join("logs/desk.log")).unwrap();

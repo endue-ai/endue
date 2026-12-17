@@ -164,4 +164,14 @@ pub(crate) trait Tools: Send + Sync {
     }
     /// A turn ended in words: what was asked, the answer and the commands its errands ran.
     fn finished(&self, _asked: &str, _answered: &str, _steps: Vec<MemoryStep>) {}
+    /// Whether a turn offers the brain any of the desk's tools: a brain that answers in words only
+    /// hands it on (ADR 0794).
+    fn offers(&self) -> bool {
+        false
+    }
+    /// Turn `turn` offers the desk's tools, so a brain that answers in words only handed it to
+    /// `to` before it began (ADR 0794).
+    fn handed(&self, _turn: &str, _to: desk_bridge::BrainName) {}
+    /// Part `part` of turn `turn` took `took` (ADR 0794): `ready`, `answer`, `tools` or `check`.
+    fn timed(&self, _turn: &str, _part: &str, _took: std::time::Duration) {}
 }
