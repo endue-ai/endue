@@ -1,6 +1,7 @@
-//! endue AI's decision relay (`specs/platform/v0/decisions.openapi.yaml`, ADR 0462): which of the
-//! desk's own choices a short line means. Proposed; until endue AI serves it, every call fails and
-//! the line goes to the brain. A call waits [`DECISION_WAIT`] at most, never the 15 s of the rest.
+//! endue AI's decision relay (`specs/platform/v0/decisions.openapi.yaml`, ADR 0462, ADR 0798):
+//! which of the desk's own choices a short line means. Proposed; until endue AI serves it, every
+//! call fails and the line goes to the brain. A call waits [`DECISION_WAIT`] at most, never the
+//! 15 s of the rest.
 
 use std::time::Duration;
 
@@ -9,8 +10,8 @@ use desk_sys::net::Method;
 
 use crate::{Platform, PlatformError, Result};
 
-/// How long a decision may take before the line goes to the brain.
-pub const DECISION_WAIT: Duration = Duration::from_millis(1200);
+/// How long a decision may take before the line goes to the brain: the relay gives the model 500 ms.
+pub const DECISION_WAIT: Duration = Duration::from_millis(600);
 
 const PATH: &str = "/api/v1/ai/desk/decisions";
 

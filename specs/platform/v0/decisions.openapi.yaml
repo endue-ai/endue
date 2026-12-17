@@ -3,7 +3,7 @@ info:
   title: endue AI decisions relay used by Desk
   version: "0"
   description: >-
-    Proposed (ADR 0462): endue AI does not serve this yet. The desk asks endue AI's decision model
+    Proposed (ADR 0462, ADR 0798): endue AI does not serve this yet. The desk asks endue AI's decision model
     which of the desk's own choices a short line of the person means. The desk writes the questions
     and reads the answers; the platform holds the provider's key and the model version, caps what it
     relays and reads no meaning into it. A decision model picks one key of each question and says
@@ -20,13 +20,14 @@ paths:
       summary: Ask the decision model the desk's questions about one line
       description: >-
         The model sees the line as `message` and answers every question at once; no question sees
-        another's answer. Nothing is sent to the model before the account acknowledged endue AI's
-        notice about decision models. A decision that failed (a timeout, the provider's error, no
+        another's answer. The platform gives the model at most 500 ms, so that an answer reaches the
+        desk within the 600 ms it waits. Nothing is sent to the model before the account acknowledged
+        endue AI's notice about decision models. A decision that failed (a timeout, the provider's error, no
         key, no acknowledged notice) is a 200 with `decided` false, so the desk goes on to a turn of
         the brain with the same words. A body over the caps is a 400 or 422 error envelope; over the
         account's rate the answer is a 429 with Retry-After. The platform logs the question names,
-        the chosen keys, their confidences and the time taken, and never the line, the instructions
-        or the criteria.
+        the chosen keys, their confidences and the time taken, and never the line, the context, the
+        instructions or the criteria.
       requestBody:
         required: true
         content:
@@ -106,11 +107,18 @@ components:
           type: string
           minLength: 1
           maxLength: 500
+        context:
+          description: >-
+            What the desk did for the person's own line, in the desk's words (the steps it ran and
+            what they answered), when a question checks that work. The model sees it beside the
+            line. Absent for a line on its own.
+          type: [string, "null"]
+          maxLength: 2000
         questions:
-          description: One to four questions by name, answered together.
+          description: One to eight questions by name, answered together.
           type: object
           minProperties: 1
-          maxProperties: 4
+          maxProperties: 8
           propertyNames: { pattern: "^[a-z][a-z0-9_]{0,31}$" }
           additionalProperties: { $ref: "#/components/schemas/ChoiceQuestion" }
     ChoiceQuestion:

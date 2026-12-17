@@ -11,7 +11,7 @@ use serde_json::json;
 
 const MODEL: &str = "provider/model-1";
 const IN_TIME: Duration = Duration::from_millis(200);
-const DEADLINE: Duration = Duration::from_millis(1200);
+const DEADLINE: Duration = Duration::from_millis(600);
 
 fn thresholds() -> Thresholds {
     let scored = |lang: &str| Scored {

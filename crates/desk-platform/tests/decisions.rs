@@ -134,3 +134,52 @@ fn a_slow_relay_is_given_up_on_at_the_deadline() {
     assert!(failed, "no answer in time is an error");
     assert!(took < DECISION_WAIT * 2, "took {took:?}");
 }
+
+#[test]
+fn eight_questions_and_a_context_meet_the_contract_and_a_ninth_does_not() {
+    let mut request = questions(&Catalogue::builtin(), "did that work", &[]);
+    let yes_no = request.questions["action"].clone();
+    for n in request.questions.len()..8 {
+        request.questions.insert(format!("q{n}"), yes_no.clone());
+    }
+    request.context = Some("Ran system.volume.down; the volume is 30%.".to_owned());
+    let undecided =
+        json!({ "success": true, "data": { "decided": false, "reason": "timeout", "ms": 500 } });
+    let (_, body) = serve(undecided, Duration::ZERO, |platform| {
+        platform.decide(&request).unwrap();
+    });
+    assert_eq!(body["questions"].as_object().unwrap().len(), 8);
+    assert_eq!(
+        body["context"],
+        "Ran system.volume.down; the volume is 30%."
+    );
+    assert!(request_schema().is_valid(&body), "{body}");
+    let mut ninth = body.clone();
+    ninth["questions"]["q9"] = ninth["questions"]["action"].clone();
+    assert!(
+        !request_schema().is_valid(&ninth),
+        "a ninth question is over the cap"
+    );
+    let mut long = body;
+    long["context"] = json!("x".repeat(2001));
+    assert!(
+        !request_schema().is_valid(&long),
+        "a context over 2000 characters"
+    );
+}
+
+#[test]
+fn a_line_alone_sends_no_context() {
+    let request = questions(&Catalogue::builtin(), "too loud", &[]);
+    let undecided =
+        json!({ "success": true, "data": { "decided": false, "reason": "timeout", "ms": 0 } });
+    let (_, body) = serve(undecided, Duration::ZERO, |platform| {
+        platform.decide(&request).unwrap();
+    });
+    assert!(body.get("context").is_none(), "{body}");
+}
+
+#[test]
+fn the_desk_waits_at_most_six_tenths_of_a_second() {
+    assert_eq!(DECISION_WAIT, Duration::from_millis(600));
+}

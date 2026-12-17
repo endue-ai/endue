@@ -77,6 +77,7 @@ pub fn questions(catalogue: &Catalogue, line: &str, apps: &[String]) -> Decision
     }
     DecisionRequest {
         text: line.to_owned(),
+        context: None,
         questions: asked,
     }
 }
