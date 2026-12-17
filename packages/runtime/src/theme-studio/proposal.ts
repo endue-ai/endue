@@ -1,9 +1,10 @@
 /**
  * A theme the brain proposed, cleaned before anything shows it: only the theme block's own keys, token
  * maps through cleanTokens, presets the desk knows, numbers clamped to their ranges, colours that are
- * colours, and no files (fonts, backdrop images) or origin, which Apply sets. A brand or status colour
- * brings the companions the brain left out, as the editor derives them. The gate then runs on it when
- * the desk previews it (RuntimeThemes.previewDraft), as on every theme. DOM-free.
+ * colours (the paper layer's too), and no files (fonts, backdrop images) or origin, which Apply sets.
+ * A brand or status colour brings the companions the brain left out, as the editor derives them. The
+ * gate then runs on it when the desk previews it (RuntimeThemes.previewDraft), as on every theme.
+ * DOM-free.
  */
 import type { ThemePackage, ThemeVariant } from "@endue-ai/bridge";
 import { cleanTokens, DENSITY, MOTION, RADIUS, RANGES, SHADOW } from "@endue-ai/ui/theme";
@@ -57,7 +58,7 @@ const palette = (v: unknown, scheme: Scheme) => {
   const own = tokens(v);
   if (!own) return undefined;
   const derived: Record<string, string> = {};
-  for (const name of ["primary", "success", "warning", "danger", "info"]) {
+  for (const name of ["primary", "success", "warning", "danger", "info", "statusAttention"]) {
     const base = own[name];
     if (base) Object.assign(derived, companions(name, base, scheme));
   }
@@ -68,6 +69,7 @@ function variant(input: unknown, scheme: Scheme): ThemeVariant | undefined {
   const v = fields(input);
   const m = fields(v.material);
   const b = fields(v.backdrop);
+  const p = fields(v.paper);
   const gradient = colors(b.gradient, 4);
   const ansi = colors(fields(v.terminal).ansi, 16);
   return some<ThemeVariant>({
@@ -87,6 +89,12 @@ function variant(input: unknown, scheme: Scheme): ThemeVariant | undefined {
       glow: color(b.glow),
     }),
     terminal: ansi.length === 16 ? { ansi } : undefined,
+    paper: some({
+      surface: color(p.surface),
+      text: color(p.text),
+      textMuted: color(p.textMuted),
+      border: color(p.border),
+    }),
   });
 }
 

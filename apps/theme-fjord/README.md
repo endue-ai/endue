@@ -8,10 +8,12 @@ files, only the `theme` block in `app.json`.
 | Palette | Dark: deep water `#0f1724`, glacier blue `#7fb8f0`. Light: morning mist `#edf2f7`, fjord blue `#1a5389`. Every role colour, the shell's and Eris's tokens |
 | Terminal | sixteen cool colours per scheme, blue and cyan to the fore |
 | Backdrop | a gradient per scheme: dusk sky to deep water, or mist |
+| Paper | none of its own: documents sit on Ink's |
 | Type | Avenir Next where the system has it, else the system's sans-serif |
 | Shape, motion | subtle corners, comfortable density, smooth motion |
 
-Both schemes pass the theme gate (`@endue-ai/ui/theme`) with no fixes; high contrast is derived by the
+Its attention status is a rose of its own, apart from `danger`. Both schemes pass the theme gate
+(`@endue-ai/ui/theme`) with no fixes; high contrast is derived by the
 gate from the palette.
 
 Choose it with `desk.theme.use` (`{ "id": "endue.theme-fjord" }`) or `desk.theme.active:

@@ -607,8 +607,9 @@ nennt das gültige, gewählt im Theme-Studio (die Paletten-Schaltfläche oben re
 Befehlspalette), mit `desk.theme.use` oder mit `endue theme apply`.
 
 Auch das Studio erstellt Themes: „Tune a copy“ (oder `desk.theme.edit`) öffnet seinen Editor mit einer
-Kopie des gewählten Themes, „New theme“ mit dem endue-Theme. Jede Ebene hat ihre Bedienelemente, Schriften
-und Hintergrundbilder eingeschlossen; der ganze Desktop zeigt den Entwurf, während er sich ändert, die
+Kopie des gewählten Themes, „New theme“ mit dem endue-Theme. Jede Ebene hat ihre Bedienelemente, Schriften,
+Hintergrundbilder und Papier eingeschlossen (eine Seite auf dem Papier mit ihrem Text, und „Use Ink's
+paper“ nimmt die Ebene wieder heraus); der ganze Desktop zeigt den Entwurf, während er sich ändert, die
 Korrekturen der Prüfung stehen unter der Palette, und Save behält ihn als Ihr eigenes Theme (`local.<name>`).
 Ein Ordner ist der Weg, ein Theme in einem Repository zu halten, zu testen und zu veröffentlichen.
 
@@ -645,7 +646,7 @@ für das andere springt das eigene Theme des Desktops ein.
 
 ### Ebenen und Voreinstellungen
 
-Sechs Ebenen, jede mit einem Standardwert, sodass schon eine Palette allein ein Theme ist:
+Sieben Ebenen, jede mit einem Standardwert, sodass schon eine Palette allein ein Theme ist:
 
 | Ebene | Schlüssel | Werte |
 | --- | --- | --- |
@@ -655,6 +656,7 @@ Sechs Ebenen, jede mit einem Standardwert, sodass schon eine Palette allein ein 
 | Form | `shape` | `radius` none, subtle, soft oder round; `density` compact, comfortable oder spacious |
 | Bewegung | `motion` | `personality` snappy, smooth oder calm |
 | Hintergrund | `<scheme>.backdrop` | Eine `color`, ein `gradient` aus zwei bis vier Farben in einem `angle` oder ein `image` mit `fit` cover oder tile; ein `glow` |
+| Papier | `<scheme>.paper` | Die Seite, auf der das Dokument einer Person liegt (Dokumente, Folien, Tabellen, Reader): `surface`, `text`, `textMuted` und `border`. Fehlt es, Inks Papier in beiden Schemes |
 
 `<scheme>.terminal.ansi` gibt dem Terminal seine sechzehn Farben, `<scheme>.contrast` die Änderungen der
 Palette bei hohem Kontrast. Rundung, Dichte, Bewegung, Textskala und Schatten sind Voreinstellungen: Die
@@ -669,6 +671,15 @@ Grund, Rahmen und Flächen 3:1, bei hohem Kontrast 7:1 und 4,5:1. Ein Vordergrun
 ändert nur seine OKLCH-Helligkeit, gerade so weit, dass er das Verhältnis erreicht; ein Grund ändert sich
 nie. Ohne `contrast`-Palette wird der hohe Kontrast eines Themes auf dieselbe Weise aus seinen eigenen
 Farben abgeleitet. Prüfen Sie Ihre Paare in beiden Schemes, damit die Prüfung nichts zu korrigieren hat.
+
+Zwei Rollen kamen später hinzu, und jedes Theme beantwortet sie. Der Aufmerksamkeitsstatus
+(`statusAttention`, `statusAttentionSoft`, `statusAttentionText`) markiert Arbeit, die auf die Person
+wartet: ein eigener Status, nie ein Fehler, geben Sie ihm also einen Farbton fern von dem von `danger`;
+sein Text erreicht 4,5:1 auf der Karte, der Seite und seiner zarten Fläche. Papier ist Inks, es sei denn,
+das Theme meint ein eigenes Papier: Dann setzen Sie `paper` in jedem Scheme, meist in beiden gleich,
+damit ein Dokument Papier bleibt, wenn der Desktop dunkel wird, mit `text` und `textMuted` bei 4,5:1 auf
+`surface`. Unter den eingebauten Themes haben Paper & Ink und Amber CRT ihr eigenes Papier; die anderen
+behalten Inks.
 
 ### Dateien und Grenzen
 

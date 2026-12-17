@@ -9,6 +9,7 @@ import type {
   ThemeMarketListResult,
   ThemeMarketTheme,
 } from "@endue-ai/bridge";
+import { parseColor, toOklch } from "@endue-ai/ui/theme";
 import { describe, expect, it, vi } from "vitest";
 import type { RuntimeThemes } from "../policies/theme";
 import { collect } from "../policy";
@@ -32,6 +33,21 @@ describe("this repository's market", () => {
     for (const entry of index.themes) {
       const bundle = JSON.parse(read(`market/themes/${entry.url}`)) as ThemeBundle;
       expect(bundle.manifest.theme?.license, entry.id).toBe(entry.license);
+    }
+  });
+
+  it("each theme sets the attention status apart from danger in both schemes", () => {
+    const hue = (value = "") => toOklch(parseColor(value) ?? [0, 0, 0, 1])[2];
+    for (const entry of index.themes) {
+      const bundle = JSON.parse(read(`market/themes/${entry.url}`)) as ThemeBundle;
+      for (const scheme of ["light", "dark"] as const) {
+        const colors = bundle.manifest.theme?.[scheme]?.colors ?? {};
+        for (const name of ["statusAttention", "statusAttentionSoft", "statusAttentionText"])
+          expect(colors[name], `${entry.id} ${scheme} ${name}`).toBeDefined();
+        // Needs the person is a status of its own, never a failure.
+        const apart = Math.abs(hue(colors.statusAttention) - hue(colors.danger));
+        expect(Math.min(apart, 360 - apart), `${entry.id} ${scheme}`).toBeGreaterThanOrEqual(12);
+      }
     }
   });
 

@@ -13,7 +13,9 @@ A theme is published by a pull request that adds its bundle and its index entry.
 1. Make the theme in the studio (tune a copy, start from an image, or describe it) and export it, or
    write a theme app folder and run `desk theme export <id> <file>`. It passes the contrast gate in
    both schemes: the studio's editor shows its fixes, and
-   `packages/runtime/src/theme-studio/market.test.ts` checks every theme here.
+   `packages/runtime/src/theme-studio/market.test.ts` checks every theme here. It sets the attention
+   status (`statusAttention`, `-Soft`, `-Text`) apart from `danger`, and a `paper` layer only when it
+   wants a paper of its own: left out, documents sit on Ink's.
 2. Give it an id inside `market.` (`market.<name>`), a version, `theme.author` and `theme.license`: an
    SPDX expression that covers its fonts and images too (`CC0-1.0`, `Apache-2.0`, `OFL-1.1`). Nothing
    from `brand/`.

@@ -1,7 +1,8 @@
 /**
  * The editor's draft: a copy of a theme block to change, the companions a base colour brings along
- * (a primary's hover, text, tints and ring; a status's text, tint and border), the id a saved draft
- * gets, and the save itself, which the editor and Describe share. DOM-free.
+ * (a primary's hover, text, tints and ring; a status's text, tint and border; attention's text and
+ * tint), the id a saved draft gets, and the save itself, which the editor and Describe share.
+ * DOM-free.
  */
 import type { ThemePackage, ThemeVariant } from "@endue-ai/bridge";
 import { formatColor, parseColor, type Rgba } from "@endue-ai/ui/theme";
@@ -57,6 +58,9 @@ export function companions(name: string, value: string, scheme: Scheme): Record<
       [`${name}Border`]: alpha(c, 0.4),
     };
   }
+  // Needs the person: its text and its soft surface (it has no fill of its own to write on).
+  if (name === "statusAttention")
+    return { statusAttentionText: formatColor(c), statusAttentionSoft: alpha(c, 0.16) };
   return {};
 }
 

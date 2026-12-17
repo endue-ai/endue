@@ -558,8 +558,8 @@ cargo run -p desk-cli -- theme apply local.my-theme
 커맨드 팔레트의 Themes), `desk.theme.use`, `endue theme apply` 로 고릅니다.
 
 스튜디오에서도 테마를 만듭니다. "Tune a copy"(또는 `desk.theme.edit`)는 고른 테마의 사본으로, "New theme" 은 endue
-테마로 편집기를 엽니다. 글꼴과 배경 이미지까지 모든 층에 조작 요소가 있고, 데스크 전체가 바뀌는 초안을 그대로 보여
-주며, 게이트의 보정 내역이 팔레트 아래에 나오고, Save 는 그 결과를 내 테마(`local.<이름>`)로 저장합니다. 테마를
+테마로 편집기를 엽니다. 글꼴과 배경 이미지, 종이까지 모든 층에 조작 요소가 있고(종이는 그 위에 글자를 얹은 한
+페이지로 보여 주고, "Use Ink's paper" 로 층을 뺍니다), 데스크 전체가 바뀌는 초안을 그대로 보여 주며, 게이트의 보정 내역이 팔레트 아래에 나오고, Save 는 그 결과를 내 테마(`local.<이름>`)로 저장합니다. 테마를
 레포에 두고, 테스트하고, 공개하는 길은 폴더입니다.
 
 ### theme 블록
@@ -594,7 +594,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 
 ### 층과 프리셋
 
-층은 여섯 개이고 모두 기본값이 있어서, 팔레트만 있어도 테마가 됩니다.
+층은 일곱 개이고 모두 기본값이 있어서, 팔레트만 있어도 테마가 됩니다.
 
 | 층 | 키 | 값 |
 | --- | --- | --- |
@@ -604,6 +604,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 | 형태 | `shape` | `radius` none · subtle · soft · round, `density` compact · comfortable · spacious |
 | 모션 | `motion` | `personality` snappy · smooth · calm |
 | 배경 | `<scheme>.backdrop` | `color`, `angle` 방향의 2–4색 `gradient`, 또는 `fit` 이 cover · tile 인 `image`. 그리고 `glow` |
+| 종이 | `<scheme>.paper` | 사람의 문서가 놓이는 페이지(문서, 슬라이드, 시트, 리더): `surface`, `text`, `textMuted`, `border`. 빠지면 두 scheme 모두 Ink 의 종이 |
 
 `<scheme>.terminal.ansi` 는 터미널의 16색을, `<scheme>.contrast` 는 고대비에서 바뀌는 팔레트를 정합니다. 모서리,
 밀도, 모션, 글자 크기 배율, 그림자는 프리셋입니다. 런타임이 이름을 토큰으로 바꾸므로(`docs/design-system.md` 의
@@ -616,6 +617,13 @@ cargo run -p desk-cli -- theme apply local.my-theme
 채움은 3:1, 고대비에서는 7:1 과 4.5:1 에 이르러야 합니다. 모자란 전경색은 OKLCH 명도만, 비율에 닿는 만큼만
 움직이고 바탕색은 바꾸지 않습니다. `contrast` 팔레트가 없으면 테마의 고대비도 같은 방법으로 자기 색에서
 유도됩니다. 게이트가 고칠 것이 없도록 두 scheme 모두에서 색 쌍을 확인하세요.
+
+나중에 생긴 두 역할에도 모든 테마가 답합니다. 주의 상태(`statusAttention`, `statusAttentionSoft`,
+`statusAttentionText`)는 사람을 기다리는 일을 표시합니다. 실패가 아닌 독자적인 상태이므로 `danger` 와 다른 색상(hue)을
+주세요. 그 글자는 카드, 페이지, 자신의 옅은 바탕 위에서 4.5:1 에 이릅니다. 종이는 테마가 자기 종이를 뜻할 때가 아니면
+Ink 의 것입니다. 자기 종이를 쓰려면 scheme 마다 `paper` 를 정하되, 데스크가 어두워져도 문서가 종이로 남도록 보통 두
+scheme 을 같게 두고, `text` 와 `textMuted` 는 `surface` 위에서 4.5:1 이 되게 합니다. 내장 테마 중 Paper & Ink 와
+Amber CRT 는 자기 종이를 쓰고, 나머지는 Ink 의 종이를 씁니다.
 
 ### 자산과 한도
 

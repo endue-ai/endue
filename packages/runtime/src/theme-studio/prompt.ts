@@ -1,9 +1,9 @@
 /**
  * What Describe sends the brain (docs/ko/theme-requirements.md TB-04): the propose_theme tool and a
- * prompt of four parts, nothing else: the rules (what each colour role is for, the contrast pairs and
- * the ranges, from @endue-ai/ui/theme and docs/design-system.md), the theme block's schema, the values
- * of the theme in force, and the person's sentence on the last line. Refining puts the proposal to
- * change before the sentence. No files, paths or pictures of the screen. DOM-free.
+ * prompt of four parts, nothing else: the rules (what each colour role and the paper layer are for, the
+ * contrast pairs and the ranges, from @endue-ai/ui/theme and docs/design-system.md), the theme block's
+ * schema, the values of the theme in force, and the person's sentence on the last line. Refining puts
+ * the proposal to change before the sentence. No files, paths or pictures of the screen. DOM-free.
  */
 import type { BrainAskTool } from "@endue-ai/bridge";
 import {
@@ -49,6 +49,7 @@ const ROLES = [
   "primary, primaryForeground, primaryHover: the main action's fill, the ink on that fill, the fill on hover",
   "primaryText, primarySubtle, primarySoft, primaryBorder: the brand on neutral surfaces (links, tints, borders)",
   "success, warning, danger, info: status fills; each has a Foreground (ink on the fill), a Text (on the surfaces), a Soft tint and a Border",
+  "statusAttention, statusAttentionSoft, statusAttentionText: needs the person (work that waits on them), a status of its own and never a failure: a dot or border, its soft surface, its text; keep its hue apart from danger's",
   "border, input, ring: dividers, control borders, the keyboard focus ring",
   "tooltip, tooltipText, scrim: floating layers and their text",
   "chart1 to chart8: one steady colour per subject, in order",
@@ -66,7 +67,9 @@ const CURRENT = [
     "primarySoft",
     "primaryBorder",
   ],
-  ...["success", "warning", "danger", "info", "border", "input", "ring", "tooltip", "tooltipText"],
+  ...["success", "warning", "danger", "info", "statusAttention", "statusAttentionText"],
+  ...["border", "input", "ring", "tooltip", "tooltipText"],
+  ...["paper", "paperText", "paperTextMuted", "paperBorder"],
   ...["fontSans", "fontMono", "radiusMd", "controlMd", "motionBase", "easing"],
   ...["surfaceOpacity", "blur", "noise", "borderWidth", "backdrop", "glow"],
 ];
@@ -81,6 +84,7 @@ const RULES = [
   "- Answer by calling propose_theme once with { name, description, theme }. theme is a ThemePackage (the schema below). Give light and dark unless the sentence asks for one; token names are camelCase, colours #rrggbb.",
   "- Colour roles:",
   ...ROLES.map((role) => `  - ${role}`),
+  "- Paper: <scheme>.paper { surface, text, textMuted, border } is not in colors: the page a person's document sits on (documents, slides, sheets, the reader), shown as paperText/paper and paperTextMuted/paper below. Left out, it is Ink's (white paper, near-black text) in both schemes, so a document stays paper when the desk turns dark; give it only when the theme means a paper of its own, usually the same in both schemes, with text and textMuted at 4.5:1 on surface.",
   `- Contrast: each pair is foreground/ground (+ a translucent layer over the ground). Text needs 4.5:1: ${TEXT_PAIRS.map(pair).join(", ")}. Borders and fills need 3:1: ${NON_TEXT_PAIRS.map(pair).join(", ")}. The desk moves a failing foreground's lightness until it passes, so choose pairs that pass.`,
   `- Ranges: ${[
     range("material.opacity", RANGES.opacity),

@@ -1,7 +1,7 @@
 /**
  * The editor's sections, one per layer of a theme (ADR 0057): palette (by role group), material,
- * type, shape, motion and backdrop. Each control writes its field of the draft within the schema's
- * bounds and calls `changed`; values not set yet show what the desk would draw now.
+ * type, shape, motion and backdrop (paper is `paper.ts`). Each control writes its field of the draft
+ * within the schema's bounds and calls `changed`; values not set yet show what the desk would draw now.
  */
 import type {
   ThemeDensity,
@@ -52,7 +52,7 @@ export const PALETTE: ReadonlyArray<readonly [StudioCopy, readonly string[]]> = 
   ["surfaces", ["background", "card", "muted", "popover", "hover"]],
   ["textGroup", ["text", "textMuted"]],
   ["brand", ["primary", "primaryForeground"]],
-  ["status", ["success", "warning", "danger", "info"]],
+  ["status", ["success", "warning", "danger", "info", "statusAttention"]],
   ["structure", ["border", "input"]],
   ["floating", ["tooltip", "tooltipText", "scrim"]],
   ["charts", Array.from({ length: 8 }, (_, i) => `chart${i + 1}`)],

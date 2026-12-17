@@ -603,8 +603,9 @@ désigne celui qui est en vigueur, choisi dans le studio de thèmes (le bouton p
 Themes dans la palette de commandes), avec `desk.theme.use` ou avec `endue theme apply`.
 
 Le studio crée aussi des thèmes : « Tune a copy » (ou `desk.theme.edit`) ouvre son éditeur sur une copie du
-thème sélectionné, « New theme » sur le thème endue. Chaque couche a ses contrôles, polices et images
-d'arrière-plan comprises ; tout le bureau montre le brouillon à mesure qu'il change, les corrections du
+thème sélectionné, « New theme » sur le thème endue. Chaque couche a ses contrôles, polices, images
+d'arrière-plan et papier compris (une page sur le papier avec son texte, et « Use Ink's paper » pour
+retirer la couche) ; tout le bureau montre le brouillon à mesure qu'il change, les corrections du
 contrôle sont listées sous la palette, et Save le garde comme votre propre thème (`local.<nom>`). Un dossier
 est la façon de garder un thème dans un dépôt, de le tester et de le publier.
 
@@ -641,7 +642,7 @@ propre au bureau remplace l'autre.
 
 ### Couches et préréglages
 
-Six couches, chacune avec une valeur par défaut, si bien qu'une palette seule fait un thème :
+Sept couches, chacune avec une valeur par défaut, si bien qu'une palette seule fait un thème :
 
 | Couche | Clé | Valeurs |
 | --- | --- | --- |
@@ -651,6 +652,7 @@ Six couches, chacune avec une valeur par défaut, si bien qu'une palette seule f
 | Forme | `shape` | `radius` none, subtle, soft ou round ; `density` compact, comfortable ou spacious |
 | Mouvement | `motion` | `personality` snappy, smooth ou calm |
 | Arrière-plan | `<scheme>.backdrop` | Une `color`, un `gradient` de deux à quatre couleurs selon un `angle`, ou une `image` avec `fit` cover ou tile ; un `glow` |
+| Papier | `<scheme>.paper` | La page sur laquelle repose le document d'une personne (documents, présentations, feuilles de calcul, liseuse) : `surface`, `text`, `textMuted` et `border`. Omis, le papier d'Ink dans les deux schemes |
 
 `<scheme>.terminal.ansi` donne au terminal ses seize couleurs et `<scheme>.contrast` les changements de
 la palette en contraste élevé. Arrondi, densité, mouvement, échelle du texte et ombre sont des
@@ -665,6 +667,15 @@ Le bureau fait passer chaque thème qu'il applique par un contrôle (`@endue-ai/
 qui n'y arrive pas ne change que sa luminosité OKLCH, juste assez pour atteindre le rapport ; un fond ne
 change jamais. Sans palette `contrast`, le contraste élevé d'un thème est dérivé de la même façon de ses
 propres couleurs. Vérifiez vos paires dans les deux schemes, pour que le contrôle n'ait rien à corriger.
+
+Deux rôles sont venus ensuite, et chaque thème y répond. Le statut d'attention (`statusAttention`,
+`statusAttentionSoft`, `statusAttentionText`) marque un travail qui attend la personne : un statut à part
+entière, jamais un échec, donnez-lui donc une teinte éloignée de celle de `danger` ; son texte atteint
+4,5:1 sur la carte, la page et sa surface atténuée. Le papier est celui d'Ink, sauf si le thème veut un
+papier à lui : réglez alors `paper` dans chaque scheme, en général le même dans les deux pour qu'un
+document reste du papier quand le bureau passe au sombre, avec `text` et `textMuted` à 4,5:1 sur
+`surface`. Parmi les thèmes intégrés, Paper & Ink et Amber CRT ont leur propre papier ; les autres
+gardent celui d'Ink.
 
 ### Ressources et limites
 

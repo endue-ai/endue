@@ -324,8 +324,9 @@ describe("ctx.universal.open", () => {
     const grid = handle.element;
     expect(grid.getAttribute("data-columns")).toBe("2");
     const [title, ...views] = (grid as unknown as { children: Element[] }).children;
-    // The page's title heads its sections.
+    // The page's title heads its sections, as the briefing title (LK-10).
     expect([title?.localName, title?.textContent]).toEqual(["h2", "Today"]);
+    expect(title?.getAttribute("class")).toBe("desk-universal-page-title desk-brief");
     expect(views.map((el) => el.localName)).toEqual(["desk-universal-view", "desk-universal-view"]);
     expect((views[1] as unknown as { data: { entries: unknown[] } }).data.entries).toHaveLength(2);
     handle.close();

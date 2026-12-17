@@ -471,7 +471,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 
 パッケージが公開されれば、これは `pnpm create @endue-ai/app my-theme --kind theme` になります。テンプレートには両方の scheme のすべての役割色、既定値のままのほかのレイヤー、それぞれが何を塗るかを説明する README が入っています。`examples/app-hello-theme` は、フォントとバックドロップをひとつずつ持つ最小のテーマです。テーマはインストールしても適用されません。適用中のテーマは設定 `desk.theme.active` が指し、テーマスタジオ（右上のパレットボタン、またはコマンドパレットの Themes）、`desk.theme.use`、`endue theme apply` で選びます。
 
-スタジオでもテーマを作れます。「Tune a copy」（または `desk.theme.edit`）は選んだテーマのコピーで、「New theme」は endue のテーマでエディターを開きます。フォントやバックドロップの画像も含め、すべてのレイヤーに操作部品があり、デスク全体が変わっていく下書きをそのまま映し、ゲートの補正はパレットの下に並び、Save で自分のテーマ（`local.<名前>`）として保存します。テーマをリポジトリに置き、テストし、公開するにはフォルダーを使います。
+スタジオでもテーマを作れます。「Tune a copy」（または `desk.theme.edit`）は選んだテーマのコピーで、「New theme」は endue のテーマでエディターを開きます。フォントやバックドロップの画像、紙も含め、すべてのレイヤーに操作部品があり（紙はその上に文字を載せた 1 ページとして見せ、「Use Ink's paper」でレイヤーを外します）、デスク全体が変わっていく下書きをそのまま映し、ゲートの補正はパレットの下に並び、Save で自分のテーマ（`local.<名前>`）として保存します。テーマをリポジトリに置き、テストし、公開するにはフォルダーを使います。
 
 ### theme ブロック
 
@@ -502,7 +502,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 
 ### レイヤーとプリセット
 
-レイヤーは 6 つあり、どれにも既定値があるので、パレットだけでもテーマになります。
+レイヤーは 7 つあり、どれにも既定値があるので、パレットだけでもテーマになります。
 
 | レイヤー | キー | 値 |
 | --- | --- | --- |
@@ -512,12 +512,15 @@ cargo run -p desk-cli -- theme apply local.my-theme
 | 形 | `shape` | `radius` none・subtle・soft・round、`density` compact・comfortable・spacious |
 | モーション | `motion` | `personality` snappy・smooth・calm |
 | バックドロップ | `<scheme>.backdrop` | `color`、`angle` の向きに描く 2–4 色の `gradient`、または `fit` が cover か tile の `image`。それに `glow` |
+| 紙 | `<scheme>.paper` | 人の文書が載るページ（文書、スライド、シート、リーダー）：`surface`、`text`、`textMuted`、`border`。省くと両方の scheme で Ink の紙 |
 
 `<scheme>.terminal.ansi` はターミナルの 16 色を、`<scheme>.contrast` はハイコントラストでのパレットの変更を決めます。角丸、密度、モーション、文字サイズの倍率、影はプリセットです。ランタイムが名前をトークンに変えるので（`docs/design-system.md` の「Choosing a theme」）、デスクがプリセットを調整し直してもテーマはそのまま動きます。数値には範囲があり、値に `url()` は入らないので、有効なテーマは常に使える状態に保たれます。
 
 ### ゲート
 
 デスクは適用するすべてのテーマをゲート（`@endue-ai/ui/theme`）に通します。文字は地に対して 4.5:1、枠線と塗りは 3:1、ハイコントラストでは 7:1 と 4.5:1 に達する必要があります。足りない前景色は OKLCH の明度だけを、比率に届く分だけ動かし、地の色は変えません。`contrast` パレットがなければ、テーマのハイコントラストも同じ方法で自身の色から導かれます。ゲートが直すものがないよう、両方の scheme で色の組を確かめてください。
+
+あとから加わった 2 つの役割にも、すべてのテーマが応えます。注意の状態（`statusAttention`、`statusAttentionSoft`、`statusAttentionText`）は人を待っている仕事を示します。失敗ではない独自の状態なので、`danger` とは離れた色相にしてください。その文字はカード、ページ、自身の淡い面の上で 4.5:1 に達します。紙は、テーマが自分の紙を意図するのでなければ Ink のものです。自分の紙にするなら scheme ごとに `paper` を設定し、デスクが暗くなっても文書が紙のままでいるよう、ふつうは両方の scheme で同じにして、`text` と `textMuted` を `surface` の上で 4.5:1 にします。内蔵テーマのうち Paper & Ink と Amber CRT は自分の紙を持ち、ほかは Ink の紙を使います。
 
 ### アセットと上限
 

@@ -387,7 +387,7 @@
       "children": [
         {
           "tag": "h2",
-          "class": "desk-universal-page-title",
+          "class": "desk-universal-page-title desk-brief",
           "text": "Today"
         },
         {
