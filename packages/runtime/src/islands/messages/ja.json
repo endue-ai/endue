@@ -1,0 +1,22 @@
+{
+  "islands.show": "作業アイランドを表示",
+  "islands.home": "自分の作業に戻る",
+  "islands.homeShort": "自分の作業",
+  "islands.go": "表示",
+  "islands.open": "開く",
+  "islands.label": "作業アイランド {n}: {title}",
+  "islands.number": "{n}番",
+  "islands.progress": "{total}ステップ中{done}",
+  "islands.more": "ほか{n}件",
+  "islands.windows": "ウインドウ{n}個",
+  "islands.dismiss": "このアイランドを片付ける",
+  "islands.none": "その作業アイランドはありません",
+  "islands.noPlace": "このアイランドにはまだ表示するウインドウがありません",
+  "islands.notAway": "すでに自分の作業を見ています",
+  "islands.stateWorking": "作業中",
+  "islands.stateWaiting": "あなたを待っています",
+  "islands.stateQueued": "順番待ち",
+  "islands.stateDone": "完了",
+  "islands.stateFailed": "失敗",
+  "islands.stateStopped": "停止"
+}

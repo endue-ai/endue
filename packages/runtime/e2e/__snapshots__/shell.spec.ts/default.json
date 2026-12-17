@@ -811,6 +811,13 @@
   },
   {
    "tag": "div",
+   "class": "island-frames",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "div",
    "class": "layer layer-mode",
    "children": [
     {
@@ -1159,6 +1166,20 @@
       "display": "none",
       "color": "rgb(243, 241, 236)"
      }
+    },
+    {
+     "tag": "div",
+     "class": "islands",
+     "children": [
+      {
+       "tag": "div",
+       "class": "islands-edge",
+       "style": {
+        "display": "none",
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
     },
     {
      "tag": "aside",
@@ -1536,6 +1557,52 @@
                  "tag": "button",
                  "class": "icon-button talk-chip-clear",
                  "aria-label": "대신 Eris에게 말하기",
+                 "box": [
+                  0,
+                  0,
+                  0,
+                  0
+                 ],
+                 "style": {
+                  "border": "solid rgba(0, 0, 0, 0)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "close"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "tag": "span",
+               "class": "desk-chip talk-reply",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "background": "rgb(29, 28, 25)"
+               },
+               "children": [
+                {
+                 "tag": "span",
+                 "class": "talk-reply-lead",
+                 "style": {
+                  "color": "rgb(179, 175, 165)"
+                 },
+                 "text": "↩"
+                },
+                {
+                 "tag": "span",
+                 "class": "talk-reply-text",
+                 "style": {
+                  "color": "rgb(179, 175, 165)"
+                 }
+                },
+                {
+                 "tag": "button",
+                 "class": "icon-button talk-chip-clear",
+                 "aria-label": "이 답에 잇지 않기",
                  "box": [
                   0,
                   0,

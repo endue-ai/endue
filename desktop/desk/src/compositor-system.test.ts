@@ -250,6 +250,17 @@ describe("each agent at work", () => {
     ]);
   });
 
+  it("reports each island's card, and the button back from an island, with a box of its own", () => {
+    at("island-card", [1104, 84, 240, 180]);
+    at("island-card", [1104, 272, 240, 96]);
+    at("btn island-home", [88, 84, 72, 24]);
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.floats", x: 1104, y: 84, width: 240, height: 180 },
+      { id: "desk.floats", x: 1104, y: 272, width: 240, height: 96 },
+      { id: "desk.floats", x: 88, y: 84, width: 72, height: 24 },
+    ]);
+  });
+
   it("reports a link from its face to each window it looks at, leaving the windows' bounds to the compositor", () => {
     face(" notes  mail ", [100.5, 600.25, 48, 48], true);
     // Eris's figure is a face too, whose box is no circle.

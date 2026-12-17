@@ -212,6 +212,38 @@ describe("the thread canvas", () => {
     expect(to.x === 900 || to.x === 1300 || to.y === 300 || to.y === 600).toBe(true);
   });
 
+  it("ends a thread to a window out of sight in an island on the island's card, once (ADR 0800)", () => {
+    // Both windows lie in an island a screen to the right: off the screen.
+    windowAt("w1", { left: 1700, top: 84, width: 400, height: 300 });
+    windowAt("w2", { left: 2112, top: 84, width: 400, height: 300 });
+    const s = store.get();
+    store.set({ islands: { ...s.islands, owned: { w1: { line: 1 }, w2: { line: 1 } } } });
+    const both = thread({ windows: ["w1", "w2"] });
+    // jsdom lays nothing out: the shell is as large as the app.
+    Object.defineProperty(shell, "clientWidth", { value: 1440 });
+    Object.defineProperty(shell, "clientHeight", { value: 900 });
+    // No card drawn yet: each way stops just inside the screen's right edge, toward its window.
+    const edges = canvasWays(both)?.split(" ") ?? [];
+    expect(edges).toHaveLength(2);
+    expect(edges.every((w) => w.includes(">1412,"))).toBe(true);
+    const card = at(document.createElement("section"), {
+      left: 1100,
+      top: 84,
+      width: 240,
+      height: 180,
+    });
+    card.className = "island-card";
+    card.dataset.line = "1";
+    shell.append(card);
+    const end = mount();
+    store.set({ erisThreads: [both] });
+    clock.advance(16);
+    // One way, to the card's edge that faces her; no chip says a window is off the screen.
+    expect(canvas()?.dataset.ways).toBe("1:app:endue.mail>1100,160:faded");
+    expect(shell.querySelector(".eris-thread-chip:not([hidden])")).toBeNull();
+    end();
+  });
+
   it("ends a thread on each window it names that is on screen, and a chip can ride along it", () => {
     const boxes = new Map([["w1", { x: 900, y: 300, w: 400, h: 300 }]]);
     const both = thread({ windows: ["w1", "w9"] });

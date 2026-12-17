@@ -124,6 +124,21 @@ describe("her tasks (ADR 0728)", () => {
     expect(get().steps?.find((r) => r.key === "app:example.mail")?.state).toBe("failed");
   });
 
+  it("counts her calls under way that open a window for the person (ADR 0800)", () => {
+    const store = new Store(emptyState("en"));
+    const one = trackTask(store, "Open my calendar", true, () => 1000);
+    const shows = () => store.get().erisTasks[0]?.shows ?? 0;
+    one.step(tool("example.mail.latest"));
+    expect(shows(), "a tool that needs an app is her own work").toBe(0);
+    one.step(tool("desk.apps.open"));
+    one.step(tool("example.calendar.open"));
+    expect(shows()).toBe(2);
+    one.step({ ...tool("desk.apps.open"), kind: "tool-result", ok: true });
+    expect(shows()).toBe(1);
+    one.end({ text: "Opened." });
+    expect(shows()).toBe(0);
+  });
+
   it("marks a row by what a call names, even once the turn ended", () => {
     const store = new Store(emptyState("en"));
     const one = trackTask(store, "Ask Mina's agent", false, () => 0);

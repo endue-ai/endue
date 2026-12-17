@@ -580,5 +580,8 @@
   "settingsUi.erisThreadsChips": "値のチップを表示",
   "settingsUi.erisThreadsChipsHint": "空いたデスクの糸のそばに「メールを3件見つけました」のような最新の一行を出します。画面共有中は出しません。",
   "settingsUi.erisThreadsOutside": "デスクの外にも表示",
-  "settingsUi.erisThreadsOutsideHint": "デスクから出したウインドウや、Erisが使うほかのアプリのウインドウまで糸が届きます。そこで作業している間だけ落ち着いて表示し、画面共有中は出しません。"
+  "settingsUi.erisThreadsOutsideHint": "デスクから出したウインドウや、Erisが使うほかのアプリのウインドウまで糸が届きます。そこで作業している間だけ落ち着いて表示し、画面共有中は出しません。",
+  "settingsUi.erisIslands": "作業アイランド",
+  "settingsUi.erisIslandsOn": "作業のウインドウをアイランドにまとめる",
+  "settingsUi.erisIslandsOnHint": "Eris やエージェントが作業のために開いたウインドウは、自分のウインドウの横のアイランドに、その依頼のほかのウインドウと一緒にまとまり、カードが作業ごとの進み具合を伝えます。開いてほしいと頼んだウインドウは自分のウインドウのそばに開きます。オフにすると、すべてのウインドウがいつもの場所に開きます。"
 }

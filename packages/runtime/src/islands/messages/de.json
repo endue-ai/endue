@@ -1,0 +1,22 @@
+{
+  "islands.show": "Arbeitsinsel anzeigen",
+  "islands.home": "Zurück zu meiner Arbeit",
+  "islands.homeShort": "Meine Arbeit",
+  "islands.go": "Anzeigen",
+  "islands.open": "Öffnen",
+  "islands.label": "Arbeitsinsel {n}: {title}",
+  "islands.number": "Nr. {n}",
+  "islands.progress": "{done} von {total} Schritten",
+  "islands.more": "{n} weitere",
+  "islands.windows": "{n} Fenster",
+  "islands.dismiss": "Diese Insel wegräumen",
+  "islands.none": "Diese Arbeitsinsel gibt es nicht",
+  "islands.noPlace": "Diese Insel hat noch kein Fenster zum Anzeigen",
+  "islands.notAway": "Sie sind bereits bei Ihrer Arbeit",
+  "islands.stateWorking": "In Arbeit",
+  "islands.stateWaiting": "Wartet auf Sie",
+  "islands.stateQueued": "Wartet, bis es dran ist",
+  "islands.stateDone": "Fertig",
+  "islands.stateFailed": "Fehlgeschlagen",
+  "islands.stateStopped": "Angehalten"
+}

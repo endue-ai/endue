@@ -1,0 +1,22 @@
+{
+  "islands.show": "Show a work island",
+  "islands.home": "Go back to my work",
+  "islands.homeShort": "My work",
+  "islands.go": "Show",
+  "islands.open": "Open",
+  "islands.label": "Work island {n}: {title}",
+  "islands.number": "No. {n}",
+  "islands.progress": "{done} of {total} steps",
+  "islands.more": "{n} more",
+  "islands.windows": "Windows: {n}",
+  "islands.dismiss": "Put this island away",
+  "islands.none": "There is no such work island",
+  "islands.noPlace": "This island has no window to show yet",
+  "islands.notAway": "You are at your own work already",
+  "islands.stateWorking": "Working",
+  "islands.stateWaiting": "Waiting for you",
+  "islands.stateQueued": "Waiting its turn",
+  "islands.stateDone": "Done",
+  "islands.stateFailed": "Failed",
+  "islands.stateStopped": "Stopped"
+}

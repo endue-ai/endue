@@ -13,6 +13,7 @@ import "./task-panel.css";
 import "./attachments.css";
 import "./floats.css";
 import "./agent-said.css";
+import "../islands/islands.css";
 import "../system/system.css";
 import "../system/shortcuts.css";
 import "../eris/eris.css";

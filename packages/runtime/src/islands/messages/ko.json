@@ -1,0 +1,22 @@
+{
+  "islands.show": "작업 섬 보기",
+  "islands.home": "내 일로 돌아가기",
+  "islands.homeShort": "내 일",
+  "islands.go": "보기",
+  "islands.open": "열기",
+  "islands.label": "작업 섬 {n}번: {title}",
+  "islands.number": "{n}번",
+  "islands.progress": "{total}단계 중 {done}단계",
+  "islands.more": "{n}개 더",
+  "islands.windows": "창 {n}개",
+  "islands.dismiss": "이 섬 치우기",
+  "islands.none": "그런 작업 섬이 없어요",
+  "islands.noPlace": "이 섬에는 아직 보여 줄 창이 없어요",
+  "islands.notAway": "이미 내 일을 보고 있어요",
+  "islands.stateWorking": "하는 중",
+  "islands.stateWaiting": "나를 기다림",
+  "islands.stateQueued": "차례 기다림",
+  "islands.stateDone": "끝남",
+  "islands.stateFailed": "실패",
+  "islands.stateStopped": "멈춤"
+}

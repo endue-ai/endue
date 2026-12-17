@@ -580,5 +580,8 @@
   "settingsUi.erisThreadsChips": "Wert-Chips zeigen",
   "settingsUi.erisThreadsChipsHint": "Ein Faden zeigt seine letzte Zeile, etwa wie viele Nachrichten sie fand, auf dem freien Schreibtisch. Nie, solange der Bildschirm geteilt wird.",
   "settingsUi.erisThreadsOutside": "Auch außerhalb des Schreibtischs zeigen",
-  "settingsUi.erisThreadsOutsideHint": "Ihre Fäden reichen bis zu Fenstern, die aus dem Schreibtisch gelöst sind, und zu Fenstern anderer Apps, in denen sie arbeitet, ruhig und nur solange sie dort ist. Nie, solange der Bildschirm geteilt wird."
+  "settingsUi.erisThreadsOutsideHint": "Ihre Fäden reichen bis zu Fenstern, die aus dem Schreibtisch gelöst sind, und zu Fenstern anderer Apps, in denen sie arbeitet, ruhig und nur solange sie dort ist. Nie, solange der Bildschirm geteilt wird.",
+  "settingsUi.erisIslands": "Arbeitsinseln",
+  "settingsUi.erisIslandsOn": "Fenster ihrer Arbeit in einer Insel sammeln",
+  "settingsUi.erisIslandsOnHint": "Ein Fenster, das sich öffnet, weil Eris oder ein Agent seine App brauchte, kommt zu den übrigen Fenstern dieser Anfrage in eine Insel neben Ihren eigenen, und eine Karte zeigt, wie jeder Teil der Arbeit steht. Fenster, die Sie von ihr öffnen lassen, bleiben bei Ihren. Ausgeschaltet öffnet sich jedes Fenster am gewohnten Platz."
 }

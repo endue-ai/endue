@@ -16,6 +16,7 @@ import type { ErisState } from "../eris/states";
 import type { ErisTask } from "../eris/tasks";
 import type { Picked, ThreadPick } from "../eris/thread-link";
 import type { PlacedThread } from "../eris/threads";
+import { type IslandsState, noIslands } from "../islands/types";
 import type { Session } from "../modes/model";
 import { baseMode } from "../modes/profiles";
 import type { Desktop, DesktopId, DesktopRef, Mode } from "../modes/types";
@@ -162,6 +163,9 @@ export interface DeskState {
   erisTasks: ErisTask[];
   /** Whether the task panel is out at the right (ADR 0728). */
   taskPanel: boolean;
+  /** Her work's islands (ADR 0800, `islands/types.ts`): the windows each line of her work opened,
+   * where each island lies on the canvas and where the person was before going to one. */
+  islands: IslandsState;
   /**
    * The windows Eris looks at or uses now (ADR 0271, `eris/visiting.ts`), each with how brightly
    * its frame glows, 0 to 1.
@@ -312,6 +316,7 @@ export function emptyState(lang: Lang): DeskState {
     helpers: [],
     erisTasks: [],
     taskPanel: false,
+    islands: noIslands(),
     erisWindows: [],
     agentWindows: [],
     erisThreads: [],

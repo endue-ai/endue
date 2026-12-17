@@ -1,0 +1,235 @@
+/**
+ * Her work's islands as the desk shows them (ADR 0800), worked out from what the store already
+ * keeps: her tasks (`eris/tasks.ts`), the work they handed to agents (`eris/delegation.ts`) and
+ * the windows each line opened (`types.ts`). A line of her work is an island while it has a window
+ * of its own or a piece of work that lasts: work handed to an agent, an agent she asks, a place
+ * that waits for the person or failed. Its card says the request, how it stands in one sentence
+ * (the task panel's, `shell/task-detail.ts`), how far her plan is, and a row per piece of work:
+ * who, what it does now, how it stands, and the island's windows it works in. An island whose work
+ * ended stays while it has windows, and a minute longer without any, so its end is seen. Pure.
+ */
+import { rowGist } from "../eris/agent-steps";
+import type { Helper } from "../eris/delegation";
+import { lineOf, linesIn } from "../eris/task-lines";
+import { type ErisTask, isOpen } from "../eris/tasks";
+import { endsIn } from "../eris/threads-mount";
+import type { Row } from "../eris/turn-model";
+import { windowShowing } from "../shell/agent-ref";
+import type { DeskState } from "../shell/state";
+import {
+  asksPerson,
+  busy,
+  type Group,
+  groupOf,
+  handedOf,
+  lineGroupOf,
+  type Summary,
+  standingOf,
+  stepSentence,
+  summaryOf,
+  type Tr,
+} from "../shell/task-detail";
+import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
+import { LOCAL_VIEW } from "../system/local-ids";
+
+/** How long an island with no window stays after its work ended. */
+export const LINGER_MS = 60_000;
+
+export type RowState = "working" | "waiting" | "queued" | "done" | "failed" | "stopped";
+
+export interface IslandRow {
+  key: string;
+  kind: Row["kind"];
+  /** Who works: the agent's or the app's name. */
+  who: string;
+  /** What it does now, or did. */
+  what: string;
+  state: RowState;
+  /** The island's windows it works in. */
+  windows: string[];
+  /** The view that opens its agent's window. */
+  view?: string;
+  /** An app's id, for its icon. */
+  provider?: string;
+  /** An agent's id, for its mark. */
+  agent?: string;
+}
+
+/** How an island stands, as its card's mark says it: the task panel's marks (`shell/task-marks.ts`). */
+export type IslandStatus = "waiting" | "running" | "handed" | "done" | "failed" | "stopped";
+
+export interface Island {
+  /** Its line: the key of the line's first task. */
+  line: number;
+  /** The number the person says to name it. */
+  n: number;
+  /** The task that says how the line stands: the one the task panel opens for it. */
+  task: number;
+  /** The request. */
+  title: string;
+  group: Group;
+  status: IslandStatus;
+  summary: Summary;
+  /** Her plan: how many steps are done, of how many. */
+  progress?: { done: number; total: number };
+  rows: IslandRow[];
+  /** Every window the line opened that is still open on the desktop in front. */
+  windows: string[];
+}
+
+const ROW_STATE: Record<Row["state"], RowState> = {
+  waiting: "queued",
+  working: "working",
+  needs: "waiting",
+  done: "done",
+  failed: "failed",
+  stopped: "stopped",
+  sent: "done",
+};
+
+function helperState(h: Helper): RowState {
+  if (asksPerson(h)) return "waiting";
+  if (h.state === "queued") return "queued";
+  if (h.state === "running") return "working";
+  if (h.state === "done" || h.state === "stopped") return h.state;
+  return "failed";
+}
+
+const APP = "app:";
+const viewOf = (h: Pick<Helper, "source" | "agent">) =>
+  `${h.source === "local" ? LOCAL_VIEW : ENDUE_AGENT_VIEW}${h.agent}`;
+
+/** A row of a task's place, with the island's windows it ends on. */
+function placeRow(s: DeskState, row: Row, mine: readonly string[]): IslandRow {
+  const provider = row.kind === "app" && row.key.startsWith(APP) ? row.key.slice(APP.length) : "";
+  const ends = endsIn(s, {
+    ...(row.window ? { window: row.window } : {}),
+    ...(provider ? { provider } : {}),
+  });
+  return {
+    key: row.key,
+    kind: row.kind,
+    who: row.name,
+    what: stepSentence(s.lang, row),
+    state: ROW_STATE[row.state],
+    windows: mine.filter(ends),
+    ...(provider ? { provider } : {}),
+    ...(row.agent ? { agent: row.agent } : {}),
+  };
+}
+
+function handedRow(s: DeskState, h: Helper, mine: readonly string[]): IslandRow {
+  const view = viewOf(h);
+  const window = windowShowing(s, view);
+  return {
+    key: `handed:${h.id}`,
+    kind: h.source === "local" ? "agent" : "endue",
+    who: h.name,
+    what: rowGist(s, h) ?? h.task,
+    state: helperState(h),
+    windows: window && mine.includes(window) ? [window] : [],
+    view,
+    agent: h.agent,
+  };
+}
+
+/** The island's windows a place of line `line` that waits for the person works in. */
+export function waitingWindows(s: DeskState, line: number, mine: readonly string[]): string[] {
+  const rows = s.erisTasks
+    .filter((t) => lineOf(t) === line)
+    .flatMap((t) => t.steps ?? [])
+    .filter((r) => r.state === "needs");
+  return [...new Set(rows.flatMap((r) => placeRow(s, r, mine).windows))];
+}
+
+/** A place lasts: an agent she asks, one with a window of the island, one that waits or failed. */
+const lasts = (row: IslandRow) =>
+  row.kind === "agent" ||
+  row.kind === "endue" ||
+  row.windows.length > 0 ||
+  row.state === "waiting" ||
+  row.state === "failed";
+
+/** The task of `line` that says how the line stands: the one that waits, else works, else the last. */
+function leadOf(line: readonly ErisTask[], helpers: readonly Helper[]): ErisTask {
+  const by = (g: Group) => line.find((t) => groupOf(t, helpers) === g);
+  return by("waiting") ?? by("running") ?? by("handed") ?? (line.at(-1) as ErisTask);
+}
+
+/** How a line listed in `group` stands, by how its lead task ended. */
+function statusOf(group: Group, lead: ErisTask): IslandStatus {
+  if (group !== "ended") return group;
+  return lead.state === "failed" || lead.state === "stopped" ? lead.state : "done";
+}
+
+const ORDER: Group[] = ["waiting", "running", "handed", "ended"];
+
+/**
+ * The islands of the desk now: what waits for the person first, then what works, then what ended.
+ * `titleOf` names a window no row of the line works in.
+ */
+export function islandsOf(
+  s: DeskState,
+  tr: Tr,
+  now: number,
+  titleOf: (window: string) => string = (id) => id,
+): Island[] {
+  const here = new Set((s.wm.windows[s.wm.here] ?? []).map((w) => w.id));
+  const islands: Island[] = [];
+  for (const line of linesIn(s.erisTasks)) {
+    const first = line[0];
+    if (!first) continue;
+    const id = lineOf(first);
+    if (s.islands.gone.includes(id)) continue;
+    const mine = Object.entries(s.islands.owned)
+      .filter(([window, o]) => o.line === id && here.has(window))
+      .map(([id]) => id);
+    const rows = new Map<string, IslandRow>();
+    const handed = line.flatMap((t) => handedOf(t, s.helpers));
+    for (const t of line) for (const r of t.steps ?? []) rows.set(r.key, placeRow(s, r, mine));
+    for (const h of handed) rows.set(`handed:${h.id}`, handedRow(s, h, mine));
+    const kept = [...rows.values()].filter(lasts);
+    const shown = new Set(kept.flatMap((r) => r.windows));
+    for (const window of mine.filter((w) => !shown.has(w)))
+      kept.push({
+        key: `window:${window}`,
+        kind: "window",
+        who: titleOf(window),
+        what: "",
+        state: "done",
+        windows: [window],
+      });
+    if (!kept.length) continue;
+    const group = lineGroupOf(line, s.helpers);
+    const ended = Math.max(...line.map((t) => t.endedAt ?? t.startedAt));
+    if (group === "ended" && !mine.length && now - ended >= LINGER_MS) continue;
+    const lead = leadOf(line, s.helpers);
+    const leadHanded = handedOf(lead, s.helpers);
+    const standing = standingOf(lead, leadHanded);
+    const working = isOpen(lead) || leadHanded.some(busy);
+    islands.push({
+      line: id,
+      n: lead.n,
+      task: lead.key,
+      title: first.line,
+      group,
+      status: statusOf(group, lead),
+      summary: summaryOf(s.lang, tr, lead, leadHanded, now),
+      ...(working && standing.total
+        ? { progress: { done: standing.done ?? 0, total: standing.total } }
+        : {}),
+      rows: kept,
+      windows: mine,
+    });
+  }
+  return islands.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || a.line - b.line);
+}
+
+/** When the islands change by time alone next: an ended one with no window goes. */
+export function nextChange(s: DeskState, now: number): number | undefined {
+  const times = linesIn(s.erisTasks)
+    .filter((line) => line.every((t) => !isOpen(t)))
+    .map((line) => Math.max(...line.map((t) => t.endedAt ?? t.startedAt)) + LINGER_MS)
+    .filter((at) => at > now);
+  return times.length ? Math.min(...times) : undefined;
+}
