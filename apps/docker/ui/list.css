@@ -1,6 +1,6 @@
 /* The rows of the lists: a grid per list so the columns line up, the cursor, marks, state dots,
    resource use as sparklines with their values, and size bars. Tokens only; the app's own
-   colours are declared in style.css. */
+   colours are declared in style.css. type: dense: the lists are tables, their rows 12px. */
 
 /* Rows: a grid per list so the columns line up; the cursor is the hover surface, a mark a bar. */
 .row {
@@ -79,16 +79,15 @@
   border-bottom: 1px solid var(--desk-border);
   background: var(--desk-card);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
-  text-transform: uppercase;
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
 }
 
 .row.head .sort {
   justify-content: flex-start;
   min-height: 22px;
   padding: 0 var(--desk-space-1);
-  font-size: var(--desk-text-2xs);
-  text-transform: uppercase;
+  font-size: var(--desk-text-xs);
 }
 
 .row.head .is-sorted {
@@ -243,7 +242,8 @@
 
 /* How many of a group's containers run, in words after its name. */
 .row.section .tally {
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .caret {

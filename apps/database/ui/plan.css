@@ -27,7 +27,7 @@
   margin: 0;
   padding: 6px 12px;
   border-bottom: 1px solid var(--desk-border);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .plan-summary dt {
@@ -108,7 +108,7 @@
 .flame-note {
   margin: 0 0 8px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .flame-row {
@@ -118,6 +118,7 @@
 }
 
 .flame-block {
+  /* type: label */
   position: absolute;
   top: 0;
   bottom: 0;
@@ -148,6 +149,7 @@
 }
 
 .plan-table {
+  /* type: dense */
   font-size: var(--desk-text-xs);
 }
 
@@ -177,6 +179,7 @@
 }
 
 .plan-table thead .desk-btn {
+  /* type: dense */
   min-height: 0;
   padding: 0 4px;
   font-size: var(--desk-text-xs);

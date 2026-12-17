@@ -108,9 +108,9 @@ export function createShell(doc, on) {
     ),
   );
 
-  const title = h("h1.page-title");
-  const subtitle = h("p.page-sub");
-  const tools = h("div.page-tools");
+  const title = h("h1.page-title.desk-header-title");
+  const subtitle = h("p.page-sub.desk-header-desc");
+  const tools = h("div.page-tools.desk-header-actions");
   const search = /** @type {HTMLInputElement} */ (
     h("input.desk-field.top-search", {
       type: "search",
@@ -122,9 +122,9 @@ export function createShell(doc, on) {
     })
   );
   const top = h(
-    "header.top",
+    "header.top.desk-header",
     null,
-    h("div.page-head", null, title, subtitle),
+    h("div.page-head.desk-header-text", null, title, subtitle),
     h("label.search-wrap", null, icon("search"), search, h("kbd", null, "/")),
     tools,
   );

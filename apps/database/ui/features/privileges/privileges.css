@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   outline: none;
 }
 
@@ -23,7 +23,7 @@
 
 .privileges-tools .desk-field {
   height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .privileges-status,
@@ -68,6 +68,7 @@
 }
 
 .privileges-priv {
+  /* type: dense */
   font-family: var(--desk-font-mono);
   font-size: var(--desk-text-xs);
   text-align: center;
@@ -80,6 +81,7 @@
 }
 
 .privileges-cell {
+  /* type: dense */
   min-width: calc(var(--desk-control-xs) + var(--desk-space-2));
   height: var(--desk-control-xs);
   padding: 0 var(--desk-space-1);
@@ -152,6 +154,7 @@
 }
 
 .privileges-field textarea {
+  /* type: dense */
   resize: vertical;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
 }
@@ -173,7 +176,7 @@
 
 .privileges-choice-name {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .privileges-choice:has(input:disabled) {
@@ -181,11 +184,12 @@
 }
 
 .privileges-script-label {
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
 .privileges-script {
+  /* type: dense */
   min-height: 2.5em;
   max-height: 12em;
   margin: 0;

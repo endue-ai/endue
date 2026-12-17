@@ -22,6 +22,13 @@ main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
 }
+/* A narrow window stacks the screen over the tools. */
+@media (max-width: 600px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+}
 .device-view {
   min-height: 0;
   min-width: 0;
@@ -136,6 +143,7 @@ details form,
 }
 #log-output,
 #app-output {
+  /* type: dense: a device's log, as the terminal shows it. */
   max-height: 50vh;
   overflow: auto;
   white-space: pre-wrap;

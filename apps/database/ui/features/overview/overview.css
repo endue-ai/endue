@@ -36,6 +36,7 @@
 }
 
 .ov-source {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -43,7 +44,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--desk-space-1) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .ov-nav a {
@@ -100,6 +101,7 @@
 }
 
 .ov-table {
+  /* type: dense */
   font-size: var(--desk-text-xs);
   font-variant-numeric: tabular-nums;
 }

@@ -39,6 +39,7 @@
 }
 
 .area-svg .tick {
+  /* type: label */
   fill: var(--desk-text-muted);
   font-family: var(--desk-font-sans);
   font-size: var(--desk-text-2xs);
@@ -63,7 +64,7 @@
   border-radius: var(--desk-radius-md);
   background: var(--desk-popover);
   box-shadow: var(--desk-shadow-md);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   pointer-events: none;
 }
 
@@ -80,7 +81,7 @@
 
 .tip-when {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .key {
@@ -155,6 +156,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -173,7 +175,7 @@
 .legend small {
   grid-column: 2 / -1;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .legend-name {

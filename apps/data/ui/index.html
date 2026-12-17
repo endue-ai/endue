@@ -12,14 +12,14 @@
     <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
-    <header>
-      <div class="title">
-        <h1 id="name"></h1>
-        <p id="detail">
+    <header class="desk-header">
+      <div class="title desk-header-text">
+        <h1 id="name" class="desk-header-title"></h1>
+        <p id="detail" class="desk-header-desc">
           <span id="path"></span> <desk-edit-tier id="tier" hidden></desk-edit-tier>
         </p>
       </div>
-      <div id="toolbar" role="toolbar" data-label="title" hidden>
+      <div id="toolbar" class="desk-header-actions" role="toolbar" data-label="title" hidden>
         <div class="desk-tabs modes" role="group" data-label="mode.show">
           <button type="button" id="mode-tree" class="desk-tab" data-t="mode.tree" aria-pressed="false"></button>
           <button type="button" id="mode-raw" class="desk-tab" data-t="mode.raw" aria-pressed="false"></button>

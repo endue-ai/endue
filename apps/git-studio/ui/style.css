@@ -5,7 +5,8 @@
   --gs-line: color-mix(in srgb, var(--desk-border) 80%, transparent);
   --gs-soft: color-mix(in srgb, var(--desk-text) 4%, var(--desk-background));
   --gs-softer: color-mix(in srgb, var(--desk-text) 7%, var(--desk-background));
-  --gs-select: color-mix(in srgb, var(--desk-primary) 16%, var(--desk-background));
+  /* A selected row lies on the hover surface, as the desk's lists do. */
+  --gs-select: var(--desk-hover);
   --gs-select-line: color-mix(in srgb, var(--desk-primary) 55%, transparent);
   --gs-side: 248px;
   --gs-panel: 380px;
@@ -82,6 +83,7 @@ body {
 }
 
 .tool-label {
+  /* type: label */
   font-size: var(--desk-text-2xs);
   color: var(--desk-text-muted);
 }
@@ -124,10 +126,9 @@ body {
 }
 
 .picker-text small {
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
   color: var(--desk-text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 
 .picker-text b {
@@ -179,7 +180,7 @@ body {
   flex: none;
   height: var(--desk-control-sm);
   width: auto;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .tool-count {
@@ -263,7 +264,7 @@ body {
   padding: 0 var(--desk-space-3);
   border-top: 1px solid var(--gs-line);
   background: var(--gs-soft);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
   white-space: nowrap;
   overflow: hidden;

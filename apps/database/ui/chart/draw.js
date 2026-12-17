@@ -105,6 +105,7 @@ export function drawChart(data, settings, size, given) {
   if (settings.type === "pie") drawPie(out, data, { w, h, top }, palette);
   else drawAxes(out, data, settings, { w, h, top }, palette, text);
   return (
+    // icon: own: the chart of a result's rows.
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" ` +
     `role="img" aria-label="${escapeXml(title)}" font-family="${palette.font}" font-size="${palette.size}">` +
     `<title>${escapeXml(title)}</title>${out.join("")}</svg>`

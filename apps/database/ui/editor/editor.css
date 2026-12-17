@@ -17,7 +17,9 @@
 }
 
 #editor-box .cm-scroller {
-  font: calc(var(--desk-text-sm) - 1px) / 1.5 var(--desk-font-mono);
+  /* type: dense: the SQL editor is a code editor, at the result grid's size (a role, not a size
+     worked out). */
+  font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
   letter-spacing: normal;
 }
 
@@ -145,6 +147,7 @@
 }
 
 #editor-box .cm-tooltip.cm-tooltip-autocomplete > ul {
+  /* type: dense */
   width: 320px;
   max-height: 220px;
   padding: 2px;
@@ -199,7 +202,7 @@
   align-items: center;
   gap: 4px 8px;
   padding: 4px 8px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .find-bar .desk-field {

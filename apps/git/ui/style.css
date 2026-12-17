@@ -28,7 +28,7 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.6 var(--desk-font-sans);
+  font: var(--desk-text-sm)/1.6 var(--desk-font-sans);
 }
 
 header {
@@ -42,7 +42,6 @@ header {
 
 h1 {
   margin: 0;
-  font-size: calc(var(--desk-text-sm) + 1px);
 }
 
 #head {
@@ -67,6 +66,7 @@ main {
   flex-direction: column;
 }
 
+/* type: dense: the status, log and diff are a text buffer, as the terminal is. */
 #view {
   flex: 1;
   overflow: auto;
@@ -156,6 +156,7 @@ main {
   display: none;
 }
 
+/* type: label: a ref's badge in a commit's row. */
 .ref {
   margin-right: 4px;
   padding: 0 5px;
@@ -298,7 +299,7 @@ main {
 #commit-message {
   flex: 1;
   min-height: 4.5em;
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-mono);
   resize: none;
 }
 

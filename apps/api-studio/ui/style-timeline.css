@@ -22,17 +22,15 @@
 .as-hops h3 {
   margin: 0 0 10px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .as-facts {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
   gap: 6px 12px;
   margin: 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-facts dt {
   color: var(--desk-text-muted);
@@ -52,7 +50,7 @@
   align-items: center;
   gap: 8px;
   padding: 4px 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-hop-n {
   display: grid;
@@ -62,13 +60,14 @@
   border-radius: 50%;
   background: var(--as-raised);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 .as-hop-to {
   font-family: var(--as-mono);
   word-break: break-all;
 }
 .as-log {
+  /* type: dense */
   max-height: 420px;
   overflow: auto;
   font-family: var(--as-mono);
@@ -99,6 +98,7 @@
   padding: 12px;
 }
 .as-table.desk-table {
+  /* type: dense */
   width: 100%;
   overflow: hidden;
   border-collapse: separate;
@@ -110,11 +110,9 @@
 .as-table th {
   background: var(--as-soft);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
-  letter-spacing: 0.03em;
   text-align: left;
-  text-transform: uppercase;
 }
 .as-table td,
 .as-table th {

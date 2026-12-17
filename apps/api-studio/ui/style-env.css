@@ -33,7 +33,7 @@
   padding: 0 10px;
   border-radius: var(--desk-radius-full);
   background: var(--desk-background);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-envpick .label {
   overflow: hidden;
@@ -89,7 +89,7 @@ div.as-look {
   gap: 10px;
   padding: 6px 10px;
   border-bottom: 1px solid var(--as-line-soft);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-look-row:last-child {
   border-bottom: 0;
@@ -115,7 +115,7 @@ div.as-look {
   border-radius: var(--desk-radius-full);
   background: var(--as-raised);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
 }
 .as-look-scope.sc-env {
@@ -148,7 +148,6 @@ div.as-look {
   border-radius: var(--desk-radius-sm);
   background: var(--as-raised);
   font-family: var(--as-mono);
-  font-size: var(--desk-text-2xs);
 }
 
 /* ── an environment's tab and the panel ─────────────────────────────── */
@@ -200,8 +199,8 @@ div.as-look {
   padding: 1px 7px;
   border-radius: var(--desk-radius-full);
   background: color-mix(in srgb, var(--desk-success) 14%, transparent);
-  color: var(--desk-success);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-success-text);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
 }
 
@@ -225,16 +224,14 @@ div.as-look {
 .as-captured h3 {
   margin: 0 0 4px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .as-captured-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-captured-row .icon {
   color: var(--desk-success);

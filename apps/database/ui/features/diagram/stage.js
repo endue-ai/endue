@@ -29,6 +29,7 @@ export function createStage(doc, host, hooks) {
   const win = /** @type {Window} */ (doc.defaultView);
   const frame = (/** @type {() => void} */ fn) =>
     win.requestAnimationFrame ? win.requestAnimationFrame(fn) : win.setTimeout(fn, 16);
+  // icon: own: the schema diagram.
   const svg = /** @type {SVGSVGElement} */ (doc.createElementNS(SVG, "svg"));
   svg.setAttribute("class", "er");
   svg.setAttribute("role", "group");

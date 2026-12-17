@@ -32,12 +32,12 @@
 
 .field-hint {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .desk-field.mono {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .rows-set {
@@ -104,7 +104,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   white-space: nowrap;
   cursor: pointer;
 }

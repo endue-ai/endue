@@ -138,7 +138,8 @@ export function createToolbar(app, host, hooks) {
         "span.picker-text",
         null,
         h("small", null, t("tool.repository")),
-        h("b", null, repo ? nameOf(repo) : t("tool.open")),
+        // The repository's name is the window's title: the toolbar is its header row.
+        h("b.desk-bar-title", null, repo ? nameOf(repo) : t("tool.open")),
       ),
       icon("chevronDown", 14),
     );
@@ -273,21 +274,34 @@ export function welcome(/** @type {App} */ app, /** @type {(path: string) => voi
       "div.welcome-card",
       null,
       h("div.welcome-mark", null, icon("merge", 34)),
-      h("h1", null, "Git Studio"),
-      h("p.desk-muted", null, t("welcome.intro")),
+      h(
+        "div.desk-header.welcome-head",
+        null,
+        h(
+          "div.desk-header-text",
+          null,
+          h("h1.desk-header-title", null, "Git Studio"),
+          h("p.desk-header-desc", null, t("welcome.intro")),
+        ),
+      ),
       form,
       error ? h("p.welcome-error", { role: "alert" }, error) : null,
       recent.length
         ? h(
-            "div.welcome-recent",
+            "div.welcome-recent.desk-list",
             null,
-            h("h2", null, t("welcome.recent")),
+            h("h2.desk-list-header", null, t("welcome.recent")),
             ...recent.map((path) =>
               h(
-                "button.desk-row.welcome-repo",
+                "button.desk-row.desk-list-row.welcome-repo",
                 { type: "button", onClick: () => onOpen(path) },
-                icon("repo", 16),
-                h("span", null, h("b", null, nameOf(path)), h("small.desk-muted", null, path)),
+                h("span.desk-list-lead", null, icon("repo", 16)),
+                h(
+                  "span.desk-list-text",
+                  null,
+                  h("b.desk-list-title", null, nameOf(path)),
+                  h("small.desk-list-desc", null, path),
+                ),
               ),
             ),
           )

@@ -125,6 +125,7 @@ export function pagePicture(html, width = 960, height = 1600) {
     ? [...doc.body.childNodes].map((n) => new XMLSerializer().serializeToString(n)).join("")
     : "";
   const xhtml = `<div xmlns="http://www.w3.org/1999/xhtml" class="page">${styles}${body}</div>`;
+  // icon: own: a picture of the HTML response itself, not an icon.
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><foreignObject width="100%" height="100%">${xhtml}</foreignObject></svg>`;
   return URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
 }

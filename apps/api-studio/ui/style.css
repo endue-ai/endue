@@ -9,7 +9,8 @@
   --as-panel: color-mix(in srgb, var(--desk-text) 2%, var(--desk-card));
   --as-raised: color-mix(in srgb, var(--desk-text) 6%, var(--desk-card));
   --as-sunk: color-mix(in srgb, var(--desk-background) 70%, var(--desk-card));
-  --as-select: color-mix(in srgb, var(--desk-primary) 16%, transparent);
+  /* A selected row lies on the hover surface, as the desk's lists do. */
+  --as-select: var(--desk-hover);
   --as-select-line: color-mix(in srgb, var(--desk-primary) 60%, transparent);
   --as-faint: color-mix(in srgb, var(--desk-text-muted) 75%, transparent);
 
@@ -70,7 +71,7 @@ kbd {
   background: var(--as-soft);
   color: var(--desk-text-muted);
   font-family: var(--desk-font-sans);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   line-height: 1;
 }
 
@@ -85,6 +86,7 @@ kbd {
 .m-other { --m: var(--m-other); }
 
 .method {
+  /* type: label */
   flex: none;
   min-width: 34px;
   color: var(--m, var(--m-other));
@@ -112,12 +114,13 @@ kbd {
   border-radius: var(--desk-radius-full);
   background: color-mix(in srgb, var(--s) 14%, transparent);
   color: var(--s);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
   white-space: nowrap;
 }
 
 .status-dot {
+  /* type: label */
   flex: none;
   min-width: 30px;
   color: var(--s);

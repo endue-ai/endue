@@ -36,6 +36,7 @@
 
 .import-map,
 .import-preview {
+  /* type: dense */
   width: 100%;
   border-collapse: collapse;
   font-size: var(--desk-text-xs);
@@ -78,6 +79,7 @@
 }
 
 .import-sql pre {
+  /* type: dense */
   max-height: 16vh;
   margin: 4px 0 0;
   padding: 6px 8px;

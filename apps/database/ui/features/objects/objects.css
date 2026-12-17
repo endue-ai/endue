@@ -22,6 +22,7 @@
 }
 
 .object-field textarea {
+  /* type: dense */
   resize: vertical;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
 }
@@ -43,7 +44,7 @@
 
 .object-choice-name {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .object-choice:has(input:disabled) {
@@ -66,7 +67,8 @@
 
 .object-depends h3 {
   margin: 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .object-depends.blocking h3:first-child {
@@ -74,6 +76,7 @@
 }
 
 .object-dependents {
+  /* type: dense */
   display: grid;
   gap: var(--desk-space-1);
   max-height: 9em;
@@ -85,11 +88,12 @@
 }
 
 .object-script-label {
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
 .object-script {
+  /* type: dense */
   min-height: 2.5em;
   max-height: 12em;
   margin: 0;

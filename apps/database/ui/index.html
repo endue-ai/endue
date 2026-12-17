@@ -17,8 +17,8 @@
     <link rel="stylesheet" href="./plan.css" />
   </head>
   <body>
-    <header>
-      <h1 id="title" data-message="index.database"></h1>
+    <header class="desk-bar">
+      <h1 id="title" class="desk-bar-title" data-message="index.database"></h1>
       <span id="badge" class="tag" hidden></span>
       <span id="session" role="status" hidden><span id="session-label"></span><span class="desk-dot"></span></span>
       <button type="button" id="session-reconnect" data-act="reconnectSession" data-message-title="index.openANewSessionNowNothing" class="desk-btn desk-btn-quiet" hidden data-message="index.reconnect"></button>
@@ -65,7 +65,7 @@
         <div id="tree" role="tree" data-message-aria-label="index.connections" tabindex="0"></div>
       </aside>
       <section id="work" data-message-aria-label="index.console">
-        <p id="empty" data-message="index.pickAConnectionOnTheLeft"></p>
+        <p id="empty" class="desk-empty" data-message="index.pickAConnectionOnTheLeft"></p>
         <form id="table-bar" hidden data-message-aria-label="index.rows">
           <label><span data-message="index.filter"></span> <input id="where" data-message-placeholder="index.where" spellcheck="false" class="desk-field" /></label>
           <label><span data-message="index.orderBy"></span> <input id="order" data-message-placeholder="index.orderBy2" spellcheck="false" class="desk-field" /></label>

@@ -60,6 +60,7 @@
 }
 
 .diff-stat {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -67,6 +68,7 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -79,6 +81,7 @@
 }
 
 .diff-body {
+  /* type: dense */
   flex: 1;
   overflow: auto;
   padding: var(--desk-space-3);

@@ -26,7 +26,7 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-sans);
 }
 
 /* Korean breaks a line between words. */
@@ -80,6 +80,7 @@ select {
 }
 
 .tag {
+  /* type: label */
   padding: 0 6px;
   border-radius: var(--desk-radius-md);
   border: 1px solid var(--desk-border);
@@ -197,7 +198,7 @@ main {
   overflow: auto;
 }
 
-#empty,
+/* With nothing open the work pane is the desk's empty state (#empty is a `.desk-empty`). */
 .empty {
   padding: 12px;
   color: var(--desk-text-muted);
@@ -248,11 +249,14 @@ main {
   font-family: var(--desk-font-mono);
 }
 
+/* The pager keeps to the page: in a narrow one its count wraps under the arrows. */
 .pager {
   display: inline-flex;
-  flex: none;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
+  min-width: 0;
   white-space: nowrap;
 }
 
@@ -286,6 +290,7 @@ main {
 }
 
 .grid {
+  /* type: dense */
   position: relative;
   min-width: max-content;
   outline: none;
@@ -346,6 +351,7 @@ main {
 }
 
 .messages {
+  /* type: dense */
   margin: 0;
   padding: 8px 12px;
   list-style: none;

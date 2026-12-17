@@ -59,7 +59,7 @@
   padding: 0 var(--desk-space-2);
   border: 1px solid transparent;
   border-radius: var(--desk-radius-full);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .desk-btn.level-chip[aria-pressed="true"] {
@@ -95,7 +95,7 @@
 .desk-btn.toggle-btn {
   min-height: 28px;
   padding: 0 var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .desk-btn.toggle-btn[aria-pressed="true"] {
@@ -110,6 +110,7 @@
 }
 
 .log-lines {
+  /* type: dense */
   position: absolute;
   inset: 0;
   padding: var(--desk-space-2) 0;
@@ -169,6 +170,7 @@
 }
 
 .log-level {
+  /* type: dense */
   flex: none;
   padding: 0 4px;
   border-radius: var(--desk-radius-sm);
@@ -237,7 +239,7 @@
   min-height: 26px;
   padding: 0 6px;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .crumb-sep {
@@ -260,6 +262,7 @@
 }
 
 .desk-btn.file-row {
+  /* type: dense */
   display: grid;
   grid-template-columns: 18px minmax(0, 1fr) 72px 110px 92px;
   justify-content: stretch;
@@ -326,6 +329,7 @@
 }
 
 .code {
+  /* type: dense */
   flex: 1;
   margin: 0;
   padding: var(--desk-space-2) 0;
@@ -364,11 +368,12 @@
   border: 1px solid var(--ds-line);
   border-radius: var(--desk-radius-full);
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 400;
 }
 
 .console-out {
+  /* type: dense */
   flex: 1;
   min-height: 0;
   padding: var(--desk-space-2) var(--desk-space-4);
@@ -394,6 +399,7 @@
 }
 
 .block-status {
+  /* type: dense */
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -435,6 +441,7 @@
 }
 
 .desk-field.console-input {
+  /* type: dense */
   flex: 1;
   font-family: var(--desk-font-mono);
   font-size: var(--desk-text-xs);

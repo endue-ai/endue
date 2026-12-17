@@ -18,6 +18,7 @@ export const MAP_FROM = 30;
  * @param {(x: number, y: number) => void} jump Puts a scene point at the stage's centre.
  */
 export function createMap(doc, host, jump) {
+  // icon: own: the diagram's minimap.
   const map = doc.createElementNS(SVG, "svg");
   map.setAttribute("class", "er-map");
   map.setAttribute("role", "img");

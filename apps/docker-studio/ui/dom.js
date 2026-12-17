@@ -60,21 +60,15 @@ export function svg(tag, attrs = {}) {
   return el;
 }
 
-/** One of the studio's icons, 16 px by default, drawn in the text's colour. */
+/**
+ * One of the studio's icons, an icon of the desk's set in the text's colour: 16 px by default, at the
+ * set's size (12, 14, 16 or 20) nearest the one asked.
+ */
 export function icon(/** @type {IconName} */ name, size = 16) {
-  const el = svg("svg", {
-    viewBox: "0 0 24 24",
-    width: size,
-    height: size,
-    fill: "none",
-    stroke: "currentColor",
-    "stroke-width": 1.8,
-    "stroke-linecap": "round",
-    "stroke-linejoin": "round",
-    "aria-hidden": "true",
-    class: "icon",
-  });
-  for (const d of ICONS[name] ?? []) el.append(svg("path", { d }));
+  const el = document.createElement("desk-icon");
+  el.setAttribute("name", ICONS[name] ?? "sparkle");
+  el.setAttribute("size", size <= 12 ? "12" : size <= 14 ? "14" : size <= 16 ? "16" : "20");
+  el.setAttribute("class", "icon");
   return el;
 }
 

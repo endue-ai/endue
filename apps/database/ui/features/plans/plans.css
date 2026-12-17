@@ -2,9 +2,10 @@
    Every colour, font, size and radius comes from the theme's --desk-* tokens; the feature links
    this sheet itself (features/README.md). */
 
+/* The options keep to a window's height at the body's size: tight rows, no scrolling. */
 .plan-option-list {
   display: grid;
-  gap: 4px;
+  gap: 2px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -15,11 +16,12 @@
   grid-template-columns: auto 9em 1fr;
   align-items: baseline;
   gap: 8px;
+  line-height: 1.35;
 }
 
 .plan-option-name {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .plan-option:has(input:disabled) {
@@ -60,10 +62,12 @@
 
 .plans-side p {
   margin: 2px 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
 .plans-sql {
+  /* type: dense */
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -85,6 +89,7 @@
 }
 
 .plans-table {
+  /* type: dense */
   table-layout: fixed;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
 }

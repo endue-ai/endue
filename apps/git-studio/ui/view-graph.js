@@ -194,6 +194,7 @@ export function createGraphView(app, host, hooks = {}) {
   /** @param {Item} item @param {import("./graph.js").Row} row @param {boolean} isHead */
   function graphCell(item, row, isHead) {
     const width = PAD * 2 + lanes * LANE;
+    // icon: own: the commit graph's lanes.
     const el = svg("svg", { width, height: ROW, viewBox: `0 0 ${width} ${ROW}`, class: "lanes" });
     const size = { height: ROW, laneWidth: LANE, pad: PAD };
     for (const segment of row.segments) {

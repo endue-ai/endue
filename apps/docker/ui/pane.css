@@ -32,6 +32,7 @@
 
 .pane-sub {
   overflow: hidden;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -49,6 +50,7 @@
   border-bottom: 1px solid var(--desk-border);
 }
 
+/* type: dense: what docker inspect says, as JSON. */
 .pane-body {
   flex: 1;
   min-height: 0;
@@ -122,6 +124,7 @@
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -179,6 +182,7 @@
 
 .op-lines,
 .log-lines {
+  /* type: dense: a program's output, as the terminal shows it. */
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
   overflow: auto;
@@ -286,18 +290,18 @@
   max-height: 70vh;
   overflow: auto;
   box-shadow: var(--desk-shadow-md);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .keys h2 {
   margin: 0 0 var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .keys h3 {
   margin: var(--desk-space-3) 0 var(--desk-space-1);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
