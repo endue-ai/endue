@@ -388,5 +388,14 @@
   "eris.agentSaid.new": "New answer",
   "eris.agentSaid.following": "Following up: {gist}",
   "eris.agentSaid.notFollowing": "Don't follow up this answer",
+  "eris.agentSaid.working": "working",
+  "eris.agentSaid.seconds": "{n} s",
+  "eris.agentSaid.minutesSeconds": "{m} min {s} s",
+  "eris.agentSaid.toolCalls": "tools {n}",
+  "eris.agentSaid.stop": "Stop",
+  "eris.agentSaid.sent": "You sent: {line}",
+  "eris.agentSaid.ownWords": "Answer in my words…",
+  "eris.agentSaid.sayIt": "You can also say it to Eris.",
+  "eris.agentSaid.answerFailed": "The answer didn't go: {reason}",
   "eris.brain.key": "I don't take keys in words. Put it in Settings › Brain, where it goes to your keychain."
 }

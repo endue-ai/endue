@@ -370,5 +370,14 @@
   "eris.agentSaid.new": "新回复",
   "eris.agentSaid.following": "接着这条回复：{gist}",
   "eris.agentSaid.notFollowing": "不接着这条回复",
+  "eris.agentSaid.working": "工作中",
+  "eris.agentSaid.seconds": "{n} 秒",
+  "eris.agentSaid.minutesSeconds": "{m} 分 {s} 秒",
+  "eris.agentSaid.toolCalls": "工具 {n} 次",
+  "eris.agentSaid.stop": "停止",
+  "eris.agentSaid.sent": "你发送的: {line}",
+  "eris.agentSaid.ownWords": "自己回答…",
+  "eris.agentSaid.sayIt": "也可以直接对 Eris 说。",
+  "eris.agentSaid.answerFailed": "回答没有发出: {reason}",
   "eris.brain.key": "我不在对话里接收密钥。请填到 设置 › 大脑，它会存进钥匙串。"
 }

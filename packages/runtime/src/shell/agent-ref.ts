@@ -99,6 +99,8 @@ export type AgentPresence = "working" | "waiting" | "idle";
 export function agentPresence(s: DeskState, ref: AgentRef): AgentPresence {
   if (ref.kind === "local") return localPresence(ref.id, s.localRuns);
   if (ref.kind === "endue") {
+    // It asks about a line the talk line sent it: it waits for the person (ADR 0797).
+    if (s.agentSends?.some((x) => x.view === ref.view && x.state === "asks")) return "waiting";
     const agent = s.endue.agents.find((a) => a.id === ref.id);
     const presence = agent ? enduePresence(agent, s.endue.conversations) : "offline";
     return presence === "working" ? "working" : presence === "waiting" ? "waiting" : "idle";

@@ -377,6 +377,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
         s.endue.pictures,
         s.endue.conversations.map((c) => [c.agentId, c.activity]),
         s.localRuns.map((r) => [r.agent, r.state]),
+        s.agentSends.map((x) => [x.view, x.state]),
         s.localSteps,
         s.helpers.map((r) => [r.agent, r.state, r.runId]),
         s.tasks.map((t) => [t.targetAgentId, t.status]),

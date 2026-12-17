@@ -388,5 +388,14 @@
   "eris.agentSaid.new": "Neue Antwort",
   "eris.agentSaid.following": "Weiter zu: {gist}",
   "eris.agentSaid.notFollowing": "Nicht an diese Antwort anknüpfen",
+  "eris.agentSaid.working": "arbeitet",
+  "eris.agentSaid.seconds": "{n} s",
+  "eris.agentSaid.minutesSeconds": "{m} min {s} s",
+  "eris.agentSaid.toolCalls": "Tools {n}",
+  "eris.agentSaid.stop": "Stoppen",
+  "eris.agentSaid.sent": "Gesendet: {line}",
+  "eris.agentSaid.ownWords": "Selbst antworten…",
+  "eris.agentSaid.sayIt": "Sie können es auch Eris sagen.",
+  "eris.agentSaid.answerFailed": "Die Antwort ging nicht raus: {reason}",
   "eris.brain.key": "Schlüssel nehme ich nicht im Gespräch an. Trag ihn unter Einstellungen › Gehirn ein, dort kommt er in den Schlüsselbund."
 }

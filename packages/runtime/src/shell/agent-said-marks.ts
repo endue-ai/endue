@@ -18,18 +18,18 @@ export interface SaidMark {
 type Marked = Partial<Pick<DeskState, "agentSaidMarks">>;
 
 /** Whether the person has seen `said`, the latest answer of the agent whose window is `view`. */
-export const saidSeen = (s: Marked, view: string, said: AgentSaid) =>
+export const saidSeen = (s: Marked, view: string, said: Pick<AgentSaid, "id">) =>
   s.agentSaidMarks?.[view]?.id === said.id;
 
 /** Whether the person put `said` away. */
-export const saidGone = (s: Marked, view: string, said: AgentSaid) =>
+export const saidGone = (s: Marked, view: string, said: Pick<AgentSaid, "id">) =>
   saidSeen(s, view, said) && s.agentSaidMarks?.[view]?.gone === true;
 
 /** Mark `said` seen, or put away with `gone`; a mark already there for it stays unless it grows. */
 export function markSaid(
   ctx: Pick<ShellCtx, "store">,
   view: string,
-  said: AgentSaid,
+  said: Pick<AgentSaid, "id">,
   gone = false,
 ): void {
   const s = ctx.store.get();
@@ -39,10 +39,13 @@ export function markSaid(
   }));
 }
 
-/** Whether the agent whose window is `view` has an answer the person has not seen yet. */
+/**
+ * Whether the agent whose window is `view` has an answer the person has not seen yet; work going
+ * on is not an answer (ADR 0797).
+ */
 export function saidUnread(s: DeskState, view: string): boolean {
   const said = agentSaid(s, view);
-  return said !== undefined && !saidSeen(s, view, said);
+  return said !== undefined && said.state !== "working" && !saidSeen(s, view, said);
 }
 
 /** The views of every agent with an answer the person has not seen yet, for the agent bar. */

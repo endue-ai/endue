@@ -370,5 +370,14 @@
   "eris.agentSaid.new": "새 답",
   "eris.agentSaid.following": "이 답에 이어서: {gist}",
   "eris.agentSaid.notFollowing": "이 답에 잇지 않기",
+  "eris.agentSaid.working": "일하는 중",
+  "eris.agentSaid.seconds": "{n}초",
+  "eris.agentSaid.minutesSeconds": "{m}분 {s}초",
+  "eris.agentSaid.toolCalls": "도구 {n}번",
+  "eris.agentSaid.stop": "멈추기",
+  "eris.agentSaid.sent": "보낸 말: {line}",
+  "eris.agentSaid.ownWords": "직접 답하기…",
+  "eris.agentSaid.sayIt": "Eris에게 말로 답해도 돼요.",
+  "eris.agentSaid.answerFailed": "답을 보내지 못했어요: {reason}",
   "eris.brain.key": "키는 말로 받지 않아요. 설정 › 두뇌에 넣어 주세요. 거기서 키체인에 보관돼요."
 }

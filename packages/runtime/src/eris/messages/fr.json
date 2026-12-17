@@ -394,5 +394,14 @@
   "eris.agentSaid.new": "Nouvelle réponse",
   "eris.agentSaid.following": "Suite de : {gist}",
   "eris.agentSaid.notFollowing": "Ne pas donner suite à cette réponse",
+  "eris.agentSaid.working": "en cours",
+  "eris.agentSaid.seconds": "{n} s",
+  "eris.agentSaid.minutesSeconds": "{m} min {s} s",
+  "eris.agentSaid.toolCalls": "outils {n}",
+  "eris.agentSaid.stop": "Arrêter",
+  "eris.agentSaid.sent": "Vous avez envoyé : {line}",
+  "eris.agentSaid.ownWords": "Répondre moi-même…",
+  "eris.agentSaid.sayIt": "Vous pouvez aussi le dire à Eris.",
+  "eris.agentSaid.answerFailed": "La réponse n'est pas partie : {reason}",
   "eris.brain.key": "Je ne prends pas de clé dans la conversation. Mettez-la dans Réglages › Cerveau, qui la range dans le trousseau."
 }

@@ -1,59 +1,10 @@
 // A line the talk line sends straight to an agent (ADR 0775): a local agent's run, or an endue
 // agent's latest conversation, with no window opened; the agent's latest line is kept with how it
 // stands, until the next line takes its place; it follows its own run, not one it took over.
-import type { StudioChatEventData, StudioConversation } from "@endue-ai/bridge";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { CommandError } from "../commands";
-import type { ShellCtx } from "./context";
-import { emptyState, Store } from "./state";
+import { CLAUDE, chat, MIRA, talkDesk as setup } from "./talk-fixtures";
 import { sendToAgent } from "./talk-send";
-
-const CLAUDE = { kind: "local" as const, id: "claude", view: "local:claude" };
-const MIRA = { kind: "endue" as const, id: "a_mira", view: "endue-agent:a_mira" };
-
-const chat = (id: string, more: Partial<StudioConversation> = {}) =>
-  ({
-    id,
-    agentId: "a_mira",
-    status: "active",
-    messageCount: 2,
-    activity: "idle",
-    createdAt: "2026-12-01T00:00:00Z",
-    updatedAt: "2026-12-01T00:00:00Z",
-    ...more,
-  }) as StudioConversation;
-
-function setup(conversations: StudioConversation[] = []) {
-  const state = emptyState("en");
-  const store = new Store({ ...state, endue: { ...state.endue, conversations } });
-  let now = 1_000;
-  const run = vi.fn().mockResolvedValue({ runId: "r1", sessionId: "s-1", state: "working" });
-  const listeners = new Set<(e: StudioChatEventData) => void>();
-  const send = vi.fn().mockResolvedValue({ conversationId: "c_new", runId: "run1" });
-  const emit = (e: StudioChatEventData) => {
-    for (const hear of [...listeners]) hear(e);
-  };
-  const ctx = {
-    store,
-    ticker: { now: () => now },
-    runtime: { commands: { run } },
-    bridge: {
-      studio: {
-        thread: {
-          send,
-          onEvent: (hear: (e: StudioChatEventData) => void) => {
-            listeners.add(hear);
-            return () => listeners.delete(hear);
-          },
-        },
-      },
-    },
-  } as unknown as ShellCtx;
-  const later = (ms: number) => {
-    now += ms;
-  };
-  return { ctx, store, run, send, emit, listeners, later };
-}
 
 describe("a line sent straight to an agent", () => {
   it("runs a local agent's ask and keeps its run, with no window", async () => {
