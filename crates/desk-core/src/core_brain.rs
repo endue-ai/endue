@@ -83,8 +83,10 @@ impl Core {
         let reads = self.grant_turn_reads(&read.paths);
         let names: Vec<String> = read.items.iter().map(|a| a.name().to_owned()).collect();
         // A turn that comes while another holds the session runs beside it, and reads first what
-        // was said before it (ADR 0727).
-        let beside = picked.conversation.busy().then(|| {
+        // was said before it (ADR 0727); so may one handed to the next brain while another of the
+        // person's requests runs there (ADR 0794).
+        let running = !self.turn_stops.going().is_empty();
+        let beside = (picked.conversation.busy() || running).then(|| {
             let store = crate::conversations_turn::lock(&self.conversations);
             store.current().and_then(|id| store.beside(id))
         });

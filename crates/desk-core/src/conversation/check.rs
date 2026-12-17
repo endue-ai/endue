@@ -84,8 +84,12 @@ impl Conversation {
                 parallel_tool_calls: Some(true),
             };
             sink.completed = false;
-            self.brain
-                .create_turn(session, &request, &mut |event| held.on(sink, event))
+            let started = std::time::Instant::now();
+            let asked = self
+                .brain
+                .create_turn(session, &request, &mut |event| held.on(sink, event));
+            self.timed(sink.turn, "check", started);
+            asked
         });
         if matches!(asked, Some(Ok(()))) && !sink.failed {
             return true;
