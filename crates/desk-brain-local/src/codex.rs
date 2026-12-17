@@ -35,13 +35,19 @@ fn files_of(run: u64) -> (String, String) {
     )
 }
 
-/// Which Codex to run, and with which model.
+/// How hard Codex thinks before each answer unless told otherwise: Eris answers a person who
+/// waits, often by voice, and her turns are short steps (#1649).
+pub const DEFAULT_EFFORT: &str = "low";
+
+/// Which Codex to run, with which model, and how hard it thinks.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CodexOptions {
     /// The `codex` program (`find_codex` finds it).
     pub program: PathBuf,
     /// `--model`; `None` keeps Codex's own.
     pub model: Option<String>,
+    /// `model_reasoning_effort`; `None` keeps Codex's own.
+    pub effort: Option<String>,
     pub timeout: Duration,
 }
 
@@ -50,6 +56,7 @@ impl CodexOptions {
         Self {
             program: program.into(),
             model: None,
+            effort: Some(DEFAULT_EFFORT.to_owned()),
             timeout: DEFAULT_TIMEOUT,
         }
     }
@@ -57,6 +64,13 @@ impl CodexOptions {
     pub fn with_model(mut self, model: impl Into<String>) -> Self {
         let model = model.into();
         self.model = (!model.trim().is_empty()).then(|| model.trim().to_owned());
+        self
+    }
+
+    /// How hard Codex thinks; empty keeps Codex's own (the person's `config.toml`).
+    pub fn with_effort(mut self, effort: impl Into<String>) -> Self {
+        let effort = effort.into();
+        self.effort = (!effort.trim().is_empty()).then(|| effort.trim().to_owned());
         self
     }
 }
@@ -211,6 +225,11 @@ pub(crate) fn arguments(options: &CodexOptions, last: &str, schema: Option<&str>
     }
     if let Some(model) = &options.model {
         args.extend(["--model".to_owned(), model.clone()]);
+    }
+    if let Some(effort) = &options.effort {
+        // One `-c` override, read as TOML: a quoted string.
+        let effort = format!("model_reasoning_effort={}", json!(effort));
+        args.extend(["-c".to_owned(), effort]);
     }
     args.push("-".to_owned());
     args

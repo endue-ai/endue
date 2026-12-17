@@ -43,6 +43,29 @@ fn codex_runs_read_only_reads_stdin_and_names_its_answer_file() {
 }
 
 #[test]
+fn codex_thinks_lightly_unless_told_otherwise() {
+    let (last, _) = files_of(3);
+    let light = arguments(&CodexOptions::new("/bin/codex"), &last, None);
+    assert!(
+        light
+            .windows(2)
+            .any(|w| w == ["-c", "model_reasoning_effort=\"low\""])
+    );
+    let hard = CodexOptions::new("/bin/codex").with_effort(" high ");
+    let hard = arguments(&hard, &last, None);
+    assert!(
+        hard.windows(2)
+            .any(|w| w == ["-c", "model_reasoning_effort=\"high\""])
+    );
+    let own = CodexOptions::new("/bin/codex").with_effort("");
+    assert!(!arguments(&own, &last, None).contains(&"-c".to_owned()));
+    assert_eq!(
+        arguments(&own, &last, None).last().map(String::as_str),
+        Some("-")
+    );
+}
+
+#[test]
 fn runs_side_by_side_name_their_files_apart() {
     let (one, one_schema) = files_of(1);
     let (two, two_schema) = files_of(2);
