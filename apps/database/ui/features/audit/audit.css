@@ -69,6 +69,7 @@
 }
 
 .audit-table {
+  /* type: dense */
   width: 100%;
   font-size: var(--desk-text-xs);
 }

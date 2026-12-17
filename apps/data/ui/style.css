@@ -10,7 +10,7 @@
   --data-error: var(--desk-danger-text);
   --data-warn: var(--desk-warning-text);
   --data-current: color-mix(in srgb, var(--desk-primary) 18%, transparent);
-  --data-selected: color-mix(in srgb, var(--desk-primary) 26%, transparent);
+  --data-selected: var(--desk-hover);
   --data-row: 22px;
   --data-line: 18px;
 }
@@ -24,7 +24,7 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-sans);
 }
 
 header {
@@ -36,12 +36,11 @@ header {
   border-bottom: 1px solid var(--desk-border);
 }
 
-h1 { margin: 0; font-size: calc(var(--desk-text-sm) + 1px); }
-
 h2 {
   margin: 0 0 4px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 #detail { margin: 0; color: var(--desk-text-muted); }
@@ -194,7 +193,8 @@ main[data-mode="tree"] > #tree-pane, main[data-mode="raw"] > #raw-pane { border-
 .row .reveal {
   margin-left: 6px;
   padding: 0 6px;
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 /* A value's editor, in its row (edit/field.js). */
@@ -212,6 +212,7 @@ main[data-mode="tree"] > #tree-pane, main[data-mode="raw"] > #raw-pane { border-
   font: inherit;
 }
 
+/* type: dense: the raw text is a code editor's lines. */
 .line {
   display: flex;
   height: var(--data-line);
@@ -278,7 +279,7 @@ footer { border-top: 1px solid var(--desk-border); }
 
 #where .label { color: var(--desk-text-muted); }
 
-#where code { font: var(--desk-text-xs) var(--desk-font-mono); user-select: text; }
+#where code { font: var(--desk-text-sm) var(--desk-font-mono); user-select: text; }
 
 #where[data-root="true"] #pointer::before, #where[data-root="true"] #dotted::before { content: attr(data-root); color: var(--desk-text-muted); }
 

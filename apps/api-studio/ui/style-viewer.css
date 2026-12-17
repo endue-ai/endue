@@ -27,11 +27,11 @@
   min-height: 28px;
   padding-left: 30px;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-filter-note {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   white-space: nowrap;
 }
 .as-filter-note.is-bad {
@@ -44,7 +44,7 @@
 .as-tree-btn.desk-btn {
   min-height: 26px;
   padding: 0 8px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 /* ── the JSON tree ──────────────────────────────────────────────────── */
@@ -59,6 +59,7 @@
   background: var(--as-sunk);
 }
 .jt {
+  /* type: dense */
   font-family: var(--as-mono);
   font-size: var(--desk-text-xs);
   line-height: 1.75;
@@ -155,6 +156,7 @@
   background: var(--as-sunk);
 }
 .as-event-head {
+  /* type: dense */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -163,6 +165,7 @@
   font-size: var(--desk-text-xs);
 }
 .as-event-n {
+  /* type: dense */
   display: grid;
   place-items: center;
   min-width: 20px;
@@ -178,6 +181,7 @@
   font-weight: 600;
 }
 .as-event-data {
+  /* type: dense */
   margin: 0;
   padding: 8px 12px;
   font-family: var(--as-mono);
@@ -229,9 +233,9 @@ h5.md-h {
   border-radius: var(--desk-radius-sm);
   background: var(--as-raised);
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
 }
 .md-pre {
+  /* type: dense */
   margin: 0 0 12px;
   padding: 10px 14px;
   overflow: auto;
@@ -271,6 +275,7 @@ h5.md-h {
   cursor: pointer;
 }
 .md-table.desk-table {
+  /* type: dense */
   margin-bottom: 12px;
   border-collapse: collapse;
   font-size: var(--desk-text-xs);

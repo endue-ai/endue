@@ -45,14 +45,13 @@ export function createImages(app) {
     selected: () => drawBulk(),
     empty: () =>
       h(
-        "div.table-empty",
+        "div.table-empty.desk-empty",
         null,
         icon("image", 28),
-        h("b", null, t("images.empty")),
+        h("b.desk-empty-title", null, t("images.empty")),
         button({
           label: t("pull.title"),
           icon: "download",
-          kind: "desk-btn-primary",
           onClick: () => app.dialogs.pull(),
         }),
       ),

@@ -36,6 +36,7 @@ export function stackMap(config, containers, open) {
     for (const [j, s] of list.entries())
       at.set(s.name, { x: PAD + i * (CARD_W + GAP_X), y: top + j * (CARD_H + GAP_Y) });
   });
+  // icon: own: the map of a stack's services.
   const map = svg("svg", {
     class: "stack-map",
     viewBox: `0 0 ${width} ${height}`,

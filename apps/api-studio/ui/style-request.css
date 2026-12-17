@@ -38,7 +38,7 @@
   color: var(--m);
   box-shadow: none;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 700;
 }
 .as-method.desk-btn:hover:not(:disabled) {
@@ -220,7 +220,7 @@
   border: 1px solid color-mix(in srgb, var(--desk-info) 30%, transparent);
   border-radius: var(--desk-radius-md);
   background: color-mix(in srgb, var(--desk-info) 8%, transparent);
-  color: var(--desk-text);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   line-height: 1.5;
 }
@@ -281,7 +281,7 @@
   padding: 0 8px;
   height: 28px;
   border-radius: var(--desk-radius-md);
-  color: var(--desk-warning);
+  color: var(--desk-warning-text);
   background: color-mix(in srgb, var(--desk-warning) 12%, transparent);
   font-size: var(--desk-text-xs);
   white-space: nowrap;

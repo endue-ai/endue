@@ -54,7 +54,7 @@
   max-width: 100%;
   overflow: hidden;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
 }
 
@@ -75,14 +75,15 @@
   width: 100%;
   min-height: 30px;
   padding: 0 var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 500;
 }
 
 .service small {
   margin-left: auto;
   overflow: hidden;
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-weight: 400;
   text-overflow: ellipsis;
 }
@@ -175,6 +176,7 @@
 }
 
 .edge-label {
+  /* type: label */
   fill: var(--desk-success-text);
   font-family: var(--desk-font-sans);
   font-size: var(--desk-text-2xs);
@@ -222,16 +224,18 @@
 }
 
 .svc-image {
-  fill: var(--desk-text-muted);
+  fill: currentColor;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .svc-port,
 .svc-vol {
-  fill: var(--desk-primary-text);
+  fill: currentColor;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   text-anchor: end;
 }
 
@@ -273,6 +277,7 @@
 }
 
 .compose-out {
+  /* type: dense */
   max-height: 240px;
   margin: 0;
   padding: var(--desk-space-3);

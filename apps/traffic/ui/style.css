@@ -235,6 +235,7 @@ main {
 .traffic-new,
 .traffic-learning {
   flex: none;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   font-weight: 600;
 }
@@ -248,10 +249,11 @@ main {
 [data-colour="6"] { --traffic-owner: var(--desk-chart-7); }
 [data-colour="7"] { --traffic-owner: var(--desk-chart-10); }
 .traffic-letters {
+  /* type: label: an owner's letters, the map's legend. */
   gap: var(--desk-space-1);
   grid-auto-flow: column;
   color: var(--desk-text);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs);
   font-weight: 600;
 }
 .traffic-letters::before {

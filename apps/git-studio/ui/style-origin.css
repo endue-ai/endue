@@ -120,6 +120,7 @@
 
 .origin-inline,
 .origin-message {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

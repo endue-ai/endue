@@ -16,7 +16,7 @@
   flex-direction: column;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .maint-body p {
@@ -79,7 +79,7 @@
   width: auto;
   max-width: 100%;
   height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .maint-field input.desk-field {
@@ -92,6 +92,7 @@
 }
 
 .maint-sql {
+  /* type: dense */
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
   border: 1px solid var(--desk-border);
@@ -146,6 +147,7 @@
 }
 
 .maint-output pre {
+  /* type: dense */
   max-height: 16em;
   margin: var(--desk-space-1) 0 0;
   overflow: auto;
@@ -155,6 +157,7 @@
 }
 
 .maint-stats {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   font-variant-numeric: tabular-nums;
 }

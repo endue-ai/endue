@@ -220,10 +220,10 @@ function collectionsPanel(S) {
     if (!list.length) {
       tree.replaceChildren(
         h(
-          "div.as-side-empty",
+          "div.as-side-empty.desk-empty",
           null,
           icon("collections", 24),
-          h("p", null, t("coll.intro")),
+          h("p.desk-empty-title", null, t("coll.intro")),
           h("p.as-hint", null, t("coll.introGit")),
           button({
             label: t("coll.newCollection"),

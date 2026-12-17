@@ -15,11 +15,6 @@ body {
   border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
-h1 {
-  margin: 0;
-  font-size: var(--desk-text-base);
-}
-
 h2 {
   margin: 0 0 var(--desk-space-2);
   font-size: var(--desk-text-sm);
@@ -66,6 +61,7 @@ caption,
   padding: 0 var(--desk-space-3);
 }
 
+/* type: dense: the inspector's tables keep their 12px rows. */
 table {
   width: 100%;
   margin-bottom: var(--desk-space-4);
@@ -120,6 +116,7 @@ td:first-child {
 }
 
 #export-text {
+  /* type: dense: the export is JSON, as a code editor shows it. */
   flex: 1;
   min-height: 0;
   padding: var(--desk-space-2);

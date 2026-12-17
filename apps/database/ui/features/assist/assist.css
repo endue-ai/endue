@@ -3,6 +3,7 @@
    itself (features/README.md). */
 
 .assist-sent-text {
+  /* type: dense */
   max-height: min(260px, 40vh);
   margin: 0;
   padding: 6px 8px;
@@ -16,6 +17,7 @@
 }
 
 .assist-text {
+  /* type: dense */
   min-height: min(160px, 30vh);
   max-height: 50vh;
   padding: 6px 8px;
@@ -36,6 +38,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -53,5 +56,5 @@
 
 .assist-sent-box summary {
   cursor: pointer;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }

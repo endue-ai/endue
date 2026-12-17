@@ -23,7 +23,7 @@
   min-height: 0;
   overflow: auto;
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .transfer-head {
@@ -82,6 +82,7 @@
 }
 
 .transfer-script {
+  /* type: dense */
   flex: 1 1 auto;
   min-height: 4em;
   margin: 0;

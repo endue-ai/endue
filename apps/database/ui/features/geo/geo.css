@@ -59,6 +59,7 @@
 }
 
 .geo-scale {
+  /* type: label */
   position: absolute;
   left: 8px;
   bottom: 8px;
@@ -87,6 +88,7 @@
   min-height: 32px;
   padding: 2px 8px;
   border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

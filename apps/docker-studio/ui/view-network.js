@@ -15,6 +15,7 @@ import { t } from "./words.js";
 function networkMap(/** @type {App} */ app, /** @type {import("./parse.js").Network} */ n) {
   const W = 880;
   const H = 360;
+  // icon: own: the map of a network's containers.
   const map = svg("svg", {
     class: "net-map",
     viewBox: `0 0 ${W} ${H}`,

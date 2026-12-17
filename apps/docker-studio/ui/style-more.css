@@ -40,6 +40,7 @@
 
 .hub-status {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -133,6 +134,7 @@
 .context-text p,
 .context-text code {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -245,11 +247,13 @@
   align-items: center;
   gap: 4px;
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
 .saved {
   margin-left: auto;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -257,9 +261,8 @@
 .keys-group h3 {
   margin: 0 0 var(--desk-space-2);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .keys-list {
@@ -268,7 +271,7 @@
   gap: var(--desk-space-2) var(--desk-space-4);
   align-items: center;
   margin: 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .keys-list dd {

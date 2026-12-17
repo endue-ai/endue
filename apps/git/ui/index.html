@@ -11,14 +11,16 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <h1 id="repo"></h1>
-      <p id="head">
-        <span id="branch"></span>
-        <span id="upstream"></span>
-        <span id="counts"></span>
-        <span id="busy" role="img" data-label="busy" hidden>…</span>
-      </p>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="repo" class="desk-header-title"></h1>
+        <p id="head" class="desk-header-desc">
+          <span id="branch"></span>
+          <span id="upstream"></span>
+          <span id="counts"></span>
+          <span id="busy" role="img" data-label="busy" hidden>…</span>
+        </p>
+      </div>
     </header>
     <main>
       <div id="view" role="tree" data-label="tree.status" tabindex="0"></div>

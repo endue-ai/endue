@@ -123,9 +123,17 @@ export function sideBar(S) {
   return { rail, panel, grip, redraw: drawPanel, relang };
 }
 
-/** A side panel's header: its title and a few buttons. @param {string} title @param {...Node} tools */
+/**
+ * A side panel's header, the window's header row: the open section's title and a few buttons.
+ * @param {string} title @param {...Node} tools
+ */
 export function panelHead(title, ...tools) {
-  return h("div.as-side-head", null, h("h2", null, title), h("div.as-side-tools", null, ...tools));
+  return h(
+    "div.as-side-head.desk-bar",
+    null,
+    h("h2.desk-bar-title", null, title),
+    h("div.as-side-tools", null, ...tools),
+  );
 }
 
 /** A search field for a side panel. @param {string} label @param {(q: string) => void} onInput */
@@ -152,10 +160,10 @@ function historyPanel(S) {
     if (!items.length) {
       list.replaceChildren(
         h(
-          "div.as-side-empty",
+          "div.as-side-empty.desk-empty",
           null,
           icon("history", 22),
-          h("p", null, t(query ? "history.noMatch" : "history.empty")),
+          h("p.desk-empty-title", null, t(query ? "history.noMatch" : "history.empty")),
           h("p.as-hint", null, t("history.kept", { count: HISTORY_MAX })),
         ),
       );

@@ -9,7 +9,7 @@
   flex-direction: column;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   outline: none;
 }
 
@@ -21,8 +21,9 @@
 }
 
 .activity-bar .desk-field {
+  max-width: 100%;
   height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .activity-field,
@@ -87,6 +88,7 @@
 }
 
 .activity-table {
+  /* type: dense */
   font-size: var(--desk-text-xs);
   white-space: nowrap;
 }
@@ -137,6 +139,7 @@
 }
 
 .activity-query {
+  /* type: dense */
   max-height: 16em;
   margin: 0;
   overflow: auto;

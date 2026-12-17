@@ -11,7 +11,7 @@
   flex-direction: column;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   outline: none;
 }
 
@@ -148,7 +148,7 @@
 
 .td-field .desk-field {
   width: 100%;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .td-field textarea.desk-field {
@@ -224,6 +224,7 @@
 }
 
 .td-kept {
+  /* type: dense */
   margin: 0;
   padding: var(--desk-space-2);
   border: 1px solid var(--desk-border);
@@ -242,10 +243,12 @@
 
 .td-script-head h3 {
   margin: 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .td-script {
+  /* type: dense */
   max-height: 22em;
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);

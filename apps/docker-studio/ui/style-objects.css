@@ -19,7 +19,8 @@
   border: 1px solid var(--ds-line);
   border-radius: var(--desk-radius-full);
   background: var(--ds-soft);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -33,6 +34,7 @@
 
 .head-note {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -52,6 +54,7 @@
   align-items: center;
   gap: 4px;
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -106,14 +109,15 @@
 .net-name {
   fill: var(--desk-text);
   font-family: var(--desk-font-sans);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
 .net-ip {
-  fill: var(--desk-text-muted);
+  fill: currentColor;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .net-hub circle {
@@ -129,14 +133,15 @@
 .net-hub-name {
   fill: var(--desk-text);
   font-family: var(--desk-font-sans);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 650;
 }
 
 .net-hub-sub {
-  fill: var(--desk-text-muted);
+  fill: currentColor;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .connect {

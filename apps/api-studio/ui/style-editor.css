@@ -2,6 +2,7 @@
    GraphQL pair, the file picker and the empty notes. */
 
 .ce {
+  /* type: dense */
   --ce-pad: 10px;
   --ce-line: 1.65;
   display: grid;
@@ -122,10 +123,11 @@
 }
 .as-body-tools .desk-btn {
   min-height: 28px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-body-status {
   min-height: 18px;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 .as-bad {
@@ -173,7 +175,7 @@
 .as-file-row .vf .vf-hl {
   border: 0;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-empty-note {
   display: flex;

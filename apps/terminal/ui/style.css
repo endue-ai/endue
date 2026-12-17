@@ -15,7 +15,7 @@ body {
   margin: 0;
   background: var(--desk-background);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px) / 1.4 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.4 var(--desk-font-sans);
 }
 
 #tabs {
@@ -104,8 +104,8 @@ body {
 }
 
 #search [aria-pressed="true"] {
-  background: var(--desk-primary-soft);
-  color: var(--desk-primary-text);
+  background: var(--desk-hover);
+  color: var(--desk-text);
 }
 
 #panes {

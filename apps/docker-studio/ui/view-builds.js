@@ -213,14 +213,13 @@ export function createBuildsPage(app) {
             }),
           )
         : h(
-            "div.table-empty",
+            "div.table-empty.desk-empty",
             null,
             icon("build", 28),
-            h("b", null, t("builds.none")),
+            h("b.desk-empty-title", null, t("builds.none")),
             button({
               label: t("builds.buildImage"),
               icon: "build",
-              kind: "desk-btn-primary",
               onClick: () => app.dialogs.build(),
             }),
           ),

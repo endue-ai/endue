@@ -41,6 +41,7 @@ export function sparkPoints(values, { width, height, max, slots }) {
 export function sparkline(doc, values, options) {
   const width = options.width ?? 60;
   const height = options.height ?? 16;
+  // icon: own: a container's CPU over time.
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("class", `spark ${options.kind}`);
   svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
