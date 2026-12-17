@@ -5,6 +5,7 @@
 //! calendar on a fake with its connectors connected (`calendar`). The person
 //! says yes to every scope prompt; approval cards are the errand's to answer (run.rs).
 
+use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -14,6 +15,7 @@ use std::time::Duration;
 
 use desk_brain::Brain;
 use desk_core::{BrainOptions, Core, Delivery, Roots};
+use desk_intent::{Decide, Thresholds};
 use desk_sys::calendar::fake::FakeCalendar;
 use desk_sys::calendar::{Calendar, Event};
 use serde_json::{Value, json};
@@ -51,6 +53,12 @@ pub fn apps(errands: &[Errand], known: &BTreeMap<String, Known>) -> BTreeMap<Str
     apps
 }
 
+thread_local! {
+    /// The decision model the desks this thread makes ask, as a signed-in desk on endue AI's brain
+    /// would (ADR 0801); none unless a test sets it.
+    pub static DECIDING: RefCell<Option<(Arc<dyn Decide>, Thresholds)>> = const { RefCell::new(None) };
+}
+
 /// A core on `brain` whose home is `home`, with `apps` installed as built-ins.
 pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>) -> Fixture {
     fs::create_dir_all(home).expect("the errand's home");
@@ -66,6 +74,10 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
         .with_memory_dir(home.join("data/memory"))
         .with_calendar(Arc::new(calendar()))
         .with_brain(brain, options);
+    let core = match DECIDING.with(|deciding| deciding.borrow().clone()) {
+        Some((decide, thresholds)) => core.with_decisions(decide, thresholds),
+        None => core,
+    };
     let core = Arc::new(core);
     core.route_tools();
     core.start_connectors();

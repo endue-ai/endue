@@ -3,13 +3,17 @@
 //! go. A brain that answers without checking is asked once more, in the same session and with the
 //! same tools, to check each part against what its tools answered; the words it answered first are
 //! never said. Only a turn that offers the check tool is checked: the runtime registers it, and the
-//! person can turn it off.
+//! person can turn it off. Before the brain is asked, the decision model is (ADR 0801): when it is
+//! sure the line was met, her words go as she said them.
+
+use std::sync::Arc;
 
 use desk_brain::{ToolDefinition, TurnRequest};
 use desk_bridge::BrainTurnKind;
 
 use super::super::{Conversation, Held, State};
 use crate::conversation_sink::Sink;
+use crate::conversation_tools::Tools;
 use crate::desk_context::{self, Line};
 use crate::eris_lines::{CHECK_COMMAND, CHECK_LINE};
 
@@ -61,6 +65,23 @@ impl Check {
 }
 
 impl Conversation {
+    /// Whether the decision model is sure the turn did all `line` asked, so the brain is not asked
+    /// to check (ADR 0801); its time is the turn's `met` part.
+    pub(super) fn met(
+        &self,
+        tools: Option<&Arc<dyn Tools>>,
+        sink: &Sink<'_>,
+        line: Line<'_>,
+    ) -> bool {
+        let Some(tools) = tools else {
+            return false;
+        };
+        let started = std::time::Instant::now();
+        let met = tools.met(sink.turn, line.text, &sink.steps, &sink.answer);
+        self.timed(sink.turn, "met", started);
+        met
+    }
+
     /// Ask the brain once more, with the turn's `tools`, to check the line before it says it is
     /// done. The words it answered are taken back; when the brain cannot be asked they stand, and
     /// the turn ends with them. True when the brain was asked and goes on.

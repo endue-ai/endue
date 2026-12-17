@@ -14,7 +14,9 @@ the choices; endue AI's decision model only picks one and says how sure it is. N
   (`words` or `desk`) and `depth`. `hint(decision, catalogue)`: what a decision that picked
   nothing says of the turn (ADR 0730, ADR 0799). `foresight(...)` adds `finished` (`done` or
   `more`) for a line still being said, `finished(decision)` reads it, and `line_key` is what a
-  final line shares with the same words heard before (ADR 0800).
+  final line shares with the same words heard before (ADR 0800). `met_request(line, steps,
+  answer)` asks whether a turn did all its line asked, its work as `context`; `met` reads it
+  (ADR 0801).
 - `rules(line, facts)`: step two, why a line goes to the brain before any model is asked.
 - `read(decision, catalogue, thresholds, line, apps, took, deadline)`: a `Way::Pick` to run, or
   `Way::Brain(reason)`. A number is read from the line by code (`number_in`); the language is

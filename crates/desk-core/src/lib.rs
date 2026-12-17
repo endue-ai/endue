@@ -126,6 +126,7 @@ mod core_mcp_reads;
 mod core_mcp_secrets;
 mod core_mcp_tools;
 mod core_memory;
+mod core_met;
 mod core_net;
 mod core_packs;
 mod core_perm;

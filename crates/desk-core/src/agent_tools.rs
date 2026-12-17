@@ -255,6 +255,10 @@ impl Tools for Core {
         self.offers_tools() && !self.words_alone(turn)
     }
 
+    fn met(&self, turn: &str, line: &str, steps: &[MemoryStep], answer: &str) -> bool {
+        Core::met(self, turn, line, steps, answer)
+    }
+
     fn handed(&self, turn: &str, to: desk_bridge::BrainName) {
         self.log_handed(turn, to);
     }
