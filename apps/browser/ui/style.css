@@ -21,8 +21,7 @@ body {
 }
 
 .step {
-  min-width: var(--desk-space-8);
-  font-size: var(--desk-text-base);
+  flex: none;
 }
 
 .address {

@@ -39,7 +39,7 @@ describe("what keeps a view inside its window", () => {
   });
 
   it("the heading keeps to one line beside the bar's buttons", () => {
-    expect(rule("h1")).toMatchObject({
+    expect(rule("#cal-title")).toMatchObject({
       "min-width": "0",
       "white-space": "nowrap",
       "text-overflow": "ellipsis",

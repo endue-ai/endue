@@ -2,6 +2,7 @@
 // in one interface, acted on through the connectors' commands. It uses only the public SDK and
 // bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createChat } from "./chat.js";
 import { createView } from "./view.js";
 

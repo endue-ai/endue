@@ -1,5 +1,6 @@
 {
   "title": "메일",
+  "intro": "연결된 모든 계정의 메일을 최신순으로 보여 줍니다.",
   "command.open": "메일 보기",
   "command.show": "메시지 열기",
   "command.mailbox": "메일함으로 이동",

@@ -13,7 +13,7 @@ body {
   overflow: auto;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
 /* The page's box takes what is left; the lines around it keep their height. */
@@ -30,34 +30,26 @@ header,
 }
 
 header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 6px 12px 4px;
+  padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
 }
 
 #heading {
   flex: 1;
-  min-width: 0;
 }
 
-h1,
 h2 {
   margin: 0;
   font-size: var(--desk-text-sm);
 }
 
-#file-detail,
 #status,
-.entry-meta,
-.note,
-.outline-url {
+.note {
   color: var(--desk-text-muted);
 }
 
+#file-name,
 #file-detail {
-  margin: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -119,23 +111,31 @@ main > :not(nav) {
 
 #entries ul {
   margin: 0;
-  padding: 4px;
+  padding: 0;
   list-style: none;
 }
 
+/* The entries are a list's rows: a hairline between them, the open one on the hover surface. */
 button.entry {
   display: flex;
   flex-direction: column;
   width: 100%;
-  margin: 0 0 2px;
-  border-color: transparent;
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border: 0;
+  border-bottom: 1px solid var(--desk-border);
+  border-radius: 0;
   background: none;
   text-align: start;
 }
 
+button.entry:hover,
 button.entry[aria-current="true"] {
-  border-color: var(--desk-input);
   background: var(--desk-hover);
+}
+
+button.entry:focus-visible {
+  outline-offset: -2px;
 }
 
 .entry-title {
@@ -143,6 +143,7 @@ button.entry[aria-current="true"] {
 }
 
 .entry-meta {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -162,6 +163,7 @@ button.entry[aria-current="true"] {
   outline-offset: -2px;
 }
 
+/* type: dense (the record as text, a code view) */
 #text {
   margin: 0;
   padding: 8px 12px;
@@ -182,7 +184,7 @@ button.entry[aria-current="true"] {
   border: 1px solid var(--desk-border);
   border-radius: var(--desk-radius-md);
   background: var(--desk-background);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-mono);
   overflow-wrap: anywhere;
   user-select: all;
 }
@@ -210,10 +212,12 @@ button.entry[aria-current="true"] {
 
 .outline-url {
   display: block;
+  color: var(--desk-text-muted);
   font: var(--desk-text-xs) var(--desk-font-mono);
   overflow-wrap: anywhere;
 }
 
+/* type: dense (the document's source, a code view) */
 #source {
   position: relative;
   background: var(--desk-background);

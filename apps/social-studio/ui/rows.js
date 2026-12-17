@@ -74,7 +74,7 @@ export function postRow(doc, w, { post: p, selected, unseen = false, note }) {
   const at = el(doc, "time", "row-at", w.when(p.at));
   at.dateTime = p.at;
   head.append(mark(doc, p.network), who, where, at);
-  if (unseen) head.append(el(doc, "span", "row-unseen", w.t("unseen")));
+  if (unseen) head.append(el(doc, "span", "desk-badge row-unseen", w.t("unseen")));
   const body = el(doc, "span", "row-text", firstLines(p.text) || note || "");
   const foot = [note, countsText(w, p), ...mediaText(w, p)].filter(Boolean).join(" · ");
   row.append(head, body, el(doc, "span", "row-foot", foot));

@@ -48,15 +48,6 @@ p {
   margin: 0;
 }
 
-h1 {
-  font-size: var(--desk-text-xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  word-break: keep-all;
-  color: var(--desk-text-muted);
-}
-
 h2 {
   font-size: var(--desk-text-base);
   font-weight: 600;
@@ -119,6 +110,7 @@ input[type="search"] {
   color: var(--desk-danger-foreground);
 }
 
+/* A service's mark: its letters on its chart colour, a label as a badge is (type: label). */
 .mark {
   display: inline-grid;
   place-items: center;
@@ -132,24 +124,29 @@ input[type="search"] {
   font-weight: 700;
 }
 
-/* The bar */
+/* The page header: Chat and its sentence, then the layouts, the search and the quiet tools. */
 #bar {
   grid-area: bar;
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-3);
-  padding: var(--desk-space-2) var(--desk-space-3);
+  flex-wrap: wrap;
+  padding: var(--desk-space-3) var(--desk-space-4);
   border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
+#bar .desk-header-actions {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
 #layouts {
+  flex: none;
   padding: 2px;
 }
 
 #search {
-  flex: 1;
-  max-width: 420px;
-  margin-left: auto;
+  flex: 0 1 220px;
+  min-width: 0;
 }
 
 .bar-tools {
@@ -175,6 +172,7 @@ input[type="search"] {
   gap: var(--desk-space-1);
 }
 
+/* A service's filter chip, as the kit's `.desk-chip`: secondary words until it is chosen. */
 .chip {
   display: inline-flex;
   align-items: center;
@@ -182,6 +180,7 @@ input[type="search"] {
   padding: 0 var(--desk-space-2) 0 2px;
   border-color: var(--desk-border);
   border-radius: var(--desk-radius-full);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -191,9 +190,12 @@ input[type="search"] {
   border-radius: var(--desk-radius-full);
 }
 
+/* The chosen chip is the hover surface, never the service's colour. */
 .chip[aria-pressed="true"] {
-  border-color: var(--hue);
-  background: color-mix(in srgb, var(--hue) 14%, var(--desk-card));
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
+  color: var(--desk-text);
+  font-weight: 600;
 }
 
 .chip .count {
@@ -218,10 +220,11 @@ input[type="search"] {
   text-align: left;
 }
 
+/* The chosen filter and conversation are the hover surface. */
 #filters button[aria-pressed="true"],
 .conv[aria-selected="true"] {
-  background: var(--desk-primary-soft);
-  color: var(--desk-primary-text);
+  background: var(--desk-hover);
+  color: var(--desk-text);
   font-weight: 600;
 }
 
@@ -232,6 +235,7 @@ input[type="search"] {
   outline: none;
 }
 
+/* A workspace's section title, as a list's header. */
 .group-title {
   display: flex;
   align-items: center;
@@ -239,7 +243,7 @@ input[type="search"] {
   margin: var(--desk-space-3) 0 var(--desk-space-1);
   padding: 0 var(--desk-space-1);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
@@ -255,7 +259,7 @@ input[type="search"] {
   min-height: var(--desk-control-xs);
   padding: 0 var(--desk-space-2);
   border-radius: var(--desk-radius-md);
-  color: var(--desk-text-muted);
+  color: var(--desk-text);
   cursor: pointer;
   user-select: none;
 }
@@ -265,14 +269,14 @@ input[type="search"] {
 }
 
 .conv.has-unread {
-  color: var(--desk-text);
   font-weight: 600;
 }
 
 .conv .glyph {
+  display: inline-grid;
   width: 16px;
-  color: var(--hue);
-  text-align: center;
+  place-items: center;
+  color: var(--desk-text-muted);
 }
 
 .conv .name {
@@ -283,8 +287,8 @@ input[type="search"] {
 }
 
 .conv .pin {
+  display: inline-grid;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
 }
 
 #status {
@@ -306,6 +310,14 @@ input[type="search"] {
 }
 
 @media (max-width: 760px) {
+  #bar .desk-header-actions {
+    flex-wrap: wrap;
+  }
+
+  #bar .desk-header-desc {
+    display: none;
+  }
+
   body,
   body[data-layout="conversation"][data-thread="open"] {
     /* minmax(0, …): the bar's controls never lay the page out wider than its window. */

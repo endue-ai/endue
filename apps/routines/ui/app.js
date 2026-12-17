@@ -126,8 +126,8 @@ export const app = {
     const row = (/** @type {string} */ title, /** @type {string} */ desc) => {
       const li = el(doc, "li", { class: "desk-list-row" });
       const text = el(doc, "div", { class: "desk-list-text" });
-      text.append(el(doc, "span", { class: "desk-list-title" }, title));
-      text.append(el(doc, "span", { class: "desk-list-desc" }, desc));
+      text.append(el(doc, "div", { class: "desk-list-title" }, title));
+      text.append(el(doc, "div", { class: "desk-list-desc" }, desc));
       const meta = el(doc, "div", { class: "desk-list-meta" });
       li.append(text, meta);
       return { li, meta };
@@ -160,14 +160,12 @@ export const app = {
           running
             ? button("Stop", () => act("desk.routines.stop", { id: routine.id }))
             : button("Run now", () => act("desk.routines.run", { id: routine.id })),
-          button(routine.enabled ? "Pause" : "Resume", () =>
-            act("desk.routines.pause", { id: routine.id, paused: routine.enabled }),
-          ),
           button(
-            "Remove",
-            () => act("desk.routines.remove", { id: routine.id }),
-            "desk-btn-danger",
+            routine.enabled ? "Pause" : "Resume",
+            () => act("desk.routines.pause", { id: routine.id, paused: routine.enabled }),
+            "desk-btn-quiet",
           ),
+          button("Remove", () => act("desk.routines.remove", { id: routine.id }), "desk-btn-quiet"),
         );
         rows.append(li);
       }

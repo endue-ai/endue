@@ -12,18 +12,20 @@
     padding: 4px 8px;
   }
 
-  /* The window's title already says "Projects": the heading stays for screen readers. */
-  #title {
+  /* The window's title already says "Projects": the header's words stay for screen readers. */
+  #heading .desk-header-text {
     position: absolute;
     width: 1px;
     height: 1px;
-    min-height: 0;
     overflow: hidden;
     clip-path: inset(50%);
     white-space: nowrap;
   }
 
-  /* The controls' rows are the toolbar's own: the tabs, then the filters, then the period. */
+  /* The controls' rows are the toolbar's own: the tabs and refresh, then the filters, then the
+     period. */
+  #heading,
+  #heading .desk-header-actions,
   #controls {
     display: contents;
   }
@@ -146,7 +148,7 @@
   .empty {
     box-sizing: border-box;
     min-height: 100%;
-    align-content: center;
+    justify-content: center;
     padding: 0 8px;
   }
 }

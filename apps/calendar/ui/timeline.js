@@ -123,7 +123,8 @@ export function createTimeline(doc, actions, t) {
   /** @param {CalendarState} s */
   function agenda(s) {
     const days = agendaDays(s.occurrences, s.span.from, s.span.to);
-    if (days.length === 0) return h(doc, "p", { class: "empty", text: t("agenda.empty") });
+    if (days.length === 0)
+      return h(doc, "p", { class: "empty desk-empty", text: t("agenda.empty") });
     return h(
       doc,
       "div",

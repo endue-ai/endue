@@ -141,6 +141,7 @@ export function imageType(bytes, declared, name) {
   if (startsWith(bytes, "BM")) return "image/bmp";
   if (startsWith(bytes, "\0\0\x01\0")) return "image/x-icon";
   const head = latin1(bytes, 0, Math.min(bytes.length, 512)).trimStart();
+  // icon: own (no drawing: the test that a document's bytes are an SVG picture)
   if (/^(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE svg[^>]*>\s*)?<svg[\s>]/i.test(head))
     return "image/svg+xml";
   const type = declared?.split(";")[0]?.trim().toLowerCase();

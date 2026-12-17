@@ -29,6 +29,7 @@ function spark(
   /** @type {{ t: string, v: number }[]} */ points,
   hue = 1,
 ) {
+  // icon: own (a chart: the series' sparkline)
   const svg = doc.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "0 0 100 24");
   svg.setAttribute("preserveAspectRatio", "none");
@@ -120,7 +121,7 @@ export function mountPage(doc, deps) {
       tab.setAttribute("aria-keyshortcuts", String(i + 1));
       tab.onclick = () => deps.setView(view);
       if (view === "replies" && m.unseen > 0)
-        tab.append(el(doc, "span", "badge", String(m.unseen)));
+        tab.append(el(doc, "span", "desk-badge badge", String(m.unseen)));
       return tab;
     });
     get("views").setAttribute("aria-label", t("views.label"));

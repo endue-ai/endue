@@ -28,62 +28,34 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px) / 1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
-/* The toolbar: the heading, the controls (the views' tabs, the filters, the period) wrapping onto
-   more rows as the window narrows, and refresh at the end of the first row. */
+/* The toolbar: the page's header (its name, one sentence and refresh), then the controls (the
+   views' tabs, the filters, the period) wrapping onto more rows as the window narrows. */
 #bar {
   grid-area: bar;
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 6px 10px;
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
   /* A drag across the toolbar selects none of its words. */
   user-select: none;
 }
 
-#title {
-  display: flex;
-  flex: none;
-  align-items: center;
-  min-height: var(--desk-control-xs);
-}
-
 #controls {
   display: flex;
-  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   min-width: 0;
 }
 
-#refresh {
-  flex: none;
-}
-
-h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
-}
-
-h1 {
-  font-size: calc(var(--desk-text-sm) - 1px);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--desk-text-muted);
-}
-
-h2 {
   font-size: var(--desk-text-sm);
-}
-
-h3 {
-  font-size: calc(var(--desk-text-sm) - 1px);
+  font-weight: 600;
 }
 
 [tabindex]:focus-visible {
@@ -259,12 +231,7 @@ h3 {
 }
 
 .empty {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-  padding: 48px 16px;
-  color: var(--desk-text-muted);
-  text-align: center;
+  margin: 0;
 }
 
 .empty p {
@@ -292,5 +259,5 @@ h3 {
 
 .system {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }

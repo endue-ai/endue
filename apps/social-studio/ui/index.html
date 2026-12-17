@@ -18,7 +18,9 @@
         <h1 class="desk-header-title" id="title"></h1>
         <p id="status" class="desk-header-desc" role="status"></p>
       </div>
-      <nav id="views" class="desk-tabs" role="tablist"></nav>
+      <div class="desk-header-actions">
+        <nav id="views" class="desk-tabs" role="tablist"></nav>
+      </div>
     </header>
     <div id="studio">
       <aside id="accounts"></aside>
@@ -33,7 +35,7 @@
           <section id="detail" hidden></section>
         </div>
         <section id="compose" hidden></section>
-        <div id="empty" hidden>
+        <div id="empty" class="desk-empty" hidden>
           <p id="empty-text"></p>
           <button id="connect" class="desk-btn desk-btn-primary" type="button" hidden></button>
         </div>

@@ -5,7 +5,7 @@
 // earlier messages load above.
 import { badge } from "../format.js";
 import { t } from "../say.js";
-import { atEnd, h, keyed } from "./h.js";
+import { atEnd, h, icon, keyed } from "./h.js";
 import { messageNode } from "./message.js";
 
 /**
@@ -140,7 +140,7 @@ export function createPanes(doc, composers, quick) {
           "aria-label": text,
           ...extra,
         },
-        compact ? h(doc, "span", { "aria-hidden": "true", text: glyph }) : text,
+        compact ? icon(doc, glyph, "14") : text,
       );
     return [
       h(doc, "span", {
@@ -170,10 +170,10 @@ export function createPanes(doc, composers, quick) {
         doc,
         "div",
         { class: "pane-tools", role: "toolbar", "aria-label": t("pane.actions", { name }) },
-        kind !== "conversation" ? tool("open-conversation", t("pane.open"), "↗") : null,
-        p.unread ? tool("mark-read", t("pane.markRead"), "✓") : null,
+        kind !== "conversation" ? tool("open-conversation", t("pane.open"), "pop-out") : null,
+        p.unread ? tool("mark-read", t("pane.markRead"), "check") : null,
         kind !== "card"
-          ? tool("pin", p.pinned ? t("pane.unpin") : t("pane.pin"), "▣", {
+          ? tool("pin", p.pinned ? t("pane.unpin") : t("pane.pin"), "pin", {
               "aria-pressed": String(p.pinned),
             })
           : null,
@@ -215,8 +215,8 @@ export function createPanes(doc, composers, quick) {
     h(
       doc,
       "div",
-      { class: "empty-state" },
-      h(doc, "p", { text: m.empty }),
+      { class: "empty-state desk-empty" },
+      h(doc, "p", { class: "desk-empty-title", text: m.empty }),
       m.connect
         ? h(doc, "button", {
             type: "button",
@@ -309,13 +309,17 @@ export function createPanes(doc, composers, quick) {
           h(doc, "h2", { text: t("thread.title") }),
           h(doc, "p", { class: "muted", text: model.where }),
         ),
-        h(doc, "button", {
-          type: "button",
-          class: "pane-tool",
-          "data-act": "close-thread",
-          "aria-label": t("thread.close"),
-          text: "✕",
-        }),
+        h(
+          doc,
+          "button",
+          {
+            type: "button",
+            class: "pane-tool icon",
+            "data-act": "close-thread",
+            "aria-label": t("thread.close"),
+          },
+          icon(doc, "close", "14"),
+        ),
       );
       const rows = [
         {

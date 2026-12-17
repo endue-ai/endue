@@ -12,16 +12,24 @@ body {
 
 body {
   display: grid;
-  grid-template-columns: 160px minmax(240px, 1fr) minmax(320px, 2fr);
-  grid-template-rows: 1fr auto;
+  grid-template-columns: 180px minmax(240px, 1fr) minmax(320px, 2fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
+    "header header header"
     "nav list pane"
     "status status status";
   box-sizing: border-box;
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+/* The page header: Mail, its sentence, Refresh and New message, the one filled button. */
+#header {
+  grid-area: header;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
 }
 
 #nav {
@@ -34,27 +42,10 @@ body {
   overflow: auto;
 }
 
-#nav header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 4px;
-}
-
-h1,
 h2,
 h3 {
   margin: 0;
   font-weight: 600;
-}
-
-h1 {
-  font-size: calc(var(--desk-text-sm) - 1px);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  word-break: keep-all;
-  color: var(--desk-text-muted);
 }
 
 h2 {
@@ -62,7 +53,7 @@ h2 {
 }
 
 h3 {
-  font-size: calc(var(--desk-text-sm) - 1px);
+  font-size: var(--desk-text-sm);
 }
 
 .tools {
@@ -71,10 +62,14 @@ h3 {
   gap: 4px;
 }
 
-/* New message and Refresh stay on the title's row, also in the narrow column. */
-#nav header .tools {
+/* New message and Refresh stay on the title's row, also on a narrow page. */
+#header .tools {
   flex: none;
   flex-wrap: nowrap;
+}
+
+#compose {
+  gap: var(--desk-space-1);
 }
 
 /* Controls are the kit's (base.css, CT-01); the page only places them. */
@@ -82,9 +77,10 @@ h3 {
   background: var(--desk-hover);
 }
 
-/* The invitation answer already given. */
+/* The invitation answer already given: the chosen surface, never a colour. */
 .answers .desk-btn[aria-pressed="true"] {
-  border-color: var(--desk-accent);
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
   font-weight: 600;
 }
 
@@ -111,15 +107,6 @@ h3 {
   justify-content: space-between;
   width: 100%;
   text-align: left;
-}
-
-.badge {
-  padding: 0 6px;
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-primary);
-  color: var(--desk-primary-foreground);
-  font-size: var(--desk-text-2xs);
-  font-weight: 600;
 }
 
 #account,
@@ -174,10 +161,10 @@ h3 {
   flex: none;
 }
 
+/* What an empty mailbox holds, said under the search field. */
 #empty {
-  margin: 0;
-  padding: 12px;
-  color: var(--desk-text-muted);
+  margin: 0 var(--desk-space-3);
+  padding: var(--desk-space-6) var(--desk-space-2);
 }
 
 .row {
@@ -187,20 +174,24 @@ h3 {
   user-select: none;
 }
 
-.row:hover {
-  background: var(--desk-background);
-}
-
+/* The chosen row is the hover surface (docs/design-system.md, Principles). */
+.row:hover,
 .row[aria-selected="true"] {
-  background: color-mix(in srgb, var(--desk-accent) 18%, var(--desk-card));
+  background: var(--desk-hover);
 }
 
 .row-top {
   display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  color: var(--desk-text-muted);
   word-break: keep-all;
+}
+
+.row time {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .row .people,
@@ -213,7 +204,6 @@ h3 {
 .is-unread .people,
 .is-unread .title {
   font-weight: 600;
-  color: var(--desk-text);
 }
 
 .is-draft .title {
@@ -228,15 +218,20 @@ h3 {
 }
 
 .marks {
+  display: inline-flex;
+  gap: 2px;
   margin-left: 6px;
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  vertical-align: -1px;
 }
 
+/* A row's second line is secondary text. */
 .snippet {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #more {
@@ -292,8 +287,8 @@ h3 {
 
 .invitation {
   padding: 12px;
-  border: 1px solid var(--desk-accent);
-  border-radius: var(--desk-radius-md);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
 }
 
 .invitation p,
@@ -312,11 +307,6 @@ h3 {
   display: flex;
   gap: 6px;
   margin-top: 8px;
-}
-
-.answers button,
-#composer [type="submit"] {
-  border-color: var(--desk-border);
 }
 
 .muted {
@@ -345,6 +335,7 @@ h3 {
   resize: vertical;
 }
 
+/* The status line is secondary text. */
 #status {
   grid-area: status;
   min-height: 1.5em;
@@ -352,6 +343,7 @@ h3 {
   padding: 2px 12px 4px;
   border-top: 1px solid var(--desk-border);
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 :focus-visible {

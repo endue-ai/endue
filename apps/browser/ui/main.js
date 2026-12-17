@@ -3,6 +3,7 @@
 // #page, and this page holds the toolbar. browser.js holds the behaviour, view.js the DOM,
 // agent.js what the desk's assistant does in the page.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createAgent } from "./agent.js";
 import { createBrowser } from "./browser.js";
 import { createView } from "./view.js";
