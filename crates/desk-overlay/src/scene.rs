@@ -4,8 +4,8 @@
 //! drawn the same with their step's round badge and the dotted arrows between steps (ADR 0787), and
 //! the hand: a thin gold ring round the pointer's tip and the agent's name on a gold pill beside it.
 //! Under them all, her threads to windows outside the desk (ADR 0790): a thin rim outside each
-//! window's frame with a soft glow outward, whole or in the pieces no window in front covers, and
-//! her still dots, in the thread's colour.
+//! window's frame with a soft glow outward, whole or in the pieces no window in front covers, her
+//! still dots, and the ticks in the window's margin (ADR 0792), in the thread's colour.
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::{
@@ -34,6 +34,11 @@ const STEP_NUMBER: f64 = 13.0;
 const RIM_RADIUS: f64 = 10.0;
 const DOTS: f32 = 0.55;
 const GREY_DOTS: f32 = 0.35;
+/// How clear a tick is, where she wrote and where she read, and an earlier read's dot, as on the
+/// desk (`thread-ticks.ts`).
+const TICK_WRITE: f32 = 1.0;
+const TICK_READ: f32 = 0.85;
+const TICK_EARLIER: f32 = 0.5;
 
 /// The scene for `plan` on a window of `size` pixels, `scale` pixels a point.
 pub fn scene(plan: &Plan, size: (u32, u32), scale: f64, look: &Look) -> Scene {
@@ -251,6 +256,19 @@ fn strand(
         let node = RectNode {
             radius: frame.height / 2.0,
             ..RectNode::new(frame, Fill::from(colour.fade(clear)))
+        };
+        add(scene, node.into());
+    }
+    for tick in &strung.ticks {
+        let frame = rect(&tick.frame);
+        let alpha = match (tick.now, tick.write) {
+            (false, _) => TICK_EARLIER,
+            (true, true) => TICK_WRITE,
+            (true, false) => TICK_READ,
+        };
+        let node = RectNode {
+            radius: frame.width.min(frame.height) / 2.0,
+            ..RectNode::new(frame, Fill::from(colour.fade(alpha)))
         };
         add(scene, node.into());
     }

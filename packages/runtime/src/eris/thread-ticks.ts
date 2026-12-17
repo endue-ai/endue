@@ -67,6 +67,41 @@ export function ticksOf(
   return [...earlier.flatMap((r) => mark(r, false)), ...regions.flatMap((r) => mark(r, true))];
 }
 
+/** What each thread read before its latest answer, for the dots beside the regions. */
+export interface EarlierReads {
+  /** The read regions of the answers before `latest`, the latest answer's of the thread at `key`. */
+  of(key: string, latest: readonly Region[]): Region[];
+  /** Forget the threads `kept` turns down. */
+  keep(kept: (key: string) => boolean): void;
+}
+
+/** A keeper of what each thread read before its latest answer, by a key of the thread's. */
+export function earlierReads(): EarlierReads {
+  const read = new Map<string, { latest: string; before: Region[] }>();
+  return {
+    of(key, regions) {
+      const latest = JSON.stringify(regions);
+      const kept = read.get(key);
+      if (!kept) {
+        read.set(key, { latest, before: [] });
+        return [];
+      }
+      if (kept.latest !== latest) {
+        const was: Region[] = JSON.parse(kept.latest);
+        const seen = new Set(kept.before.map((r) => JSON.stringify(r)));
+        for (const r of was) {
+          if (r.kind === "read" && !seen.has(JSON.stringify(r))) kept.before.push(r);
+        }
+        kept.latest = latest;
+      }
+      return kept.before;
+    },
+    keep(kept) {
+      for (const key of read.keys()) if (!kept(key)) read.delete(key);
+    },
+  };
+}
+
 /** Draw `ticks` in colour `rgb`. */
 export function drawTicks(pen: TickPen, ticks: readonly Tick[], rgb: Rgb): void {
   for (const t of ticks) {

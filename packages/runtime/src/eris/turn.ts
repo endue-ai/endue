@@ -26,7 +26,7 @@ import { openTalk, type Press } from "../system/endue-open";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
 import { helperFace } from "./faces";
-import { osHintOf } from "./os-apps";
+import { osAnsweredOf, osHintOf } from "./os-apps";
 import { PROGRESS_COMMAND, planOf } from "./progress";
 import type { TurnWatch } from "./progress-board";
 import { pressRow } from "./row-press";
@@ -38,7 +38,7 @@ import { RunMatcher, type RunSlot } from "./task-runs";
 import { mountSplit, SPLIT_COMMAND } from "./task-split";
 import { type TaskHandle, trackTask } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
-import type { Component, Hint, Row } from "./turn-model";
+import { type Component, type Hint, learnedOf, type Row } from "./turn-model";
 
 /** Who runs a command of the desk's as Eris's tool call (`system/local-agent-commands.ts`). */
 const ERIS = "agent:eris";
@@ -187,11 +187,13 @@ export function mountTurns(
   /** What a run's answer tells: its batch of handed work, its conversation, its failure, more names. */
   const answered = (id: string, hint: Hint, result: unknown): Said => {
     const { batch, conversationUrl } = (result ?? {}) as Record<string, unknown>;
+    const app = osAnsweredOf(id, result);
     return {
       ...(id === DELEGATE && typeof batch === "string" ? { batch } : {}),
       ...(typeof conversationUrl === "string" && hint.agent ? { url: conversationUrl } : {}),
       failed: ASKS.has(id) && hint.agent ? refusal(result) : undefined,
-      more: hintOf(result),
+      // A computer call's answer names the app it reached (ADR 0792).
+      more: { ...hintOf(result), ...(app ? { app } : {}) },
     };
   };
   // Her tool to wait for a request still running (ADR 0779).
@@ -218,7 +220,8 @@ export function mountTurns(
         if (batch) t.handed(batch);
         if (url && hint.agent) t.url(`endue:${hint.agent.id}`, url);
         if (failed !== undefined) t.hint(id, { ...hint, failed }, call);
-        if (more.window && !hint.window) t.hint(id, { ...hint, window: more.window }, call);
+        const learned = learnedOf(hint, more);
+        if (learned) t.hint(id, learned, call);
       });
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
@@ -245,8 +248,8 @@ export function mountTurns(
       }
       if (said.url && hint.agent) urls.set(`endue:${hint.agent.id}`, said.url);
       if (said.failed !== undefined) card.hint(id, { ...hint, failed: said.failed }, call);
-      if (said.more.window && !hint.window)
-        card.hint(id, { ...hint, window: said.more.window }, call);
+      const learned = learnedOf(hint, said.more);
+      if (learned) card.hint(id, learned, call);
     };
   });
 

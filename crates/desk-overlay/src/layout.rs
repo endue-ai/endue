@@ -7,6 +7,7 @@
 use crate::marks::{Display, Frame, Hand, Marks, Ring, Tag};
 use crate::steps::arrows;
 use crate::strands::{BEAD, Drawn, Hue, RIM_LINE, Strand, drawn, sides};
+use crate::ticks::Tick;
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -67,8 +68,8 @@ pub struct Handed {
 }
 
 /// A thread to a window outside the desk, as one display draws it (ADR 0790): its rim, whole
-/// (`pieces` none) or in pieces (none at all where only its dots cross this display), and its
-/// dots, each a dot's box.
+/// (`pieces` none) or in pieces (none at all where only its dots cross this display), its dots,
+/// each a dot's box, and the ticks in its window's margin (ADR 0792).
 #[derive(Clone, Debug, PartialEq)]
 pub struct Strung {
     pub hue: Hue,
@@ -76,6 +77,7 @@ pub struct Strung {
     pub rim: Frame,
     pub pieces: Option<Vec<Frame>>,
     pub dots: Vec<Frame>,
+    pub ticks: Vec<Tick>,
 }
 
 /// What one display's window draws.
@@ -180,7 +182,14 @@ fn place_strand(drawn: &Drawn, strand: &Strand, display: &Display) -> Option<Str
                 .collect(),
         )
     };
-    if dots.is_empty() && pieces.as_ref().is_some_and(Vec::is_empty) {
+    let ticks: Vec<Tick> = (drawn.ticks.iter())
+        .filter(|t| display.frame.holds(t.frame.centre()))
+        .map(|t| Tick {
+            frame: local(&t.frame, display),
+            ..*t
+        })
+        .collect();
+    if dots.is_empty() && ticks.is_empty() && pieces.as_ref().is_some_and(Vec::is_empty) {
         return None;
     }
     Some(Strung {
@@ -189,6 +198,7 @@ fn place_strand(drawn: &Drawn, strand: &Strand, display: &Display) -> Option<Str
         rim: local(&drawn.rim, display),
         pieces: pieces.map(|p| p.iter().map(|f| local(f, display)).collect()),
         dots,
+        ticks,
     })
 }
 

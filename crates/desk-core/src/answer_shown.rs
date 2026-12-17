@@ -95,6 +95,7 @@ mod tests {
     fn focus() -> CmdFocus {
         CmdFocus {
             surface: None,
+            window: None,
             regions: vec![CmdFocusRegion {
                 x: 12.5,
                 y: 146.5,

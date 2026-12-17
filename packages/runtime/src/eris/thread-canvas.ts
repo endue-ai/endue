@@ -33,7 +33,7 @@ import { divesOf, openBorder, routeRound } from "./thread-dive";
 import { BODY_GAP, drawWay, type Inks, moving, type Way } from "./thread-draw";
 import { edgeLabel, edgeToward } from "./thread-edge";
 import { matches, mountThreadLink } from "./thread-link";
-import { drawTicks, type Region, ticksOf } from "./thread-ticks";
+import { drawTicks, earlierReads, ticksOf } from "./thread-ticks";
 import type { Route } from "./thread-way";
 import type { PlacedThread, ThreadColour } from "./threads";
 import { chipsOn, FAINT, intensityOf, movesAt, touchesThreads } from "./threads-settings";
@@ -245,36 +245,20 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   let drawnWays: Placed[] = [];
   const agentEnd = agentEndIn(host, ctx);
   const settings = ctx.runtime?.settings;
-  /** Each thread's latest answer's regions, and the regions it read before them. */
-  const read = new Map<string, { latest: string; before: Region[] }>();
-  /** The regions `thread` read before its latest answer's, kept while it is drawn. */
-  const earlierOf = (thread: PlacedThread): Region[] => {
-    const latest = JSON.stringify(thread.focus?.regions ?? []);
-    const kept = read.get(thread.id);
-    if (!kept) {
-      read.set(thread.id, { latest, before: [] });
-      return [];
-    }
-    if (kept.latest !== latest) {
-      const was: Region[] = JSON.parse(kept.latest);
-      const seen = new Set(kept.before.map((r) => JSON.stringify(r)));
-      for (const r of was) {
-        if (r.kind === "read" && !seen.has(JSON.stringify(r))) kept.before.push(r);
-      }
-      kept.latest = latest;
-    }
-    return kept.before;
-  };
+  /** The regions each thread read before its latest answer's, kept while it is drawn. */
+  const earlier = earlierReads();
 
   let ticked = 0;
   /** The marks in the margin of the window `way` ends on, while its thread is there. */
   const ticksFor = (way: Placed, boxes: Map<string, Box>) => {
     const { thread } = way;
     const frame = boxes.get(way.end);
-    if (!frame || way.edge || !TICKED.has(thread.phase)) return [];
+    // Regions in another app's window are the overlay's to mark (ADR 0792).
+    if (!frame || way.edge || !TICKED.has(thread.phase) || thread.focus?.window !== undefined)
+      return [];
     const regions = thread.focus?.regions ?? [];
-    const earlier = earlierOf(thread);
-    if (!regions.length && !earlier.length) return [];
+    const before = earlier.of(thread.id, regions);
+    if (!regions.length && !before.length) return [];
     const others = [...boxes].filter(([id]) => id !== way.end).map(([, b]) => b);
     const body = bodyBox(host, ctx, way.end, frame);
     return ticksOf(
@@ -282,7 +266,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
       body,
       way.from,
       regions,
-      earlier,
+      before,
       others,
       scaleOf(ctx.store.get(), way.end),
     );
@@ -353,7 +337,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     );
     const riding = chips.place(labelled, [...boxes.values()], now, reduced, show);
     const drawn = new Set(threads.map((t) => t.id));
-    for (const id of read.keys()) if (!drawn.has(id)) read.delete(id);
+    earlier.keep((id) => drawn.has(id));
     drew = ways.length > 0;
     const moves = riding || ways.some((w) => moving(w.thread.phase));
     return moves && !reduced ? undefined : IDLE;

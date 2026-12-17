@@ -339,13 +339,18 @@
       "additionalProperties": false
     },
     "CmdFocus": {
-      "description": "Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them.",
+      "description": "Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it; or, with window, in another app's window the invocation read or acted in through computer.* (ADR 0792). The desk marks them from outside the window, beside its frame, and never draws over them.",
       "type": "object",
       "properties": {
         "surface": {
-          "description": "A surface id from the provider's manifest; main when absent.",
+          "description": "A surface id from the provider's manifest; main when absent. Not with window.",
           "type": "string",
           "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "window": {
+          "description": "Another app's window, by the number the OS gives it (computer.windows): the regions lie in it, in points from its top left corner (ADR 0792).",
+          "type": "integer",
+          "minimum": 0
         },
         "regions": {
           "type": "array",
@@ -355,10 +360,14 @@
         }
       },
       "required": ["regions"],
+      "not": {
+        "properties": { "surface": true, "window": true },
+        "required": ["surface", "window"]
+      },
       "additionalProperties": false
     },
     "CmdFocusRegion": {
-      "description": "One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner.",
+      "description": "One region an answer read or wrote: a row, a cell, a paragraph, a control. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner; with the focus's window, in points from that window's top left corner.",
       "type": "object",
       "properties": {
         "x": { "type": "number", "minimum": 0 },

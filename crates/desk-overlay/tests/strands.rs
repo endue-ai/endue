@@ -14,6 +14,7 @@ fn strand(from: Option<(f64, f64)>, to: Frame, depth: usize) -> Strand {
         depth,
         hue: Hue::Gold,
         level: 0.5,
+        regions: Vec::new(),
     }
 }
 

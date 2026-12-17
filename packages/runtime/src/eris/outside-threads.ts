@@ -8,7 +8,9 @@
  *
  * Outside the desk her work is calm whatever the strength: a still rim at most half lit and a still
  * line of her dots, and only while she is at the window (out, on it, waiting for the person, or cut),
- * never once it is done with. Nothing leaves the desk while her work display is off, or while the
+ * never once it is done with. Where her latest answer lies in another app's window (a computer
+ * call's `focus`, ADR 0792), the thread goes to that window, and the overlay ticks its margin beside
+ * each region, with a dot beside each she read there before, as the desk does (ADR 0760). Nothing leaves the desk while her work display is off, or while the
  * person turned off showing it outside the desk (`desk.eris.threads.outside`). The overlay hides it
  * all while the screen is shared, as every mark over other apps (ADR 0632).
  */
@@ -17,6 +19,7 @@ import type { DeskState } from "../shell/state";
 import { outWindows } from "../surface/placed";
 import { erisAt } from "./errand-targets";
 import type { Point } from "./errand-thread";
+import { type EarlierReads, earlierReads, type Region } from "./thread-ticks";
 import type { PlacedThread, ThreadColour, ThreadPhase } from "./threads";
 import { endsIn, toAgent } from "./threads-mount";
 import {
@@ -37,8 +40,11 @@ export interface OutsideThread {
   out?: { window: string; x: number; y: number; w: number; h: number };
   /** Or an app outside the desk, by bundle id or name, */
   app?: string;
-  /** and one of its windows by the OS's number, when a call named one. */
+  /** and one of its windows by the OS's number, when a call named one or her answer lies in one; */
   window?: number;
+  /** where in that window her latest answer lies, in its points, and what she read there before. */
+  regions?: Region[];
+  earlier?: Region[];
 }
 
 /** What the desk's page sends the shell. */
@@ -73,25 +79,44 @@ function targetOf(
   s: DeskState,
   t: PlacedThread,
 ): Pick<OutsideThread, "out" | "app" | "window"> | undefined {
-  if (t.os || t.osWindow !== undefined)
-    return {
-      ...(t.os ? { app: t.os } : {}),
-      ...(t.osWindow === undefined ? {} : { window: t.osWindow }),
-    };
+  // The window her latest answer lies in, of another app (ADR 0792), else the one a call named.
+  const window = t.focus?.window ?? t.osWindow;
+  const named = window === undefined ? {} : { window };
+  if (t.os || t.osWindow !== undefined) return { ...(t.os ? { app: t.os } : {}), ...named };
   // A thread with a window on the desktop in front, or to an agent, stays on the desk.
   if (t.windows.length || toAgent(t)) return undefined;
+  if (window !== undefined) return named;
   const ends = endsIn(s, t);
   const p = outWindows(s).find((w) => w.out && ends(w.id));
   if (!p?.out) return undefined;
   return { out: { window: p.id, ...p.out } };
 }
 
-/** The threads of `threads` that leave the desk, at `intensity`, with `outside` on or off. */
+/** Where in window `window` her latest answer lies, and what she read there before (ADR 0792). */
+function marksOf(
+  t: PlacedThread,
+  window: number | undefined,
+  earlier?: EarlierReads,
+): Pick<OutsideThread, "regions" | "earlier"> {
+  const focus = t.focus;
+  if (focus?.window === undefined || focus.window !== window || t.phase === "out") return {};
+  const before = earlier?.of(`${t.id}#${window}`, focus.regions) ?? [];
+  return {
+    ...(focus.regions.length ? { regions: focus.regions } : {}),
+    ...(before.length ? { earlier: before } : {}),
+  };
+}
+
+/**
+ * The threads of `threads` that leave the desk, at `intensity`, with `outside` on or off; `earlier`
+ * keeps what each read before in another app's window.
+ */
 export function outsideOf(
   s: DeskState,
   threads: readonly PlacedThread[],
   intensity: Intensity,
   outside: boolean,
+  earlier?: EarlierReads,
 ): OutsideThread[] {
   if (intensity === "off" || !outside) return [];
   return threads.flatMap((t) => {
@@ -99,7 +124,8 @@ export function outsideOf(
     const target = targetOf(s, t);
     if (!target) return [];
     const level = Math.min(OUTSIDE_MOST, t.level);
-    return [{ id: t.id, colour: t.colour, level, ...target }];
+    const marks = marksOf(t, target.window, earlier);
+    return [{ id: t.id, colour: t.colour, level, ...target, ...marks }];
   });
 }
 
@@ -124,9 +150,14 @@ export function mountOutside(
   if (!host) return () => undefined;
   const settings = ctx.runtime?.settings;
   let sent = "";
+  const earlier = earlierReads();
   const send = () => {
     const s = ctx.store.get();
-    const threads = outsideOf(s, s.erisThreads, intensityOf(settings), outsideOn(settings));
+    const on = outsideOn(settings);
+    const threads = outsideOf(s, s.erisThreads, intensityOf(settings), on, earlier);
+    // What a thread read before goes with it (keys: the thread's id, `#`, the window's number).
+    const ids = new Set(s.erisThreads.map((t) => t.id));
+    earlier.keep((key) => ids.has(key.slice(0, key.lastIndexOf("#"))));
     const report: OutsideReport = { threads, eris: threads.length && root ? pageAt(root) : null };
     const said = JSON.stringify(report);
     if (said === sent) return;

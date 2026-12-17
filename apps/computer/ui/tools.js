@@ -1,9 +1,12 @@
 // Eris's computer-use tools (ADR 0088, ADR 0123): each agent command of app.json as the
 // computer.* calls it makes. Every act carries the invocation it serves, so the core holds it as
 // the agent's (the person's approval card, the run with its screenshot), and the scope the person's
-// app list allows. Plain functions over a bridge, tested on the SDK's test host.
+// app list allows. Finding, pointing, pressing and typing answer where in the app's window they
+// were (`focus.js`, ADR 0792). Plain functions over a bridge, tested on the SDK's test host.
 import { diskTools } from "./disks.js";
+import { nameOf, shownIn, spotAt } from "./focus.js";
 import { outline, point, refOf } from "./outline.js";
+import { windowTools } from "./windows.js";
 
 /** @typedef {{ call(method: string, params: unknown): Promise<any> }} Bridge */
 /** @typedef {{ see: object, control: object }} Scopes */
@@ -45,22 +48,6 @@ export const READS = new Set(
 );
 /** The tools that cannot be taken back: the core holds each call for the person (ADR 0662). */
 export const IRREVERSIBLE = new Set([`${PREFIX}empty-trash`]);
-
-/** The display that holds most of `frame`, else the main one. */
-const displayOf = (/** @type {any[]} */ displays, /** @type {any} */ frame) => {
-  const overlap = (/** @type {any} */ d) =>
-    Math.max(
-      0,
-      Math.min(d.bounds.x + d.bounds.width, frame.x + frame.width) - Math.max(d.bounds.x, frame.x),
-    ) *
-    Math.max(
-      0,
-      Math.min(d.bounds.y + d.bounds.height, frame.y + frame.height) -
-        Math.max(d.bounds.y, frame.y),
-    );
-  const best = [...displays].sort((a, b) => overlap(b) - overlap(a))[0];
-  return best && overlap(best) > 0 ? best : displays.find((d) => d.main);
-};
 
 /** A bundle id, such as com.apple.Safari. */
 const BUNDLE = /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/;
@@ -118,16 +105,19 @@ export function createTools(bridge, scopes) {
     throw new Error(`${wanted} is not running. Open it first.`);
   };
 
-  /** The window a call names: its id, else the front window of the app named or of the app in front. */
-  const windowOf = async (/** @type {Record<string, any>} */ args) => {
-    if (typeof args.window === "number") return args.window;
-    const owner =
-      args.app === undefined ? (await running()).find((a) => a.active) : await app(args.app);
-    if (!owner) throw new Error(`${args.app ?? "No app"} is not running.`);
-    const { windows } = await see("computer.windows", { all: true });
-    const found = windows.find((/** @type {any} */ w) => w.pid === owner.pid && w.layer === 0);
-    if (!found) throw new Error(`${owner.name} has no window.`);
-    return found.id;
+  /** Where she last pressed: the field her typing goes to. */
+  /** @type {{ frame: any, pid?: number } | undefined} */
+  let lastPressed;
+  /** A press's answer: what it did, and where in the app's window (ADR 0792). */
+  const pressed = (
+    /** @type {any} */ result,
+    /** @type {any} */ frame,
+    /** @type {number | undefined} */ pid,
+    /** @type {any} */ element,
+  ) => {
+    lastPressed = frame ? { frame, pid } : undefined;
+    const shown = { frames: frame ? [frame] : [], pid, gist: nameOf(element) };
+    return shownIn(see, done(result), { ...shown, kind: "write" });
   };
 
   /** The root of a read: the named app's element, or the frontmost app's focused window. */
@@ -141,6 +131,7 @@ export function createTools(bridge, scopes) {
   /** @type {Record<string, (args: Record<string, any>, invocation: Invocation) => Promise<unknown>>} */
   const run = {
     ...diskTools(act, see, app, done),
+    ...windowTools(act, see, running, app),
     async look(args) {
       const root = await rootOf(args.app);
       const tree = await see("computer.ax.tree", { ...root, depth: args.depth ?? 8, nodes: 300 });
@@ -172,7 +163,10 @@ export function createTools(bridge, scopes) {
         ...(args.title ? { title: args.title } : {}),
         limit: args.limit ?? 20,
       });
-      return { elements: outline(found.elements, found.pid) };
+      const answer = { elements: outline(found.elements, found.pid) };
+      const frames = found.elements.flatMap((/** @type {any} */ e) => (e.frame ? [e.frame] : []));
+      const one = found.elements.length === 1 ? nameOf(found.elements[0]) : undefined;
+      return shownIn(see, answer, { frames, kind: "read", pid: found.pid, gist: one });
     },
     async point(args) {
       // A ring over any app (ADR 0635): what the brain saw on the screen, else the control the
@@ -192,8 +186,11 @@ export function createTools(bridge, scopes) {
       const lasts = (/** @type {number} */ seconds) =>
         args.stay === true ? { stays: true } : { seconds };
       if (args.frame) {
-        const { seconds } = await ring(frameOf(args.frame));
-        return { found: true, frame: frameOf(args.frame), ...lasts(seconds) };
+        const frame = frameOf(args.frame);
+        const { seconds } = await ring(frame);
+        const caption = args.caption ? String(args.caption) : undefined;
+        const answer = { found: true, frame, ...lasts(seconds) };
+        return shownIn(see, answer, { frames: [frame], kind: "read", gist: caption });
       }
       if (!args.title && !args.role) {
         throw new Error("Say what to show: its title (and role), or the frame you saw.");
@@ -214,7 +211,9 @@ export function createTools(bridge, scopes) {
       }
       const { seconds } = await ring(element.frame);
       const [seen] = outline([element], found.pid);
-      return { found: true, ...seen, frame: element.frame, ...lasts(seconds) };
+      const answer = { found: true, ...seen, frame: element.frame, ...lasts(seconds) };
+      const shown = { frames: [element.frame], pid: found.pid, gist: nameOf(element) };
+      return shownIn(see, answer, { ...shown, kind: "read" });
     },
     async "clear-marks"() {
       await see("computer.point.clear", {});
@@ -223,7 +222,8 @@ export function createTools(bridge, scopes) {
     async click(args, invocation) {
       if (args.element) {
         const element = refOf(args.element);
-        return done(await act("computer.ax.perform", { element, action: "press" }, invocation));
+        const result = await act("computer.ax.perform", { element, action: "press" }, invocation);
+        return pressed(result, result.element?.frame, element.pid, result.element);
       }
       const at = point(args);
       const params = {
@@ -231,10 +231,16 @@ export function createTools(bridge, scopes) {
         ...(args.button ? { button: args.button } : {}),
         count: args.count ?? 1,
       };
-      return done(await act("computer.input.click", params, invocation));
+      const result = await act("computer.input.click", params, invocation);
+      return pressed(result, spotAt(at), result.app?.pid);
     },
     async type(args, invocation) {
-      return done(await act("computer.input.type", { text: String(args.text ?? "") }, invocation));
+      const params = { text: String(args.text ?? "") };
+      const result = await act("computer.input.type", params, invocation);
+      // The keys go to the field she last pressed, in the app they reached.
+      const field = lastPressed?.pid === result.app?.pid ? lastPressed : undefined;
+      const shown = { frames: field ? [field.frame] : [], pid: field?.pid, kind: "write" };
+      return shownIn(see, done(result), /** @type {any} */ (shown));
     },
     async keys(args, invocation) {
       const keys = Array.isArray(args.keys) ? args.keys.map(String) : [String(args.keys ?? "")];
@@ -297,44 +303,6 @@ export function createTools(bridge, scopes) {
       const result = await act("computer.do", params, invocation);
       return { done: result.done, ...(result.path ? { path: result.path } : {}), ...done(result) };
     },
-    async windows(args) {
-      const seen = await see("computer.windows", args.all ? { all: true } : {});
-      return {
-        displays: seen.displays.map((/** @type {any} */ d) => ({
-          id: d.id,
-          frame: d.bounds,
-          work: d.work ?? d.bounds,
-          main: d.main,
-        })),
-        windows: seen.windows
-          .filter((/** @type {any} */ w) => w.layer === 0)
-          .map((/** @type {any} */ w) => ({
-            window: w.id,
-            app: w.app,
-            bundleId: w.bundleId,
-            ...(w.title ? { title: w.title } : {}),
-            frame: w.bounds,
-            display: displayOf(seen.displays, w.bounds)?.id,
-            ...(w.onScreen ? {} : { minimized: true }),
-          })),
-      };
-    },
-    async place(args, invocation) {
-      const window = await windowOf(args);
-      const where = args.frame
-        ? { frame: args.frame }
-        : {
-            ...(args.place ? { place: String(args.place) } : {}),
-            ...(args.display === undefined ? {} : { display: Number(args.display) }),
-          };
-      const params = { window, act: "frame", ...where };
-      return windowDone(await act("computer.windows.act", params, invocation));
-    },
-    async window(args, invocation) {
-      const window = await windowOf(args);
-      const params = { window, act: String(args.act ?? "") };
-      return windowDone(await act("computer.windows.act", params, invocation));
-    },
     async apps() {
       const apps = await running();
       return {
@@ -371,15 +339,6 @@ function frameOf(/** @type {any} */ raw) {
     throw new Error("frame is { x, y, width, height } in screen points, with an area.");
   }
   return frame;
-}
-
-/** What a window act tells the agent: what it did, and the window after (none once closed). */
-function windowDone(/** @type {any} */ result) {
-  const window = result.window;
-  return {
-    summary: result.summary,
-    ...(window ? { window: { window: window.id, frame: window.bounds } } : {}),
-  };
 }
 
 /** What an act tells the agent: what it did, and the app it reached. */

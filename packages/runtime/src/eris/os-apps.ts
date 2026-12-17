@@ -58,6 +58,18 @@ export function osHintOf(command: string, args: unknown): OsHint | undefined {
 }
 
 /**
+ * The app a computer call's answer says it reached (`result.app`, ADR 0792): a press on an element,
+ * a click, typing or a look in the app in front name no app in their arguments, but their answer
+ * does, so the call's thread goes to that app's window.
+ */
+export function osAnsweredOf(command: string, result: unknown): OsHint | undefined {
+  if (!command.startsWith(COMPUTER)) return undefined;
+  const app = ((result ?? {}) as { app?: { name?: unknown } }).app;
+  const name = typeof app?.name === "string" ? app.name.trim() : "";
+  return name ? { app: name } : undefined;
+}
+
+/**
  * The app outside the desk a call of `command` works in: one of her own Mac commands, or a computer
  * call whose arguments (`hint`) name one.
  */

@@ -5,6 +5,8 @@
 //! strands (desk-overlay's `Strand`): from her point on the desk while the desk's window is on the
 //! screen, else from her HUD while it shows, else the rim alone. Where it found each window goes
 //! back to the page (`EVENT`), from the page, so the page's own part of the thread heads there.
+//! Where her latest answer lies in another app's window, the page sends its regions in that window's
+//! points, and the overlay ticks the window's margin beside them (ADR 0792).
 //! Nothing is drawn while the screen is shared (`eris_overlay.rs`, ADR 0632), and where the OS gives
 //! no list of windows nothing is drawn at all, as the dots could not keep off them.
 
@@ -13,7 +15,7 @@ use std::sync::{Arc, LazyLock, Mutex, MutexGuard};
 use std::time::Duration;
 
 use desk_computer::screen::WindowScope;
-use desk_overlay::{Display, Frame, Hue, Marks, Seen, Strand, Target, covers, find};
+use desk_overlay::{Display, Frame, Hue, Marks, Region, Seen, Strand, Target, covers, find};
 use desk_web::sender::Role;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -51,6 +53,20 @@ pub struct Thread {
     /// Another app, by bundle id or name, and one of its windows by the OS's number.
     pub app: Option<String>,
     pub window: Option<u32>,
+    /// Where in that window her latest answer lies, in its points, and what she read there before.
+    pub regions: Vec<Place>,
+    pub earlier: Vec<Place>,
+}
+
+/// A region of a window, from its top left corner, where she read or wrote.
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Place {
+    pub x: f64,
+    pub y: f64,
+    pub width: f64,
+    pub height: f64,
+    pub kind: String,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
@@ -68,6 +84,22 @@ pub struct Point {
 }
 
 impl Thread {
+    /// The regions the overlay ticks: what she read before, then her latest answer's; only in a
+    /// window the page named by its number, which they are measured in.
+    pub fn regions(&self) -> Vec<Region> {
+        if self.window.is_none() || self.out.is_some() {
+            return Vec::new();
+        }
+        let region = |p: &Place, now: bool| Region {
+            frame: Frame::new(p.x, p.y, p.width, p.height),
+            write: p.kind == "write",
+            now,
+        };
+        (self.earlier.iter().map(|p| region(p, false)))
+            .chain(self.regions.iter().map(|p| region(p, true)))
+            .collect()
+    }
+
     /// What it reaches.
     pub fn target(&self) -> Target {
         match self.out {
@@ -220,6 +252,7 @@ fn placed(shell: &mut Shell, event_loop: &ActiveEventLoop, wanted: &Report, seen
             depth,
             hue: Hue::named(&thread.colour),
             level: thread.level.clamp(0.0, MOST),
+            regions: thread.regions(),
         });
         if let Some((_, at)) = desk {
             ends.push(json!({
@@ -276,10 +309,43 @@ mod tests {
             ]
         );
         assert_eq!(report.eris, Some(Point { x: 664.0, y: 109.0 }));
+        assert!(report.threads.iter().all(|t| t.regions().is_empty()));
         let none: Report = serde_json::from_value(json!({ "threads": [], "eris": null }))
             .expect("an empty report reads");
         assert!(none.threads.is_empty() && none.eris.is_none());
         assert!(serde_json::from_value::<Report>(json!({ "threads": 3 })).is_err());
+    }
+
+    #[test]
+    fn the_regions_of_her_answer_go_to_the_window_they_were_measured_in() {
+        let thread: Thread = serde_json::from_value(json!({
+            "id": "1:app:os:safari", "colour": "gold", "level": 0.5,
+            "app": "Safari", "window": 21,
+            "regions": [{ "x": 600, "y": 20, "width": 60, "height": 24, "kind": "write" }],
+            "earlier": [{ "x": 40, "y": 80, "width": 400, "height": 22, "kind": "read" }],
+        }))
+        .expect("a thread with regions reads");
+        assert_eq!(
+            thread.regions(),
+            [
+                Region {
+                    frame: Frame::new(40.0, 80.0, 400.0, 22.0),
+                    write: false,
+                    now: false,
+                },
+                Region {
+                    frame: Frame::new(600.0, 20.0, 60.0, 24.0),
+                    write: true,
+                    now: true,
+                },
+            ]
+        );
+        // Without the window's number they could be in any of the app's windows: none.
+        let unnamed = Thread {
+            window: None,
+            ..thread
+        };
+        assert!(unnamed.regions().is_empty());
     }
 
     /// The core's attention.changed, with `hud` as said and sharing held while it is false.
@@ -306,6 +372,7 @@ mod tests {
             depth: 0,
             hue: Hue::Gold,
             level: 0.5,
+            regions: Vec::new(),
         }];
         let covers = vec![window];
         let marks = Marks::default();

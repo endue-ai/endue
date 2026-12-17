@@ -1,7 +1,8 @@
 # Eris's light threads: by-hand check on a Mac
 
 Her work runs on threads of light from her to the windows she uses (ADR 0760), calm, rich or off
-(ADR 0767), out to other apps' windows over them (ADR 0790), with soft sounds (ADR 0791). The tests
+(ADR 0767), out to other apps' windows over them (ADR 0790), with ticks in their margins (ADR 0792), with soft
+sounds (ADR 0791). The tests
 check each piece on a fake desk; only a Mac shows the whole picture with real apps. Run this on the
 latest macOS with Listening on, Mail, Notes, Reminders and Safari set up, and the threads at Rich
 (Settings › Eris voice › Work display).
@@ -13,6 +14,7 @@ latest macOS with Listening on, Mail, Notes, Reminders and Safari set up, and th
 | Threads on the desk: colours, phases, at most six, calm and off | `packages/runtime/src/eris/threads*.test.ts`, `thread-canvas.test.ts` | `pnpm exec vitest run packages/runtime/src/eris` |
 | Threads outside the desk: which leave, calm level, the setting, the bridge | `outside-threads.test.ts`, `outside-way.test.ts`, `os-apps.test.ts`, `desktop/desk/src/shell-threads.test.ts` | the same |
 | The overlay's strands: rim, dots off every window, displays, finding windows | `crates/desk-overlay/tests/strands.rs`, `displays.rs`, `draw.rs` | `cargo test -p desk-overlay` |
+| Ticks in other apps' windows: the computer app's focus, the page's regions, the overlay's ticks | `apps/computer/tests/focus.test.ts`, `outside-threads.test.ts`, `crates/desk-overlay/tests/ticks.rs` | `pnpm exec vitest run apps/computer`, `cargo test -p desk-overlay` |
 | Sounds: which change, the gap, quiet while anyone speaks, calm, the switch | `thread-earcons.test.ts` | `pnpm exec vitest run packages/runtime/src/eris/thread-earcons.test.ts` |
 | Reduced motion: drawn once and still, chips stand | `thread-reduced.test.ts`, `threads-mount.test.ts` | the same |
 | On the real desk: a thread grows, fades, runs back; cut; calm; no chip while sharing | `packages/runtime/e2e/eris-threads.spec.ts` | `node scripts/e2e.mjs test eris-threads --trace off` |
@@ -56,6 +58,7 @@ Safari, Mail and an approval.
 | Moment | Look for |
 | --- | --- |
 | She reads Safari's tabs | A calm thread to Safari's window over other apps |
+| She finds or presses a control in Safari or Mail with the computer (say "Safari에서 공유 버튼 눌러 줘") | A short tick in that window's margin beside the control, on the side facing her, outside the frame; a dot beside what she found before; none where another window lies in the margin |
 | She asks before the draft | The thread to Mail turns amber and stands; she asks aloud; no sound of the threads while she speaks |
 | A step fails (close Mail while she works) | That thread alone is cut, red, with a low tone, and her caption says why |
 | Sharing | Start sharing the screen (or ⇧⌘5 recording): every thread over other apps and every chip goes, on screen and in the share; they come back after |

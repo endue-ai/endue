@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "another app's window is named by a number from zero up",
+  "instance": {
+    "id": 23,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-14",
+      "result": {},
+      "focus": {
+        "window": -1,
+        "regions": [{ "x": 0, "y": 0, "width": 10, "height": 10, "kind": "read" }]
+      }
+    }
+  }
+}

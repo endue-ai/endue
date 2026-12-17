@@ -9202,17 +9202,20 @@ pub struct CmdAnswerParams {
 #[serde(deny_unknown_fields)]
 pub struct CmdAnswerResult {}
 
-/// Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them.
+/// Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it; or, with window, in another app's window the invocation read or acted in through computer.* (ADR 0792). The desk marks them from outside the window, beside its frame, and never draws over them.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdFocus {
-    /// A surface id from the provider's manifest; main when absent.
+    /// A surface id from the provider's manifest; main when absent. Not with window.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub surface: Option<String>,
+    /// Another app's window, by the number the OS gives it (computer.windows): the regions lie in it, in points from its top left corner (ADR 0792).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
     pub regions: Vec<CmdFocusRegion>,
 }
 
-/// One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner.
+/// One region an answer read or wrote: a row, a cell, a paragraph, a control. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner; with the focus's window, in points from that window's top left corner.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdFocusRegion {

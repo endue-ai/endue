@@ -378,4 +378,23 @@ describe("a computer call in another app", () => {
     const names = [...t.card.el.querySelectorAll(".turn-row .turn-name")].map((n) => n.textContent);
     expect(names).toEqual(["Mail"]);
   });
+
+  it("is the app its answer reached when the call named none (ADR 0792)", () => {
+    const { t, start } = turns();
+    const turn = t.begin("Press Send in Safari");
+    turn.step({
+      kind: "tool",
+      callId: "c1",
+      command: "endue.computer.click",
+      provider: "endue.computer",
+      title: "Computer: Click",
+    });
+    const answer = start("endue.computer.click", { element: { pid: 412, path: [0, 2] } });
+    const names = () =>
+      [...t.card.el.querySelectorAll(".turn-row .turn-name")].map((n) => n.textContent);
+    const before = names();
+    answer({ summary: "AXPress in Safari", app: { name: "Safari", pid: 412 } });
+    expect(names()).not.toEqual(before);
+    expect(names()).toEqual(["Safari"]);
+  });
 });

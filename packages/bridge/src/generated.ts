@@ -5882,14 +5882,16 @@ export interface CmdAnswerParams {
 /** Result of cmd.answer. */
 export type CmdAnswerResult = Record<string, never>;
 
-/** Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it. The desk marks them from outside the window, beside its frame, and never draws over them. */
+/** Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it; or, with window, in another app's window the invocation read or acted in through computer.* (ADR 0792). The desk marks them from outside the window, beside its frame, and never draws over them. */
 export interface CmdFocus {
-  /** A surface id from the provider's manifest; main when absent. */
+  /** A surface id from the provider's manifest; main when absent. Not with window. */
   surface?: string;
+  /** Another app's window, by the number the OS gives it (computer.windows): the regions lie in it, in points from its top left corner (ADR 0792). */
+  window?: number;
   regions: CmdFocusRegion[];
 }
 
-/** One region an answer read or wrote: a row, a cell, a paragraph. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner. */
+/** One region an answer read or wrote: a row, a cell, a paragraph, a control. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner; with the focus's window, in points from that window's top left corner. */
 export interface CmdFocusRegion {
   x: number;
   y: number;

@@ -6,7 +6,7 @@ use std::sync::OnceLock;
 
 use desk_compositor::headless::{Headless, Target, headless_device};
 use desk_compositor::{Color, Compositor};
-use desk_overlay::{Display, Frame, Hue, Look, Marks, Ring, Strand, Tag, plan, scene};
+use desk_overlay::{Display, Frame, Hue, Look, Marks, Region, Ring, Strand, Tag, plan, scene};
 
 const FORMAT: desk_compositor::wgpu::TextureFormat =
     desk_compositor::wgpu::TextureFormat::Rgba8Unorm;
@@ -242,6 +242,12 @@ fn a_thread_outside_the_desk_draws_its_rim_and_dots_and_nothing_inside_the_windo
             depth: 0,
             hue: Hue::Gold,
             level: 0.5,
+            // Where her answer wrote in the window: its top part (ADR 0792).
+            regions: vec![Region {
+                frame: Frame::new(10.0, 20.0, 60.0, 24.0),
+                write: true,
+                now: true,
+            }],
         }],
         covers: vec![window],
         ..Marks::default()
@@ -266,4 +272,10 @@ fn a_thread_outside_the_desk_draws_its_rim_and_dots_and_nothing_inside_the_windo
     );
     // Off the line and off the rim, nothing.
     assert_eq!(pixel(&rgba, 100, 40), [0, 0, 0, 0]);
+    // A tick seven points out of the side facing her, beside the region, full where she wrote;
+    // below the region only the rim's faint glow.
+    let tick = pixel(&rgba, 193, 112);
+    let below = pixel(&rgba, 193, 170);
+    assert!(tick[3] > 200, "the tick shows beside the region: {tick:?}");
+    assert!(below[3] < 60, "no tick where she did not work: {below:?}");
 }
