@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openApps, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openApps, openShell, step } from "./shell-helpers";
 
 // An agent at work points at the windows where its work lands (JN-06, ADR 0766): besides its own
 // screen, a terminal whose folder is inside its run's folder. Its link runs from its face to each
@@ -96,7 +96,7 @@ test("an agent at work links to a terminal on its folder, and never draws inside
       ],
     }),
   );
-  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await openAgentWindow(page, '.sidebar [data-local-agent="claude"]');
   await expect(claude(page)).toBeVisible();
   await expect(page.locator(".talk-link")).toHaveCount(0);
 

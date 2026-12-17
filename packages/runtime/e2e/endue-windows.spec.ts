@@ -3,7 +3,7 @@
 // (ADR 0411; the thread itself is endue-thread.spec.ts); a space opens as a card that Studio turns
 // over to its status, and asks its Front Desk.
 import { expect, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -55,7 +55,7 @@ test.describe("endue agents and spaces as windows", () => {
 
   test("an agent opens as its conversation, with Studio as a tab", async ({ page }) => {
     await openShell(page, "?lang=en&endue=signed-in");
-    await page.click(`.sidebar [data-endue-agent="${MISO}"]`);
+    await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
     const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
     await expect(view.locator(".thread-head .thread-name")).toHaveText("Miso");
     await expect(view.locator(".thread-head .thread-handle")).toHaveText("@miso");

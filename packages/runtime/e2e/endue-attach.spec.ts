@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // Files go with a line to an endue agent (ADR 0740): a file pasted into the composer shows as a
 // chip, goes with the line, and the sent message says it carried one.
@@ -9,7 +9,7 @@ const MISO = "ag_sample0000000000000000001";
 
 test("a pasted file goes with the line to an endue agent", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await expect(view.locator(".thread-bubble").first()).toBeVisible();
   const field = view.getByRole("textbox", { name: "Reply to Miso" });

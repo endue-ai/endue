@@ -1,5 +1,6 @@
 // Who the talk line's next line goes to (ADR 0460, after FT-04 and ADR 0407): Eris, whatever window
-// is in use, or the agent called up on the agent bar, whose profile then floats beside the bar; a
+// is in use, or the agent called up on the agent bar, whose profile then floats beside the bar with
+// no window opened (ADR 0793); a
 // press on a profile sends the line there, Backspace sends it back to Eris. An agent at work is
 // joined to the window it looks at by a dashed link whose ring lies on that window's edge. The line
 // is one row at rest, under the pointer and open, every part on its centre line (ADR 0729); what
@@ -11,7 +12,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
-import { DESK, openApps, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openApps, openShell, step } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -90,23 +91,27 @@ test("the line goes to Eris whatever window is in use, and to the agent called u
   // Notes in use names nothing: the line goes to Eris.
   await expect(page.locator(".talk-chip")).toBeHidden();
   await expect(page.getByRole("button", { name: "Talk to Eris", exact: true })).toBeVisible();
-  // A press on Claude Code in the bar opens its screen and floats its profile, the one chosen.
+  // A press on Claude Code in the bar floats its profile, the one chosen, and opens the line to it
+  // with the caret in it, its chip over the line; it opens no screen (ADR 0793).
   await page.locator('.sidebar [data-local-agent="claude"]').click();
   await expect(claude(page)).toBeVisible();
   await expect(claude(page)).toHaveAttribute("data-chosen", "");
-  // Folded, the line itself names the agent, with its face where Eris's orb stood.
-  const toClaude = page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first();
-  await expect(toClaude).toBeVisible();
-  await expect(page.locator(".talk-launch .talk-face .talk-orb")).toHaveCount(0);
-  await expect(page.locator(".talk-chip")).toBeHidden();
-  await expect(page.locator('[data-local-view="claude"]')).toBeVisible();
+  await expect(chip(page)).toHaveText("To Claude Code");
+  await expect(page.locator("#composer-input")).toBeFocused();
+  await expect(page.locator('[data-local-view="claude"]')).toHaveCount(0);
   // It floats beside its row on the bar, never over it.
   const row = await page.locator('.sidebar [data-local-agent="claude"]').boundingBox();
   const face = await claude(page).boundingBox();
   expect(row && face && face.x >= row.x + row.width).toBe(true);
   await shot(page, "talk-agent");
-  // Open, its chip sits over the line. Backspace in the empty field sends the line to Eris again;
-  // the profile keeps floating.
+  // Folded, the line itself names the agent, with its face where Eris's orb stood.
+  await page.keyboard.press("Escape");
+  const toClaude = page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first();
+  await expect(toClaude).toBeVisible();
+  await expect(page.locator(".talk-launch .talk-face .talk-orb")).toHaveCount(0);
+  await expect(page.locator(".talk-chip")).toBeHidden();
+  // Open again, its chip sits over the line. Backspace in the empty field sends the line to Eris
+  // again; the profile keeps floating.
   await toClaude.click();
   await expect(chip(page)).toHaveText("To Claude Code");
   await page.keyboard.press("Backspace");
@@ -128,7 +133,7 @@ test("an agent at work links to the window it looks at, and again after the wind
 }) => {
   await openShell(page, "?lang=en&local-agents=1");
   await seed(page);
-  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await openAgentWindow(page, '.sidebar [data-local-agent="claude"]');
   await expect(claude(page)).toBeVisible();
   // Idle, no link.
   await expect(page.locator(".talk-link")).toHaveCount(0);
@@ -255,8 +260,9 @@ test("what goes with the next line sits over the line, and the list opens in one
 }) => {
   await openShell(page, "?lang=en&local-agents=1");
   await seed(page);
+  // The bar's press opens the line to the agent (ADR 0793).
   await page.locator('.sidebar [data-local-agent="claude"]').click();
-  await page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first().click();
+  await expect(page.locator("#composer-input")).toBeFocused();
   // A pasted file and what a sweep handed over go with the line too.
   await page.evaluate(() => {
     const input = document.querySelector<HTMLInputElement>("#composer-input");

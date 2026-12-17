@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's window as its conversation (ADR 0411): it opens on the agent's newest
 // conversation with the new-messages line, a line sent there grows an answer as the run writes
@@ -22,7 +22,7 @@ async function shot(_page: Page, view: Locator, name: string): Promise<void> {
 
 async function openMiso(page: Page, query = "?lang=en&endue=signed-in"): Promise<Locator> {
   await openShell(page, query);
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await expect(view.locator(".thread-bubble").first()).toBeVisible();
   return view;

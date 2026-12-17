@@ -159,7 +159,8 @@ pub const PARTS: &[SystemPart] = &[
     },
     SystemPart {
         id: "desk.floats",
-        holds: "the agents' floating profiles, one box each",
+        holds: "the agents' floating profiles, one box each, and what each carries outside its \
+                box: the line of its handed work and the bubble of what it answered",
         level: Level::Bar,
     },
     SystemPart {

@@ -236,6 +236,20 @@ describe("each agent at work", () => {
     ]);
   });
 
+  it("reports what a profile carries outside its box, its work's line and its answer, each with its own box", () => {
+    // As on the Mac (12-17): the bubble beside a face lay outside the profile's box, so the
+    // windows were drawn over it.
+    const float = at("agent-float", [40, 200, 96, 76]);
+    at("agent-float-gist", [10, 262, 156, 16], float);
+    at("btn agent-float-said", [120, 200, 280, 70], float);
+    at("btn agent-float-said", [120, 300, 280, 70], float).hidden = true;
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.floats", x: 40, y: 200, width: 96, height: 76 },
+      { id: "desk.floats", x: 10, y: 262, width: 156, height: 16 },
+      { id: "desk.floats", x: 120, y: 200, width: 280, height: 70 },
+    ]);
+  });
+
   it("reports a link from its face to each window it looks at, leaving the windows' bounds to the compositor", () => {
     face(" notes  mail ", [100.5, 600.25, 48, 48], true);
     // Eris's figure is a face too, whose box is no circle.

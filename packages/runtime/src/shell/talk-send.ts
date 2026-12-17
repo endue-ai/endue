@@ -3,9 +3,13 @@
  * to a local agent, its run (`desk.agents.ask`, with ADR 0099's approval); to an endue agent, its
  * latest conversation on endue AI (`studio.chat.send`), a new one when it has none, followed until
  * the run ends. What the agent answered shows beside its face (`agent-said.ts`): the latest line to
- * each agent is kept in `agentSends` until the next one, or until the person opens it.
+ * each agent is kept in `agentSends` until the next one, or until the person opens it. A line
+ * follows its own run only: endue AI stops a run still going in the conversation when a new line
+ * starts one, and that run's end is not this line's (ADR 0793).
  */
+
 import type { StudioChatEventData } from "@endue-ai/bridge";
+import { erisText } from "../eris/copy";
 import { isCancelled } from "../gesture";
 import { agentConversations } from "../surface/endue/thread/side";
 import { replyGist } from "../system/local-agent-answers";
@@ -133,12 +137,14 @@ async function toEndue(ctx: Ctx, ref: AgentRef, line: string, at: number): Promi
     const answer = await studio.ask({ agentId: ref.id, question: line });
     settle(ctx, ref.view, at, {
       conversationId: answer.conversationId,
-      ...endOf(answer.state, answer.text, answer.message),
+      ...endOf(answer.state, answer.text, answer.message, ctx.store.get().lang),
     });
     return;
   }
   const conversationId = latestChat(ctx.store.get(), ref.id);
   let mine: string | undefined = conversationId;
+  /** The run this line started, once it says so. */
+  let run: string | undefined;
   const early: StudioChatEventData[] = [];
   const hear = (e: StudioChatEventData) => {
     // A newer line to the agent took its place: this one is no longer followed.
@@ -148,7 +154,14 @@ async function toEndue(ctx: Ctx, ref: AgentRef, line: string, at: number): Promi
     }
     if (!mine) return void early.push(e);
     if (e.conversationId !== mine) return;
-    const end = endOf(e.kind, e.text, e.message);
+    // Another run of the conversation, such as the one this line took over, which endue AI
+    // stops as this one starts: what it says is not this line's. An end before any run started
+    // (endue AI refused the line) names none, and is this line's.
+    if (e.runId) {
+      if (e.kind === "started") run ??= e.runId;
+      if (e.runId !== run) return;
+    }
+    const end = endOf(e.kind, e.text, e.message, ctx.store.get().lang);
     if (end) {
       settle(ctx, ref.view, at, end);
       off();
@@ -176,11 +189,13 @@ function endOf(
   kind: string,
   text: string | undefined,
   message: string | undefined,
+  lang: DeskState["lang"],
 ): Partial<AgentSend> | undefined {
   if (kind === "completed" || kind === "done") return { state: "done", said: firstLine(text) };
   if (kind === "needsInput") return { state: "asks", said: firstLine(message) };
   if (kind === "failed" || kind === "interrupted")
     return { state: "failed", said: firstLine(message) };
-  if (kind === "cancelled") return { state: "failed", said: "" };
+  // Its own run stopped: the person pressed Stop, or a line from elsewhere took it over.
+  if (kind === "cancelled") return { state: "failed", said: erisText(lang, "agentSaid.stopped") };
   return undefined;
 }

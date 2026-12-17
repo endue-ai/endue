@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // Find in an endue agent's conversation and its pinned messages (ADR 0750): the head's Find opens
 // the bar, a match is counted and marked, a message is pinned and listed; in dark and light.
@@ -23,7 +23,7 @@ const theme = (page: Page, mode: string) =>
 
 test("a conversation is searched and a message pinned in an agent's window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await expect(view.locator("[data-action=find-open]")).toBeVisible();
   await shot(view, "21-thread-light");
@@ -54,7 +54,7 @@ test("a conversation is rewound from a message in an agent's window (ADR 0751)",
   page,
 }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   const mine = view.locator(".thread-row.is-mine[data-message]").last();
   await mine.hover();
@@ -69,7 +69,7 @@ test("a conversation is rewound from a message in an agent's window (ADR 0751)",
 
 test("the / palette names a skill command in an agent's composer (ADR 0752)", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   const field = view.locator("[data-key=thread-field]");
   await field.fill("/");

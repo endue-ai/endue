@@ -375,5 +375,7 @@
   "eris.agentSaid.answered": "answered",
   "eris.agentSaid.asks": "asks you",
   "eris.agentSaid.failed": "failed",
+  "eris.agentSaid.noReason": "No reason came back. Press to see the conversation.",
+  "eris.agentSaid.stopped": "It stopped before it finished.",
   "eris.brain.key": "I don't take keys in words. Put it in Settings › Brain, where it goes to your keychain."
 }

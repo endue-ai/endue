@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { DESK, openShell } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
 test("Codex projects reveal their actions immediately and open chats", async ({ page }) => {
   await openShell(page, "?lang=en&localAgents=1");
-  await page.locator('[data-local-agent="codex"]').click();
+  await openAgentWindow(page, '[data-local-agent="codex"]');
   const codex = page.locator('[data-local-view="codex"]');
   const project = codex;
   const toggle = project.getByRole("button", { name: "lumen", exact: true });
@@ -28,7 +28,7 @@ test("Codex exposes configured models, pins, project files, archives and notific
   page,
 }) => {
   await openShell(page, "?lang=en&localAgents=1");
-  await page.locator('[data-local-agent="codex"]').click();
+  await openAgentWindow(page, '[data-local-agent="codex"]');
   const codex = page.locator('[data-local-view="codex"]');
   const recent = codex.locator(".session").filter({ hasText: "Rename the config loader" });
   await recent.click();

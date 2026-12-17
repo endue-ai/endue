@@ -357,5 +357,7 @@
   "eris.agentSaid.answered": "返答あり",
   "eris.agentSaid.asks": "質問あり",
   "eris.agentSaid.failed": "失敗",
+  "eris.agentSaid.noReason": "理由は届きませんでした。押すと会話を開きます。",
+  "eris.agentSaid.stopped": "終わる前に止まりました。",
   "eris.brain.key": "キーは会話では受け取りません。設定 › 頭脳に入れてください。キーチェーンに保管されます。"
 }

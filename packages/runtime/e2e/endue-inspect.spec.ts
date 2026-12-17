@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's Studio inspector in its window (ADR 0742): the board's Profile, Prompt, Model
 // and Settings open a panel over the right of the Studio tab, where they change on endue AI as
@@ -24,7 +24,7 @@ const theme = (page: Page, mode: string) =>
 
 async function openStudio(page: Page): Promise<Locator> {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
   await expect(view.locator(".studio-name")).toHaveText("Miso");

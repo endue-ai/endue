@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's documents in its window's Studio inspector (ADR 0746): the board's Documents line
 // opens them; a document added, opened and excluded from answers; in dark and light.
@@ -23,7 +23,7 @@ const theme = (page: Page, mode: string) =>
 
 test("an agent's documents are read and changed in its window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
   await view.locator("[data-key=studio-sheet-knowledge]").click();

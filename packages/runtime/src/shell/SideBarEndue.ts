@@ -21,7 +21,7 @@ import {
   listedAgents,
   openEndueSpace,
 } from "../system/endue";
-import { callAgent } from "./agent-floats";
+import { pressAgent } from "./agent-floats";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
@@ -89,7 +89,7 @@ function agentEntry(
       const now = running();
       return now ? [label, workLine(now.title, now.lastMessageAt ?? "", ctx.wall())] : [label];
     },
-    onClick: () => callAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`, { open: true }),
+    onClick: () => pressAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`),
   };
 }
 
@@ -190,7 +190,7 @@ export function endueGroups(ctx: ShellCtx, s: DeskState): BarGroups {
               class: "menu-item agents-popover-item",
               type: "button",
               "data-endue-agent": agent.id,
-              onClick: () => callAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`, { open: true }),
+              onClick: () => pressAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`),
             },
             h("span", { class: "run-avatar", "aria-hidden": "true" }, faceOf(s, agent)),
             agent.name,
