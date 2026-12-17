@@ -1,3 +1,5 @@
+/* The right status panel: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css)
+   over the base sheet (/_desk/base.css), so the theme in force restyles the panel. */
 body {
   margin: 0;
   background: var(--desk-card);
@@ -6,16 +8,12 @@ body {
 }
 
 #root {
-  padding: 8px 12px;
+  padding: var(--desk-space-2) var(--desk-space-3);
 }
 
+/* The panel's title, a list's header. */
 h1 {
-  margin: 0 0 4px;
-  font-size: var(--desk-text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--desk-text-muted);
+  margin: var(--desk-space-1) 0 var(--desk-space-1);
 }
 
 h2 {
@@ -29,6 +27,7 @@ ul {
   list-style: none;
 }
 
+/* The drawers: hairline rows, each a head that opens its body. */
 .drawer {
   border-bottom: 1px solid var(--desk-border);
 }
@@ -36,21 +35,14 @@ ul {
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--desk-space-2);
   width: 100%;
-  padding: 8px 0;
+  margin: var(--desk-space-1) 0;
   border: 0;
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
-  cursor: pointer;
-}
-
-.head:focus-visible {
-  outline: 2px solid var(--desk-ring);
-  outline-offset: 2px;
-  border-radius: var(--desk-radius-sm);
 }
 
 .title {
@@ -62,42 +54,42 @@ ul {
   color: var(--desk-text-muted);
 }
 
-/* Something needs a look: a dot before the summary. */
-.head.warning .summary::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-warning);
-}
-
+/* Closed, the chevron points at the drawer's title; open, down into its body. */
 .chevron {
+  flex: none;
   color: var(--desk-text-muted);
+  transform: rotate(-90deg);
   transition: transform var(--desk-motion-fast);
 }
 
 .head[aria-expanded="true"] .chevron {
-  transform: rotate(90deg);
+  transform: none;
 }
 
 .body {
-  padding: 0 0 8px;
+  padding: 0 0 var(--desk-space-2);
 }
 
 .body p {
-  margin: 0 0 6px;
+  margin: 0 0 var(--desk-space-2);
   color: var(--desk-text-muted);
+}
+
+/* What a drawer says about its rows: secondary text. */
+.body .note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .rows li {
   display: grid;
-  padding: 4px 0;
+  padding: var(--desk-space-1) 0;
 }
 
+/* A row's second line: why, or what asks. */
 .detail {
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   overflow-wrap: anywhere;
 }
 

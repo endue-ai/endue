@@ -10,16 +10,8 @@
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  font-size: calc(var(--desk-text-sm) - 1px);
+  font-size: var(--desk-text-sm);
   color: var(--desk-text-muted);
-}
-
-#frame .icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 /* The surfaces: the shell's card fill and hairline. */
@@ -209,7 +201,8 @@
   align-items: center;
   gap: 3px;
   color: var(--desk-text);
-  font-size: calc(var(--desk-text-2xs) - 1px);
+  /* type: label: the rail's label under its source, as the shell's rail has it. */
+  font-size: var(--desk-text-2xs);
   text-align: center;
 }
 
@@ -274,7 +267,8 @@
   padding: 2px var(--desk-space-2);
   border: 1px solid var(--desk-border);
   border-radius: var(--desk-radius-sm);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-style: normal;
 }
 

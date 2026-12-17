@@ -49,7 +49,7 @@ function row(d, hit, changed) {
   const button = element("button", "desk-btn found-item");
   button.type = "button";
   const face = element("span", "found-face");
-  face.append(icon(file.folder ? "folder" : "file", 18));
+  face.append(icon(file.folder ? "folder" : "file", 20));
   const text = element("span", "found-text");
   text.append(
     element("span", "found-name", file.title),

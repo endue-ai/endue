@@ -45,7 +45,7 @@ export function fill(node, ...children) {
 /**
  * A button that runs an action with its arguments.
  * @param {Document} doc
- * @param {string} label
+ * @param {string | Node} label
  * @param {Act} act
  * @param {string} action
  * @param {unknown[]} [args]

@@ -23,7 +23,7 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.55 var(--desk-font-sans);
+  font: var(--desk-text-sm)/1.55 var(--desk-font-sans);
 }
 
 *,
@@ -32,22 +32,14 @@ body {
   box-sizing: inherit;
 }
 
-/* The page's own header, one row: the tabs, then the state as one sentence at the row's end. The
-   app's name is only the h1, for assistive technology (the window's title bar shows it). Below
-   560 px the sentence moves under the tabs; it wraps rather than being cut. A card's, a message's
-   and a pane's header are styled in views.css. */
+/* The page's own header (.desk-header): the app's name, and the state as one sentence under it, which
+   wraps rather than being cut; the tabs below. A card's, a message's and a pane's header are styled
+   in views.css. */
 body > header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--desk-space-1) var(--desk-space-3);
-  padding: var(--desk-space-2) var(--desk-space-3);
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3) var(--desk-space-3) var(--desk-space-2);
   border-bottom: 1px solid var(--desk-border);
-}
-
-h1 {
-  margin: 0;
-  font-size: calc(var(--desk-text-sm) + 1px);
 }
 
 h2 {
@@ -58,21 +50,8 @@ h2 {
 h3 {
   margin: 10px 0 4px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-#head {
-  margin: 0 0 0 auto;
-  color: var(--desk-text-muted);
-}
-
-@media (width < 560px) {
-  #head {
-    flex-basis: 100%;
-    margin-left: 0;
-  }
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 #access.safe {
@@ -107,10 +86,6 @@ h3 {
   color: var(--desk-text-muted);
   opacity: 0.5;
   cursor: not-allowed;
-}
-
-#locked {
-  flex-basis: 100%;
 }
 
 main {
@@ -195,6 +170,7 @@ button:disabled {
 
 code,
 pre.plain {
+  /* type: dense: code and a program's plain output, read as code. */
   font-family: var(--desk-font-mono);
   font-size: var(--desk-text-xs);
 }
@@ -213,7 +189,8 @@ pre.plain {
   border-radius: var(--desk-radius-full);
   background: var(--desk-muted);
   color: var(--agents-idle);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs);
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -274,6 +251,7 @@ footer .desk-btn {
   min-height: var(--desk-control-xs);
   padding: 0 var(--desk-space-2);
   gap: var(--desk-space-2);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

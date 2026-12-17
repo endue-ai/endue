@@ -9,20 +9,21 @@ body {
   overflow: hidden;
 }
 
+/* The page's header: Back on a page under Home, the title and its counts, then Refresh and New agent. */
 #bar {
-  gap: var(--desk-space-2);
-  padding: var(--desk-space-2) var(--desk-space-4);
+  padding: var(--desk-space-3) var(--desk-space-4);
   border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
-#title {
-  flex: none;
+.bar-lead {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
 }
 
 #counts {
-  min-width: 0;
   overflow: hidden;
-  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -137,6 +138,7 @@ footer {
 .avatar-sm {
   width: 24px;
   height: 24px;
+  /* type: label: the initials in a small avatar, a badge by another name. */
   font-size: var(--desk-text-2xs);
 }
 
@@ -250,6 +252,7 @@ footer {
   box-sizing: border-box;
 }
 
+/* type: dense: what a tool asks to run, as it came, read as code. */
 .ask-detail {
   max-height: 160px;
   overflow: auto;

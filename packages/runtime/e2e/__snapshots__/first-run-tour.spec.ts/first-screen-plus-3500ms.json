@@ -64,30 +64,16 @@
           "text": "endue",
           "children": [
             {
-              "tag": "svg",
+              "tag": "desk-icon",
               "class": "icon icon-sun",
-              "aria-hidden": "true",
               "style": {
-                "display": "block",
+                "display": "flex",
                 "visibility": "visible",
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
                 "color": "rgb(202, 128, 0)"
-              },
-              "children": [
-                {
-                  "tag": "path",
-                  "style": {
-                    "display": "inline",
-                    "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "none",
-                    "filter": "none",
-                    "color": "rgb(202, 128, 0)"
-                  }
-                }
-              ]
+              }
             }
           ]
         },
@@ -221,30 +207,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-search",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 },
@@ -261,30 +233,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-plus",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 }
@@ -458,30 +416,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-eye",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 },
@@ -498,30 +442,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-link",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 },
@@ -538,30 +468,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-box",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 },
@@ -578,30 +494,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-mic",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(179, 175, 165)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(179, 175, 165)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 }
@@ -644,30 +546,16 @@
                   },
                   "children": [
                     {
-                      "tag": "svg",
+                      "tag": "desk-icon",
                       "class": "icon icon-calendar",
-                      "aria-hidden": "true",
                       "style": {
-                        "display": "block",
+                        "display": "flex",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "none",
                         "filter": "none",
                         "color": "rgb(202, 128, 0)"
-                      },
-                      "children": [
-                        {
-                          "tag": "path",
-                          "style": {
-                            "display": "inline",
-                            "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "none",
-                            "filter": "none",
-                            "color": "rgb(202, 128, 0)"
-                          }
-                        }
-                      ]
+                      }
                     }
                   ]
                 },
@@ -1353,7 +1241,7 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, -0.21)",
+                            "transform": "matrix(1, 0, 0, 1, 0, -0.23)",
                             "filter": "none",
                             "color": "rgb(243, 241, 236)"
                           },

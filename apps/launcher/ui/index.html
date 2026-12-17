@@ -13,7 +13,7 @@
   <body>
     <main class="launcher" id="launcher" data-label="title">
       <label class="find">
-        <span class="desk-muted" data-t="find.label"></span>
+        <span data-t="find.label"></span>
         <input
           class="desk-field"
           id="find"
@@ -30,7 +30,7 @@
       </label>
       <div class="desk-error" id="failed" role="alert" hidden>
         <span id="failed-text"></span>
-        <button class="desk-btn desk-btn-secondary" id="retry" type="button" data-t="failed.retry"></button>
+        <button class="desk-btn" id="retry" type="button" data-t="failed.retry"></button>
       </div>
       <section class="group" id="recent-group" aria-labelledby="recent-title" hidden>
         <h2 id="recent-title" data-t="recent"></h2>
@@ -39,7 +39,10 @@
       <section class="group" aria-labelledby="all-title">
         <h2 id="all-title" data-t="all"></h2>
         <div class="grid" id="all" role="listbox" aria-labelledby="all-title"></div>
-        <p class="desk-empty" id="none" data-t="none" hidden></p>
+        <div class="desk-empty" id="none" hidden>
+          <p class="desk-empty-title" id="none-title" data-t="none"></p>
+          <button class="desk-btn" id="show-all" type="button" data-t="none.all"></button>
+        </div>
       </section>
       <p class="desk-muted hint" role="status" id="status"></p>
     </main>

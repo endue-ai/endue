@@ -76,14 +76,6 @@
   color: var(--eris-gold);
 }
 
-.source .icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .source-text {
   min-width: 0;
   display: flex;
@@ -113,6 +105,7 @@
   padding: 2px var(--desk-space-2);
   border: 1px solid var(--desk-border);
   border-radius: var(--desk-radius-full);
+  /* type: label: the card's state badge, Connect or Connected. */
   font-size: var(--desk-text-2xs);
   color: var(--desk-text-muted);
 }
@@ -167,15 +160,6 @@
 
 .find-field:focus-within {
   border-color: color-mix(in srgb, var(--eris-gold) 60%, var(--desk-border));
-}
-
-.find-field .icon,
-.found .icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
 }
 
 .find-input.desk-field {
@@ -333,10 +317,3 @@
   pointer-events: none;
 }
 
-.ghost .icon {
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}

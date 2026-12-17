@@ -6,7 +6,7 @@
   "command.new": "Agents: Neuer Agent",
   "command.studio": "Agents: Studio",
   "command.list": "endue-Agents auflisten",
-  "bar.back": "← Start",
+  "bar.back": "Start",
   "bar.refresh": "Neu laden",
   "tab.agents": "Agents",
   "tab.activity": "Aktivität",

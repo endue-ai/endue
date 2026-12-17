@@ -91,7 +91,8 @@ describe("the launcher's language", () => {
     m.change("de");
     const de = sayIn("de");
     expect(text("all-title")).toBe(de("all"));
-    expect(text("none")).toBe(de("none"));
+    expect(text("none-title")).toBe(de("none"));
+    expect(text("show-all")).toBe(de("none.all"));
     expect(find.getAttribute("placeholder")).toBe(de("find.example"));
     expect(find.value).toBe("g");
     expect(text("status")).toBe(de("status.cannot", { name: "Git", reason: "entry is missing" }));

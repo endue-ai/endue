@@ -93,14 +93,28 @@ export function createBoardView(doc, act) {
           : button(doc, t(column === "todo" ? "act.run" : "act.runAgain"), act, "runCard", [
               card.id,
             ]),
-        button(doc, "◀", act, "shiftCard", [card.id, -1], {
-          "aria-label": t("card.left"),
-          disabled: column === "todo",
-        }),
-        button(doc, "▶", act, "shiftCard", [card.id, 1], {
-          "aria-label": t("card.right"),
-          disabled: column === "failed",
-        }),
+        button(
+          doc,
+          el(doc, "desk-icon", { name: "chevron-left", size: "14" }),
+          act,
+          "shiftCard",
+          [card.id, -1],
+          {
+            "aria-label": t("card.left"),
+            disabled: column === "todo",
+          },
+        ),
+        button(
+          doc,
+          el(doc, "desk-icon", { name: "chevron-right", size: "14" }),
+          act,
+          "shiftCard",
+          [card.id, 1],
+          {
+            "aria-label": t("card.right"),
+            disabled: column === "failed",
+          },
+        ),
         button(doc, t("act.remove"), act, "removeCard", [card.id]),
       ),
     );

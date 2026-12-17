@@ -27,7 +27,8 @@ export function createView(doc, on, t) {
   const unsupported = /** @type {HTMLElement} */ (doc.getElementById("unsupported"));
   const loading = /** @type {HTMLElement} */ (doc.getElementById("loading"));
   const status = /** @type {HTMLElement} */ (doc.getElementById("status"));
-  doc.getElementById("refresh")?.addEventListener("click", () => void on.refresh());
+  for (const id of ["refresh", "empty-refresh"])
+    doc.getElementById(id)?.addEventListener("click", () => void on.refresh());
 
   const make = (/** @type {string} */ tag, /** @type {string} */ className = "") => {
     const node = doc.createElement(tag);

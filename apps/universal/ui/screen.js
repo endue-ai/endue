@@ -57,16 +57,19 @@ export function createScreen(host, ctx, options = {}) {
   const { t } = ctx.messages;
   const doc = host.ownerDocument ?? document;
   const notice = doc.createElement("div");
-  notice.setAttribute("class", "notice");
+  // What the view needs from the person: the warning callout, its words and the one way on.
+  notice.setAttribute("class", "desk-callout notice");
+  notice.setAttribute("data-tone", "warning");
   notice.setAttribute("role", "alert");
   notice.hidden = true;
   const text = doc.createElement("span");
+  text.className = "desk-callout-body";
   const el = (/** @type {string} */ tag, /** @type {Record<string, string>} */ attrs) => {
     const node = doc.createElement(tag);
     for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
     return node;
   };
-  const allow = el("button", { class: "desk-btn", type: "button" });
+  const allow = el("button", { class: "desk-btn desk-callout-action", type: "button" });
   notice.append(text, allow);
   /** The caller the drawn view was opened for, when that was not the desk (ADR 0432). */
   /** @type {string | undefined} */

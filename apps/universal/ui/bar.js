@@ -36,7 +36,10 @@ export function createBar(doc, run, t) {
     el("input", { class: "desk-field bar-change", type: "text" })
   );
   change.hidden = true;
-  bar.append(text, change, buttons);
+  // While Eris drafts, the star says she is at work; the words say what she makes.
+  const star = el("span", { class: "desk-star bar-star", "data-working": "true" });
+  star.setAttribute("aria-hidden", "true");
+  bar.append(star, text, change, buttons);
   /** @type {((choice: Choice) => void) | undefined} */
   let answer;
 

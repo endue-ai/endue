@@ -9,6 +9,7 @@
   "recent": "最近",
   "all": "全部",
   "none": "没有该名称的应用。",
+  "none.all": "显示所有应用",
   "hint": "按 Enter 打开，方向键移动，Esc 关闭。",
   "tile.cannot": "无法打开：{reason}",
   "status.cannot": "{name} 无法打开：{reason}。",

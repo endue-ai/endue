@@ -13,6 +13,7 @@ export function createLeave(root, hooks, t) {
   button.setAttribute("type", "button");
   button.setAttribute("aria-keyshortcuts", "Escape");
   const key = doc.createElement("kbd");
+  key.className = "desk-kbd";
   key.textContent = "Esc";
   const word = doc.createTextNode("");
   button.append(word, key);

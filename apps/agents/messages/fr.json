@@ -6,7 +6,7 @@
   "command.new": "Agents : Nouvel agent",
   "command.studio": "Agents : Studio",
   "command.list": "Lister les agents endue",
-  "bar.back": "← Accueil",
+  "bar.back": "Accueil",
   "bar.refresh": "Actualiser",
   "tab.agents": "Agents",
   "tab.activity": "Activité",
