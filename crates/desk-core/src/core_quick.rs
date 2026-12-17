@@ -23,8 +23,9 @@ use serde_json::{Map, Value, json};
 use crate::account::{Problem, State};
 use crate::handler::Core;
 
-/// How long the decision model may take before the line goes to the brain.
-pub(crate) const DEADLINE: Duration = Duration::from_millis(1200);
+/// How long the decision model may take before the line goes to the brain (ADR 0798): the relay
+/// gives the model 500 ms, and the way there and back fits in the rest.
+pub(crate) const DEADLINE: Duration = Duration::from_millis(600);
 
 #[derive(Default)]
 pub(crate) struct Quick {

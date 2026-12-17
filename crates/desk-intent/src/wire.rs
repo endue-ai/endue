@@ -5,10 +5,13 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-/// The person's line and up to four questions, by name.
+/// The person's line and up to eight questions, by name.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct DecisionRequest {
     pub text: String,
+    /// What the desk did for the line, when a question checks that work (ADR 0798).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub context: Option<String>,
     pub questions: BTreeMap<String, ChoiceQuestion>,
 }
 

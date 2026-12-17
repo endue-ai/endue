@@ -22,7 +22,7 @@ person's agents, what Studio shows of one, the catalog, conversations, an agent'
   `update_me`, `preferences`, `notifications` and their updates (`wire_account`).
 - The desk's key (`wire_connectors`): `create_key`, `revoke_key`; `with_key(secret)` → `Connectors`
   (`list`, `tools`, `call`, each with its `RateLimit`), never the session. No `Debug` prints a secret.
-- `decide` (ADR 0462, 1.2 s at most, example `score_decisions`); voice: `dictate`, `speech`.
+- `decide` (ADR 0462, 0.6 s at most, example `score_decisions`); voice: `dictate`, `speech`.
 - `PlatformError { kind, status, code, message }`; `ErrorKind`: `SignedOut`, `Offline`, `Forbidden`,
   `NotFound`, `Invalid`, `Conflict`, `RateLimited { wait_secs }`, `Failed`.
 - `fake::FakePlatform` (feature `fake`, tests only): the platform on 127.0.0.1, in memory.
