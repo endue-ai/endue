@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's traits, built-in tools and skills in its window's Studio inspector (ADR 0744):
 // a trait switched, a tool group switched off, an installed skill added; in dark and light.
@@ -23,7 +23,7 @@ const theme = (page: Page, mode: string) =>
 
 test("an agent's traits, tools and skills change in its window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
 

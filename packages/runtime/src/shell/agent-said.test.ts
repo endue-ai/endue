@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 // What an agent Eris asked answered, beside its face (ADR 0770): her thread to it raises its
 // profile, the bubble says it answered, how long it took and its reply's first line, or that it
-// failed and why; it goes with the thread, hides while the screen is shared, and a press opens the
-// session the answer is in.
+// failed and why, or that no reason came (ADR 0793); it goes with the thread, hides while the screen
+// is shared, stands left of the face at the desk's right edge, and a press opens the session the
+// answer is in.
 import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { Attention } from "../attention/state";
@@ -15,7 +16,7 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { mountAgentFloats } from "./agent-floats";
 import { windowShowing } from "./agent-ref";
-import { agentSaid, saidHead } from "./agent-said";
+import { agentSaid, saidHead, saidLine, sideOf } from "./agent-said";
 import type { ShellCtx } from "./context";
 import { emptyState, Store } from "./state";
 import { Ticker } from "./ticker";
@@ -246,5 +247,43 @@ describe("what an agent answered, by its face", () => {
       "its screen opens on the session",
     ).toBeDefined();
     expect(bubble()?.hidden).toBe(true);
+  });
+
+  it("never reads as a bare failure: one without a reason says that none came", async () => {
+    // As on the Mac (12-17): "✕ 실패 · 0.8초" and nothing more.
+    expect(saidLine("ko", { state: "failed", line: " " })).toBe(
+      "이유를 받지 못했어요. 눌러서 대화를 보세요.",
+    );
+    expect(saidLine("en", { state: "failed", line: "Your credits ran out." })).toBe(
+      "Your credits ran out.",
+    );
+    expect(saidLine("en", { state: "done", line: "" })).toBe("");
+    const { store, bubble } = setup();
+    store.set({
+      floats: [{ view: "local:codex" }],
+      agentSends: [{ view: "local:codex", line: "hi", state: "failed", at: 0, took: 800 }],
+    });
+    await settle();
+    expect(bubble()?.textContent).toBe("실패 · 0.8초이유를 받지 못했어요. 눌러서 대화를 보세요.");
+    expect(bubble()?.title).toBe("이유를 받지 못했어요. 눌러서 대화를 보세요.");
+  });
+
+  it("stands left of the face where the desk ends on the right", () => {
+    const box = (el: HTMLElement, left: number, width: number) => {
+      el.getBoundingClientRect = () => ({ left, right: left + width, width }) as DOMRect;
+    };
+    const layer = document.createElement("div");
+    const float = document.createElement("div");
+    const said = document.createElement("button");
+    box(layer, 0, 1440);
+    Object.defineProperty(said, "offsetWidth", { value: 280 });
+    box(float, 200, 96);
+    expect(sideOf(layer, float, said)).toBe("right");
+    box(float, 1200, 96);
+    expect(sideOf(layer, float, said)).toBe("left");
+    // Too little room on either side: the right, where it starts.
+    box(layer, 0, 500);
+    box(float, 200, 96);
+    expect(sideOf(layer, float, said)).toBe("right");
   });
 });

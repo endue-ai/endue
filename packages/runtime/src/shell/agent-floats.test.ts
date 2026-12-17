@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-// The agents' floating profiles (ADR 0460): called up on the bar, chosen by a press, opened, put away.
+// The agents' floating profiles (ADR 0460): called up on the bar with no window (ADR 0793), chosen
+// by a press, opened, put away.
 import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ManualClock } from "../clock";
@@ -8,7 +9,15 @@ import { SETTLE_MS } from "../sweep/group";
 import { heldWindows } from "../wm/host";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
-import { callAgent, FLOAT, inside, mountAgentFloats, putAway, spotOf } from "./agent-floats";
+import {
+  callAgent,
+  FLOAT,
+  inside,
+  mountAgentFloats,
+  pressAgent,
+  putAway,
+  spotOf,
+} from "./agent-floats";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
 import { emptyState, Store } from "./state";
@@ -61,13 +70,17 @@ const windows = (store: Store) =>
     .map((w) => w.id);
 
 describe("an agent's floating profile", () => {
-  it("a_bar_press_floats_the_agent_once_chooses_it_and_opens_its_window", async () => {
-    const { store, ctx, float } = setup();
-    callAgent(ctx, "local:claude", { open: true });
-    callAgent(ctx, "local:claude", { open: true });
+  it("a_bar_press_floats_the_agent_once_chooses_it_and_opens_the_line_not_its_window", async () => {
+    // As the person asked on the Mac (12-17): its window comes up from its answer, not the bar.
+    const { store, ctx, float, input } = setup();
+    pressAgent(ctx, "local:claude");
+    pressAgent(ctx, "local:claude");
     expect(store.get().floats).toEqual([{ view: "local:claude" }]);
     expect(store.get().talkTo).toBe("local:claude");
-    await settle(() => windows(store).includes("local:claude"));
+    expect(store.get().composer.open).toBe(true);
+    expect(document.activeElement).toBe(input);
+    await new Promise((r) => setTimeout(r, 50));
+    expect(windows(store)).not.toContain("local:claude");
     const el = float("local:claude");
     expect(el).not.toBeNull();
     expect(el?.dataset.chosen).toBe("");
@@ -77,6 +90,13 @@ describe("an agent's floating profile", () => {
     expect(el?.querySelector(".agent-float-face")?.getAttribute("aria-label")).toBe(
       "Talk to Claude Code · Idle",
     );
+  });
+
+  it("a_bar_press_on_an_agent_the_line_cannot_take_opens_its_window", async () => {
+    const { store, ctx } = setup();
+    pressAgent(ctx, "agent:mira");
+    expect(store.get().floats).toEqual([{ view: "agent:mira" }]);
+    await settle(() => windows(store).includes("agent:mira"));
   });
 
   it("a_press_on_a_profile_sends_the_line_there_with_the_caret_in_it", () => {

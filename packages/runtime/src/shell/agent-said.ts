@@ -98,6 +98,37 @@ export function saidHead(lang: DeskState["lang"], said: AgentSaid): string {
   return `${word} · ${erisText(lang, "turn.took", { s: (said.took / 1000).toFixed(1) })}`;
 }
 
+/**
+ * The bubble's line: the reply's first line, what the agent asks, or why it failed; a failure that
+ * came back without a reason says so, so the bubble never reads as a bare "failed" (ADR 0793).
+ */
+export function saidLine(lang: DeskState["lang"], said: AgentSaid): string {
+  const line = said.line.trim();
+  if (line || said.state !== "failed") return line;
+  return erisText(lang, "agentSaid.noReason");
+}
+
+/** How far a bubble keeps from the desk's edge, and its near side from its face's middle. */
+const EDGE = 8;
+const BESIDE = 50;
+
+/**
+ * Which side of its face a bubble stands: the right, unless it would run past the desk's right
+ * edge there and the left has the room.
+ */
+export function sideOf(
+  layer: HTMLElement,
+  float: HTMLElement,
+  bubble: HTMLElement,
+): "left" | "right" {
+  const room = layer.getBoundingClientRect();
+  const face = float.getBoundingClientRect();
+  const centre = face.left + face.width / 2;
+  const width = bubble.offsetWidth;
+  const right = centre + BESIDE + width <= room.right - EDGE;
+  return right || centre - BESIDE - width < room.left + EDGE ? "right" : "left";
+}
+
 /** The session of agent `id` her latest run of it worked in. */
 function sessionOf(s: DeskState, id: string): string | undefined {
   const mine = s.localRuns.filter((r) => r.agent === id && s.erisRuns.includes(r.runId));
@@ -172,10 +203,12 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
       bubble.dataset.state = said.state;
       const [head, line] = [...bubble.children] as HTMLElement[];
       const top = saidHead(s.lang, said);
+      const words = saidLine(s.lang, said);
       if (head && head.textContent !== top) head.textContent = top;
-      if (line && line.textContent !== said.line) line.textContent = said.line;
-      line?.toggleAttribute("hidden", !said.line);
-      bubble.title = said.line;
+      if (line && line.textContent !== words) line.textContent = words;
+      line?.toggleAttribute("hidden", !words);
+      bubble.title = words;
+      bubble.dataset.side = sideOf(layer, float, bubble);
     }
   };
   const later = () => queueMicrotask(draw);

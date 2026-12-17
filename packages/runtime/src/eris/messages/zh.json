@@ -357,5 +357,7 @@
   "eris.agentSaid.answered": "已回复",
   "eris.agentSaid.asks": "在提问",
   "eris.agentSaid.failed": "失败",
+  "eris.agentSaid.noReason": "没有收到原因。点按查看对话。",
+  "eris.agentSaid.stopped": "在完成前停止了。",
   "eris.brain.key": "我不在对话里接收密钥。请填到 设置 › 大脑，它会存进钥匙串。"
 }

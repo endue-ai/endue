@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // The rest of an endue agent's sheet, in its window's Studio inspector (ADR 0748): its character,
 // a built-in wallpaper chosen, the files it made and its workspace; in dark and light.
@@ -23,7 +23,7 @@ const theme = (page: Page, mode: string) =>
 
 test("the rest of an agent's sheet opens in its window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
 

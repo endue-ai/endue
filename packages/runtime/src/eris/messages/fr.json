@@ -381,5 +381,7 @@
   "eris.agentSaid.answered": "a répondu",
   "eris.agentSaid.asks": "vous demande",
   "eris.agentSaid.failed": "échec",
+  "eris.agentSaid.noReason": "Aucune raison reçue. Appuyez pour voir la conversation.",
+  "eris.agentSaid.stopped": "Arrêté avant la fin.",
   "eris.brain.key": "Je ne prends pas de clé dans la conversation. Mettez-la dans Réglages › Cerveau, qui la range dans le trousseau."
 }

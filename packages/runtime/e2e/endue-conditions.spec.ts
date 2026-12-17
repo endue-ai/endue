@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // A request's conditions in an endue agent's composer (ADR 0730): the "⋯" panel sets Chrome, Slides
 // and "Ask every time", the line goes with them, and the line above the field names them. In dark
@@ -21,7 +21,7 @@ async function shot(view: Locator, name: string): Promise<void> {
 
 async function openMiso(page: Page): Promise<Locator> {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await expect(view.locator(".thread-bubble").first()).toBeVisible();
   return view;

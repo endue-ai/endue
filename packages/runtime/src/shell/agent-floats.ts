@@ -1,10 +1,11 @@
 /**
  * The agents' profiles floating on the desk (ADR 0460): an agent called up on the agent bar, or in
  * the talk line's list, floats beside its row like Eris floats over the desk, its face, its name
- * and its state's ring (working, or waiting for an answer). A press on a profile makes the talk line
- * go to that agent and opens it with the caret in it; the chosen one is ringed. An agent the line
- * cannot hand a line (ADR 0729) opens its window on a press instead. Its open button, or
- * a double press, opens the agent's window; its close button puts the profile away, and the talk
+ * and its state's ring (working, or waiting for an answer). A press on a profile, or on the agent
+ * in the bar, makes the talk line go to that agent and opens it with the caret in it, and opens no
+ * window (ADR 0793); the chosen one is ringed. An agent the line cannot hand a line (ADR 0729)
+ * opens its window on a press instead. The bubble of what it answered, its open button, or a
+ * double press, opens the agent's window; its close button puts the profile away, and the talk
  * line goes to Eris again if it went there. A profile is dragged anywhere and stays where it was
  * put. While the agent works a star twinkles at its face's corner; with reduced motion it stands
  * still. Profiles a sweep or a plain drag on the desk picked (ADR 0565) are marked and move as one:
@@ -70,6 +71,18 @@ export function callAgent(ctx: Ctx, view: string, how: Call = {}): void {
   readAgent(ctx, ref);
   if (how.open) openAgent(ctx, ref);
   if (how.talk) openTalk(ctx);
+}
+
+/**
+ * A press on an agent in the agent bar or its list (ADR 0793): its profile floats and the talk line
+ * goes to it, open with the caret in it, and no window opens. Its window comes up from the bubble
+ * of what it answered, its open button or a double press. An agent the talk line cannot hand a line
+ * (ADR 0729) is written to in its window, so that opens.
+ */
+export function pressAgent(ctx: Ctx, view: string): void {
+  const ref = agentOfView(view);
+  if (!ref) return;
+  callAgent(ctx, view, canTake(ref) ? { talk: true } : { open: true });
 }
 
 /** The talk line goes to `view`'s agent, or to Eris for null. */

@@ -16,7 +16,9 @@ use desk_bridge::{
     StudioConversationsReadResult, StudioMessage, StudioMessageRole, StudioMessagesListParams,
     StudioMessagesListResult, StudioQuestion, StudioWork, StudioWorkGroup,
 };
-use desk_platform::{ChatConversation, ChatEvent, ChatRole, ChatWork, Platform, wire::AgentStatus};
+use desk_platform::{
+    ChatConversation, ChatEvent, ChatRole, ChatWork, ErrorKind, Platform, wire::AgentStatus,
+};
 
 use super::spaces::id_of;
 use crate::core_studio::{failed, invalid, words};
@@ -342,7 +344,21 @@ impl Core {
         let conversation_id = conversation_id(&conversation.id)
             .map_err(|_| invalid("endue AI returned an invalid conversation identifier."))?;
         follow(self, caller, conversation, move |conversation, on| {
-            let _ = platform.stream_turn_with(conversation, &text, &message, &conditions, on);
+            let mut started = false;
+            let sent =
+                platform.stream_turn_with(conversation, &text, &message, &conditions, &mut |e| {
+                    started |= matches!(e, ChatEvent::Started { .. });
+                    on(e);
+                });
+            // A line that never became a run says why, as a run's own failure does: endue AI
+            // refused it (the account's credits ran out, the agent is busy or off) or could not be
+            // reached (ADR 0793). A run that went silent may still go on there; the window's
+            // reattach finds it.
+            if let Err(e) = sent
+                && (!started || e.kind != ErrorKind::Offline)
+            {
+                on(ChatEvent::Failed { message: e.message });
+            }
         })?;
         json(StudioChatSendResult {
             conversation_id,

@@ -120,12 +120,15 @@ describe("the agent bar's local agents", () => {
     );
   });
 
-  it("opens the agent's screen on a click", async () => {
+  it("floats the agent and sends the talk line to it on a click, opening no screen (ADR 0793)", async () => {
     const { store, root } = await setup();
     root.querySelector<HTMLButtonElement>('[data-local-agent="claude"]')?.click();
-    expect(store.get().focused).toBe("local:claude");
+    expect(store.get().floats).toEqual([{ view: "local:claude" }]);
+    expect(store.get().talkTo).toBe("local:claude");
+    expect(store.get().composer.open).toBe(true);
+    expect(store.get().focused).not.toBe("local:claude");
     expect(root.querySelector('[data-local-agent="claude"]')?.getAttribute("aria-pressed")).toBe(
-      "true",
+      "false",
     );
   });
 

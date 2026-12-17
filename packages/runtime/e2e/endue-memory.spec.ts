@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's memory in its window's Studio inspector (ADR 0743): endue.ai's groups, a memory
 // added with its kind, key and pin, a row pinned and a promise moved on; in dark and light.
@@ -23,7 +23,7 @@ const theme = (page: Page, mode: string) =>
 
 test("an agent's memory is read and changed in its window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
   await view.locator("[data-key=studio-sheet-memory]").click();

@@ -375,5 +375,7 @@
   "eris.agentSaid.answered": "hat geantwortet",
   "eris.agentSaid.asks": "fragt nach",
   "eris.agentSaid.failed": "fehlgeschlagen",
+  "eris.agentSaid.noReason": "Kein Grund gemeldet. Drücken, um das Gespräch zu sehen.",
+  "eris.agentSaid.stopped": "Vor dem Ende gestoppt.",
   "eris.brain.key": "Schlüssel nehme ich nicht im Gespräch an. Trag ihn unter Einstellungen › Gehirn ein, dort kommt er in den Schlüsselbund."
 }

@@ -1,6 +1,7 @@
 //! The agent window's conversation (ADR 0411): a send from the shell asks nothing and its run's
 //! steps come back to the shell alone, as `studio.chat.event`; no other caller may send; a send
-//! goes on in the conversation it names; stop cancels the run; the messages and the last read.
+//! goes on in the conversation it names; a line refused before any run says why; stop cancels the
+//! run; the messages and the last read.
 
 use std::time::Duration;
 
@@ -107,6 +108,34 @@ fn a_send_continues_the_conversation_it_names() {
     let runs = format!("/api/v1/ai/conversations/{conversation}/runs");
     assert_eq!(fake.seen_at("POST", &runs).len(), 1);
     assert!(fake.seen_at("POST", "/api/v1/ai/conversations").is_empty());
+}
+
+#[test]
+fn a_line_endue_ai_refuses_before_any_run_says_why() {
+    // Its refusal used to go nowhere: the talk line and the window waited for a run that never
+    // came (ADR 0793).
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Miso", "Mail");
+    let conversation = fake
+        .state()
+        .add_conversation(&agent, "Dentist", None, false);
+    let runs = format!("/api/v1/ai/conversations/{conversation}/runs");
+    fake.state()
+        .fail_at(&runs, 402, "INSUFFICIENT_BALANCE", "Your credits ran out.");
+    let core = shell("studio-thread-refused-run", &fake);
+    let events = core.events().subscribe_addressed();
+    send(
+        &core,
+        "desk",
+        json!({"agentId": agent, "conversationId": conversation}),
+    )
+    .unwrap();
+    let steps = steps(&events);
+    assert_eq!(steps.len(), 1, "{steps:?}");
+    assert_eq!(steps[0]["kind"], "failed");
+    assert_eq!(steps[0]["message"], "Your credits ran out.");
+    assert_eq!(steps[0]["conversationId"], conversation);
+    assert!(steps[0].get("runId").is_none(), "no run started");
 }
 
 #[test]

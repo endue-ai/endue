@@ -1,12 +1,12 @@
 import { expect, type Page, test } from "@playwright/test";
-import { misfits, TAB_STYLES, wear } from "./shell-helpers";
+import { misfits, openAgentWindow, TAB_STYLES, wear } from "./shell-helpers";
 
 test.use({ viewport: { width: 1440, height: 980 } });
 async function open(page: Page, entry: string, options = "") {
   await page.clock.setFixedTime(new Date("2026-01-06T12:00:00Z"));
   await page.goto(`/agent-session.html?entry=${entry}${options}`);
   if (entry === "screen") {
-    await page.locator("[data-local-agent]").first().click();
+    await openAgentWindow(page, page.locator("[data-local-agent]").first());
     return page.locator("desk-agent-session");
   }
   const id = entry === "studio" ? "endue.agents" : "endue.local-agents";

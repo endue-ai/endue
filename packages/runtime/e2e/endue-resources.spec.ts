@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
-import { DESK, openShell, step } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell, step } from "./shell-helpers";
 
 // An endue agent's connectors and devices in its window's Studio inspector (ADR 0745): one of the
 // person's connections added and switched off; the attached device made the default; in dark and
@@ -24,7 +24,7 @@ const theme = (page: Page, mode: string) =>
 
 test("an agent's connectors and devices change in its window", async ({ page }) => {
   await openShell(page, "?lang=en&endue=signed-in");
-  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  await openAgentWindow(page, `.sidebar [data-endue-agent="${MISO}"]`);
   const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
   await view.locator('[data-tab="studio"]').click();
 

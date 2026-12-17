@@ -357,5 +357,7 @@
   "eris.agentSaid.answered": "답함",
   "eris.agentSaid.asks": "물어봄",
   "eris.agentSaid.failed": "실패",
+  "eris.agentSaid.noReason": "이유를 받지 못했어요. 눌러서 대화를 보세요.",
+  "eris.agentSaid.stopped": "끝나기 전에 멈췄어요.",
   "eris.brain.key": "키는 말로 받지 않아요. 설정 › 두뇌에 넣어 주세요. 거기서 키체인에 보관돼요."
 }
