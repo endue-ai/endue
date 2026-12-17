@@ -35,6 +35,8 @@
   "settingsUi.brainSection.fallbackRemove": "Retirer {brain}",
   "settingsUi.brainSection.localOnly": "Seulement sur cet ordinateur",
   "settingsUi.brainSection.localOnlyHint": "Seuls les cerveaux de cet ordinateur répondent, donc rien de ce que voit Eris n'en sort.",
+  "settingsUi.brainSection.endueDecisions": "Décisions rapides sur endue AI",
+  "settingsUi.brainSection.endueDecisionsHint": "Quand un autre cerveau répond, une phrase courte est quand même lue par le modèle de décision d'endue AI, et une commande simple s'exécute aussitôt. Seules la phrase et le nom des apps ouvertes quittent cet ordinateur ; uniquement connecté à endue. Désactivé avec « Seulement sur cet ordinateur ».",
   "settingsUi.brainSection.offComputer": "Ce que voit Eris, l'écran décrit, les fichiers et les résultats d'outils, part vers {name}, et votre clé le paie.",
   "settingsUi.brainSection.useIt": "Utiliser {name}",
   "settingsUi.brainSection.cancel": "Annuler",

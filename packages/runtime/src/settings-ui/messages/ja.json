@@ -35,6 +35,8 @@
   "settingsUi.brainSection.fallbackRemove": "{brain} を外す",
   "settingsUi.brainSection.localOnly": "このコンピュータの中だけ",
   "settingsUi.brainSection.localOnlyHint": "このコンピュータの頭脳だけが答えるので、Eris が見るものは外に出ません。",
+  "settingsUi.brainSection.endueDecisions": "すばやい判断は endue AI で",
+  "settingsUi.brainSection.endueDecisionsHint": "ほかの頭脳が答えるときも、短い言葉は endue AI の判断モデルが読むので、簡単なコマンドはすぐに実行されます。このコンピュータの外に出るのはその言葉と実行中のアプリ名だけで、endue にサインインしているときだけ動きます。「このコンピュータの中だけ」がオンのときはオフになります。",
   "settingsUi.brainSection.offComputer": "Eris が見るもの(画面の内容、ファイル、ツールの結果)が {name} に送られ、料金はあなたのキーに請求されます。",
   "settingsUi.brainSection.useIt": "{name} を使う",
   "settingsUi.brainSection.cancel": "キャンセル",

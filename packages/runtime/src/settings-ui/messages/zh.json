@@ -35,6 +35,8 @@
   "settingsUi.brainSection.fallbackRemove": "移除 {brain}",
   "settingsUi.brainSection.localOnly": "只在这台电脑上",
   "settingsUi.brainSection.localOnlyHint": "只有这台电脑上的大脑回答，Eris 看到的内容不会离开它。",
+  "settingsUi.brainSection.endueDecisions": "快速判断交给 endue AI",
+  "settingsUi.brainSection.endueDecisionsHint": "即使由其他大脑回答，简短的话也会由 endue AI 的判断模型读取，简单命令会立即执行。离开这台电脑的只有这句话和正在运行的应用名称，仅在登录 endue 时有效。开启“只在这台电脑上”时关闭。",
   "settingsUi.brainSection.offComputer": "Eris 看到的内容（屏幕描述、文件和工具结果）会发送到 {name}，费用由你的密钥支付。",
   "settingsUi.brainSection.useIt": "使用 {name}",
   "settingsUi.brainSection.cancel": "取消",

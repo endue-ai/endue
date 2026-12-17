@@ -1,6 +1,6 @@
 /**
  * Settings › Brain (ADR 0712): who answers now, with Put back the previous setting; the
- * roles (brain-roles.ts); the connections and the servers found (brain-add.ts). Everything goes
+ * roles and quick decisions beside another brain (brain-roles.ts, ADR 0805); the connections and the servers found (brain-add.ts). Everything goes
  * through the core: `settings.set` of `brain.*` for the roles, `brain.connections.*` for the
  * connections and keys, `brain.revert` for the way back. A role change says what changed, with
  * Undo, which is brain.revert too.
@@ -47,7 +47,13 @@ export function mountBrainSettings(options: {
   let status: BrainStatusResult | null = null;
   let connections: BrainConnectionInfo[] = [];
   let found: BrainFoundServer[] = [];
-  let roles: Roles = { talk: "", work: "", fallback: [], localOnly: false };
+  let roles: Roles = {
+    talk: "",
+    work: "",
+    fallback: [],
+    localOnly: false,
+    endueDecisions: false,
+  };
   let asking: Asking | null = null;
   /** What the last change or put back said, and whether Undo goes with it. */
   let said: { text: string; undo: boolean } | null = null;
@@ -68,7 +74,7 @@ export function mountBrainSettings(options: {
   };
   async function load() {
     if (disposed) return;
-    const [now, listed, talk, work, fallback, only] = await Promise.all([
+    const [now, listed, talk, work, fallback, only, quick] = await Promise.all([
       bridge.call("brain.status", { scope: SCOPE }).catch(() => null),
       bridge
         .call("brain.connections.list", { scope: SCOPE })
@@ -77,6 +83,7 @@ export function mountBrainSettings(options: {
       setting(KEYS.work),
       setting("brain.fallback"),
       setting("brain.local-only"),
+      setting("brain.endue-decisions"),
     ]);
     status = now;
     connections = listed.connections;
@@ -86,6 +93,7 @@ export function mountBrainSettings(options: {
       work: typeof work === "string" ? work : "",
       fallback: Array.isArray(fallback) ? fallback.filter((v) => typeof v === "string") : [],
       localOnly: only === true,
+      endueDecisions: quick === true,
     };
     draw();
   }
@@ -147,6 +155,9 @@ export function mountBrainSettings(options: {
     },
     localOnly(on: boolean) {
       void queue(() => set("brain.local-only", on));
+    },
+    endueDecisions(on: boolean) {
+      void queue(() => set("brain.endue-decisions", on));
     },
   });
   const act = {

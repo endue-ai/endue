@@ -5,7 +5,7 @@
 //! calendar on a fake with its connectors connected (`calendar`). The person
 //! says yes to every scope prompt; approval cards are the errand's to answer (run.rs).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -57,6 +57,8 @@ thread_local! {
     /// The decision model the desks this thread makes ask, as a signed-in desk on endue AI's brain
     /// would (ADR 0801); none unless a test sets it.
     pub static DECIDING: RefCell<Option<(Arc<dyn Decide>, Thresholds)>> = const { RefCell::new(None) };
+    /// The desks ask it while another brain answers, the person letting them (ADR 0805).
+    pub static BESIDE: Cell<bool> = const { Cell::new(false) };
 }
 
 /// A core on `brain` whose home is `home`, with `apps` installed as built-ins.
@@ -74,12 +76,18 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
         .with_memory_dir(home.join("data/memory"))
         .with_calendar(Arc::new(calendar()))
         .with_brain(brain, options);
+    let beside = BESIDE.with(Cell::get);
     let core = match DECIDING.with(|deciding| deciding.borrow().clone()) {
+        Some((decide, thresholds)) if beside => core.with_decisions_beside(decide, thresholds),
         Some((decide, thresholds)) => core.with_decisions(decide, thresholds),
         None => core,
     };
     let core = Arc::new(core);
     core.route_tools();
+    if beside {
+        let on = json!({ "key": "brain.endue-decisions", "value": true });
+        call(&core, "desk", "settings.set", on).expect("the person lets it be asked");
+    }
     core.start_connectors();
     for permission in [
         "brain:converse",

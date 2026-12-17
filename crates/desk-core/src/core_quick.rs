@@ -4,8 +4,9 @@
 //! eris_keep.rs). Zero: the person's own words for a shortcut they chose (ADR 0640). One:
 //! desk-spoken's grammar, for the commands that map to an agent command. Two: the rules
 //! (desk-intent). Three: one call to endue AI's decision model, only for a language with a scored
-//! set. A pick runs as the person's own act (core_quick_run.rs); anything else is the brain's turn,
-//! with the same words. A line read while the person still said it (ADR 0800, core_foresee.rs) is
+//! set, and while another brain answers only when the person lets it be (ADR 0805). A pick runs
+//! as the person's own act (core_quick_run.rs); anything else is the brain's turn, with the same
+//! words. A line read while the person still said it (ADR 0800, core_foresee.rs) is
 //! not asked again: its decision is taken, or waited for within the deadline. The desk's log keeps
 //! why, never the line.
 
@@ -30,6 +31,12 @@ use crate::handler::Core;
 /// gives the model 500 ms, and the way there and back fits in the rest.
 pub(crate) const DEADLINE: Duration = Duration::from_millis(600);
 
+/// The desk's settings (owner `desk`) that let the decision model be asked while another brain
+/// answers (ADR 0805), and that keep every turn on this computer, which wins.
+const OWNER: &str = "desk";
+const ENDUE_DECISIONS: &str = "brain.endue-decisions";
+const LOCAL_ONLY: &str = "brain.local-only";
+
 #[derive(Default)]
 pub(crate) struct Quick {
     /// The person's lines brain.say offered their turns, not yet taken.
@@ -37,6 +44,8 @@ pub(crate) struct Quick {
     /// The decision client and thresholds a test gives, asked as a signed-in desk on endue AI's
     /// brain would ask; otherwise the account's platform and the committed thresholds.
     given: Option<(Arc<dyn Decide>, Thresholds)>,
+    /// The test's desk answers on another brain than endue AI's (ADR 0805).
+    beside: bool,
     /// endue AI answered `notice`: the account has not acknowledged it, until the desk restarts.
     unnoticed: AtomicBool,
     catalogue: OnceLock<Catalogue>,
@@ -130,6 +139,17 @@ impl Core {
     pub fn with_decisions(mut self, decide: Arc<dyn Decide>, thresholds: Thresholds) -> Self {
         self.quick.given = Some((decide, thresholds));
         self
+    }
+
+    /// As `with_decisions`, on a desk whose turns go to another brain than endue AI's: step three
+    /// is asked only as the person's settings let it be (ADR 0805). For tests.
+    pub fn with_decisions_beside(
+        mut self,
+        decide: Arc<dyn Decide>,
+        thresholds: Thresholds,
+    ) -> Self {
+        self.quick.beside = true;
+        self.with_decisions(decide, thresholds)
     }
 
     /// Whether the decision model is sure turn `turn`'s line needs words alone (ADR 0799).
@@ -240,13 +260,16 @@ impl Core {
         )
     }
 
-    fn facts(&self) -> Facts {
+    /// What the desk knows now, for step two (desk-intent's rules).
+    pub(crate) fn facts(&self) -> Facts {
         let noticed = !self.quick.unnoticed.load(Ordering::SeqCst);
+        let endue_decisions = self.endue_decisions();
         if self.quick.given.is_some() {
             let given = Facts {
                 signed_in: true,
                 online: true,
-                endue_brain: true,
+                endue_brain: !self.quick.beside,
+                endue_decisions,
                 noticed,
                 attached: false,
             };
@@ -260,9 +283,17 @@ impl Core {
             signed_in,
             online: !offline,
             endue_brain: chosen == Some(BrainName::Endue),
+            endue_decisions,
             noticed,
             attached: false,
         }
+    }
+
+    /// Whether the person lets the decision model on endue AI be asked while another brain
+    /// answers (ADR 0805): `brain.endue-decisions` on, and not every turn kept on this computer.
+    fn endue_decisions(&self) -> bool {
+        let on = |key| self.setting_in_force(OWNER, key).and_then(|v| v.as_bool()) == Some(true);
+        on(ENDUE_DECISIONS) && !on(LOCAL_ONLY)
     }
 
     fn decide(&self) -> Option<Arc<dyn Decide>> {
