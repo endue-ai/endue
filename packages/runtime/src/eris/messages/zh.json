@@ -359,5 +359,16 @@
   "eris.agentSaid.failed": "失败",
   "eris.agentSaid.noReason": "没有收到原因。点按查看对话。",
   "eris.agentSaid.stopped": "在完成前停止了。",
+  "eris.agentSaid.justNow": "刚刚",
+  "eris.agentSaid.minutesAgo": "{n} 分钟前",
+  "eris.agentSaid.hoursAgo": "{n} 小时前",
+  "eris.agentSaid.open": "在窗口中打开",
+  "eris.agentSaid.reply": "回复",
+  "eris.agentSaid.copy": "复制",
+  "eris.agentSaid.copied": "已复制",
+  "eris.agentSaid.close": "收起",
+  "eris.agentSaid.new": "新回复",
+  "eris.agentSaid.following": "接着这条回复：{gist}",
+  "eris.agentSaid.notFollowing": "不接着这条回复",
   "eris.brain.key": "我不在对话里接收密钥。请填到 设置 › 大脑，它会存进钥匙串。"
 }

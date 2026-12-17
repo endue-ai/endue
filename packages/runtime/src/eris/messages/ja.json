@@ -359,5 +359,16 @@
   "eris.agentSaid.failed": "失敗",
   "eris.agentSaid.noReason": "理由は届きませんでした。押すと会話を開きます。",
   "eris.agentSaid.stopped": "終わる前に止まりました。",
+  "eris.agentSaid.justNow": "たった今",
+  "eris.agentSaid.minutesAgo": "{n}分前",
+  "eris.agentSaid.hoursAgo": "{n}時間前",
+  "eris.agentSaid.open": "ウィンドウで開く",
+  "eris.agentSaid.reply": "返信",
+  "eris.agentSaid.copy": "コピー",
+  "eris.agentSaid.copied": "コピーしました",
+  "eris.agentSaid.close": "片付ける",
+  "eris.agentSaid.new": "新しい返答",
+  "eris.agentSaid.following": "この返答の続き: {gist}",
+  "eris.agentSaid.notFollowing": "この返答に続けない",
   "eris.brain.key": "キーは会話では受け取りません。設定 › 頭脳に入れてください。キーチェーンに保管されます。"
 }

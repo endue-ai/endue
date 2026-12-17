@@ -29,6 +29,7 @@ import { addressName, talkChip } from "./talk-chip";
 import { whoAnswers } from "./talk-choices";
 import { talkContext } from "./talk-context";
 import { mountTalkPlace } from "./talk-place";
+import { talkReplyChip } from "./talk-reply";
 
 const TALK = "desk.shell.talk";
 /** Search from the talk line: what the palette's key runs in the desk (ADR 0732). */
@@ -88,10 +89,12 @@ export function mountTalkChrome(
   );
   const chip = talkChip(ctx, () => draw());
   const context = talkContext(ctx);
+  // The answer the next line follows up, from its bubble's Reply (ADR 0796).
+  const reply = talkReplyChip(ctx);
   // Her question waits here, over the line, until the person answers it (ADR 0725).
   const ask = talkAsk(ctx, () => draw());
   // Over the capsule, from it upwards: what goes with the next line, the list, her question.
-  const carried = h("div", { class: "talk-with", hidden: true }, chip.el, context.el);
+  const carried = h("div", { class: "talk-with", hidden: true }, chip.el, reply.el, context.el);
   const tray = h("div", { class: "talk-tray" }, carried);
   const over = h("div", { class: "talk-over" }, ask.el, tray);
   // Tab order as the parts read: what is over the line, then the field and its one button.
@@ -144,7 +147,9 @@ export function mountTalkChrome(
     el.toggleAttribute("data-asking", asking);
     // What goes with the next line: the agent while the line is open, a sweep's, the attachments.
     const handed = context.draw();
-    const goesWith = (open && address.kind === "agent") || handed || attached.list().length > 0;
+    const following = reply.draw();
+    const goesWith =
+      (open && address.kind === "agent") || handed || following || attached.list().length > 0;
     carried.hidden = !goesWith;
     el.toggleAttribute("data-with", goesWith);
     launchText.textContent = asking ? erisText(s.lang, "ask.placeholder") : label();
@@ -272,6 +277,7 @@ export function mountTalkChrome(
         s.brain,
         s.keepListening,
         s.sweep.context,
+        s.talkReply,
       ],
       draw,
     ),

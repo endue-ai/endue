@@ -308,7 +308,7 @@ it("what_goes_with_the_next_line_sits_over_the_capsule_as_chips", () => {
   store.set({ localAgents: [claude], talkTo: "local:claude", floats: [{ view: "local:claude" }] });
   get<HTMLButtonElement>(root, ".talk-launch").click();
   const kinds = [...carried.children].map((c) => c.className.split(" ").pop());
-  expect(kinds).toEqual(["talk-chip", "talk-context", "attach-chips"]);
+  expect(kinds).toEqual(["talk-chip", "talk-reply", "talk-context", "attach-chips"]);
   // A chip's close button takes it out.
   get<HTMLButtonElement>(context, "button").click();
   expect(store.get().sweep.context).toBeNull();
@@ -418,4 +418,31 @@ it("the_grip_shows_under_the_pointer_not_with_the_fields_focus", () => {
   // It takes no focus of its own.
   expect(grip.tabIndex).toBe(-1);
   expect(grip.getAttribute("aria-hidden")).toBe("true");
+});
+it("the_reply_chip_says_the_line_follows_an_answer_up_while_it_goes_to_that_agent", () => {
+  // ADR 0796: the bubble's Reply hands the next line to its agent, following that answer.
+  const { root, store } = setup();
+  store.set({
+    localAgents: [claude],
+    floats: [{ view: "local:claude" }],
+    talkTo: "local:claude",
+    talkReply: {
+      view: "local:claude",
+      id: "send:1",
+      gist: "Fixed the token check",
+      sessionId: "s",
+    },
+    composer: { ...store.get().composer, open: true },
+  });
+  const chip = get(root, ".talk-reply");
+  expect(chip.hidden).toBe(false);
+  expect(get(chip, ".talk-reply-text").textContent).toBe("Following up: Fixed the token check");
+  expect(get(root, ".talk-with").hidden).toBe(false);
+  // Turned to Eris, the reply does not go with the line.
+  store.set({ talkTo: null });
+  expect(chip.hidden).toBe(true);
+  store.set({ talkTo: "local:claude" });
+  get<HTMLButtonElement>(chip, ".talk-chip-clear").click();
+  expect(store.get().talkReply).toBeNull();
+  expect(chip.hidden).toBe(true);
 });

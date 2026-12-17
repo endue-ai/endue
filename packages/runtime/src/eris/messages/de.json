@@ -377,5 +377,16 @@
   "eris.agentSaid.failed": "fehlgeschlagen",
   "eris.agentSaid.noReason": "Kein Grund gemeldet. Drücken, um das Gespräch zu sehen.",
   "eris.agentSaid.stopped": "Vor dem Ende gestoppt.",
+  "eris.agentSaid.justNow": "gerade eben",
+  "eris.agentSaid.minutesAgo": "vor {n} Min.",
+  "eris.agentSaid.hoursAgo": "vor {n} Std.",
+  "eris.agentSaid.open": "Im Fenster öffnen",
+  "eris.agentSaid.reply": "Antworten",
+  "eris.agentSaid.copy": "Kopieren",
+  "eris.agentSaid.copied": "Kopiert",
+  "eris.agentSaid.close": "Wegräumen",
+  "eris.agentSaid.new": "Neue Antwort",
+  "eris.agentSaid.following": "Weiter zu: {gist}",
+  "eris.agentSaid.notFollowing": "Nicht an diese Antwort anknüpfen",
   "eris.brain.key": "Schlüssel nehme ich nicht im Gespräch an. Trag ihn unter Einstellungen › Gehirn ein, dort kommt er in den Schlüsselbund."
 }

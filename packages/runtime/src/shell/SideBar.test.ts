@@ -235,6 +235,23 @@ describe("the agent bar at rest (#292)", () => {
     expect(root.querySelector(".sidebar [aria-description]")).toBeNull();
   });
 
+  it("dots an agent with an answer not seen yet, until the person sees it (ADR 0796)", async () => {
+    const { store, root } = await setup();
+    const dotted = () =>
+      [...root.querySelectorAll<HTMLElement>(".sidebar .has-unread")].map(
+        (el) => el.dataset.localAgent,
+      );
+    store.set({
+      floats: [{ view: "local:codex" }],
+      agentSends: [{ view: "local:codex", line: "hi", state: "done", at: 4, said: "Hello" }],
+    });
+    expect(dotted()).toEqual(["codex"]);
+    const codex = one(root, '[data-local-agent="codex"]');
+    expect(codex.getAttribute("aria-description")).toBe("New answer, On the desk");
+    store.set({ agentSaidMarks: { "local:codex": { id: "send:4" } } });
+    expect(dotted()).toEqual([]);
+  });
+
   it("names an avatar in the bar's own tooltip on hover and on focus", async () => {
     const { store, root } = await setup();
     withDirectory(store);

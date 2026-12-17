@@ -359,5 +359,16 @@
   "eris.agentSaid.failed": "실패",
   "eris.agentSaid.noReason": "이유를 받지 못했어요. 눌러서 대화를 보세요.",
   "eris.agentSaid.stopped": "끝나기 전에 멈췄어요.",
+  "eris.agentSaid.justNow": "방금",
+  "eris.agentSaid.minutesAgo": "{n}분 전",
+  "eris.agentSaid.hoursAgo": "{n}시간 전",
+  "eris.agentSaid.open": "창에서 열기",
+  "eris.agentSaid.reply": "답장",
+  "eris.agentSaid.copy": "복사",
+  "eris.agentSaid.copied": "복사했어요",
+  "eris.agentSaid.close": "치우기",
+  "eris.agentSaid.new": "새 답",
+  "eris.agentSaid.following": "이 답에 이어서: {gist}",
+  "eris.agentSaid.notFollowing": "이 답에 잇지 않기",
   "eris.brain.key": "키는 말로 받지 않아요. 설정 › 두뇌에 넣어 주세요. 거기서 키체인에 보관돼요."
 }

@@ -16,10 +16,12 @@
  * person (bar-fleet.ts, ADR 0542), while it is on.
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
+import { erisText } from "../eris/copy";
 import { localText } from "../surface/local-agent/copy";
 import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/agents";
 import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
 import { pressAgent } from "./agent-floats";
+import { saidUnread, unreadViews } from "./agent-said-marks";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { fleetControl, watchFleet } from "./bar-fleet";
 import { newAgentControl, newSpaceControl } from "./bar-new";
@@ -103,6 +105,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
       },
       selected: open,
       onDesk: onDesk(s, `${LOCAL_VIEW}${a.id}`) ? ctx.tr("onDesk") : undefined,
+      unread: saidUnread(s, `${LOCAL_VIEW}${a.id}`) ? erisText(s.lang, "agentSaid.new") : undefined,
       tip: () => {
         const now = going();
         return now ? [label, workLine(now.prompt, now.startedAt, ctx.wall())] : [label];
@@ -278,6 +281,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         s.endue.agent,
         s.endue.space,
         s.fleet,
+        unreadViews(s).join(" "),
       ],
       draw,
     ),

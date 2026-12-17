@@ -5,7 +5,8 @@
  * the run ends. What the agent answered shows beside its face (`agent-said.ts`): the latest line to
  * each agent is kept in `agentSends` until the next one, or until the person opens it. A line
  * follows its own run only: endue AI stops a run still going in the conversation when a new line
- * starts one, and that run's end is not this line's (ADR 0793).
+ * starts one, and that run's end is not this line's (ADR 0793). A line that replies to an answer
+ * (`talk-reply.ts`) goes where that answer is: its session, or its conversation (ADR 0796).
  */
 
 import type { StudioChatEventData } from "@endue-ai/bridge";
@@ -16,6 +17,7 @@ import { replyGist } from "../system/local-agent-answers";
 import type { AgentRef } from "./agent-ref";
 import type { ShellCtx } from "./context";
 import type { DeskState } from "./state";
+import { takeReply } from "./talk-reply";
 
 /** A line sent straight to an agent, and how it stands. */
 export interface AgentSend {
@@ -26,8 +28,10 @@ export interface AgentSend {
   at: number;
   /** How long it took, once it ended. */
   took?: number;
-  /** The reply's first line, what the agent asks, or why it failed. */
+  /** The reply's gist, what the agent asks, or why it failed. */
   said?: string;
+  /** The whole reply, or the whole of what it asks or why it failed (ADR 0796). */
+  text?: string;
   /** A local agent's run, whose state the desk's runs keep. */
   runId?: string;
   /** Where the answer is: the endue agent's conversation, or the local agent's session. */
@@ -67,9 +71,16 @@ function settle(ctx: Ctx, view: string, at: number, change: Partial<AgentSend>):
   }));
 }
 
-/** The first line of `text`, plain. */
+/** The line of `text` that says what it came to, plain (`answer-gist.ts`). */
 const firstLine = (text: string | undefined) =>
   replyGist({ state: "done", text: text ?? "" }) ?? (text ?? "").trim();
+
+/** The longest answer kept for its bubble, as the core keeps a local run's. */
+const KEPT = 8000;
+
+/** The whole of `text` for the bubble opened in place, when there is any. */
+const whole = (text: string | undefined) =>
+  text?.trim() ? { text: text.length > KEPT ? `${text.slice(0, KEPT)}…` : text } : {};
 
 /**
  * The endue agent's conversation a line continues: the one its window opens on, its most recently
@@ -85,10 +96,11 @@ function latestChat(s: DeskState, agentId: string): string | undefined {
 export async function sendToAgent(ctx: Ctx, ref: AgentRef, text: string): Promise<boolean> {
   const line = text.trim();
   const at = ctx.ticker.now();
+  const reply = takeReply(ctx, ref.view);
   put(ctx, { view: ref.view, line, state: "working", at });
   try {
-    if (ref.kind === "local") await toLocal(ctx, ref, line, at);
-    else if (ref.kind === "endue") await toEndue(ctx, ref, line, at);
+    if (ref.kind === "local") await toLocal(ctx, ref, line, at, reply?.sessionId);
+    else if (ref.kind === "endue") await toEndue(ctx, ref, line, at, reply?.conversationId);
     else throw new Error("This agent is written to in its window.");
     return true;
   } catch (error) {
@@ -116,10 +128,17 @@ function drop(ctx: Ctx, view: string, at: number): void {
 const latest = (ctx: Ctx, view: string, at: number) =>
   (ctx.store.get().agentSends ?? []).some((x) => x.view === view && x.at === at);
 
-async function toLocal(ctx: Ctx, ref: AgentRef, line: string, at: number): Promise<void> {
+async function toLocal(
+  ctx: Ctx,
+  ref: AgentRef,
+  line: string,
+  at: number,
+  sessionId?: string,
+): Promise<void> {
   const run = (await ctx.runtime.commands.run("desk.agents.ask", {
     agent: ref.id,
     prompt: line,
+    ...(sessionId ? { sessionId } : {}),
   })) as { runId?: string; sessionId?: string } | undefined;
   // How the run stands is read from the desk's runs, which its events keep.
   settle(ctx, ref.view, at, {
@@ -128,7 +147,13 @@ async function toLocal(ctx: Ctx, ref: AgentRef, line: string, at: number): Promi
   });
 }
 
-async function toEndue(ctx: Ctx, ref: AgentRef, line: string, at: number): Promise<void> {
+async function toEndue(
+  ctx: Ctx,
+  ref: AgentRef,
+  line: string,
+  at: number,
+  following?: string,
+): Promise<void> {
   const studio = ctx.bridge.studio;
   const thread = studio?.thread;
   if (!thread) {
@@ -141,7 +166,7 @@ async function toEndue(ctx: Ctx, ref: AgentRef, line: string, at: number): Promi
     });
     return;
   }
-  const conversationId = latestChat(ctx.store.get(), ref.id);
+  const conversationId = following ?? latestChat(ctx.store.get(), ref.id);
   let mine: string | undefined = conversationId;
   /** The run this line started, once it says so. */
   let run: string | undefined;
@@ -191,10 +216,11 @@ function endOf(
   message: string | undefined,
   lang: DeskState["lang"],
 ): Partial<AgentSend> | undefined {
-  if (kind === "completed" || kind === "done") return { state: "done", said: firstLine(text) };
-  if (kind === "needsInput") return { state: "asks", said: firstLine(message) };
+  if (kind === "completed" || kind === "done")
+    return { state: "done", said: firstLine(text), ...whole(text) };
+  if (kind === "needsInput") return { state: "asks", said: firstLine(message), ...whole(message) };
   if (kind === "failed" || kind === "interrupted")
-    return { state: "failed", said: firstLine(message) };
+    return { state: "failed", said: firstLine(message), ...whole(message) };
   // Its own run stopped: the person pressed Stop, or a line from elsewhere took it over.
   if (kind === "cancelled") return { state: "failed", said: erisText(lang, "agentSaid.stopped") };
   return undefined;

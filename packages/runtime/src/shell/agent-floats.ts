@@ -29,7 +29,7 @@ import {
   openAgent,
   readAgent,
 } from "./agent-ref";
-import { mountAgentSaid } from "./agent-said";
+import { mountAgentSaid } from "./agent-said-mount";
 import type { ShellCtx } from "./context";
 import { attr, h, listen } from "./dom";
 import { draggable } from "./drag";

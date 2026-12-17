@@ -119,7 +119,12 @@ describe("a line sent straight to an agent", () => {
       text: "**Your week**: 3 meetings.\nMore",
     });
     expect(store.get().agentSends).toMatchObject([
-      { state: "done", said: "Your week: 3 meetings.", took: 2_400 },
+      {
+        state: "done",
+        said: "Your week: 3 meetings.",
+        text: "**Your week**: 3 meetings.\nMore",
+        took: 2_400,
+      },
     ]);
     expect(listeners.size, "no longer followed once it ended").toBe(0);
   });
@@ -192,5 +197,42 @@ describe("a line sent straight to an agent", () => {
     const ref = { kind: "directory" as const, id: "ag_1", view: "agent:ag_1" };
     expect(await sendToAgent(ctx, ref, "hello")).toBe(false);
     expect(store.get().agentSends).toMatchObject([{ view: "agent:ag_1", state: "failed" }]);
+  });
+
+  it("sends a reply where the answer is: the local agent's session, the endue agent's conversation (ADR 0796)", async () => {
+    const { ctx, store, run, send } = setup([
+      chat("c_latest", { lastMessageAt: "2026-12-15T00:00:00Z" }),
+    ]);
+    store.set({
+      talkTo: "local:claude",
+      talkReply: { view: "local:claude", id: "send:1", gist: "Fixed", sessionId: "s-9" },
+    });
+    await sendToAgent(ctx, CLAUDE, "open a PR");
+    expect(run).toHaveBeenCalledExactlyOnceWith("desk.agents.ask", {
+      agent: "claude",
+      prompt: "open a PR",
+      sessionId: "s-9",
+    });
+    expect(store.get().talkReply, "it goes with one line").toBeNull();
+    // Without one, a line starts where it always did.
+    await sendToAgent(ctx, CLAUDE, "and another");
+    expect(run).toHaveBeenLastCalledWith("desk.agents.ask", {
+      agent: "claude",
+      prompt: "and another",
+    });
+    store.set({
+      talkTo: MIRA.view,
+      talkReply: { view: MIRA.view, id: "send:2", gist: "3 meetings", conversationId: "c_week" },
+    });
+    send.mockResolvedValueOnce({ conversationId: "c_week", runId: "run9" });
+    await sendToAgent(ctx, MIRA, "and next week?");
+    expect(send).toHaveBeenCalledWith(expect.objectContaining({ conversationId: "c_week" }));
+    // A reply to another agent's answer, or with the line turned elsewhere, does not go with it.
+    store.set({
+      talkTo: "local:codex",
+      talkReply: { view: "local:claude", id: "send:3", gist: "x", sessionId: "s-1" },
+    });
+    await sendToAgent(ctx, CLAUDE, "hi");
+    expect(run).toHaveBeenLastCalledWith("desk.agents.ask", { agent: "claude", prompt: "hi" });
   });
 });

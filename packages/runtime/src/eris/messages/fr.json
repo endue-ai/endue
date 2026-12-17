@@ -383,5 +383,16 @@
   "eris.agentSaid.failed": "échec",
   "eris.agentSaid.noReason": "Aucune raison reçue. Appuyez pour voir la conversation.",
   "eris.agentSaid.stopped": "Arrêté avant la fin.",
+  "eris.agentSaid.justNow": "à l'instant",
+  "eris.agentSaid.minutesAgo": "il y a {n} min",
+  "eris.agentSaid.hoursAgo": "il y a {n} h",
+  "eris.agentSaid.open": "Ouvrir dans la fenêtre",
+  "eris.agentSaid.reply": "Répondre",
+  "eris.agentSaid.copy": "Copier",
+  "eris.agentSaid.copied": "Copié",
+  "eris.agentSaid.close": "Ranger",
+  "eris.agentSaid.new": "Nouvelle réponse",
+  "eris.agentSaid.following": "Suite de : {gist}",
+  "eris.agentSaid.notFollowing": "Ne pas donner suite à cette réponse",
   "eris.brain.key": "Je ne prends pas de clé dans la conversation. Mettez-la dans Réglages › Cerveau, qui la range dans le trousseau."
 }

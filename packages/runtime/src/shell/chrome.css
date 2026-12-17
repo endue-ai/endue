@@ -175,6 +175,20 @@
   border-radius: var(--radius-full);
 }
 .float-bar .space.is-selected { --face: var(--desk-primary-soft); color: var(--desk-text); }
+/* An agent with an answer the person has not seen yet (agent-said-marks.ts, ADR 0796): the dot of
+   its bubble, on the avatar's top right, clear of the ring a working or waiting agent has. */
+.float-bar .avatar.has-unread::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--desk-info);
+  box-shadow: 0 0 0 2px var(--desk-card);
+  pointer-events: none;
+}
 
 /* The agent bar's controls keep to its left edge, a button's inset from it. */
 .float-bar.sidebar {

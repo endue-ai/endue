@@ -377,5 +377,16 @@
   "eris.agentSaid.failed": "failed",
   "eris.agentSaid.noReason": "No reason came back. Press to see the conversation.",
   "eris.agentSaid.stopped": "It stopped before it finished.",
+  "eris.agentSaid.justNow": "just now",
+  "eris.agentSaid.minutesAgo": "{n} min ago",
+  "eris.agentSaid.hoursAgo": "{n} h ago",
+  "eris.agentSaid.open": "Open in window",
+  "eris.agentSaid.reply": "Reply",
+  "eris.agentSaid.copy": "Copy",
+  "eris.agentSaid.copied": "Copied",
+  "eris.agentSaid.close": "Put away",
+  "eris.agentSaid.new": "New answer",
+  "eris.agentSaid.following": "Following up: {gist}",
+  "eris.agentSaid.notFollowing": "Don't follow up this answer",
   "eris.brain.key": "I don't take keys in words. Put it in Settings › Brain, where it goes to your keychain."
 }
