@@ -1,6 +1,7 @@
 // The mail app: the person's mail as the desk's index holds it, acted on through the connector's
 // commands. It uses only the public SDK and bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createMail } from "./mail.js";
 import { offerRecipients, recipients } from "./recipients.js";
 import { createView } from "./view.js";

@@ -7,16 +7,18 @@
 @media (max-width: 720px) {
   body {
     grid-template-columns: 120px minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 1fr) auto;
     grid-template-areas:
+      "header header"
       "nav list"
       "nav pane"
       "status status";
   }
 
   body:has(#pane[data-showing="none"]) {
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto;
     grid-template-areas:
+      "header header"
       "nav list"
       "status status";
   }
@@ -30,7 +32,7 @@
   }
 
   #pane[data-showing="none"],
-  body:has(#pane[data-showing="composer"]) :is(#nav, #messages) {
+  body:has(#pane[data-showing="composer"]) :is(#header, #nav, #messages) {
     display: none;
   }
 
@@ -45,6 +47,17 @@
 
   #pane[data-showing="reader"] {
     border-top: 1px solid var(--desk-border);
+  }
+}
+
+/* A narrow or short page keeps the header to its title and tools, so every mailbox has its row. */
+@media (max-width: 720px), (max-height: 480px) {
+  #header {
+    padding: var(--desk-space-1) var(--desk-space-2);
+  }
+
+  #header .desk-header-desc {
+    display: none;
   }
 }
 

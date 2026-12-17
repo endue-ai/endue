@@ -32,7 +32,8 @@ dialog form {
 dialog h2 {
   margin: 0;
   padding: 12px 16px 6px;
-  font-size: calc(var(--desk-text-sm) + 1px);
+  font-size: var(--desk-text-base);
+  font-weight: 600;
 }
 
 .fields {

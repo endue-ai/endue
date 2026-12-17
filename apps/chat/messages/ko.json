@@ -1,5 +1,6 @@
 {
   "title": "채팅",
+  "intro": "모든 채팅 서비스를 한곳에서 봅니다.",
   "bar.layouts": "배치",
   "bar.search": "모든 채팅 검색 (/)",
   "bar.searchLabel": "모든 채팅 검색",

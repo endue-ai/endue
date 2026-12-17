@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Projects</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -15,7 +15,25 @@
   </head>
   <body>
     <header id="bar">
-      <h1 id="title" data-t="title">Projects</h1>
+      <div id="heading" class="desk-header">
+        <div class="desk-header-text">
+          <h1 id="title" class="desk-header-title" data-t="title">Projects</h1>
+          <p id="intro" class="desk-header-desc" data-t="intro">Every connected source's tasks, in the view you pick.</p>
+        </div>
+        <div class="desk-header-actions">
+          <button
+            id="refresh"
+            class="desk-icon-btn"
+            type="button"
+            title="Refresh"
+            data-hint="bar.refresh"
+            aria-label="Refresh"
+            data-label="bar.refresh"
+          >
+            <desk-icon name="refresh"></desk-icon>
+          </button>
+        </div>
+      </div>
       <div id="controls">
         <div id="views" class="desk-tabs" role="tablist" data-label="bar.views" aria-label="Views"></div>
         <div id="filters" class="tools">
@@ -48,7 +66,9 @@
             data-hint="bar.previousTitle"
             aria-label="Previous"
             data-label="bar.previous"
-          >‹</button>
+          >
+            <desk-icon name="chevron-left"></desk-icon>
+          </button>
           <button
             id="today"
             class="desk-btn desk-btn-quiet"
@@ -67,7 +87,9 @@
             data-hint="bar.nextTitle"
             aria-label="Next"
             data-label="bar.next"
-          >›</button>
+          >
+            <desk-icon name="chevron-right"></desk-icon>
+          </button>
           <span id="period-title"></span>
           <select id="zoom" class="desk-field" aria-label="Zoom" data-label="bar.zoom">
             <option value="week" data-t="zoom.week">2 weeks</option>
@@ -76,17 +98,6 @@
           </select>
         </div>
       </div>
-      <button
-        id="refresh"
-        class="desk-icon-btn"
-        type="button"
-        title="Refresh"
-        data-hint="bar.refresh"
-        aria-label="Refresh"
-        data-label="bar.refresh"
-      >
-        <span aria-hidden="true">↻</span>
-      </button>
     </header>
     <main id="body" tabindex="0" aria-label="Tasks" data-label="bar.tasks" aria-busy="false"></main>
     <aside id="detail" tabindex="-1" aria-labelledby="detail-title" hidden></aside>

@@ -19,12 +19,6 @@ body {
 }
 .badge {
   margin-inline-start: var(--desk-space-1);
-  padding: 0 var(--desk-space-1);
-  border: 1px solid var(--desk-badge-border);
-  border-radius: var(--desk-badge-radius);
-  background: var(--desk-badge-bg);
-  color: var(--desk-badge-fg);
-  font-size: var(--desk-text-xs);
 }
 #studio {
   display: grid;
@@ -71,6 +65,7 @@ body {
 .state-paused {
   color: var(--desk-warning-text);
 }
+/* type: label (a network's mark, its letters in its own colour) */
 .mark {
   display: inline-grid;
   flex: none;
@@ -80,7 +75,7 @@ body {
   border-radius: var(--desk-radius-full);
   background: color-mix(in srgb, var(--mark) 22%, transparent);
   color: var(--mark);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs);
   font-weight: 700;
 }
 #main {
@@ -167,9 +162,7 @@ body {
   white-space: nowrap;
 }
 .row-unseen {
-  color: var(--desk-accent);
-  font-size: var(--desk-text-xs);
-  font-weight: 600;
+  flex: none;
 }
 #detail {
   padding: var(--desk-space-3);
@@ -251,10 +244,8 @@ body {
 .card-empty {
   color: var(--desk-text-muted);
 }
-#empty {
-  padding: var(--desk-space-4);
-  text-align: center;
-  color: var(--desk-text-muted);
+#empty p {
+  margin: 0;
 }
 @media (max-width: 640px) {
   #studio {

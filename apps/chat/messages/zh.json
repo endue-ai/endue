@@ -1,5 +1,6 @@
 {
   "title": "聊天",
+  "intro": "所有聊天服务都在一处。",
   "bar.layouts": "布局",
   "bar.search": "搜索所有聊天 (/)",
   "bar.searchLabel": "搜索所有聊天",

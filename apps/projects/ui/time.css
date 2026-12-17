@@ -25,6 +25,7 @@
   grid-template-columns: repeat(var(--days, 42), 1fr);
 }
 
+/* The timeline's axis of days (type: label). */
 .tick {
   display: grid;
   min-height: 32px;
@@ -77,6 +78,7 @@
   height: 20px;
 }
 
+/* type: label (a task's name on its bar, a badge in the category's colour) */
 .bar {
   position: absolute;
   top: 2px;
@@ -159,12 +161,13 @@
 }
 
 .day.out .date {
-  color: var(--desk-text-muted);
-  opacity: 0.6;
+  opacity: 0.5;
 }
 
 .day .date {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
 }
 
 .day.today .date {
@@ -177,5 +180,5 @@
 
 .day .more {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }

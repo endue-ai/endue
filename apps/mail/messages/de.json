@@ -1,5 +1,6 @@
 {
   "title": "Mail",
+  "intro": "Die Mail aller verbundenen Konten, die neueste zuerst.",
   "command.open": "Mail anzeigen",
   "command.show": "Nachricht öffnen",
   "command.mailbox": "Zu einem Postfach gehen",

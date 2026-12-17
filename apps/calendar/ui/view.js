@@ -103,11 +103,12 @@ export function createView(doc, actions, t) {
       state = s;
       const open = opened(s);
       title.textContent = open ? s.title : t("none.title");
+      // With nothing open the empty grid says what to do; the line under the title stays empty.
       name.textContent = s.calendar
         ? `${s.calendar.name} · ${s.calendar.path}`
         : open
           ? t("name.layer")
-          : t("name.hint");
+          : "";
       // A toggle keeps the focus across a redraw, so Space can flip it again.
       const pressed = layers.contains(doc.activeElement)
         ? doc.activeElement?.getAttribute("data-source")
@@ -147,7 +148,10 @@ export function createView(doc, actions, t) {
         : null;
       grid.replaceChildren(
         !open
-          ? h(doc, "p", { class: "empty", text: t("none.empty") })
+          ? h(doc, "div", { class: "empty desk-empty" }, [
+              h(doc, "p", { class: "desk-empty-title", text: t("none.empty") }),
+              h(doc, "p", { text: t("name.hint") }),
+            ])
           : s.mode === "month"
             ? month.render(s)
             : s.mode === "agenda"

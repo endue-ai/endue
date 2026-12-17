@@ -3,7 +3,7 @@
 // being sent, and the tools that appear on hover or focus. Buttons carry `data-act` and the
 // message's key; view.js answers them all with one listener.
 import { t } from "../say.js";
-import { h } from "./h.js";
+import { h, icon } from "./h.js";
 
 /**
  * @typedef {import("../present.js").MessageModel} MessageModel
@@ -92,7 +92,10 @@ function tools(
         tabindex: -1,
         ...extra,
       },
-      h(doc, "span", { "aria-hidden": "true", text: glyph }),
+      // A quick reaction shows its emoji, as the person picks it; every other tool its icon.
+      act === "react"
+        ? h(doc, "span", { "aria-hidden": "true", text: glyph })
+        : icon(doc, glyph, "14"),
     );
   return h(
     doc,
@@ -103,14 +106,14 @@ function tools(
           .slice(0, 3)
           .map((e) => tool("react", t("msg.react", { emoji: e }), e, { "data-emoji": e }))
       : []),
-    m.can.react ? tool("react-pick", t("msg.addReaction"), "☺") : null,
-    m.can.reply ? tool("reply", t("msg.reply"), "↩") : null,
-    tool("save", m.saved ? t("msg.unsave") : t("msg.save"), m.saved ? "★" : "☆", {
+    m.can.react ? tool("react-pick", t("msg.addReaction"), "plus") : null,
+    m.can.reply ? tool("reply", t("msg.reply"), "chat") : null,
+    tool("save", m.saved ? t("msg.unsave") : t("msg.save"), "star", {
       "aria-pressed": String(m.saved),
     }),
-    m.can.edit ? tool("edit", t("msg.edit"), "✎") : null,
-    m.can.delete ? tool("delete", t("msg.delete"), "🗑") : null,
-    m.deepLink ? tool("original", t("msg.original"), "↗", { "data-href": m.deepLink }) : null,
+    m.can.edit ? tool("edit", t("msg.edit"), "pencil") : null,
+    m.can.delete ? tool("delete", t("msg.delete"), "trash") : null,
+    m.deepLink ? tool("original", t("msg.original"), "pop-out", { "data-href": m.deepLink }) : null,
   );
 }
 
@@ -195,6 +198,7 @@ export function messageNode(doc, m, o) {
             doc,
             "li",
             {},
+            icon(doc, "file", "14"),
             // Only a web or mail address is a link: any other scheme shows as a name alone.
             a.url && /^(https?|mailto):/i.test(a.url.trim())
               ? h(doc, "a", { href: a.url, "data-act": "link", "data-href": a.url, text: a.name })

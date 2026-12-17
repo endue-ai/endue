@@ -1,5 +1,6 @@
 {
   "title": "Projekte",
+  "intro": "Die Aufgaben aller verbundenen Quellen, in der Ansicht Ihrer Wahl.",
   "command.open": "Projekte anzeigen",
   "command.view": "Projektansicht wechseln",
   "command.group": "Aufgaben nach Feld gruppieren",

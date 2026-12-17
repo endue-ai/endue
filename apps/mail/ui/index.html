@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Mail</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -12,16 +12,22 @@
     <link rel="stylesheet" href="./narrow.css" />
   </head>
   <body>
+    <header id="header" class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions tools" role="toolbar" data-label="tools.label">
+        <button id="refresh" class="desk-icon-btn" type="button" data-tip="refresh" data-label="refresh">
+          <desk-icon name="refresh"></desk-icon>
+        </button>
+        <button id="compose" class="desk-btn desk-btn-primary" type="button" data-tip="compose.new" data-key="c">
+          <desk-icon name="pencil" size="14"></desk-icon>
+          <span data-t="compose.new"></span>
+        </button>
+      </div>
+    </header>
     <nav id="nav" data-label="nav.label">
-      <header>
-        <h1 id="title" data-t="title"></h1>
-        <div class="tools" role="toolbar" data-label="tools.label">
-          <button id="compose" class="desk-icon-btn" type="button" data-tip="compose.new" data-key="c" data-label="compose.new">✎</button>
-          <button id="refresh" class="desk-icon-btn" type="button" data-tip="refresh" data-label="refresh">
-            <span aria-hidden="true">↻</span>
-          </button>
-        </div>
-      </header>
       <select id="account" class="desk-field" data-label="account.label" hidden></select>
       <ul id="mailboxes"></ul>
     </nav>
@@ -35,7 +41,7 @@
         autocomplete="off"
       />
       <ul id="list" role="listbox" data-label="list.label" tabindex="0"></ul>
-      <p id="empty" hidden></p>
+      <p id="empty" class="desk-empty" hidden></p>
       <div id="failed" class="desk-error" role="alert" hidden>
         <span id="failed-text"></span>
         <button id="retry" class="desk-btn desk-btn-secondary" type="button" data-t="refresh"></button>

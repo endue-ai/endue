@@ -12,12 +12,14 @@
     <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
-    <header>
-      <div id="heading">
-        <h1 id="file-name"></h1>
-        <p id="file-detail"></p>
+    <header class="desk-header">
+      <div id="heading" class="desk-header-text">
+        <h1 id="file-name" class="desk-header-title"></h1>
+        <p id="file-detail" class="desk-header-desc"></p>
       </div>
-      <button id="source-toggle" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" aria-controls="source" data-t="view.source" hidden></button>
+      <div class="desk-header-actions">
+        <button id="source-toggle" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" aria-controls="source" data-t="view.source" hidden></button>
+      </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <p id="bar" role="status" hidden></p>

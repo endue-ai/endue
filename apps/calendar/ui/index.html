@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Calendar</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -14,27 +14,31 @@
   </head>
   <body>
     <main aria-labelledby="cal-title">
-      <header class="bar">
-        <div class="nav">
-          <button type="button" id="prev" data-label="nav.previous" data-tip="nav.previous" data-key="k" class="desk-icon-btn">‹</button>
-          <button type="button" id="today" data-t="nav.today" data-tip="nav.today" data-key="t" class="desk-btn desk-btn-quiet"></button>
-          <button type="button" id="next" data-label="nav.next" data-tip="nav.next" data-key="j" class="desk-icon-btn">›</button>
+      <header class="desk-header bar">
+        <div class="desk-header-text">
+          <h1 id="cal-title" class="desk-header-title" aria-live="polite"></h1>
+          <p id="cal-detail" class="desk-header-desc">
+            <span id="cal-name"></span>
+            <span id="cal-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
+            <span id="cal-problems" hidden></span>
+            <span id="cal-layers" role="group" data-label="layers.label" hidden></span>
+          </p>
         </div>
-        <h1 id="cal-title" aria-live="polite"></h1>
-        <div class="desk-tabs modes" role="radiogroup" data-label="view.label">
-          <button type="button" role="radio" data-mode="month" aria-checked="true" data-t="view.month" data-tip="view.month" data-key="m" class="desk-tab"></button>
-          <button type="button" role="radio" data-mode="week" aria-checked="false" data-t="view.week" data-tip="view.week" data-key="w" class="desk-tab"></button>
-          <button type="button" role="radio" data-mode="day" aria-checked="false" data-t="view.day" data-tip="view.day" data-key="d" class="desk-tab"></button>
-          <button type="button" role="radio" data-mode="agenda" aria-checked="false" data-t="view.agenda" data-tip="view.agenda" data-key="a" class="desk-tab"></button>
+        <div class="desk-header-actions">
+          <div class="nav">
+            <button type="button" id="prev" data-label="nav.previous" data-tip="nav.previous" data-key="k" class="desk-icon-btn"><desk-icon name="chevron-left"></desk-icon></button>
+            <button type="button" id="today" data-t="nav.today" data-tip="nav.today" data-key="t" class="desk-btn desk-btn-quiet"></button>
+            <button type="button" id="next" data-label="nav.next" data-tip="nav.next" data-key="j" class="desk-icon-btn"><desk-icon name="chevron-right"></desk-icon></button>
+          </div>
+          <div class="desk-tabs modes" role="radiogroup" data-label="view.label">
+            <button type="button" role="radio" data-mode="month" aria-checked="true" data-t="view.month" data-tip="view.month" data-key="m" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="week" aria-checked="false" data-t="view.week" data-tip="view.week" data-key="w" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="day" aria-checked="false" data-t="view.day" data-tip="view.day" data-key="d" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="agenda" aria-checked="false" data-t="view.agenda" data-tip="view.agenda" data-key="a" class="desk-tab"></button>
+          </div>
+          <button type="button" id="new" class="desk-btn desk-btn-primary primary" data-t="event.new" data-tip="event.new" data-key="c"></button>
         </div>
-        <button type="button" id="new" class="desk-btn desk-btn-primary primary" data-t="event.new" data-tip="event.new" data-key="c"></button>
       </header>
-      <p id="cal-detail">
-        <span id="cal-name"></span>
-        <span id="cal-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
-        <span id="cal-problems" hidden></span>
-        <span id="cal-layers" role="group" data-label="layers.label" hidden></span>
-      </p>
       <section id="grid" data-label="grid.label"></section>
     </main>
 

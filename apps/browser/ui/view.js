@@ -52,7 +52,7 @@ export function createView(doc, on, t) {
       loading = state.loading;
       back.disabled = !state.canGoBack;
       forward.disabled = !state.canGoForward;
-      reload.textContent = loading ? "×" : "↻";
+      reload.querySelector("desk-icon")?.setAttribute("name", loading ? "close" : "refresh");
       speak();
       // What the person is typing stays theirs until they enter or leave it.
       const typing = doc.activeElement === address && address.value !== shown;

@@ -19,7 +19,7 @@ body {
   padding: 8px 12px;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
 *,
@@ -66,44 +66,50 @@ button:disabled {
 }
 
 .bar {
-  display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  align-items: center;
+  padding-bottom: var(--desk-space-2);
+}
+
+.bar .desk-header-text {
+  flex: 1 1 12em;
+}
+
+.bar .desk-header-actions {
+  flex: 0 1 auto;
 }
 
 .nav,
 .modes {
   display: flex;
+  align-items: center;
   gap: 2px;
 }
 
+/* The chosen view looks like any chosen tab: the kit styles aria-selected, these are radios. */
 .modes [aria-checked="true"] {
-  border-color: var(--desk-accent);
-  color: var(--desk-primary-text);
+  border-color: var(--desk-tab-selected-border);
+  background: var(--desk-tab-selected-bg);
+  color: var(--desk-tab-selected-fg);
+  box-shadow: var(--desk-tab-selected-shadow);
 }
 
 /* One line beside the buttons: short of room the bar puts the buttons on a second row, and short of
    that the heading is cut at its end; it never wraps. */
-h1 {
-  flex: 1 1 6em;
+#cal-title {
   min-width: 0;
-  margin: 0;
   overflow: hidden;
-  font-size: calc(var(--desk-text-sm) + 1px);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-#cal-detail,
 #status {
   margin: 4px 0;
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
-#cal-mark > [aria-hidden],
 #cal-problems {
-  color: var(--desk-primary-text);
+  color: var(--desk-warning-text);
 }
 
 #grid {
@@ -119,7 +125,10 @@ h1 {
 
 .empty {
   margin: auto;
-  color: var(--desk-text-muted);
+}
+
+.empty p {
+  margin: 0;
 }
 
 /* Events */
@@ -267,6 +276,7 @@ h1 {
   min-height: 24px;
 }
 
+/* The hours' and the all-day row's axis (type: label). */
 .gutter {
   padding: 2px 4px;
   color: var(--desk-text-muted);
@@ -280,6 +290,7 @@ h1 {
 }
 
 .hours .hour {
+  /* type: label (the hours' axis) */
   height: var(--hour);
   padding-right: 6px;
   color: var(--desk-text-muted);
@@ -350,7 +361,8 @@ h1 {
 
 .agenda h2 {
   margin: 12px 0 4px;
-  font-size: calc(var(--desk-text-sm) - 1px);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .agenda h2.today {
