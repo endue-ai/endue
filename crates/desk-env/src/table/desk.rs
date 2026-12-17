@@ -12,6 +12,9 @@ variables! { Person, PERSON:
     DESK_CLAUDE_MODEL: Text = "Claude Code's own";
     /// The Claude Code program.
     DESK_CLAUDE_PATH: Path = "the one on PATH";
+    /// How hard Codex thinks before each answer: `minimal`, `low`, `medium`, `high` or `xhigh`;
+    /// empty for Codex's own.
+    DESK_CODEX_EFFORT: Text = "low";
     /// The model Codex answers with.
     DESK_CODEX_MODEL: Text = "Codex's own";
     /// The Codex program.
