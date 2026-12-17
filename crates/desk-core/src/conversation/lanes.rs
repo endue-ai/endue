@@ -56,7 +56,7 @@ impl Conversation {
         fallback: Option<Fallback>,
     ) -> (Arc<Self>, Option<Fallback>) {
         let tools = self.tools();
-        if !self.options.words_only || !tools.as_ref().is_some_and(|tools| tools.offers()) {
+        if !self.options.words_only || !tools.as_ref().is_some_and(|tools| tools.offers(turn)) {
             return (Arc::clone(self), fallback);
         }
         match fallback.as_ref().and_then(Fallback::next) {

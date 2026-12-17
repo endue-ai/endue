@@ -251,8 +251,8 @@ impl Tools for Core {
         self.keep_turn(asked, answered, steps);
     }
 
-    fn offers(&self) -> bool {
-        self.offers_tools()
+    fn offers(&self, turn: &str) -> bool {
+        self.offers_tools() && !self.words_alone(turn)
     }
 
     fn handed(&self, turn: &str, to: desk_bridge::BrainName) {

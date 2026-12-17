@@ -9,8 +9,10 @@ the choices; endue AI's decision model only picks one and says how sure it is. N
   `$app?`, `$on`, `$number`), one English sentence saying when to choose it, the values it needs,
   what Eris says once it ran (`said`, per language) and example lines; `chat` holds lines that must
   reach the brain. `Row::fill` puts the values in.
-- `questions(catalogue, line, apps)`: the `DecisionRequest`, at most four questions: `action`
-  (each row and `chat`), `app` (running apps under `a1`, `a2`... and `none`) and `on`.
+- `questions(catalogue, line, apps)`: the `DecisionRequest`, at most five questions: `action`
+  (each row and `chat`), `app` (running apps under `a1`, `a2`... and `none`), `on`, `way`
+  (`words` or `desk`) and `depth`. `hint(decision, catalogue)`: what a decision that picked
+  nothing says of the turn (ADR 0730, ADR 0799).
 - `rules(line, facts)`: step two, why a line goes to the brain before any model is asked.
 - `read(decision, catalogue, thresholds, line, apps, took, deadline)`: a `Way::Pick` to run, or
   `Way::Brain(reason)`. A number is read from the line by code (`number_in`); the language is

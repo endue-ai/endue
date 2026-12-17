@@ -1,6 +1,9 @@
-//! At most four questions; the app and on questions only when a row needs them and apps run.
+//! At most five questions; the app and on questions only when a row needs them and apps run;
+//! the way and depth questions always (ADR 0799).
 
-use desk_intent::{ACTION, APP, CHAT, Catalogue, MOST_APPS, ON, questions};
+use desk_intent::{
+    ACTION, APP, CHAT, Catalogue, DEPTH, DEPTHS, MOST_APPS, ON, THINGS, WAY, WORDS, questions,
+};
 
 #[test]
 fn a_line_asks_action_app_and_on() {
@@ -9,8 +12,8 @@ fn a_line_asks_action_app_and_on() {
     let asked = questions(&catalogue, "put Safari on the left half", &apps);
     assert_eq!(asked.text, "put Safari on the left half");
     let names: Vec<&str> = asked.questions.keys().map(String::as_str).collect();
-    assert_eq!(names, vec![ACTION, APP, ON]);
-    assert!(asked.questions.len() <= 4);
+    assert_eq!(names, vec![ACTION, APP, DEPTH, ON, WAY]);
+    assert!(asked.questions.len() <= 5);
     let action = &asked.questions[ACTION].criteria;
     assert_eq!(action.len(), catalogue.rows.len() + 1);
     assert!(action.contains_key(CHAT));
@@ -54,4 +57,21 @@ fn the_request_holds_only_the_line_and_names() {
     assert_eq!(keys, vec!["questions", "text"]);
     let text = body.to_string();
     assert!(!text.contains("com.apple"), "no app id is sent");
+}
+
+#[test]
+fn every_line_asks_which_way_it_goes_and_how_deep_it_is() {
+    let asked = questions(&Catalogue::builtin(), "how are you today", &[]);
+    let way: Vec<&str> = asked.questions[WAY]
+        .criteria
+        .keys()
+        .map(String::as_str)
+        .collect();
+    assert_eq!(way, vec![THINGS, WORDS]);
+    let depth = &asked.questions[DEPTH].criteria;
+    assert!(DEPTHS.iter().all(|key| depth.contains_key(*key)));
+    for question in asked.questions.values() {
+        assert!(question.instructions.chars().count() <= 240);
+        assert!(question.criteria.values().all(|c| c.chars().count() <= 200));
+    }
 }

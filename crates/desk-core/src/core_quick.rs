@@ -127,6 +127,11 @@ impl Core {
         self
     }
 
+    /// Whether the decision model is sure turn `turn`'s line needs words alone (ADR 0799).
+    pub(crate) fn words_alone(&self, turn: &str) -> bool {
+        self.quick.hint_of(turn).is_some_and(|hint| hint.words)
+    }
+
     /// Steps one to three for the person's line of turn `turn`: `true` when a pick ran and the
     /// turn is over, `false` when the brain hears the line.
     pub(crate) fn quick_line(&self, turn: &str, line: &str) -> bool {
@@ -257,12 +262,18 @@ impl Core {
         names.filter(|name| !name.trim().is_empty()).collect()
     }
 
-    /// Why the line went to the brain, in the desk's log (channel `brain`); never the line.
+    /// Why the line went to the brain, in the desk's log (channel `brain`), with the way and depth
+    /// the decision model gave it (ADR 0799); never the line.
     fn quick_log(&self, turn: &str, reason: &Reason) {
         let why = format!("{reason:?}");
         let mut fields = Map::new();
         fields.insert("quickTurn".to_owned(), json!(turn));
         fields.insert("reason".to_owned(), Value::String(why.clone()));
+        if let Some(hint) = self.quick.hint_of(turn) {
+            fields.insert("words".to_owned(), json!(hint.words));
+            let depth = hint.depth.map(|depth| depth.key());
+            fields.insert("depth".to_owned(), json!(depth));
+        }
         let message = format!("a line went to the brain: {why}");
         self.append("brain", LogLevel::Debug, message, Some(fields));
     }
