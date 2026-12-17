@@ -67,6 +67,7 @@ function brands(/** @type {Uint8Array} */ bytes) {
 function isSvg(/** @type {Uint8Array} */ bytes) {
   const head = new TextDecoder().decode(bytes.subarray(0, 4096)).replace(/^﻿/, "").trimStart();
   if (!head.startsWith("<")) return false;
+  // The person's file known by its first bytes: nothing is drawn. icon: own
   return /<svg[\s>]/i.test(head) && /^<(\?xml|!--|!DOCTYPE svg|svg)/i.test(head);
 }
 

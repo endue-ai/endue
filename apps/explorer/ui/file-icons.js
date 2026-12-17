@@ -1,6 +1,6 @@
-// Which icon a row shows: a glyph (glyphs.js draws it) and a tone, the theme colour it is drawn in.
-// Folders take the theme's primary text colour; a file takes one of the theme's eight chart colours
-// by what it holds (its name first, then its extension), so every theme recolours the whole tree.
+// Which icon a row shows: a glyph (glyphs.js draws it from the desk's set) and a tone, the group a
+// file falls in by what it holds (its name first, then its extension), kept on the row as
+// `data-tone`. The page draws every icon in the muted text colour: colour belongs to the star.
 // Pure: the tests run it in Node.
 
 /**
@@ -10,7 +10,7 @@
  *   | "git" | "package" | "image" | "video" | "audio" | "archive" | "sheet" | "slides" | "font"
  *   | "database" | "book"} Glyph
  * @typedef {"accent" | "muted" | "warning" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8"} Tone
- * `accent` is the primary text colour, `warning` the warning text colour, `1`..`8` the chart colours.
+ * `accent` is a folder, `warning` a secret, `1`..`8` a group of file kinds, `muted` the rest.
  * @typedef {{ glyph: Glyph, tone: Tone }} Icon
  */
 

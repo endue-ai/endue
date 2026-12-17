@@ -12,15 +12,19 @@
     <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
-    <header>
-      <h1 id="deck-name" data-t="header.none"></h1>
-      <p id="deck-detail">
-        <span id="deck-format"></span>
-        <span id="deck-count"></span>
-        <span id="deck-badge" data-t="header.textOnly" hidden></span>
-        <desk-edit-tier id="deck-tier" tier="read-only" hidden></desk-edit-tier>
-      </p>
-      <button id="play" class="desk-btn desk-btn-primary" type="button" aria-keyshortcuts="F5 Shift+F5" data-t="header.play" hidden></button>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="deck-name" class="desk-header-title" data-t="header.none"></h1>
+        <p id="deck-detail" class="desk-header-desc">
+          <span id="deck-format"></span>
+          <span id="deck-count"></span>
+          <span id="deck-badge" data-t="header.textOnly" hidden></span>
+          <desk-edit-tier id="deck-tier" tier="read-only" hidden></desk-edit-tier>
+        </p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="play" class="desk-btn desk-btn-primary" type="button" aria-keyshortcuts="F5 Shift+F5" data-t="header.play" hidden></button>
+      </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <main id="deck" hidden>
@@ -29,7 +33,7 @@
       </nav>
       <div id="viewer">
         <section id="stage" tabindex="0" data-label="stage.label">
-          <div id="slide-frame"></div>
+          <div id="slide-frame" class="desk-paper"></div>
         </section>
         <section id="notes" aria-labelledby="notes-title">
           <h2 id="notes-title" data-t="notes.title"></h2>

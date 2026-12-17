@@ -1,4 +1,4 @@
-// The knowledge base's page: a bar (views, search, filters, sync, notes), the filters, the graph or
+// The knowledge base's page: a header (views, search, filters, sync, notes), the filters, the graph or
 // a note with the days below, the selection's details, and the page that asks to connect before
 // anything is read. Wide windows show filters | graph | details side by side; a narrow one (the
 // desk first opens a window at 400×263) keeps the graph and shows the filters and the details over
@@ -55,7 +55,8 @@ export function createView(/** @type {HTMLElement} */ root, /** @type {Actions} 
       actions.search("");
     }
   });
-  const chip = el("span", { class: "desk-badge count", role: "status" });
+  // What the base holds or is doing: the line under the title, in the secondary text role.
+  const chip = el("p", { class: "desk-header-desc count", role: "status" });
   const filters = el("button", {
     type: "button",
     class: "desk-btn desk-btn-quiet filters",
@@ -92,15 +93,17 @@ export function createView(/** @type {HTMLElement} */ root, /** @type {Actions} 
     { class: "kb" },
     el(
       "header",
-      { class: "desk-bar top" },
-      el("strong", { class: "desk-bar-title" }),
-      el("div", { class: "desk-tabs", role: "tablist" }, ...tabs),
-      chip,
-      el("div", { class: "desk-bar-spacer" }),
-      search,
-      filters,
-      syncButton,
-      notesButton,
+      { class: "desk-header top" },
+      el("div", { class: "desk-header-text" }, el("h1", { class: "desk-header-title" }), chip),
+      el(
+        "div",
+        { class: "desk-header-actions" },
+        el("div", { class: "desk-tabs", role: "tablist" }, ...tabs),
+        search,
+        filters,
+        syncButton,
+        notesButton,
+      ),
     ),
     el(
       "div",
@@ -130,8 +133,8 @@ export function createView(/** @type {HTMLElement} */ root, /** @type {Actions} 
     };
     document.title = t("title");
     document.documentElement.lang = language();
-    const bar = /** @type {Element} */ (page.querySelector(".desk-bar-title"));
-    bar.textContent = t("title");
+    const title = /** @type {Element} */ (page.querySelector(".desk-header-title"));
+    title.textContent = t("title");
     set(/** @type {Element} */ (page.querySelector("[role=tablist]")), "aria-label", "page.views");
     for (const tab of tabs) tab.textContent = t(`mode.${tab.dataset.mode}`);
     set(search, "placeholder", "search.placeholder", "aria-label", "search.placeholder");
@@ -173,21 +176,40 @@ export function createView(/** @type {HTMLElement} */ root, /** @type {Actions} 
           ? t(s.problem)
           : s.message || t("error.read")
         : t(WORDS[/** @type {keyof typeof WORDS} */ (s.status)] ?? "");
+    // A failure says what failed and offers a retry; otherwise the desk's empty state, with the
+    // one action that fills the page when there is one.
+    if (s.status === "error") {
+      fill(empty, [
+        el(
+          "div",
+          { class: "desk-error" },
+          el("p", {}, text),
+          el(
+            "button",
+            { type: "button", class: "desk-btn", onclick: () => actions.sync() },
+            t("empty.retry"),
+          ),
+        ),
+      ]);
+      return;
+    }
     fill(empty, [
-      el("h1", {}, off ? t("empty.off.title") : t("title")),
-      el("p", {}, text),
-      off &&
-        el(
-          "button",
-          { type: "button", class: "desk-btn desk-btn-primary", onclick: () => actions.connect() },
-          t("empty.connect"),
-        ),
-      s.status === "error" &&
-        el(
-          "button",
-          { type: "button", class: "desk-btn", onclick: () => actions.sync() },
-          t("empty.retry"),
-        ),
+      el(
+        "div",
+        { class: "desk-empty" },
+        el("p", { class: "desk-empty-title" }, off ? t("empty.off.title") : text),
+        off && el("p", {}, text),
+        off &&
+          el(
+            "button",
+            {
+              type: "button",
+              class: "desk-btn desk-btn-primary",
+              onclick: () => actions.connect(),
+            },
+            t("empty.connect"),
+          ),
+      ),
     ]);
   }
 

@@ -11,18 +11,26 @@
     </script>
   </head>
   <body>
-    <header class="desk-bar toolbar">
-      <button class="desk-btn" id="open" type="button" data-t="open">Open image</button>
-      <button class="desk-btn desk-btn-quiet" id="undo" type="button" disabled data-t="undo">Undo</button>
-      <button class="desk-btn desk-btn-quiet" id="redo" type="button" disabled data-t="redo">Redo</button>
-      <span class="desk-bar-spacer"></span>
-      <button class="desk-btn desk-btn-quiet" id="discard" type="button" hidden data-t="discard">Discard draft</button>
-      <button class="desk-btn desk-btn-primary" id="export" type="button" disabled data-t="export">Export PNG</button>
+    <header class="desk-header toolbar">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" data-t="title">Image Studio</h1>
+        <p class="desk-header-desc" data-t="intro">Edit a picture in layers and export it as a PNG.</p>
+      </div>
+      <div class="desk-header-actions">
+        <button class="desk-btn desk-btn-quiet" id="undo" type="button" disabled data-t="undo">Undo</button>
+        <button class="desk-btn desk-btn-quiet" id="redo" type="button" disabled data-t="redo">Redo</button>
+        <button class="desk-btn desk-btn-quiet" id="discard" type="button" hidden data-t="discard">Discard draft</button>
+        <button class="desk-btn" id="open" type="button" data-t="open">Open image</button>
+        <button class="desk-btn desk-btn-primary" id="export" type="button" disabled data-t="export">Export PNG</button>
+      </div>
     </header>
     <p class="desk-error" id="error" role="alert" hidden></p>
     <main class="workspace">
       <section class="stage" data-label="stage.label">
-        <div class="desk-empty" id="empty"><p class="desk-empty-title" data-t="empty.title">Open a PNG, JPEG or WebP to edit it.</p></div>
+        <div class="desk-empty" id="empty">
+          <p class="desk-empty-title" data-t="empty.title">Open a PNG, JPEG or WebP to edit it.</p>
+          <button class="desk-btn" id="empty-open" type="button" data-t="open">Open image</button>
+        </div>
         <div class="bitmap" id="bitmap" hidden>
           <canvas id="preview" role="img" data-label="preview.label"></canvas>
           <canvas id="stroke-preview" aria-hidden="true"></canvas>
@@ -30,7 +38,7 @@
       </section>
       <aside id="tools" class="desk-details controls" data-label="tools.label" hidden>
       <form id="layers">
-        <h1 data-t="layers.heading">Layers</h1>
+        <h2 data-t="layers.heading">Layers</h2>
         <label for="layer" data-t="layer.label">Layer</label>
         <select class="desk-field" id="layer"></select>
         <div class="actions">
@@ -51,7 +59,7 @@
         </div>
       </form>
       <form id="brush">
-        <h1 data-t="brush.heading">Brush</h1>
+        <h2 data-t="brush.heading">Brush</h2>
         <label for="brush-mode" data-t="brush.mode">Mode</label>
         <select class="desk-field" id="brush-mode">
           <option value="" data-t="brush.off">Off</option>
@@ -70,7 +78,7 @@
         </div>
       </form>
       <form id="edit">
-        <h1 data-t="edit.heading">Adjust image</h1>
+        <h2 data-t="edit.heading">Adjust image</h2>
         <label for="operation" data-t="edit.label">Edit</label>
         <select class="desk-field" id="operation">
           <option value="crop" data-t="edit.crop">Crop</option>

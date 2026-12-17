@@ -1,5 +1,6 @@
 {
   "title": "Image Studio",
+  "intro": "Edit a picture in layers and export it as a PNG.",
   "command.open": "Image Studio: Open an image",
   "command.inspect": "Image Studio: Inspect the current image",
   "command.apply": "Image Studio: Apply image edits",

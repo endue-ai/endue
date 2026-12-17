@@ -13,41 +13,41 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+/* The page header (.desk-header) on as few rows as it can: the image's name with its format and
+   place beside it, then the quiet tools, so a small window keeps room for the image. */
 header {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 2px 12px;
-  padding: 4px 8px;
+  gap: 2px var(--desk-space-3);
+  padding: var(--desk-space-1) var(--desk-space-2);
   border-bottom: 1px solid var(--desk-border);
 }
 
 #heading {
-  display: flex;
   flex: 1 1 160px;
+  flex-direction: row;
   align-items: baseline;
-  gap: 8px;
-  min-width: 0;
+  gap: var(--desk-space-2);
 }
 
-h1,
+#name,
 h2 {
   margin: 0;
-  font-size: var(--desk-text-sm);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+h2 {
+  font-size: var(--desk-text-sm);
+}
+
 #summary {
   flex: 0 1 auto;
   min-width: 0;
-  margin: 0;
   overflow: hidden;
-  color: var(--desk-text-muted);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -61,6 +61,7 @@ h2 {
 #toolbar {
   display: flex;
   flex: 0 1 auto;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 3px;
   max-width: 100%;
@@ -91,25 +92,8 @@ h2 {
   width: 6px;
 }
 
-button,
-select {
+#toolbar > * {
   flex: none;
-  min-height: 24px;
-  padding: 1px 7px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-background);
-  color: var(--desk-text);
-  font: inherit;
-}
-
-button:disabled {
-  opacity: 0.45;
-}
-
-button[aria-pressed="true"] {
-  border-color: var(--desk-primary-text);
-  color: var(--desk-primary-text);
 }
 
 button:focus-visible,
@@ -306,4 +290,10 @@ select:not(:disabled) {
 button:disabled,
 select:disabled {
   cursor: not-allowed;
+}
+
+/* A pressed or open tool: the hover surface, as a chosen row's (selection is a surface). */
+.desk-btn[aria-pressed="true"],
+.desk-btn[aria-expanded="true"] {
+  background: var(--desk-hover);
 }

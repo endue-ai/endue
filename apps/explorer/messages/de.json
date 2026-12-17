@@ -1,6 +1,7 @@
 {
   "title": "Explorer",
   "heading": "Explorer",
+  "intro": "Die Ordner, die Sie freigegeben haben, und ihre Dateien.",
   "command.open": "Explorer anzeigen",
   "command.reveal": "Verwendete Datei im Explorer anzeigen",
   "command.refresh": "Explorer aktualisieren",

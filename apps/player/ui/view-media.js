@@ -95,7 +95,7 @@ export function createMedia(doc, act, engines) {
   const drawPlay = () => {
     const paused = !media || media.paused;
     play.setAttribute("aria-label", t(paused ? "transport.play" : "transport.pause"));
-    play.textContent = paused ? "▶" : "⏸";
+    play.firstElementChild?.setAttribute("name", paused ? "play" : "pause");
   };
 
   const stopTicker = () => {

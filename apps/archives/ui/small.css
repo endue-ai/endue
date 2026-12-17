@@ -44,6 +44,10 @@
     max-width: 60%;
   }
 
+  #archive-name {
+    font-size: var(--desk-text-sm);
+  }
+
   #archive-about {
     display: none;
   }

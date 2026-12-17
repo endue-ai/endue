@@ -1,6 +1,7 @@
 {
   "title": "Explorer",
   "heading": "Explorer",
+  "intro": "The folders you allowed, and their files.",
   "command.open": "Show the explorer",
   "command.reveal": "Reveal the file in use in the explorer",
   "command.refresh": "Refresh the explorer",

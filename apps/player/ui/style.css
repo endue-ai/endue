@@ -28,32 +28,28 @@ main {
   min-height: 0;
 }
 
+/* The file's name and what it is: the desk's header, over a hairline. */
 header {
   padding: 8px 12px 6px;
   border-bottom: 1px solid var(--desk-border);
 }
 
-h1,
-h2 {
-  margin: 0;
-  font-size: var(--desk-text-base);
-}
-
 h2 {
   margin: 8px 0 4px;
   font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 p {
   margin: 0 0 4px;
 }
 
-#detail,
 #status,
 #message {
   color: var(--desk-text-muted);
 }
 
+#title,
 #detail {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -147,7 +143,6 @@ video {
   border: 1px solid var(--desk-border);
   background: var(--desk-background);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-4xl);
 }
 
 dl {
@@ -229,13 +224,21 @@ li > span {
   text-align: left;
 }
 
+li > button {
+  border: 0;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+}
+
 li.remote > span,
 li.missing > span {
   color: var(--desk-text-muted);
 }
 
-[aria-current="true"] {
-  color: var(--desk-accent);
+/* The song playing now: the chosen row's surface (selection is a surface, not a colour). */
+.desk-row[aria-current="true"] {
+  background: var(--desk-hover);
   font-weight: 600;
 }
 
@@ -264,24 +267,10 @@ output {
   font-variant-numeric: tabular-nums;
 }
 
-button,
-select {
-  padding: 2px 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-background);
+/* A pressed tool (Mute, Loop, Theatre): the hover surface, as a chosen row's. */
+.desk-btn[aria-pressed="true"] {
+  background: var(--desk-hover);
   color: var(--desk-text);
-  font: inherit;
-}
-
-li > button {
-  border-color: transparent;
-  background: none;
-}
-
-button[aria-pressed="true"] {
-  border-color: var(--desk-accent);
-  color: var(--desk-accent);
 }
 
 input[type="range"] {
@@ -302,6 +291,8 @@ input[type="range"] {
 #status {
   margin: 0;
   padding: 4px 12px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #status:empty {

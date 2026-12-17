@@ -1,5 +1,6 @@
 {
   "title": "图像工作室",
+  "intro": "分图层编辑图像，并导出为 PNG。",
   "command.open": "图像工作室：打开图像",
   "command.inspect": "图像工作室：查看当前图像",
   "command.apply": "图像工作室：应用图像编辑",

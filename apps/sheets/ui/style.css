@@ -1,10 +1,12 @@
 /* Every colour, font, size, radius and duration is the theme's: the desk's tokens come from
-   /_desk/tokens.css and the runtime redefines them for the theme in force. The grid's lines and
-   selection are the app's, mixed from them. */
-:root {
-  --sheets-line: color-mix(in srgb, var(--desk-border) 80%, transparent);
-  --sheets-selection: color-mix(in srgb, var(--desk-primary) 32%, transparent);
-  --sheets-head-on: color-mix(in srgb, var(--desk-primary) 18%, var(--desk-card));
+   /_desk/tokens.css and the runtime redefines them for the theme in force. The grid is the
+   person's sheet on the desk's paper (.desk-paper, Ink's page in every theme); its lines, its
+   selection (the hover surface's share of ink) and its chosen heads are mixed from the paper's. */
+.grid {
+  --sheets-line: color-mix(in srgb, var(--desk-paper-border) 80%, transparent);
+  --sheets-selection: color-mix(in srgb, var(--desk-paper-text) 12%, transparent);
+  --sheets-head: color-mix(in srgb, var(--desk-paper-text) 4%, var(--desk-paper));
+  --sheets-head-on: color-mix(in srgb, var(--desk-paper-text) 12%, var(--desk-paper));
 }
 
 html,
@@ -19,22 +21,23 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
-/* One line, however long the name: the format gives way first, then the tier, then the name; the
-   unsaved mark never does. */
+/* The page header (.desk-header) on one line, however long the name: the title, then its format,
+   tier and unsaved mark beside it, then Undo and Redo. The format gives way first, then the tier,
+   then the name; the unsaved mark never does. */
 header {
   display: flex;
-  align-items: baseline;
-  gap: 10px;
   min-width: 0;
   padding: 8px 12px 4px;
 }
 
-h1 {
-  margin: 0;
-  font-size: calc(var(--desk-text-sm) + 1px);
+header .desk-header-text {
+  flex: 1;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 10px;
 }
 
 #book-name,
@@ -72,7 +75,6 @@ p {
   margin: 0;
 }
 
-#book-detail,
 #status,
 #stats,
 .muted {
@@ -112,7 +114,7 @@ input:focus-visible {
   padding: 2px 6px;
   border: 1px solid var(--desk-border);
   border-radius: var(--desk-radius-md);
-  font: var(--desk-text-xs)/1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-mono);
   text-align: center;
 }
 
@@ -127,7 +129,7 @@ input:focus-visible {
 }
 
 #cell-content {
-  font: var(--desk-text-xs)/1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-mono);
 }
 
 main {
@@ -138,11 +140,15 @@ main {
   border-top: 1px solid var(--desk-border);
 }
 
+/* The paper is the page itself here: no edge, corner or shadow of a sheet of its own. */
 .grid {
   position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   outline: none;
 }
 
@@ -163,12 +169,13 @@ main {
   height: 1px;
 }
 
+/* The cells are a table: a dense view, at its own size. type: dense */
 .layer {
   position: absolute;
   top: 0;
   left: 0;
   overflow: hidden;
-  background: var(--desk-background);
+  background: var(--desk-paper);
   pointer-events: none;
   font-size: var(--desk-text-xs);
 }
@@ -208,7 +215,7 @@ main {
 }
 
 .cell.fixed {
-  background-color: var(--desk-background);
+  background-color: var(--desk-paper);
 }
 
 .cell > span {
@@ -259,7 +266,7 @@ main {
 .corner {
   justify-content: center;
   align-items: center;
-  background: var(--desk-card);
+  background: var(--sheets-head);
   color: var(--desk-text-muted);
   font-size: 0.85em;
 }
@@ -316,7 +323,7 @@ dd {
 }
 
 .selectable {
-  font: var(--desk-text-xs)/1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-mono);
   overflow-wrap: anywhere;
   user-select: text;
 }
@@ -328,6 +335,7 @@ footer {
   justify-content: space-between;
   padding: 4px 12px 6px;
   border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -376,7 +384,7 @@ footer {
   }
 
   h1 {
-    font-size: var(--desk-text-xs);
+    font-size: var(--desk-text-sm);
   }
 }
 

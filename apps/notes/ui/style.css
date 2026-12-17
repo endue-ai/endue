@@ -3,6 +3,7 @@
    sits beside the note, and above it on a narrow window. */
 body {
   display: grid;
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
   grid-template-columns: calc(var(--desk-space-8) * 7) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   gap: 0 var(--desk-space-3);
@@ -22,7 +23,6 @@ body {
 }
 
 #shelf-head,
-#note-head,
 #note-naming {
   display: flex;
   align-items: center;
@@ -47,7 +47,8 @@ body {
   list-style: none;
 }
 
-/* A row is the kit's .desk-row (hover and the note on screen are its active surface). */
+/* A row is the kit's .desk-row (hover and the note on screen are its active surface), its words
+   the list pattern's: the title, then its file name under it. */
 .shelf-row {
   display: flex;
   align-items: center;
@@ -60,6 +61,21 @@ body {
   text-align: left;
 }
 
+.shelf-row .desk-list-title,
+.shelf-row .desk-list-desc {
+  display: block;
+}
+
+.shelf-row .desk-list-desc {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#shelf-empty {
+  margin: 0;
+  padding: var(--desk-space-6) var(--desk-space-2);
+}
+
 main {
   display: flex;
   flex-direction: column;
@@ -67,13 +83,18 @@ main {
   min-height: 0;
 }
 
+/* The page header (.desk-header): the note's name and its line, then its quiet tools. */
 #note-head {
-  justify-content: space-between;
-  margin-bottom: var(--desk-space-1);
+  margin-bottom: var(--desk-space-2);
+}
+
+#note-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 #note-tools {
-  display: flex;
   gap: var(--desk-space-1);
 }
 
@@ -86,25 +107,17 @@ main {
   margin-bottom: var(--desk-space-2);
 }
 
-h1 {
-  overflow: hidden;
-  margin: 0;
-  font-size: var(--desk-text-base);
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
 p {
   margin: 0 0 var(--desk-space-1);
 }
 
-#note-detail,
-#status {
-  color: var(--desk-text-muted);
+#note-detail {
+  margin: 0;
 }
 
-#note-mark > [aria-hidden] {
-  color: var(--desk-primary-text);
+#status {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #note-count {
@@ -123,9 +136,10 @@ textarea,
   color: var(--desk-text);
 }
 
+/* The note's own text: a document's body (text-base), in the theme's colours. */
 textarea {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-base);
   line-height: 1.6;
   resize: none;
 }
@@ -138,7 +152,7 @@ textarea {
 .note-viewport .cm-scroller {
   overflow: auto;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-base);
   line-height: 1.6;
 }
 

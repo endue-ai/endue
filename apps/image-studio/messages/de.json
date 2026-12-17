@@ -1,5 +1,6 @@
 {
   "title": "Bildstudio",
+  "intro": "Bearbeiten Sie ein Bild in Ebenen und exportieren Sie es als PNG.",
   "command.open": "Bildstudio: Bild öffnen",
   "command.inspect": "Bildstudio: aktuelles Bild untersuchen",
   "command.apply": "Bildstudio: Bildbearbeitungen anwenden",
