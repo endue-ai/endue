@@ -49,15 +49,21 @@ pub fn foresight(catalogue: &Catalogue, line: &str, apps: &[String]) -> Decision
 
 /// How likely the model holds the line finished, 0 to 1; `None` when it did not answer that.
 pub fn finished(decision: &Decision) -> Option<f64> {
+    likely(decision, FINISHED, DONE, MORE)
+}
+
+/// How likely the model holds `question`'s answer to be `yes` rather than `no`, 0 to 1, from its
+/// probabilities or its confidence in its choice; `None` when it did not answer `question`.
+pub(crate) fn likely(decision: &Decision, question: &str, yes: &str, no: &str) -> Option<f64> {
     let Decision::Decided(decided) = decision else {
         return None;
     };
-    let answer = decided.answers.get(FINISHED)?;
-    let given = answer.probabilities.as_ref().and_then(|p| p.get(DONE));
+    let answer = decided.answers.get(question)?;
+    let given = answer.probabilities.as_ref().and_then(|p| p.get(yes));
     let likely = match (given, answer.confidence) {
-        (Some(done), _) => *done,
-        (None, Some(sure)) if answer.choice == DONE => sure,
-        (None, Some(sure)) if answer.choice == MORE => 1.0 - sure,
+        (Some(yes), _) => *yes,
+        (None, Some(sure)) if answer.choice == yes => sure,
+        (None, Some(sure)) if answer.choice == no => 1.0 - sure,
         _ => return None,
     };
     Some(likely.clamp(0.0, 1.0))

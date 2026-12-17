@@ -170,9 +170,15 @@ pub(crate) trait Tools: Send + Sync {
     fn offers(&self, _turn: &str) -> bool {
         false
     }
+    /// Whether the decision model is sure turn `turn` did all `line` asked, with the commands it
+    /// ran (`steps`) and its `answer`: the brain is then not asked to check (ADR 0801).
+    fn met(&self, _turn: &str, _line: &str, _steps: &[MemoryStep], _answer: &str) -> bool {
+        false
+    }
     /// Turn `turn` offers the desk's tools, so a brain that answers in words only handed it to
     /// `to` before it began (ADR 0794).
     fn handed(&self, _turn: &str, _to: desk_bridge::BrainName) {}
-    /// Part `part` of turn `turn` took `took` (ADR 0794): `ready`, `answer`, `tools` or `check`.
+    /// Part `part` of turn `turn` took `took` (ADR 0794): `ready`, `answer`, `tools`, `met` (ADR
+    /// 0801) or `check`.
     fn timed(&self, _turn: &str, _part: &str, _took: std::time::Duration) {}
 }

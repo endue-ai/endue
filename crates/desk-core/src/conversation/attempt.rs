@@ -178,7 +178,10 @@ impl Conversation {
                 queue.extend(mem::take(&mut sink.pending));
             }
             let tools = request.tools.as_deref();
-            if !check.due(sink) || !self.ask_check(state, sink, held, &session, line, tools) {
+            if !check.due(sink) || self.met(routed.as_ref(), sink, line) {
+                break;
+            }
+            if !self.ask_check(state, sink, held, &session, line, tools) {
                 break;
             }
         }
