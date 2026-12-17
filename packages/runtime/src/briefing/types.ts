@@ -62,6 +62,8 @@ export interface Facts {
   tonight: Upcoming[];
   /** Evening: what is still running. */
   running: string[];
+  /** Parts left out: a question to the person or the weather did not answer in time. */
+  late?: Part[];
 }
 
 /** A row of the card: the part, its label, its sentence and up to three entries. */

@@ -2,16 +2,19 @@
  * What the briefing is made of (ADR 0626), gathered on the computer: events and important unread
  * mail from the desk's index (asked once, `feed/reads.ts`), runs of the index and of routines that
  * ended in its window, what waits on the person, and in the evening the routines due tonight and
- * what still runs. A part switched off is not read; a read that fails is empty, never an error.
+ * what still runs. A part switched off is not read; a read that fails is empty, never an error. A
+ * question to the person (may Eris read the calendar, the mail) and the weather are waited for at
+ * most `wait`: a part still unanswered then is left out and named in `late`, and the question stays
+ * open, so a later briefing has its answer (#1643).
  */
 import type { BridgeClient, EventItem, Language, MessageItem, RunItem } from "@endue-ai/bridge";
 import { waitingNow } from "../eris/waiting";
-import { readsOf } from "../feed/reads";
+import { type AskedKind, readsOf } from "../feed/reads";
 import { important } from "../feed/rules";
 import { vipOf } from "../feed/settings";
 import type { ShellCtx } from "../shell/context";
 import { partOn, timeOf } from "./settings";
-import type { BriefingKind, Ended, Facts, Upcoming, Weather } from "./types";
+import type { BriefingKind, Ended, Facts, Part, Upcoming, Weather } from "./types";
 import { type Given, midnight, sinceOf, timeOn } from "./when";
 
 const HOUR = 3600_000;
@@ -27,10 +30,27 @@ export interface GatherOptions {
   greeting: string;
   /** The weather for [from, to), or undefined when it cannot be asked. */
   weather(from: number, to: number): Promise<Weather | undefined>;
+  /** How long a question to the person or the weather is waited for, in ms. */
+  wait: number;
 }
 
 const iso = (ms: number) => new Date(ms).toISOString();
 const quiet = <T>(read: Promise<T[]>): Promise<T[]> => read.catch(() => []);
+
+/** What `work` answers within `ms`, else `late` (and `missed` is called); a failure is `late`. */
+export function within<T>(work: Promise<T>, ms: number, late: T, missed: () => void): Promise<T> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => {
+      missed();
+      resolve(late);
+    }, ms);
+    const done = (value: T) => {
+      clearTimeout(timer);
+      resolve(value);
+    };
+    work.then(done, () => done(late));
+  });
+}
 
 export async function gather(
   ctx: Ctx,
@@ -45,9 +65,12 @@ export async function gather(
   const { now } = options;
   const morning = kind === "morning";
   const today = midnight(now);
+  const late = new Set<Part>();
+  const allowed = (asked: AskedKind, part: Part) =>
+    within(reads.allowed(asked), options.wait, false, () => late.add(part));
 
   const events = async (): Promise<EventItem[]> => {
-    if (!on("schedule") || !(await reads.allowed("event"))) return [];
+    if (!on("schedule") || !(await allowed("event", "schedule"))) return [];
     return reads.query<EventItem>("event", {
       where: [
         { field: "start", op: "gte", value: iso(today) },
@@ -59,7 +82,7 @@ export async function gather(
   };
 
   const mail = async (): Promise<MessageItem[]> => {
-    if (!on("mail") || !(await reads.allowed("message"))) return [];
+    if (!on("mail") || !(await allowed("message", "mail"))) return [];
     const unread = await reads.query<MessageItem>("message", {
       where: [
         { field: "unread", op: "eq", value: true },
@@ -138,7 +161,11 @@ export async function gather(
     quiet(mail()),
     quiet(ended()),
     tonight().catch(() => ({ tonight: [], running: [] })),
-    on("weather") ? options.weather(window.from, window.to).catch(() => undefined) : undefined,
+    on("weather")
+      ? within(options.weather(window.from, window.to), options.wait, undefined, () =>
+          late.add("weather"),
+        )
+      : undefined,
   ]);
   return {
     kind,
@@ -152,5 +179,6 @@ export async function gather(
     waiting: on("waiting") ? waitingNow(ctx.store) : [],
     tonight: t.tonight,
     running: t.running,
+    ...(late.size > 0 ? { late: [...late] } : {}),
   };
 }
