@@ -580,5 +580,8 @@
   "settingsUi.erisThreadsChips": "값 조각 보이기",
   "settingsUi.erisThreadsChipsHint": "빈 데스크 위 실 옆에 \"메일 3통 찾음\" 같은 최근 한 줄을 보여요. 화면을 공유하는 동안에는 보이지 않아요.",
   "settingsUi.erisThreadsOutside": "데스크 밖에도 보이기",
-  "settingsUi.erisThreadsOutsideHint": "데스크에서 꺼낸 창과 Eris가 쓰는 다른 앱 창까지 실이 닿아요. 그 창에서 일하는 동안만 차분하게 보이고, 화면을 공유하는 동안에는 보이지 않아요."
+  "settingsUi.erisThreadsOutsideHint": "데스크에서 꺼낸 창과 Eris가 쓰는 다른 앱 창까지 실이 닿아요. 그 창에서 일하는 동안만 차분하게 보이고, 화면을 공유하는 동안에는 보이지 않아요.",
+  "settingsUi.erisIslands": "작업 섬",
+  "settingsUi.erisIslandsOn": "작업 창을 섬에 모으기",
+  "settingsUi.erisIslandsOnHint": "Eris나 에이전트가 일하느라 연 창은 내 창 옆의 섬에 그 요청의 다른 창과 함께 모이고, 카드가 일마다 진행 상황을 알려 줘요. 내가 열어 달라고 한 창은 내 창 곁에 그대로 열려요. 끄면 모든 창이 평소 자리에 열려요."
 }

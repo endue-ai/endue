@@ -39,7 +39,10 @@ export function windowsFor(s: DeskState, t: ErisThread): string[] {
  * Whether a window is one `t` ends on: its place's window, else each that is its app's own surface
  * or holds one of its surfaces. A window out of the canvas is asked the same (`outside-threads.ts`).
  */
-export function endsIn(s: DeskState, t: ErisThread): (id: string) => boolean {
+export function endsIn(
+  s: DeskState,
+  t: Pick<ErisThread, "window" | "view" | "provider">,
+): (id: string) => boolean {
   const one = t.window ?? (t.view ? windowShowing(s, t.view) : undefined);
   if (one) return (id) => id === one;
   const app = t.provider;

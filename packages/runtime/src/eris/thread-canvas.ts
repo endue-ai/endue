@@ -18,6 +18,7 @@
  */
 import { parseColor } from "@endue-ai/ui/theme";
 import { showsOverApps } from "../attention/state";
+import { type IslandEndOf, islandEndIn } from "../islands/thread-end";
 import { windowsOf } from "../shell/actions";
 import { roundPoint } from "../shell/agent-links";
 import type { ShellCtx } from "../shell/context";
@@ -194,13 +195,17 @@ export function wayTo(
  */
 export type Placed = Way & { thread: PlacedThread; end: string; edge?: boolean; outside?: true };
 
-/** The ways of `threads`, one per end each has: to it on the screen, else to the screen's edge. */
+/**
+ * The ways of `threads`, one per end each has: to it on the screen, else to its island's card
+ * (`island`, ADR 0800), else to the screen's edge.
+ */
 export function waysOf(
   host: HTMLElement,
   boxes: ReadonlyMap<string, Box>,
   threads: readonly PlacedThread[],
   agent?: AgentEnd,
   outside?: ReadonlyMap<string, Box>,
+  island?: IslandEndOf,
 ): Placed[] {
   const from = erisAt(host);
   return threads.flatMap((thread): Placed[] => {
@@ -212,20 +217,29 @@ export function waysOf(
       const end = `outside:${thread.id}`;
       return [{ thread, end, ...straight, outside: true, ...(dives.length ? { dives } : {}) }];
     }
-    return endsOf(thread, boxes, agent).map((end) => {
+    /** The islands' cards this thread ends on already: one way to each. */
+    const cards = new Set<string>();
+    return endsOf(thread, boxes, agent).flatMap((end): Placed[] => {
       const edge = edgeToward(from, end.box, host.clientWidth, host.clientHeight);
-      const way = edge
-        ? wayToEnd(host, boxes, { id: end.id, box: { x: edge.x, y: edge.y, w: 0, h: 0 } })
-        : wayToEnd(host, boxes, end);
+      const card = edge ? island?.(end.id) : undefined;
+      if (card && cards.has(card.id)) return [];
+      if (card) cards.add(card.id);
+      const to = card ?? end;
+      const way =
+        edge && !card
+          ? wayToEnd(host, boxes, { id: end.id, box: { x: edge.x, y: edge.y, w: 0, h: 0 } })
+          : wayToEnd(host, boxes, to);
       const others = [...boxes].filter(([id]) => id !== end.id).map(([, b]) => b);
       const dives = divesOf(way, others, BODY_GAP);
-      return {
-        thread,
-        end: end.id,
-        ...way,
-        ...(dives.length ? { dives } : {}),
-        ...(edge ? { edge: true } : {}),
-      };
+      return [
+        {
+          thread,
+          end: to.id,
+          ...way,
+          ...(dives.length ? { dives } : {}),
+          ...(edge && !card ? { edge: true } : {}),
+        },
+      ];
     });
   });
 }
@@ -244,6 +258,7 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   /** The ways drawn last, which a press on the desk picks from. */
   let drawnWays: Placed[] = [];
   const agentEnd = agentEndIn(host, ctx);
+  const islandEnd = islandEndIn(host, ctx);
   const settings = ctx.runtime?.settings;
   /** The regions each thread read before its latest answer's, kept while it is drawn. */
   const earlier = earlierReads();
@@ -282,7 +297,8 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
     const boxes = windowBoxes(host, ctx);
     // Off, nothing of her work is drawn round the windows.
     const outside = outsideBoxes(s, host);
-    const ways = intensity === "off" ? [] : waysOf(host, boxes, threads, agentEnd, outside);
+    const ways =
+      intensity === "off" ? [] : waysOf(host, boxes, threads, agentEnd, outside, islandEnd);
     drawnWays = ways;
     // A task pointed at in the panel: its threads lit, the others dimmed, if it has any here.
     const lit = s.erisThreadLit;
@@ -346,7 +362,17 @@ export function mountThreadCanvas(host: HTMLElement, ctx: Ctx): () => void {
   const off = ctx.ticker.add(draw);
   const offStore = ctx.store.watch(
     // The canvas's zoom and pan move every window with it (ADR 0550).
-    (s) => [s.erisThreads, s.erisOutside, s.wm.front, s.floats, s.erisThreadLit, s.zoom, s.pan],
+    (s) => [
+      s.erisThreads,
+      s.erisOutside,
+      s.wm.front,
+      s.floats,
+      s.erisThreadLit,
+      s.zoom,
+      s.pan,
+      // An island's card moves between the edge of the app and its island (ADR 0800).
+      s.islands,
+    ],
     () => ctx.ticker.wake(),
   );
   const offShare = ctx.attention?.watch(() => ctx.ticker.wake());

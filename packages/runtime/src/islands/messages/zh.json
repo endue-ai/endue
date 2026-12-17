@@ -1,0 +1,22 @@
+{
+  "islands.show": "显示工作岛",
+  "islands.home": "回到我的工作",
+  "islands.homeShort": "我的工作",
+  "islands.go": "显示",
+  "islands.open": "打开",
+  "islands.label": "工作岛 {n}：{title}",
+  "islands.number": "{n} 号",
+  "islands.progress": "共 {total} 步，已完成 {done} 步",
+  "islands.more": "还有 {n} 项",
+  "islands.windows": "{n} 个窗口",
+  "islands.dismiss": "收起这个岛",
+  "islands.none": "没有这个工作岛",
+  "islands.noPlace": "这个岛还没有可显示的窗口",
+  "islands.notAway": "已经在看我的工作了",
+  "islands.stateWorking": "进行中",
+  "islands.stateWaiting": "等你处理",
+  "islands.stateQueued": "排队中",
+  "islands.stateDone": "已完成",
+  "islands.stateFailed": "失败",
+  "islands.stateStopped": "已停止"
+}

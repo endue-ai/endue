@@ -13,6 +13,7 @@ import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
 import type { PolicyHub } from "../hub";
+import { ISLANDS_SETTINGS } from "../islands/settings";
 import { LANGUAGE_SETTING } from "../policies/language";
 import { schemaFits } from "../settings";
 import { h } from "../shell/dom";
@@ -79,6 +80,8 @@ const DRAWN = new Set([
   ...Object.keys(CHECK_SETTINGS),
   // Settings › Eris voice's Work display (eris-threads.ts, ADR 0767).
   ...Object.keys(THREADS_SETTINGS),
+  // Settings › Eris voice's Work islands (eris-islands.ts, ADR 0800).
+  ...Object.keys(ISLANDS_SETTINGS),
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

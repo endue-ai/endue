@@ -76,11 +76,12 @@ export function talkReplyChip(ctx: Pick<ShellCtx, "store">) {
     const s = ctx.store.get();
     const reply = s.talkTo ? replyFor(s, s.talkTo) : undefined;
     el.hidden = !reply;
+    // Hidden, its button still names itself: every icon button of the desk does.
+    clear.setAttribute("aria-label", erisText(s.lang, "agentSaid.notFollowing"));
     if (!reply) return false;
     const words = erisText(s.lang, "agentSaid.following", { gist: reply.gist });
     if (text.textContent !== words) text.textContent = words;
     el.title = words;
-    clear.setAttribute("aria-label", erisText(s.lang, "agentSaid.notFollowing"));
     return true;
   };
   return { el, draw };

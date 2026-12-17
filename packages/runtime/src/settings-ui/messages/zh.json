@@ -580,5 +580,8 @@
   "settingsUi.erisThreadsChips": "显示数值标签",
   "settingsUi.erisThreadsChipsHint": "在空白桌面的线旁显示最新一行，例如“找到 3 封邮件”。共享屏幕时不显示。",
   "settingsUi.erisThreadsOutside": "在桌面外也显示",
-  "settingsUi.erisThreadsOutsideHint": "线会延伸到从桌面弹出的窗口，以及 Eris 正在使用的其他应用窗口。仅在她处理那里时平静地显示，共享屏幕时不显示。"
+  "settingsUi.erisThreadsOutsideHint": "线会延伸到从桌面弹出的窗口，以及 Eris 正在使用的其他应用窗口。仅在她处理那里时平静地显示，共享屏幕时不显示。",
+  "settingsUi.erisIslands": "工作岛",
+  "settingsUi.erisIslandsOn": "把工作窗口收进工作岛",
+  "settingsUi.erisIslandsOnHint": "Eris 或智能体为了工作而打开的窗口，会和这项请求的其他窗口一起收在你的窗口旁边的工作岛里，卡片会说明每项工作的进展。你让她打开的窗口仍然开在你的窗口旁边。关闭后，所有窗口都在平常的位置打开。"
 }

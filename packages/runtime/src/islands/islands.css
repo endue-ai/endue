@@ -1,0 +1,170 @@
+/* Her work's islands (islands/Islands.ts, ADR 0800). An island's region is framed on the open desk,
+   under its windows. Its card floats over the windows, as an agent's profile does (desk.floats): at
+   the right edge of the app while the island is out of sight, in the island's own column while the
+   person is at it. The card says the request, how it stands in one sentence, how far her plan is,
+   and a row per piece of work. The star is the one thing that moves on it. */
+
+.island-frames { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.island-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px dashed var(--desk-border);
+  border-radius: calc(var(--radius-lg) * 2);
+  background: color-mix(in srgb, var(--desk-card) 40%, transparent);
+}
+.island-frame[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
+}
+
+.islands { position: absolute; inset: 0; z-index: var(--z-float); pointer-events: none; }
+/* The cards of the islands out of sight: under the desktops, beside the rail, which the task panel
+   moves over (task-panel.css `--task-room`); at an island, under its card in its column. */
+.islands-edge { display: flex; flex-direction: column; gap: var(--space-2); width: 240px; }
+.islands > .islands-edge {
+  position: absolute;
+  top: calc(var(--space-16) + var(--space-5));
+  right: var(--bar-reach);
+  transition: translate var(--motion-base) var(--ease-out-expo);
+}
+.islands > .islands-edge[data-tasks="open"]:not(.is-out) { translate: calc(-1 * (360px + var(--space-3))) 0; }
+.islands-edge:empty { display: none; }
+
+.island-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 240px;
+  min-height: 0;
+}
+/* In its island's column: placed, and as large as the canvas is drawn, by Islands.ts. */
+.islands > .island-dock { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+.island-home { flex: none; pointer-events: auto; box-shadow: var(--desk-shadow-md); }
+
+.island-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: auto;
+}
+.island-card[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border));
+}
+.island-card[data-status="failed"] {
+  border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
+}
+
+.island-head { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.island-head > .task-status { flex: none; }
+/* The request is the press that brings the island into sight: the kit's button, with the card's look. */
+.island-card .btn.island-title {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.island-card .btn.island-title:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+.island-title:focus-visible { outline: 2px solid var(--desk-ring); outline-offset: 2px; }
+.island-title-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.island-card .icon-button.island-dismiss {
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+.island-card .icon-button.island-dismiss:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
+
+.island-meta { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.island-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.island-summary[data-tone="warning"] { color: var(--desk-warning-text); font-weight: 600; }
+.island-summary[data-tone="danger"] { color: var(--desk-danger-text); }
+.island-summary-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.island-progress { width: 100%; }
+
+.island-rows { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.island-row {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr) var(--space-4) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+}
+.island-row-who-mark { display: grid; place-items: center; color: var(--desk-text-muted); }
+.island-row-text { display: grid; min-width: 0; }
+.island-row-who,
+.island-row-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-row-what { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.island-row[data-state="waiting"] .island-row-what { color: var(--desk-warning-text); }
+.island-row[data-state="failed"] .island-row-what { color: var(--desk-danger-text); }
+.island-row-state { display: grid; place-items: center; width: var(--space-4); height: var(--space-4); color: var(--desk-text-muted); }
+.island-row-state[data-state="failed"] { color: var(--desk-danger); }
+.island-row-state[data-state="queued"]::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 1px solid var(--desk-text-muted);
+  border-radius: 50%;
+}
+.island-card .icon-button.island-row-open {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+.island-card .icon-button.island-row-open:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
+.island-more { color: var(--desk-text-muted); font-size: var(--text-xs); }
+
+@media (forced-colors: active) {
+  .island-card,
+  .island-frame { border-color: CanvasText; }
+}

@@ -1,0 +1,149 @@
+// Her work's islands as the desk shows them (ADR 0800): which lines of her work are islands, what
+// each card says, and when an ended one goes.
+import { describe, expect, it } from "vitest";
+import { emptyState } from "../shell/state";
+import { helper, row, task, tr, win } from "./fixtures";
+import { islandsOf, LINGER_MS, nextChange, waitingWindows } from "./model";
+
+function desk(windows: string[] = [], owned: Record<string, number> = {}) {
+  const s = emptyState("en");
+  return {
+    ...s,
+    wm: { ...s.wm, windows: { [s.wm.here]: windows.map((id) => win(id)) }, ids: windows },
+    islands: {
+      ...s.islands,
+      owned: Object.fromEntries(Object.entries(owned).map(([id, line]) => [id, { line }])),
+    },
+  };
+}
+
+describe("her work's islands", () => {
+  it("makes an island of a line with a window of its own, a row per place that works in it", () => {
+    const s = {
+      ...desk(["notes", "browser"], { browser: 1 }),
+      erisTasks: [
+        task(1, [row("browser", "working", { title: "Open the pricing page" })], {
+          plan: { total: 4, done: 1 },
+        }),
+      ],
+    };
+    const [island, ...rest] = islandsOf(s, tr, 2_000);
+    expect(rest).toEqual([]);
+    expect(island).toMatchObject({
+      line: 1,
+      n: 1,
+      task: 1,
+      title: "request 1",
+      group: "running",
+      status: "running",
+      progress: { done: 1, total: 4 },
+      windows: ["browser"],
+    });
+    expect(island?.summary.working).toBe(true);
+    expect(island?.rows).toEqual([
+      {
+        key: "app:browser",
+        kind: "app",
+        who: "browser",
+        what: "Open the pricing page",
+        state: "working",
+        windows: ["browser"],
+        provider: "browser",
+      },
+    ]);
+  });
+
+  it("is no island while the line only asked the desk's tools and opened nothing", () => {
+    const s = { ...desk(["notes"]), erisTasks: [task(1, [row("desk", "done")])] };
+    expect(islandsOf(s, tr, 2_000)).toEqual([]);
+  });
+
+  it("makes an island of work handed to an agent, with no window yet", () => {
+    const s = {
+      ...desk(["notes"]),
+      erisTasks: [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })],
+      helpers: [helper("h1")],
+    };
+    const [island] = islandsOf(s, tr, 2_000);
+    expect(island).toMatchObject({ group: "handed", status: "handed", windows: [] });
+    expect(island?.rows).toEqual([
+      {
+        key: "handed:h1",
+        kind: "agent",
+        who: "Claude Code",
+        what: "Compare the three price pages",
+        state: "working",
+        windows: [],
+        view: "local:claude",
+        agent: "claude",
+      },
+    ]);
+  });
+
+  it("lists what waits for the person first, and says which of its windows wait", () => {
+    const s = {
+      ...desk(["notes", "browser", "mail"], { browser: 1, mail: 2 }),
+      erisTasks: [
+        task(1, [row("browser", "working")]),
+        task(2, [row("mail", "needs", { title: "Send the summary" })], {
+          state: "waiting" as const,
+        }),
+      ],
+    };
+    const islands = islandsOf(s, tr, 2_000);
+    expect(islands.map((i) => [i.line, i.status])).toEqual([
+      [2, "waiting"],
+      [1, "running"],
+    ]);
+    expect(islands[0]?.summary.tone).toBe("warning");
+    expect(islands[0]?.rows[0]).toMatchObject({ state: "waiting", windows: ["mail"] });
+    expect(waitingWindows(s, 2, ["mail"])).toEqual(["mail"]);
+    expect(waitingWindows(s, 1, ["browser"])).toEqual([]);
+  });
+
+  it("gives a window no place of the line works in a row of its own, by its title", () => {
+    const s = {
+      ...desk(["notes", "sheet"], { sheet: 1 }),
+      erisTasks: [task(1, [], { state: "done" as const, endedAt: 500 })],
+    };
+    const [island] = islandsOf(s, tr, 2_000, (id) => `Title of ${id}`);
+    expect(island?.status).toBe("done");
+    expect(island?.rows).toEqual([
+      {
+        key: "window:sheet",
+        kind: "window",
+        who: "Title of sheet",
+        what: "",
+        state: "done",
+        windows: ["sheet"],
+      },
+    ]);
+  });
+
+  it("keeps an ended island while it has windows, and a minute longer without any", () => {
+    const ended = task(1, [row("mail", "failed", { message: "No network" })], {
+      state: "failed" as const,
+      endedAt: 10_000,
+    });
+    const withWindow = { ...desk(["notes", "mail"], { mail: 1 }), erisTasks: [ended] };
+    expect(islandsOf(withWindow, tr, 10_000 + LINGER_MS * 5)).toHaveLength(1);
+    const without = { ...desk(["notes"]), erisTasks: [ended] };
+    const [island] = islandsOf(without, tr, 10_000 + LINGER_MS - 1);
+    expect(island).toMatchObject({ status: "failed", group: "ended" });
+    expect(island?.progress).toBeUndefined();
+    expect(islandsOf(without, tr, 10_000 + LINGER_MS)).toEqual([]);
+    // The desk draws again when it goes.
+    expect(nextChange(without, 12_000)).toBe(10_000 + LINGER_MS);
+    expect(nextChange(without, 10_000 + LINGER_MS)).toBeUndefined();
+  });
+
+  it("shows no island the person put away, and only the windows of the desktop in front", () => {
+    const s = {
+      ...desk(["notes", "browser"], { browser: 1, elsewhere: 1 }),
+      erisTasks: [task(1, [row("browser", "working")])],
+    };
+    expect(islandsOf(s, tr, 2_000)[0]?.windows).toEqual(["browser"]);
+    const gone = { ...s, islands: { ...s.islands, gone: [1] } };
+    expect(islandsOf(gone, tr, 2_000)).toEqual([]);
+  });
+});

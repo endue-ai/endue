@@ -11,6 +11,7 @@
  * `trackTask`, which writes the store.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
+import { showsThePerson } from "../islands/opens";
 import type { Store } from "../shell/state";
 import { CHECK_COMMAND, mergeParts, type Part } from "./check";
 import { mergePlan, type Plan, PROGRESS_COMMAND } from "./progress";
@@ -65,6 +66,11 @@ export interface ErisTask {
   parts?: number;
   /** It sums the line's parts up once they all ended: it follows the line, after every part. */
   sums?: boolean;
+  /**
+   * How many of its calls under way open a window for the person (`islands/opens.ts`): a window
+   * that appears meanwhile is theirs, not an island's (ADR 0800).
+   */
+  shows?: number;
 }
 
 /** Ended tasks kept in the list. */
@@ -162,6 +168,7 @@ export function trackTask(
   const key = Math.max(0, ...tasks.map((t) => t.key)) + 1;
   const model = new TurnModel(line.trim(), now());
   const waits = new Set<string>();
+  const shows = new Set<string>();
   const task: ErisTask = {
     key,
     n: joining ? joining.n : freeNumber(tasks),
@@ -185,6 +192,11 @@ export function trackTask(
     named: (turnId) => change(() => ({ turnId })),
     step: (step) => {
       if (own(step.command)) return;
+      if (showsThePerson(step.command)) {
+        if (step.kind === "tool") shows.add(step.callId);
+        else shows.delete(step.callId);
+        change((t) => ((t.shows ?? 0) === shows.size ? {} : { shows: shows.size }));
+      }
       model.step(step, now());
       if (step.kind !== "tool") return open();
       open((t) => ({ now: nowOf(step), calls: t.calls + 1 }));
@@ -210,6 +222,7 @@ export function trackTask(
     split: (count) => change(() => ({ parts: count })),
     end: (reply) => {
       waits.clear();
+      shows.clear();
       model.end(reply, now());
       change((t) => {
         if (!isOpen(t)) return {};
@@ -222,6 +235,7 @@ export function trackTask(
           endedAt: now(),
           steps: model.rows(),
           ...(answer ? { answer, reply: kept } : {}),
+          ...(t.shows ? { shows: 0 } : {}),
         };
       });
     },

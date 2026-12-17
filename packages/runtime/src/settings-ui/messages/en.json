@@ -580,5 +580,8 @@
   "settingsUi.erisThreadsChips": "Show value chips",
   "settingsUi.erisThreadsChipsHint": "A thread shows its latest line, such as how many messages she found, over the open desk. Never while the screen is shared.",
   "settingsUi.erisThreadsOutside": "Show outside the desk",
-  "settingsUi.erisThreadsOutsideHint": "Her threads reach windows popped out of the desk and other apps' windows she works in, calm and only while she is at them. Never while the screen is shared."
+  "settingsUi.erisThreadsOutsideHint": "Her threads reach windows popped out of the desk and other apps' windows she works in, calm and only while she is at them. Never while the screen is shared.",
+  "settingsUi.erisIslands": "Work islands",
+  "settingsUi.erisIslandsOn": "Gather her work's windows in an island",
+  "settingsUi.erisIslandsOnHint": "A window that opens because Eris or an agent needed its app joins the rest of that request's windows in an island beside your own, and a card says how each piece of the work stands. Windows you ask her to open stay with yours. Off, every window opens in the usual place."
 }

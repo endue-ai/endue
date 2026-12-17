@@ -6,6 +6,7 @@ import { BATON_SETTINGS } from "../eris/baton";
 import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
+import { ISLANDS_SETTINGS } from "../islands/settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -317,6 +318,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   ...BATON_SETTINGS,
   // How strongly her work shows round the windows, and its chips (ADR 0767).
   ...THREADS_SETTINGS,
+  // Whether the windows her work opens gather in islands beside the person's (ADR 0800).
+  ...ISLANDS_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

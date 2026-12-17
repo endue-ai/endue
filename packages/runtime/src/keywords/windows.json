@@ -222,5 +222,27 @@
     "zh": ["删除桌面", "移除桌面"],
     "fr": ["supprimer le bureau"],
     "de": ["Desktop entfernen", "Desktop löschen"]
+  },
+  "desk.islands.show": {
+    "en": [
+      "work island",
+      "show the island",
+      "what are the agents doing",
+      "show her work",
+      "agents' windows"
+    ],
+    "ko": ["작업 섬", "섬 보여 줘", "에이전트 뭐 하고 있어", "작업 창 보기", "에이전트 창"],
+    "ja": ["作業アイランド", "アイランドを見せて", "エージェントは何してる", "作業のウィンドウ"],
+    "zh": ["工作岛", "看看工作岛", "智能体在做什么", "工作窗口"],
+    "fr": ["île de travail", "montrer l'île", "que font les agents", "fenêtres du travail"],
+    "de": ["Arbeitsinsel", "Insel zeigen", "was machen die Agenten", "Fenster der Arbeit"]
+  },
+  "desk.islands.home": {
+    "en": ["back to my work", "my windows", "leave the island", "go back"],
+    "ko": ["내 일로", "내 창으로", "섬에서 나가기", "돌아가기"],
+    "ja": ["自分の作業に戻る", "自分のウィンドウ", "アイランドから戻る"],
+    "zh": ["回到我的工作", "我的窗口", "离开工作岛"],
+    "fr": ["revenir à mon travail", "mes fenêtres", "quitter l'île"],
+    "de": ["zurück zu meiner Arbeit", "meine Fenster", "Insel verlassen"]
   }
 }

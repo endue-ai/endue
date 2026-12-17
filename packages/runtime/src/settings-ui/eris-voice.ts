@@ -42,6 +42,7 @@ import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
+import { mountIslandSettings } from "./eris-islands";
 import { mountKeepsSettings } from "./eris-keeps";
 import { erisLatency } from "./eris-latency";
 import { mountMetricsSettings } from "./eris-metrics";
@@ -268,6 +269,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const progress = mountProgressSettings(settings, language);
   // How strongly her work shows round the windows she uses (ADR 0767).
   const threads = mountThreadSettings(settings, language);
+  // Whether the windows her work opens gather in islands (ADR 0800).
+  const islands = mountIslandSettings(settings, language);
   // How she does, against her targets (ADR 0666).
   const metrics = mountMetricsSettings(settings, commands, language);
   // Everything she keeps about the person, to open or erase (ADR 0667).
@@ -308,6 +311,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     phrases.el,
     progress.el,
     threads.el,
+    islands.el,
     metrics.el,
     keeps.el,
     ...(voiceCheck ? [voiceCheck.el] : []),
@@ -327,6 +331,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       phrases.dispose();
       progress.dispose();
       threads.dispose();
+      islands.dispose();
       metrics.dispose();
       keeps.dispose();
       voiceCheck?.dispose();

@@ -584,5 +584,8 @@
   "settingsUi.erisThreadsChips": "Afficher les pastilles de valeur",
   "settingsUi.erisThreadsChipsHint": "Un fil affiche sa dernière ligne, comme le nombre de messages trouvés, sur le bureau libre. Jamais pendant un partage d'écran.",
   "settingsUi.erisThreadsOutside": "Afficher hors du bureau",
-  "settingsUi.erisThreadsOutsideHint": "Ses fils atteignent les fenêtres sorties du bureau et les fenêtres des autres apps où elle travaille, calmes et seulement pendant qu'elle y est. Jamais pendant un partage d'écran."
+  "settingsUi.erisThreadsOutsideHint": "Ses fils atteignent les fenêtres sorties du bureau et les fenêtres des autres apps où elle travaille, calmes et seulement pendant qu'elle y est. Jamais pendant un partage d'écran.",
+  "settingsUi.erisIslands": "Îles de travail",
+  "settingsUi.erisIslandsOn": "Regrouper les fenêtres de son travail dans une île",
+  "settingsUi.erisIslandsOnHint": "Une fenêtre qui s’ouvre parce qu’Eris ou un agent a eu besoin de son app rejoint les autres fenêtres de cette demande dans une île à côté des vôtres, et une carte indique où en est chaque partie du travail. Les fenêtres que vous lui demandez d’ouvrir restent avec les vôtres. Désactivé, chaque fenêtre s’ouvre à l’endroit habituel."
 }

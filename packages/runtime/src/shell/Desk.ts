@@ -35,6 +35,7 @@ import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountIslandCards } from "../islands/Islands";
 import { mountKeeps } from "../keeps/mount";
 import { stampWrites } from "../keeps/written";
 import { mountMetrics } from "../metrics/mount";
@@ -272,6 +273,8 @@ export function mountDesk(options: DeskOptions): Desk {
   pending.setState = eris.setState;
   // The agents called up float beside her, and each at work links to what it looks at (ADR 0460).
   parts.push(mountAgentFloats(modeLayer, ctx), mountAgentLinks(root, ctx));
+  // The windows her work opens gather in islands beside the person's, a card each (ADR 0800).
+  parts.push(mountIslandCards(root, modeLayer, ctx));
   parts.push(mountPan(root, ctx));
   // Cmd+drag on the empty desk: Pan, Arrange, Ask Eris or Select (ADR 0296).
   parts.push(mountSweep(root, ctx), defineSweepCommands(root, ctx));
