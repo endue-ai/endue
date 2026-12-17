@@ -164,6 +164,29 @@
   font-size: var(--text-xs);
 }
 
+/* Paper: a page drawn with the paper the desk shows now, its text and muted text on it. */
+.theme-paper-sample {
+  padding: var(--space-4);
+  border: var(--desk-border-width) solid var(--desk-paper-border);
+  border-radius: var(--radius-sm);
+  background: var(--desk-paper);
+  color: var(--desk-paper-text);
+}
+.theme-paper-sample-title {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-base);
+  font-weight: 600;
+}
+.theme-paper-sample-muted {
+  margin: 0;
+  color: var(--desk-paper-text-muted);
+  font-size: var(--text-sm);
+}
+.theme-paper-actions {
+  display: flex;
+  justify-content: flex-end;
+}
+
 .theme-fixes {
   max-height: 128px;
   overflow: auto;

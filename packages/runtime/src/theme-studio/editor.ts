@@ -1,6 +1,6 @@
 /**
- * The theme studio's editor (TS-03 to TS-05): a draft of a theme, tuned layer by layer while the whole
- * desk previews it, with the contrast gate's fixes listed beside the palette. Saving, exporting,
+ * The theme studio's editor (TS-03 to TS-05): a draft of a theme, tuned layer by layer (its paper too,
+ * LK-10) while the whole desk previews it, with the contrast gate's fixes listed beside the palette. Saving, exporting,
  * importing and deleting go through the core's theme.* methods when the runtime has them (`io`).
  */
 import type { ThemePackage } from "@endue-ai/bridge";
@@ -9,6 +9,7 @@ import { h, render } from "../shell/dom";
 import { type StudioCopy, type StudioLang, studioText } from "./copy";
 import { draftFrom, type Scheme, saveTheme } from "./draft";
 import { base64, fixesList, textField } from "./fields";
+import { paperSection } from "./paper";
 import {
   backdropSection,
   materialSection,
@@ -84,7 +85,10 @@ export function createEditor(deps: EditorDeps): Editor {
   const context = (): SectionContext => ({
     draft,
     scheme,
-    tokens: themes.state().tokens,
+    // What the desk draws now, read when asked: a section redrawn on its own sees the latest preview.
+    get tokens() {
+      return themes.state().tokens;
+    },
     tr,
     addFile(path, bytes) {
       const ext = path.split(".").pop() ?? "";
@@ -105,6 +109,7 @@ export function createEditor(deps: EditorDeps): Editor {
     const c = context();
     render(body, () => [
       paletteSection(c),
+      paperSection(c),
       materialSection(c),
       typeSection(c),
       shapeMotionSection(c),

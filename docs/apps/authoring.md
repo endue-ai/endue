@@ -572,9 +572,10 @@ the theme studio (the palette button at the top right, or Themes in the command 
 `desk.theme.use` or with `endue theme apply`.
 
 The studio makes themes too: "Tune a copy" (or `desk.theme.edit`) opens its editor on a copy of the
-selected theme, "New theme" on the endue theme. Every layer has its controls, fonts and backdrop images
-included; the whole desk shows the draft as it changes, the gate's fixes are listed under the palette,
-and Save keeps it as your own theme (`local.<name>`). A folder is how a theme lives in a repository, is
+selected theme, "New theme" on the endue theme. Every layer has its controls, fonts, backdrop images
+and paper included (a page in the paper with its text on it, and "Use Ink's paper" to take the layer
+out); the whole desk shows the draft as it changes, the gate's fixes are listed under the palette, and
+Save keeps it as your own theme (`local.<name>`). A folder is how a theme lives in a repository, is
 tested, and is published.
 
 ### The block
@@ -610,7 +611,7 @@ the other.
 
 ### Layers and presets
 
-Six layers, each with a default, so a palette alone is a theme:
+Seven layers, each with a default, so a palette alone is a theme:
 
 | Layer | Key | Values |
 | --- | --- | --- |
@@ -620,6 +621,7 @@ Six layers, each with a default, so a palette alone is a theme:
 | Shape | `shape` | `radius` none, subtle, soft or round; `density` compact, comfortable or spacious |
 | Motion | `motion` | `personality` snappy, smooth or calm |
 | Backdrop | `<scheme>.backdrop` | A `color`, a `gradient` of two to four colours at an `angle`, or an `image` with `fit` cover or tile; a `glow` |
+| Paper | `<scheme>.paper` | The page a person's document sits on (documents, slides, sheets, the reader): `surface`, `text`, `textMuted` and `border`. Left out, Ink's paper in both schemes |
 
 `<scheme>.terminal.ansi` gives the terminal its sixteen colours and `<scheme>.contrast` the palette's
 changes under high contrast. Radius, density, motion, type scale and shadow are presets: the runtime
@@ -633,6 +635,14 @@ and fills 3:1, and under high contrast 7:1 and 4.5:1. A foreground that falls sh
 lightness, as little as reaches the ratio; a ground never changes. Without a `contrast` palette a theme's
 high contrast is derived the same way from its own colours. Check your pairs in both schemes, so the
 gate has nothing to fix.
+
+Two roles came later and every theme answers them. The attention status (`statusAttention`,
+`statusAttentionSoft`, `statusAttentionText`) marks work that waits on the person: a status of its own,
+never a failure, so give it a hue apart from `danger`'s; its text reaches 4.5:1 on the card, the page and
+its soft surface. Paper is Ink's unless the theme means a paper of its own: then set `paper` in each
+scheme, usually the same in both so a document stays paper when the desk turns dark, with `text` and
+`textMuted` at 4.5:1 on `surface`. The built-in Paper & Ink and Amber CRT set their own; the others keep
+Ink's.
 
 ### Assets and limits
 

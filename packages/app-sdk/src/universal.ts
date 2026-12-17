@@ -328,9 +328,9 @@ function openPage(
   );
   if (page.title) {
     grid.setAttribute("aria-label", page.title);
-    // The page's title over its sections, across every column.
+    // The page's title over its sections, across every column: its first line, the briefing title.
     const heading = document.createElement("h2");
-    heading.setAttribute("class", "desk-universal-page-title");
+    heading.setAttribute("class", "desk-universal-page-title desk-brief");
     heading.setAttribute("style", "grid-column:1/-1;margin:0");
     heading.textContent = page.title;
     grid.append(heading);

@@ -453,7 +453,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 
 包发布之后，这一步就是 `pnpm create @endue-ai/app my-theme --kind theme`。模板包含两种 scheme 下的全部角色颜色、保持默认值的其余各层，以及说明每个值涂在哪里的 README；`examples/app-hello-theme` 是带一个字体和一个背景的最小主题。安装主题并不会应用它：当前生效的主题由设置 `desk.theme.active` 指定，可以在主题工作室（右上角的调色板按钮，或命令面板中的 Themes）、通过 `desk.theme.use` 或 `endue theme apply` 选择。
 
-主题工作室也能制作主题：“Tune a copy”（或 `desk.theme.edit`）以所选主题的副本打开编辑器，“New theme”则以 endue 主题打开。每一层都有对应的控件，包括字体和背景图片；整个桌面随草稿实时变化，门禁的修正列在调色板下方，Save 会把结果保存为你自己的主题（`local.<名称>`）。要把主题放进仓库、测试并发布，就用目录。
+主题工作室也能制作主题：“Tune a copy”（或 `desk.theme.edit`）以所选主题的副本打开编辑器，“New theme”则以 endue 主题打开。每一层都有对应的控件，包括字体、背景图片和纸张（纸张显示为一页带文字的纸，“Use Ink's paper”可去掉这一层）；整个桌面随草稿实时变化，门禁的修正列在调色板下方，Save 会把结果保存为你自己的主题（`local.<名称>`）。要把主题放进仓库、测试并发布，就用目录。
 
 ### theme 块
 
@@ -484,7 +484,7 @@ cargo run -p desk-cli -- theme apply local.my-theme
 
 ### 层与预设
 
-主题共六层，每层都有默认值，所以只有调色板也是一个完整的主题：
+主题共七层，每层都有默认值，所以只有调色板也是一个完整的主题：
 
 | 层 | 键 | 取值 |
 | --- | --- | --- |
@@ -494,12 +494,15 @@ cargo run -p desk-cli -- theme apply local.my-theme
 | 形状 | `shape` | `radius` none、subtle、soft 或 round；`density` compact、comfortable 或 spacious |
 | 动效 | `motion` | `personality` snappy、smooth 或 calm |
 | 背景 | `<scheme>.backdrop` | `color`，按 `angle` 绘制的 2–4 色 `gradient`，或 `fit` 为 cover 或 tile 的 `image`；以及 `glow` |
+| 纸张 | `<scheme>.paper` | 文档所在的页面（文档、幻灯片、表格、阅读器）：`surface`、`text`、`textMuted` 和 `border`。省略时两种 scheme 都用 Ink 的纸张 |
 
 `<scheme>.terminal.ansi` 为终端提供十六种颜色，`<scheme>.contrast` 给出高对比度下调色板的变化。圆角、密度、动效、字号倍率和阴影都是预设：运行时把每个名称转换成令牌（`docs/design-system.md` 的“Choosing a theme”），因此桌面重新调校预设时主题依然可用。数值都有范围，取值中不能出现 `url()`，所以任何有效的主题都始终可用。
 
 ### 门禁
 
 桌面会让它应用的每个主题都通过门禁（`@endue-ai/ui/theme`）：文字相对背景须达到 4.5:1，边框和填充 3:1，高对比度下分别为 7:1 和 4.5:1。达不到的前景色只调整其 OKLCH 明度，且只调到刚好达标；背景色从不改变。没有 `contrast` 调色板时，主题的高对比度也用同样的方法从它自己的颜色推导出来。请在两种 scheme 下检查颜色对，让门禁无需修正。
+
+后来加入的两个角色，每个主题也都要回应。注意状态（`statusAttention`、`statusAttentionSoft`、`statusAttentionText`）标出等待用户处理的工作：它是独立的状态，不是失败，所以请让它的色相与 `danger` 拉开距离；它的文字在卡片、页面和自身的浅色底上达到 4.5:1。除非主题想要自己的纸张，纸张都是 Ink 的。若要自己的纸张，就在每个 scheme 中设置 `paper`，通常两种 scheme 相同，好让桌面变暗时文档仍是纸张，并让 `text` 和 `textMuted` 在 `surface` 上达到 4.5:1。内置主题中 Paper & Ink 和 Amber CRT 有自己的纸张，其余使用 Ink 的纸张。
 
 ### 资源与限制
 

@@ -3,7 +3,7 @@
   "manifest": {
     "id": "market.graphite",
     "name": "Graphite",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "theme",
     "description": "Pencil greys with one signal orange: square corners, compact controls and snappy motion for long working days.",
     "theme": {
@@ -61,7 +61,10 @@
           "infoForeground": "#1f1f22",
           "infoText": "#2666b3",
           "infoSoft": "rgba(80, 144, 224, 0.16)",
-          "infoBorder": "rgba(80, 144, 224, 0.4)"
+          "infoBorder": "rgba(80, 144, 224, 0.4)",
+          "statusAttention": "#d35e7f",
+          "statusAttentionSoft": "rgba(211, 94, 127, 0.16)",
+          "statusAttentionText": "#a53a5a"
         },
         "material": {
           "border": 1,
@@ -109,7 +112,10 @@
           "infoForeground": "#17181c",
           "infoText": "#6cadff",
           "infoSoft": "rgba(108, 173, 255, 0.16)",
-          "infoBorder": "rgba(108, 173, 255, 0.4)"
+          "infoBorder": "rgba(108, 173, 255, 0.4)",
+          "statusAttention": "#e57693",
+          "statusAttentionSoft": "rgba(229, 118, 147, 0.16)",
+          "statusAttentionText": "#f791a9"
         },
         "material": {
           "border": 1,

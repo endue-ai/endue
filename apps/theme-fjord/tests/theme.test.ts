@@ -3,7 +3,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import type { AppManifest, ThemePackage } from "../../../packages/bridge/src/index";
-import { colors } from "../../../packages/ui/src/index";
+import { colors, paper } from "../../../packages/ui/src/index";
 import {
   compileTheme,
   contrast,
@@ -106,6 +106,20 @@ describe(ID, () => {
         "statusAttention",
       ])
         expect(Math.max(ratio(t, dot, "card"), outline), dot).toBeGreaterThanOrEqual(3);
+    });
+
+    it("answers the new roles: attention apart from danger, and keeps Ink's paper", () => {
+      const variant = theme()[scheme];
+      for (const name of ["statusAttention", "statusAttentionSoft", "statusAttentionText"])
+        expect(variant?.colors?.[name], name).toBeDefined();
+      // Needs the person is a status of its own, never a failure: its hue stands apart from danger's.
+      const apart = Math.abs(hue(variant?.colors?.statusAttention) - hue(variant?.colors?.danger));
+      expect(Math.min(apart, 360 - apart)).toBeGreaterThanOrEqual(12);
+      // No paper of its own: documents sit on Ink's, and every pair still passes over it.
+      expect(variant?.paper).toBeUndefined();
+      const t = { ...paper, ...tokens() };
+      expect(t.paper).toBe(paper.paper);
+      expect(gate(t).fixes).toEqual([]);
     });
 
     it("carries the feeling: cool blues over a gradient, blue terminal colours", () => {

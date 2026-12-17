@@ -95,9 +95,9 @@
         "secondary": "#f5deaa",
         "secondaryForeground": "#2a1a04",
         "statusActive": "#5a7a14",
-        "statusAttention": "#b3261e",
-        "statusAttentionSoft": "rgba(179, 38, 30, 0.1)",
-        "statusAttentionText": "#a3231c",
+        "statusAttention": "#d96383",
+        "statusAttentionSoft": "rgba(217, 99, 131, 0.12)",
+        "statusAttentionText": "#ad4261",
         "successFill": "#6a8a1a",
         "infoFill": "#3f74a6",
         "warningFill": "#c08a10",
@@ -136,6 +136,12 @@
         "image": "images/scanlines-light.png",
         "fit": "tile",
         "glow": "rgba(255, 200, 100, 0.25)"
+      },
+      "paper": {
+        "surface": "#fffaee",
+        "text": "#2a1a04",
+        "textMuted": "#6e4f1c",
+        "border": "#ecd5a4"
       },
       "terminal": {
         "ansi": [
@@ -215,9 +221,9 @@
         "secondary": "#34240d",
         "secondaryForeground": "#ffcf80",
         "statusActive": "#c6cf45",
-        "statusAttention": "#ff6a45",
-        "statusAttentionSoft": "rgba(255, 106, 69, 0.14)",
-        "statusAttentionText": "#ff8466",
+        "statusAttention": "#e6768e",
+        "statusAttentionSoft": "rgba(230, 118, 142, 0.14)",
+        "statusAttentionText": "#f891a5",
         "successFill": "#a8b23a",
         "infoFill": "#8aa3c9",
         "warningFill": "#e0c23c",
@@ -256,6 +262,12 @@
         "image": "images/scanlines-dark.png",
         "fit": "tile",
         "glow": "rgba(255, 150, 0, 0.12)"
+      },
+      "paper": {
+        "surface": "#fffaee",
+        "text": "#2a1a04",
+        "textMuted": "#6e4f1c",
+        "border": "#ecd5a4"
       },
       "terminal": {
         "ansi": [

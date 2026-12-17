@@ -240,21 +240,25 @@ At their defaults these tokens change nothing on screen.
 
 ## Choosing a theme
 
-A theme is an app of kind `theme` (`specs/app/v0/README.md`, ADR 0056, ADR 0057): six layers of
-values and its font and image files, no code. The setting `desk.theme.active` names the one in force
-(empty for the endue theme); installing a theme does not apply it. The theme studio, a system window
-of the shell (`desk.theme.studio`, or the palette button at the top right), lists the endue theme and
-every installed theme as cards drawn with their own tokens; focusing one previews it on the whole desk,
-Enter or a click applies it, and Escape puts back what was in force. "Tune a copy" (or
+A theme is an app of kind `theme` (`specs/app/v0/README.md`, ADR 0056, ADR 0057): seven layers of
+values (paper among them, ADR 0789) and its font and image files, no code. The setting
+`desk.theme.active` names the one in force (empty for the endue theme); installing a theme does not
+apply it. The theme studio, a system window of the shell (`desk.theme.studio`, or the palette button
+at the top right), lists the endue theme and every installed theme as cards drawn with their own
+tokens; focusing one previews it on the whole desk, Enter or a click applies it, and Escape puts back
+what was in force. "Tune a copy" (or
 `desk.theme.edit`) docks the studio to the right and opens its editor on a copy of the selected theme:
-every layer has its controls, the whole desk shows the draft as it changes, the gate's fixes are listed
-under the palette, and Save keeps it as the person's own theme (`local.<name>`, through `theme.save`,
-files the copy started with carried over by `copyFrom`). Import takes a `.desk-theme` file (or one
-dropped on the studio) and previews it; Export writes the selected theme as one. Describe (or
+every layer has its controls (Paper shows a page in the paper the desk draws now, its text and muted
+text on it, a colour for each of the scheme's `paper` values and "Use Ink's paper", which takes the
+layer out; the attention status sits with the other statuses), the whole desk shows the draft as it
+changes, the gate's fixes are listed under the palette, and Save keeps it as the person's own theme
+(`local.<name>`, through `theme.save`, files the copy started with carried over by `copyFrom`).
+Import takes a `.desk-theme` file (or one dropped on the studio) and previews it; Export writes the selected theme as one. Describe (or
 `desk.theme.describe` with `{ "text": "<sentence>" }`, which Eris runs when she is asked to change the
 desk's look, not the look of an app or page the person builds; "Send to Eris instead" hands a misfire
 back to her conversation) sends one sentence to the brain through `brain.ask` with the `propose_theme` tool (ADR 0059): the
-prompt holds the rules (the colour roles, the contrast pairs and the ranges below), the theme block's
+prompt holds the rules (the colour roles, the attention status and the paper layer with its pairs
+`paperText/paper` and `paperTextMuted/paper`, the contrast pairs and the ranges below), the theme block's
 schema, the values in force and the sentence, never files or the screen. The proposal is cleaned,
 previewed on the whole desk through the gate with its fixes listed, and then applied (saved as a
 `local.` theme whose `origin.prompt` holds the sentences), refined with another sentence over it, tuned in
