@@ -44,7 +44,6 @@
   font-size: var(--desk-text-xs);
 }
 .map-node[aria-current="true"] { background: var(--desk-hover); }
-.map-node[data-map-node="computer"] { font-size: var(--desk-text-xs); }
 #top-view[aria-pressed="true"] { background: var(--desk-hover); }
 .scene-footer {
   display: flex;
@@ -57,11 +56,11 @@
   background: transparent;
   border-radius: 0 0 var(--desk-radius-lg) var(--desk-radius-lg);
 }
-#scene-hint { margin: 0; font-size: var(--desk-text-xs); }
+#scene-hint { margin: 0; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 @media (forced-colors: active) {
   #spatial-scene { background: Canvas; color: CanvasText; }
   .map-node[aria-current="true"] { outline: 1px solid Highlight; }
 }
 @media (max-width: 400px) {
-  .map-node { font-size: var(--desk-text-xs); gap: var(--desk-space-1); padding-inline: var(--desk-space-1); }
+  .map-node { gap: var(--desk-space-1); padding-inline: var(--desk-space-1); }
 }

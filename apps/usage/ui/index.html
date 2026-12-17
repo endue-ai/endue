@@ -14,11 +14,14 @@
   </head>
   <body>
     <div id="main" hidden>
-      <header id="tools" class="desk-bar">
-        <h1 class="desk-bar-title" data-t="title"></h1>
-        <span class="desk-bar-spacer"></span>
-        <p id="counting" class="desk-muted" role="status" hidden></p>
-        <button id="strip-toggle" type="button" class="desk-btn desk-btn-quiet" data-t="strip.toggle"></button>
+      <header id="tools" class="desk-header">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title" data-t="title"></h1>
+          <p id="counting" class="desk-header-desc" role="status" hidden></p>
+        </div>
+        <div class="desk-header-actions">
+          <button id="strip-toggle" type="button" class="desk-btn desk-btn-quiet" data-t="strip.toggle"></button>
+        </div>
       </header>
       <div id="board">
         <nav id="accounts" data-label="accounts.label"></nav>

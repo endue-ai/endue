@@ -1,5 +1,6 @@
 {
   "title": "Partage d’écran",
+  "home.desc": "Voyez et utilisez l’écran d’un autre Mac de votre réseau.",
   "command.open": "Partage d’écran : afficher les ordinateurs",
   "command.connect": "Partage d’écran : se connecter à un ordinateur",
   "command.disconnect": "Partage d’écran : se déconnecter",

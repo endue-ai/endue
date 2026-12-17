@@ -49,6 +49,7 @@ export function slider(o) {
       o.onChange(undefined);
     },
     { class: "lm-ctl-reset", hidden: o.value === undefined },
+    12,
   );
   input.addEventListener("change", () => {
     reset.hidden = false;
@@ -164,11 +165,17 @@ export function chips(o) {
           "span.lm-chip",
           null,
           h("code", null, JSON.stringify(v).slice(1, -1)),
-          iconButton("x", t("ctl.remove", { value: v }), () => {
-            values = values.filter((_, j) => j !== i);
-            draw();
-            o.onChange(values);
-          }),
+          iconButton(
+            "x",
+            t("ctl.remove", { value: v }),
+            () => {
+              values = values.filter((_, j) => j !== i);
+              draw();
+              o.onChange(values);
+            },
+            {},
+            12,
+          ),
         ),
       ),
     );
@@ -203,7 +210,7 @@ export function section(title, ic, children, o = {}) {
       icon(ic),
       h("span", null, title),
       o.extra ?? null,
-      icon("chevronDown", "lm-caret"),
+      icon("chevronDown", "lm-caret", 14),
     ),
     h("div.lm-sec-body", null, children),
   );

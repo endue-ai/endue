@@ -179,6 +179,7 @@
   "ctl.remove": "Remove {value}",
   "ctl.reset": "Back to the default {name}",
   "discover.all": "All",
+  "discover.again": "Search again",
   "discover.none": "No GGUF repositories match.",
   "discover.prompt": "Search to see models.",
   "discover.pull.button": "Pull",

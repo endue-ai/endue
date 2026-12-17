@@ -77,7 +77,7 @@ describe("the Computer page's language", () => {
     expect(text("message")).toBe(ko("os.bundle", { bundle: "ai.endue.desktop" }));
     expect(text("stopped-text")).toBe(ko("stopped.on"));
     expect(text("apps")).toBe(ko("apps.every"));
-    expect(document.querySelector("#permissions strong")?.textContent).toBe(
+    expect(document.querySelector("#permissions .desk-list-title")?.textContent).toBe(
       ko("perm.accessibility"),
     );
     const field = document.getElementById("new-app") as HTMLInputElement;
@@ -95,7 +95,7 @@ describe("the Computer page's language", () => {
     expect(text("stopped-text")).toBe(de("stopped.on"));
     expect(text("status")).toBe(de("done.stopped"));
     expect(text("resume")).toBe(de("resume"));
-    expect(document.querySelector("#permissions strong")?.textContent).toBe(
+    expect(document.querySelector("#permissions .desk-list-title")?.textContent).toBe(
       de("perm.accessibility"),
     );
     expect(field.getAttribute("placeholder")).toBe(de("apps.example"));

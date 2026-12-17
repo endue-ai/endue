@@ -170,6 +170,7 @@
   "ctl.remove": "移除 {value}",
   "ctl.reset": "将 {name} 恢复为默认值",
   "discover.all": "全部",
+  "discover.again": "重新搜索",
   "discover.none": "没有匹配的 GGUF 仓库。",
   "discover.prompt": "搜索后即可查看模型。",
   "discover.pull.button": "Pull",

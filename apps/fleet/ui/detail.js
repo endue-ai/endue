@@ -44,7 +44,17 @@ export function createDetail(box, t, hooks) {
     for (const [id, value] of rows)
       list.append(text("dt", "", t(id)), text("dd", "", String(value)));
     const holds = hooks.holds(run);
-    box.replaceChildren(back, text("h2", "detail-title", String(run.title ?? "")), list);
+    // The detail opens with a page header: the run's title, and Back as its quiet action.
+    const words = doc.createElement("div");
+    words.className = "desk-header-text";
+    words.append(text("h2", "desk-header-title detail-title", String(run.title ?? "")));
+    const actions = doc.createElement("div");
+    actions.className = "desk-header-actions";
+    actions.append(back);
+    const header = doc.createElement("header");
+    header.className = "desk-header";
+    header.append(words, actions);
+    box.replaceChildren(header, list);
     if (holds) box.append(holds);
   };
   return {

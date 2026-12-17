@@ -15,7 +15,7 @@ body {
   padding: 0 var(--desk-space-3);
   background: var(--desk-surface);
   color: var(--desk-text);
-  border: var(--desk-border-width) solid var(--desk-accent);
+  border: var(--desk-border-width) solid var(--desk-border);
   border-radius: var(--desk-radius-lg);
   font-size: var(--desk-text-sm);
 }
@@ -24,19 +24,9 @@ body {
   display: none;
 }
 
-#banner[data-stopped="true"] {
-  border-color: var(--desk-border);
-}
-
-.dot {
-  width: var(--desk-space-2);
-  height: var(--desk-space-2);
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-accent);
-}
-
-#banner[data-stopped="true"] .dot {
-  background: var(--desk-text-muted);
+/* The star while an agent acts; after a stop nobody is at work, and it goes. */
+#banner[data-stopped="true"] .desk-star {
+  display: none;
 }
 
 .words {
@@ -50,6 +40,7 @@ body {
 #banner-key {
   overflow: hidden;
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

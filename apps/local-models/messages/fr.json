@@ -186,6 +186,7 @@
   "ctl.remove": "Retirer {value}",
   "ctl.reset": "Rétablir la valeur par défaut : {name}",
   "discover.all": "Tout",
+  "discover.again": "Chercher à nouveau",
   "discover.none": "Aucun dépôt GGUF ne correspond.",
   "discover.prompt": "Lancez une recherche pour voir des modèles.",
   "discover.pull.button": "Pull",

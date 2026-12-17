@@ -34,8 +34,6 @@
 .lm-search-wrap > .lm-icon {
   position: absolute;
   left: 10px;
-  width: 15px;
-  height: 15px;
   pointer-events: none;
 }
 
@@ -56,11 +54,9 @@
 
 .lm-group-title {
   margin: var(--desk-space-3) var(--desk-space-2) var(--desk-space-1);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--lm-faint);
+  color: var(--desk-text-muted);
 }
 
 .lm-thread {
@@ -98,8 +94,6 @@
 }
 
 .lm-thread-pin {
-  width: 12px;
-  height: 12px;
   color: var(--desk-text-muted);
 }
 

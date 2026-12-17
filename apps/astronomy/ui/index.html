@@ -16,9 +16,11 @@
   </head>
   <body>
     <main>
-      <header class="mast">
-        <h1 data-word="title">Solar system</h1>
-        <nav class="desk-tabs" aria-label="Views" data-label="views">
+      <header class="desk-header mast">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title" data-word="title">Solar system</h1>
+        </div>
+        <nav class="desk-header-actions desk-tabs" aria-label="Views" data-label="views">
           <button
             class="desk-tab"
             data-tab="orbits"
@@ -124,6 +126,7 @@
             <h2 id="system-title"></h2>
             <button class="desk-btn desk-btn-quiet" id="home" data-word="back"></button>
           </div>
+          <!-- icon: own (the orbits drawn to scale, a diagram) -->
           <svg
             id="chart"
             viewBox="0 0 640 370"
@@ -176,6 +179,7 @@
             <p id="calendar-zone"></p>
           </div>
           <div class="phase">
+            <!-- icon: own (the Moon's phase, drawn as it is lit) -->
             <svg viewBox="-22 -22 44 44" aria-hidden="true">
               <circle r="20"></circle>
               <path id="phase-lit"></path>

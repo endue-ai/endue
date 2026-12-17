@@ -118,7 +118,7 @@ export function composerView(app) {
     const { generating, selected, thread, preparing } = S.get();
     const busy = Boolean(generating);
     const model = thread?.model ?? selected;
-    fill(send, icon(busy ? "stop" : "send"));
+    fill(send, busy ? icon("stop", "", 14) : icon("send"));
     send.title = busy ? t("composer.stopHint") : t("composer.sendHint");
     send.setAttribute("aria-label", busy ? t("composer.stop") : t("composer.send"));
     send.dataset.busy = busy ? "1" : "";

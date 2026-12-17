@@ -30,6 +30,7 @@ export function createFlat(scene, { onPick, name }) {
   const base = 34;
   const top = base + 14 + blocks * row;
   const height = top + 18;
+  // icon: own (the diagram itself, a drawing and not an icon of the set)
   const svg = el("svg", { class: "lm-in-flat", viewBox: `0 0 ${W} ${height}`, role: "img" });
   const y = (/** @type {number} */ up) => height - up;
   /** @type {Map<string, SVGElement>} */
@@ -62,6 +63,8 @@ export function createFlat(scene, { onPick, name }) {
         x: x + w / 2,
         y: y(up + h / 2) + 2.5,
         "text-anchor": "middle",
+        // The diagram's own label, in its viewBox's units: it grows and shrinks with the drawing.
+        "font-size": 5.5,
         class: "lm-in-type",
       });
       label.textContent = part.type;

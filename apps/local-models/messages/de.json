@@ -182,6 +182,7 @@
   "ctl.remove": "{value} entfernen",
   "ctl.reset": "{name} auf Standard zurücksetzen",
   "discover.all": "Alle",
+  "discover.again": "Erneut suchen",
   "discover.none": "Keine GGUF-Repositories gefunden.",
   "discover.prompt": "Suchen Sie, um Modelle zu sehen.",
   "discover.pull.button": "Pull",

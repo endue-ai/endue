@@ -8,11 +8,10 @@
   --lm-raised: color-mix(in srgb, var(--desk-text) 5%, var(--desk-card));
   --lm-hover: color-mix(in srgb, var(--desk-text) 6%, transparent);
   --lm-sunk: color-mix(in srgb, var(--desk-background) 60%, var(--desk-card));
-  --lm-select: color-mix(in srgb, var(--desk-primary) 14%, transparent);
-  --lm-select-line: color-mix(in srgb, var(--desk-primary) 55%, transparent);
+  --lm-select: var(--desk-hover);
+  --lm-select-line: color-mix(in srgb, var(--desk-text) 35%, transparent);
   --lm-faint: color-mix(in srgb, var(--desk-text-muted) 72%, transparent);
-  --lm-user: color-mix(in srgb, var(--desk-primary) 13%, var(--desk-card));
-  --lm-glow: color-mix(in srgb, var(--desk-primary) 22%, transparent);
+  --lm-user: var(--lm-raised);
   --lm-ok: var(--desk-success);
   --lm-warn: var(--desk-warning);
   --lm-bad: var(--desk-danger);
@@ -52,21 +51,7 @@ body {
   display: none;
 }
 
-.lm-icon {
-  width: 1.15em;
-  height: 1.15em;
-  flex: none;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
 
-.lm-icon-btn .lm-icon {
-  width: 18px;
-  height: 18px;
-}
 
 .lm-muted {
   color: var(--desk-text-muted);
@@ -98,19 +83,10 @@ body {
   height: 36px;
   margin-bottom: var(--desk-space-3);
   border-radius: var(--desk-radius-lg);
-  color: var(--desk-primary-foreground);
-  background: linear-gradient(
-    145deg,
-    var(--desk-primary),
-    color-mix(in srgb, var(--desk-primary) 55%, var(--desk-chart-5))
-  );
-  box-shadow: 0 6px 18px var(--lm-glow);
+  color: var(--desk-text);
+  background: var(--lm-raised);
 }
 
-.lm-mark .lm-icon {
-  width: 20px;
-  height: 20px;
-}
 
 .lm-rail-list {
   display: flex;
@@ -131,10 +107,6 @@ body {
   color: var(--desk-text-muted);
 }
 
-.lm-rail-btn .lm-icon {
-  width: 20px;
-  height: 20px;
-}
 
 .lm-rail-label {
   font-size: var(--desk-text-2xs);
@@ -147,7 +119,7 @@ body {
 }
 
 .lm-rail-btn[aria-current="page"] {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
   background: var(--lm-select);
 }
 
@@ -161,8 +133,7 @@ body {
 
 .lm-status-dot,
 .lm-server-dot,
-.lm-pill-dot,
-.lm-live-dot {
+.lm-pill-dot {
   display: inline-block;
   width: 8px;
   height: 8px;
@@ -203,11 +174,6 @@ body {
 .lm-pill-dot[data-state="ready"] {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--lm-faint);
-}
-
-.lm-live-dot {
-  background: var(--desk-primary);
-  animation: lm-pulse calc(var(--desk-motion-slow) * 2.5) var(--desk-easing) infinite;
 }
 
 @keyframes lm-pulse {
@@ -262,17 +228,6 @@ body {
   height: var(--desk-border-width);
   margin: var(--desk-space-1) var(--desk-space-2);
   background: var(--lm-line);
-}
-
-.lm-kbd {
-  padding: 1px 6px;
-  border: var(--desk-border-width) solid var(--lm-line);
-  border-bottom-width: 2px;
-  border-radius: var(--desk-radius-sm);
-  font-family: var(--desk-font-sans);
-  font-size: var(--desk-text-2xs);
-  color: var(--desk-text-muted);
-  background: var(--lm-panel);
 }
 
 /* Toasts */

@@ -34,6 +34,7 @@ export function pathOf(points, now, spanMs) {
 
 /** @param {string} [color] */
 export function createSpark(color = "var(--desk-chart-1)") {
+  // icon: own (a reading's line, a drawing and not an icon of the set)
   const el = document.createElementNS(SVG, "svg");
   const line = document.createElementNS(SVG, "path");
   const attributes = {

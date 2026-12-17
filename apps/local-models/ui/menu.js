@@ -34,7 +34,7 @@ export function openMenu(at, entries) {
         },
         entry.icon ? icon(entry.icon) : h("span.lm-menu-gap"),
         h("span.lm-menu-label", null, entry.label),
-        entry.hint ? h("kbd.lm-kbd", null, entry.hint) : null,
+        entry.hint ? h("kbd.desk-kbd", null, entry.hint) : null,
       ),
     );
   }
