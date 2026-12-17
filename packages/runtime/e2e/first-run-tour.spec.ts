@@ -178,7 +178,9 @@ test.describe("first run, scenes 6-10", () => {
     const frame = await open(page, "?resume=task&name=Ada&connect=calendar");
     await pickTask(page, frame, "What's on tomorrow?");
     await run(page, 3500);
-    expect(await frameTree(frame)).toMatchSnapshot("first-screen-plus-3500ms.json");
+    // Her idle float follows the clock from the start, which the waits before the task step
+    // through by whole steps: the same screen holds her a few hundredths of a pixel higher or lower.
+    expect(await frameTree(frame, ".eris-body")).toMatchSnapshot("first-screen-plus-3500ms.json");
   });
 
   test("submitting before the choices appear leaves no buttons from the last question", async ({

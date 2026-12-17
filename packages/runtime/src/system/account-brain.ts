@@ -87,16 +87,19 @@ export function brainChoice(ctx: ShellCtx, s: DeskState): Child[] {
 
 /** The connections as choices of the talk brain, drawn once the desk lists them; none: nothing. */
 function connectionRow(ctx: ShellCtx, s: DeskState): Child {
+  // Hidden until a connection is listed: an empty group would draw an empty strip.
   const row = h("div", {
     class: "segmented brain-connections",
     role: "radiogroup",
     "aria-label": ctx.tr("custom"),
+    hidden: true,
   });
   const chosen = s.brain.brain === "custom" ? s.brain.connection : undefined;
   void Promise.resolve(ctx.runtime.commands.run("desk.brain.list"))
     .then((listed) => {
       const connections = (listed as { connections?: { id: string; name: string }[] } | undefined)
         ?.connections;
+      row.hidden = !connections?.length;
       for (const c of connections ?? []) {
         const on = c.id === chosen;
         row.append(

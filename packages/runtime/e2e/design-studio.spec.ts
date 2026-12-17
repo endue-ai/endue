@@ -102,8 +102,10 @@ test("the brain popover's segments take a design system's tab height and hold th
   await page.click('[data-key="account-profile"]');
   await page.click('[data-key="account-brain"]');
   const popover = page.locator('[data-popover="brain"]');
+  // Eris's own brains; the person's connections have a group of their own below.
+  const brains = popover.getByRole("radiogroup", { name: "Brain", exact: true });
   const segments = async () => ({
-    ...(await popover.locator(".segmented").evaluate((group) => ({
+    ...(await brains.evaluate((group) => ({
       padding: getComputedStyle(group).padding,
       height: group.getBoundingClientRect().height,
       segments: [...new Set([...group.children].map((el) => el.getBoundingClientRect().height))],

@@ -8,7 +8,7 @@
  * a listen that heard a voice (ADR 0780): a silent one, or one stopped unread, asks no one. The
  * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613). A line
  * that has words so far is not held up for the recogniser's final ones: those words stood through
- * the pause that ended the line, so the final words are awaited only `QUICK_FINAL_MS` (#1651).
+ * the pause that ended the line, so the final words are awaited only `QUICK_FINAL_MS` (issue 1651).
  */
 import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
