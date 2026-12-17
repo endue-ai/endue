@@ -1,0 +1,158 @@
+//! A desk for the quick path's tests (ADR 0462, ADR 0472, ADR 0800): brain-echo is the brain, the
+//! System app's commands are registered, and a fake decision model answers step three.
+#![allow(dead_code)]
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::Arc;
+use std::sync::mpsc::Receiver;
+use std::time::Duration;
+
+use desk_brain_endue::HttpBrain;
+use desk_core::{BrainOptions, Core, Delivery};
+use desk_intent::fake::FakeDecisions;
+use desk_intent::{Scored, Thresholds};
+use serde_json::{Value, json};
+
+use crate::common::Echo;
+use crate::support::*;
+
+pub const SYSTEM: &str = "endue.system";
+pub const MODEL: &str = "provider/model-1";
+
+pub fn thresholds() -> Thresholds {
+    let scored = Scored {
+        model: MODEL.into(),
+        threshold: 0.8,
+        stricter: 0.9,
+        false_acts: 0.0,
+        acts: 0.8,
+        examples: 40,
+    };
+    let langs = [
+        ("en".to_owned(), Some(scored.clone())),
+        ("ko".to_owned(), Some(scored)),
+    ];
+    Thresholds(BTreeMap::from(langs))
+}
+
+/// A desk on brain-echo with the System app's commands registered; `decisions` answers step three.
+pub fn desk(
+    tag: &str,
+    echo: &Echo,
+    decisions: Option<Arc<FakeDecisions>>,
+) -> (Arc<Core>, Receiver<Delivery>) {
+    desk_in(&home(tag), echo, decisions)
+}
+
+pub fn desk_in(
+    home: &Path,
+    echo: &Echo,
+    decisions: Option<Arc<FakeDecisions>>,
+) -> (Arc<Core>, Receiver<Delivery>) {
+    let options = BrainOptions {
+        retry: Duration::from_millis(50),
+        ..BrainOptions::default()
+    };
+    let mut core = Core::new(roots(home))
+        .with_prompter(NeverAsk)
+        .with_brain(Arc::new(HttpBrain::new(echo.url()).unwrap()), options);
+    if let Some(decisions) = decisions {
+        core = core.with_decisions(decisions, thresholds());
+    }
+    // As desk-boot's grant_runtime: keys run commands for the person, whoever provides them.
+    let invoke = json!({ "permission": "cmd:invoke", "ids": ["*"] });
+    for permission in [
+        manage(),
+        app_manage(),
+        json!({ "permission": "brain:converse" }),
+        invoke,
+    ] {
+        grant(&core, "desk", permission);
+    }
+    let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/system");
+    assert!(core.install_app(&app, true).built_in);
+    set_enabled(&core, SYSTEM, true);
+    for act in ["mute", "volume", "wifi", "lock", "appearance", "screenshot"] {
+        let id = format!("{SYSTEM}.{act}");
+        call(
+            &core,
+            SYSTEM,
+            "cmd.register",
+            json!({ "id": id, "title": act }),
+        )
+        .unwrap();
+    }
+    let deliveries = core.events().subscribe_addressed();
+    // The brain's turns ask the core before the brain hears them.
+    let core = Arc::new(core);
+    core.route_tools();
+    (core, deliveries)
+}
+
+/// What one turn did: the commands it invoked with their args, its tool steps and what was said.
+#[derive(Debug, Default)]
+pub struct Turn {
+    pub invoked: Vec<(String, Value)>,
+    pub tools: Vec<Value>,
+    pub said: String,
+    pub completed: bool,
+}
+
+pub fn say(
+    core: &Core,
+    deliveries: &Receiver<Delivery>,
+    line: &str,
+    attachments: Option<Value>,
+) -> Turn {
+    let mut params = json!({ "text": line, "scope": { "permission": "brain:converse" } });
+    if let Some(attachments) = attachments {
+        params["attachments"] = attachments;
+    }
+    let turn = call(core, "desk", "brain.say", params).unwrap()["turnId"]
+        .as_str()
+        .unwrap()
+        .to_owned();
+    let mut seen = Turn::default();
+    loop {
+        let delivery = deliveries
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a delivery within 10 s");
+        let event = serde_json::to_value(delivery.event).unwrap();
+        let data = &event["data"];
+        match event["event"].as_str().unwrap_or("") {
+            "cmd.invoked" => {
+                seen.invoked.push((
+                    data["id"].as_str().unwrap().to_owned(),
+                    data["args"].clone(),
+                ));
+                let answer = json!({ "invocationId": data["invocationId"],
+                    "result": { "done": true }, "gist": "Done" });
+                call(core, SYSTEM, "cmd.answer", answer).unwrap();
+            }
+            "brain.turn" if data["turnId"] == turn.as_str() => match data["kind"].as_str().unwrap()
+            {
+                "tool" | "tool-result" => seen.tools.push(data["tool"].clone()),
+                "delta" => seen.said.push_str(data["text"].as_str().unwrap_or("")),
+                "completed" => {
+                    seen.completed = true;
+                    return seen;
+                }
+                "error" => return seen,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+}
+
+/// The brain took the line: brain-echo said it back, and nothing ran.
+pub fn went_to_brain(turn: &Turn, line: &str) {
+    assert!(turn.completed, "{turn:?}");
+    assert!(turn.invoked.is_empty(), "{line}: {turn:?}");
+    assert!(
+        turn.said.contains(line.trim()),
+        "{line}: the brain answered {:?}",
+        turn.said
+    );
+}

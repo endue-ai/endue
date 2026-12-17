@@ -7201,6 +7201,29 @@ pub struct BrainStopResult {
     pub stopped: bool,
 }
 
+/// Read the person's line while they still say it (ADR 0800): the core asks the decision model about the words so far on a thread of its own, answers at once, and tells the runtime with brain.foreseen. The quick path at the line's end takes that decision for the same words instead of asking again. Only the runtime calls it, while her ear is open.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainForeseeRequest {
+    pub id: RequestId,
+    pub method: BrainForeseeRequestMethod,
+    pub params: BrainForeseeParams,
+}
+
+/// Parameters of brain.foresee: the words heard so far. Lines are the same line when their letters and digits match, case aside; such words already asked are not asked again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainForeseeParams {
+    pub text: String,
+}
+
+/// Result of brain.foresee: whether the decision model is asked about these words, or was already. False where the quick path asks no decision model (signed out, offline, another brain, a language with no scored thresholds): the runtime asks no more for this line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainForeseeResult {
+    pub asked: bool,
+}
+
 /// Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken "stop everything" and the shell's shortcut.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -8217,6 +8240,23 @@ pub struct BrainHaltedData {
     pub stopped: Option<BrainHalted>,
 }
 
+/// What the decision model read of words brain.foresee asked about (ADR 0800). Sent to the runtime alone, once per words asked, and only when the model answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainForeseenEvent {
+    pub event: BrainForeseenEventEvent,
+    pub data: BrainForeseenData,
+}
+
+/// Payload of brain.foreseen: the words as asked, and how likely the model holds the line finished, 0 to 1 (absent when it did not say).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainForeseenData {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finished: Option<f64>,
+}
+
 /// Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -8397,6 +8437,7 @@ pub enum BridgeRequest {
     BrainAsk(BrainAskRequest),
     BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
+    BrainForesee(BrainForeseeRequest),
     BrainHalt(BrainHaltRequest),
     BrainUndo(BrainUndoRequest),
     BrainActs(BrainActsRequest),
@@ -8813,6 +8854,7 @@ pub enum BridgeEvent {
     UiSurfaceClosed(UiSurfaceClosedEvent),
     BrainTurn(BrainTurnEvent),
     BrainHalted(BrainHaltedEvent),
+    BrainForeseen(BrainForeseenEvent),
     CmdChanged(CmdChangedEvent),
     CmdInvoked(CmdInvokedEvent),
     CmdAnswered(CmdAnsweredEvent),
@@ -24949,6 +24991,14 @@ pub enum BrainStopRequestMethod {
     BrainStop,
 }
 
+/// The `method` of [`BrainForeseeRequest`]: always `"brain.foresee"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainForeseeRequestMethod {
+    #[default]
+    #[serde(rename = "brain.foresee")]
+    BrainForesee,
+}
+
 /// The `method` of [`BrainHaltRequest`]: always `"brain.halt"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BrainHaltRequestMethod {
@@ -25171,6 +25221,14 @@ pub enum BrainHaltedEventEvent {
     #[default]
     #[serde(rename = "brain.halted")]
     BrainHalted,
+}
+
+/// The `event` of [`BrainForeseenEvent`]: always `"brain.foreseen"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainForeseenEventEvent {
+    #[default]
+    #[serde(rename = "brain.foreseen")]
+    BrainForeseen,
 }
 
 /// The `method` of [`CatalogGetRequest`]: always `"catalog.get"`.

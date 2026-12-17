@@ -107,6 +107,7 @@ mod core_endue_sync;
 mod core_endue_voice;
 mod core_events;
 mod core_files_gesture;
+mod core_foresee;
 mod core_fs;
 mod core_fs_url;
 mod core_halt;

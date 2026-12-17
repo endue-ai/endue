@@ -154,6 +154,22 @@ describe("the shell bridge over the core", () => {
     });
   });
 
+  test("her line is read while the person says it (ADR 0800)", async () => {
+    const { stub, bridge, calls } = setup({ "brain.foresee": () => ({ asked: true }) });
+    const heard: Array<[string, number | undefined]> = [];
+    const off = bridge.foresee?.onForeseen((text, finished) => heard.push([text, finished]));
+    await expect(bridge.foresee?.ask("mute the sound")).resolves.toBe(true);
+    expect(calls()).toEqual([{ method: "brain.foresee", params: { text: "mute the sound" } }]);
+    stub.emit({ event: "brain.foreseen", data: { text: "mute the sound", finished: 0.94 } });
+    stub.emit({ event: "brain.foreseen", data: { text: "and" } });
+    off?.();
+    stub.emit({ event: "brain.foreseen", data: { text: "late", finished: 0.1 } });
+    expect(heard).toEqual([
+      ["mute the sound", 0.94],
+      ["and", undefined],
+    ]);
+  });
+
   test("brain.say sends the desk the person sees with the line (ADR 0109)", async () => {
     const { stub, bridge, calls } = setup({ "brain.say": () => ({ turnId: "t7" }) });
     const desk = {

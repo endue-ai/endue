@@ -4,6 +4,7 @@
  */
 import type { AudioLang, Language } from "@endue-ai/bridge";
 import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
+import type { Foresight } from "./foresee";
 import type { ErisState } from "./states";
 
 /** Where the user's voice comes from during a turn. */
@@ -107,6 +108,8 @@ export interface HandsFree {
 
 export interface TalkDeps {
   lang(): Language;
+  /** The words so far read by the desk's decision model (ADR 0800); absent where it cannot. */
+  foresight?: Foresight;
   /** Hands-free use while the person has it on; undefined otherwise. */
   handsFree?(): HandsFree | undefined;
   /** False where her name, not the end of a line, opens her ear again (ADR 0503). */

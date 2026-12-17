@@ -4421,6 +4421,23 @@ export interface BrainStopResult {
   stopped: boolean;
 }
 
+/** Read the person's line while they still say it (ADR 0800): the core asks the decision model about the words so far on a thread of its own, answers at once, and tells the runtime with brain.foreseen. The quick path at the line's end takes that decision for the same words instead of asking again. Only the runtime calls it, while her ear is open. */
+export interface BrainForeseeRequest {
+  id: RequestId;
+  method: "brain.foresee";
+  params: BrainForeseeParams;
+}
+
+/** Parameters of brain.foresee: the words heard so far. Lines are the same line when their letters and digits match, case aside; such words already asked are not asked again. */
+export interface BrainForeseeParams {
+  text: string;
+}
+
+/** Result of brain.foresee: whether the decision model is asked about these words, or was already. False where the quick path asks no decision model (signed out, offline, another brain, a language with no scored thresholds): the runtime asks no more for this line. */
+export interface BrainForeseeResult {
+  asked: boolean;
+}
+
 /** Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken "stop everything" and the shell's shortcut. */
 export interface BrainHaltRequest {
   id: RequestId;
@@ -5095,6 +5112,18 @@ export interface BrainHaltedData {
   stopped?: BrainHalted;
 }
 
+/** What the decision model read of words brain.foresee asked about (ADR 0800). Sent to the runtime alone, once per words asked, and only when the model answered. */
+export interface BrainForeseenEvent {
+  event: "brain.foreseen";
+  data: BrainForeseenData;
+}
+
+/** Payload of brain.foreseen: the words as asked, and how likely the model holds the line finished, 0 to 1 (absent when it did not say). */
+export interface BrainForeseenData {
+  text: string;
+  finished?: number;
+}
+
 /** Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089). */
 export interface BrainTurnData {
   turnId: string;
@@ -5233,6 +5262,7 @@ export type BridgeRequest =
   | BrainAskRequest
   | BrainRunRequest
   | BrainStopRequest
+  | BrainForeseeRequest
   | BrainHaltRequest
   | BrainUndoRequest
   | BrainActsRequest
@@ -5619,6 +5649,7 @@ export type BridgeEvent =
   | UiSurfaceClosedEvent
   | BrainTurnEvent
   | BrainHaltedEvent
+  | BrainForeseenEvent
   | CmdChangedEvent
   | CmdInvokedEvent
   | CmdAnsweredEvent
@@ -15402,6 +15433,7 @@ export interface BridgeMethodMap {
   "brain.ask": { params: BrainAskParams; result: BrainAskResult };
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
+  "brain.foresee": { params: BrainForeseeParams; result: BrainForeseeResult };
   "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
   "brain.undo": { params: BrainUndoParams; result: BrainUndoResult };
   "brain.acts": { params: BrainActsParams; result: BrainActsResult };
@@ -15978,6 +16010,7 @@ export const BRIDGE_METHODS = [
   "brain.ask",
   "brain.run",
   "brain.stop",
+  "brain.foresee",
   "brain.halt",
   "brain.undo",
   "brain.acts",

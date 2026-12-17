@@ -4,10 +4,13 @@
  * coming. The noise floor follows a steady sound (a fan, music, a room's hum) while no new words
  * come, so a loud room does not keep her listening; and words that stood still well past the line's
  * pause end it however loud the room is. A sound with no words at all for `NO_WORDS_MS` is noise.
+ * Where the decision model reads the words so far (`foresee.ts`, ADR 0800), its sure reading of the
+ * line's end sets the pause instead of the word list.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
 import { endSilence } from "./endpoint";
+import type { Foresight } from "./foresee";
 
 /** Mean band energy above this is speech, in a quiet room. */
 export const SPEECH_LEVEL = 0.1;
@@ -37,6 +40,7 @@ export interface LineState {
 }
 
 export class LineWatch {
+  readonly #foresight: Foresight | undefined;
   #heard = false;
   #noise = false;
   #lastLoud = 0;
@@ -45,8 +49,16 @@ export class LineWatch {
   #at = 0;
   #words = { text: "", at: 0 };
 
-  /** A new listen from `now`; `heard` when it follows a cut-in, which is already speech. */
-  start(now: number, heard = false, words = ""): void {
+  constructor(foresight?: Foresight) {
+    this.#foresight = foresight;
+  }
+
+  /**
+   * A new listen from `now`; `heard` when it follows a cut-in, which is already speech; `asks`
+   * false where nobody asked her to hear it, so its words are not read before it ends.
+   */
+  start(now: number, heard = false, words = "", asks = true): void {
+    this.#foresight?.start(now, asks);
     this.#heard = heard;
     this.#noise = false;
     this.#lastLoud = this.#since = this.#at = now;
@@ -84,7 +96,8 @@ export class LineWatch {
       this.#heard = true;
       this.#lastLoud = now;
     }
-    const pause = endSilence(text, lang);
+    this.#foresight?.heard(text, now);
+    const pause = this.#foresight?.pause(text) ?? endSilence(text, lang);
     const still = text !== "" && now - this.#words.at > pause + WORDS_STILL_MS;
     const noise = this.#heard && text === "" && now - this.#since > NO_WORDS_MS;
     this.#noise = noise;

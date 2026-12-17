@@ -22,6 +22,7 @@ import type { Bands } from "../bridge/types";
 import { LineWatch } from "./line-end";
 import * as lines from "./talk-lines";
 import { Speaker } from "./talk-speak";
+import { HOLD_MS, MAX_LISTEN_MS, MIN_THINK_MS, NO_SPEECH_MS } from "./talk-times";
 import type { Ear, HandsFreeHeard, Opened, Reply, TalkDeps } from "./talk-types";
 
 /** `asking`: the microphone question is open, and she does not listen yet. */
@@ -31,16 +32,9 @@ export type TalkLang = Language;
 
 export { SPEECH_LEVEL } from "./line-end";
 export * from "./talk-lines";
-export type { Ear, HandsFree, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
-/** Nothing heard for this long ends listening. */
-export const NO_SPEECH_MS = 8000;
-/** A guard, not a limit on a line: a long dictated line runs on until its pause (ADR 0611). */
-export const MAX_LISTEN_MS = 180_000;
-/** Hands-free: words that stood unchanged this long are tried as a command before the line ends. */
-export const HOLD_MS = 350;
-/** Thinking shows at least this long, so the change reads even when the answer is instant. */
-export const MIN_THINK_MS = 300;
 export { SPEECH_GRACE_MS } from "./talk-speak";
+export * from "./talk-times";
+export type { Ear, HandsFree, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
 
 const SILENT: Bands = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
@@ -54,8 +48,8 @@ export class Talk {
   /** Whether she said, this session, that she cannot hear words here. */
   #toldUnheard = false;
   #since = 0;
-  /** Whether the person still says their line (`line-end.ts`). */
-  readonly #line = new LineWatch();
+  /** Whether the person still says their line (`line-end.ts`), read as they say it (ADR 0800). */
+  readonly #line: LineWatch;
   #opening?: AbortController;
   /** Hands-free: the words so far, since when they stand, and whether they were tried. */
   #partial = { text: "", since: 0, tried: false };
@@ -74,6 +68,7 @@ export class Talk {
 
   constructor(deps: TalkDeps) {
     this.#deps = deps;
+    this.#line = new LineWatch(deps.foresight);
     this.#speaker = new Speaker(deps, (ear) => this.#cut(ear));
   }
 
@@ -119,6 +114,7 @@ export class Talk {
 
   dispose(): void {
     this.#stop();
+    this.#deps.foresight?.dispose();
   }
 
   /** Once per frame. Returns the user's bands while she listens, silence otherwise. */
@@ -171,7 +167,8 @@ export class Talk {
       this.#phase = "listening";
       this.#opened = true;
       this.#since = this.#now;
-      this.#line.start(this.#now);
+      // Hands-free's next line, which nobody asked her to hear, is not read before it ends.
+      this.#line.start(this.#now, false, "", fresh || window > 0 || !!this.#deps.kept?.on());
       this.#ear = opened;
       this.#deps.setState("listening");
       if (fresh) this.#deps.woke?.();
