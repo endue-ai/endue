@@ -172,9 +172,10 @@ impl Conversation {
                 };
                 // A short line may run without the brain (ADR 0472). While another turn holds the
                 // session, this one runs beside it (ADR 0727); one that follows a turn waits for it
-                // and runs where it ran (ADR 0779).
+                // and runs where it ran (ADR 0779). A brain in words only hands it on (ADR 0794).
+                let (runs, fallback) = this.runner(&id, fallback);
                 let quick = || this.tools().is_some_and(|tools| tools.quick(&id, &text));
-                this.run_placed(&id, line, fallback.as_ref(), (before, &place), quick);
+                runs.run_placed(&id, line, fallback.as_ref(), (before, &place), quick);
                 this.places.close(&id);
                 this.tools().inspect(|tools| tools.ended(&id));
             });
@@ -286,7 +287,7 @@ impl Conversation {
                             tools.stood_in(turn, &self.options.mode, name, state.why.take());
                         }
                         drop(state);
-                        to.run(
+                        to.run_handed(
                             turn,
                             line,
                             Some(&rest),

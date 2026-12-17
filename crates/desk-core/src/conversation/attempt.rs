@@ -8,6 +8,7 @@ mod check;
 use std::collections::VecDeque;
 use std::mem;
 use std::sync::Weak;
+use std::time::Instant;
 
 use desk_brain::{
     BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, ToolCall, TurnRequest,
@@ -36,6 +37,13 @@ impl Conversation {
         }
     }
 
+    /// Part `part` of turn `turn` took the time since `from`, in the desk's log (ADR 0794).
+    pub(super) fn timed(&self, turn: &str, part: &str, from: Instant) {
+        if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
+            tools.timed(turn, part, from.elapsed());
+        }
+    }
+
     pub(super) fn attempt(
         &self,
         state: &mut State,
@@ -43,6 +51,7 @@ impl Conversation {
         held: &mut Held,
         line: Line<'_>,
     ) -> Result<(), Stop> {
+        let ready = Instant::now();
         // A session created now says whether it takes pictures and how much it holds (ADR 0487);
         // an older one is asked when it matters.
         let mut pictures = Pictures::new(None);
@@ -120,9 +129,13 @@ impl Conversation {
             // The calls of one answer come at once, and run together where they may (ADR 0776).
             parallel_tool_calls: Some(true),
         };
-        self.brain
-            .create_turn(&session, &request, &mut |event| held.on(sink, event))
-            .map_err(|f| stop(state, f))?;
+        self.timed(sink.turn, "ready", ready);
+        let asked = Instant::now();
+        let answered = self
+            .brain
+            .create_turn(&session, &request, &mut |event| held.on(sink, event));
+        self.timed(sink.turn, "answer", asked);
+        answered.map_err(|f| stop(state, f))?;
         // Eris's agentic loop: each call runs on the desk and its result goes back to the brain,
         // until the brain answers in words or may call no more tools (ADR 0459). The calls of one
         // answer run in groups, at the same time where they may (ADR 0776). Once a call changes
@@ -149,7 +162,9 @@ impl Conversation {
                 }
                 let group = batch::next_group(&mut queue, routed.as_ref(), MAX_STEPS - steps);
                 steps += group.len();
+                let started = Instant::now();
                 let ran = self.run_group(sink, &mut check, routed.as_ref(), &group);
+                self.timed(sink.turn, "tools", started);
                 if sink.stopped() {
                     return Err(Stop::Stopped);
                 }
@@ -197,9 +212,11 @@ impl Conversation {
             parallel_tool_calls: None,
         };
         sink.answer.clear();
+        let started = Instant::now();
         let asked = self
             .brain
             .create_turn(session, &request, &mut |event| held.on(sink, event));
+        self.timed(sink.turn, "answer", started);
         if let Err(failure) = asked {
             state.why = Some(failure);
         }

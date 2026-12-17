@@ -42,7 +42,9 @@ pub fn brains(
         .with_connections(Arc::new(connections))
         .with_keychain(keychain);
     match endue(data, account) {
-        Ok(brain) => brains = brains.with_endue(brain),
+        // Her Eris on endue AI answers in words only: turns with the desk's tools go on (ADR 0794).
+        Ok((brain, Words::Only)) => brains = brains.with_endue_words(brain),
+        Ok((brain, Words::AndTools)) => brains = brains.with_endue(brain),
         Err(why) => no_brain("endue AI", &why),
     }
     match HttpBrain::new(&url(desk_env::DESK_ECHO_URL, DEFAULT_ECHO_URL)) {
@@ -92,11 +94,17 @@ pub fn brains(
     })
 }
 
+/// Whether the `endue` brain runs the desk's tools or answers in words only.
+enum Words {
+    Only,
+    AndTools,
+}
+
 /// The `endue` brain: a `specs/brain/v0` brain at `DESK_BRAIN_URL` when it is set, else the
-/// person's Eris on endue AI (`DESK_ENDUE_PLATFORM_URL` moves endue AI, as for the agent bar).
-/// A release build hands the person's endue ID token only to endue's own service: a brain at an
-/// address set by a variable gets none.
-fn endue(data: &Path, account: Arc<Account>) -> Result<Arc<dyn Brain>, String> {
+/// person's Eris on endue AI (`DESK_ENDUE_PLATFORM_URL` moves endue AI, as for the agent bar),
+/// which answers in words only. A release build hands the person's endue ID token only to
+/// endue's own service: a brain at an address set by a variable gets none.
+fn endue(data: &Path, account: Arc<Account>) -> Result<(Arc<dyn Brain>, Words), String> {
     if let Some(at) = desk_env::DESK_BRAIN_URL
         .get()
         .filter(|at| !at.trim().is_empty())
@@ -107,12 +115,12 @@ fn endue(data: &Path, account: Arc<Account>) -> Result<Arc<dyn Brain>, String> {
         } else {
             brain
         };
-        return Ok(Arc::new(brain));
+        return Ok((Arc::new(brain), Words::AndTools));
     }
     let platform = Platform::from_env(studio_tokens(&account)).map_err(|e| e.message)?;
     let eris = EndueEris::new(Box::new(platform));
     let brain = LocalBrain::with_model(data.join("endue-brain"), "endue", Box::new(eris))?;
-    Ok(Arc::new(brain))
+    Ok((Arc::new(brain), Words::Only))
 }
 
 fn no_brain(name: &str, why: &impl std::fmt::Display) {

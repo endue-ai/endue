@@ -17,24 +17,37 @@ fn ran() -> Output {
 
 #[test]
 fn codex_runs_read_only_reads_stdin_and_names_its_answer_file() {
-    let args = arguments(&CodexOptions::new("/bin/codex").with_model("o4"), true);
+    let (last, schema) = files_of(7);
+    let options = CodexOptions::new("/bin/codex").with_model("o4");
+    let args = arguments(&options, &last, Some(&schema));
     assert_eq!(args[0], "exec");
     assert!(args.windows(2).any(|w| w == ["--sandbox", "read-only"]));
     assert!(args.contains(&"--skip-git-repo-check".to_owned()));
     assert!(
         args.windows(2)
-            .any(|w| w == ["--output-last-message", LAST])
+            .any(|w| w == ["--output-last-message", last.as_str()])
     );
-    assert!(args.windows(2).any(|w| w == ["--output-schema", SCHEMA]));
+    assert!(
+        args.windows(2)
+            .any(|w| w == ["--output-schema", schema.as_str()])
+    );
     assert!(args.windows(2).any(|w| w == ["--model", "o4"]));
     assert_eq!(
         args.last().map(String::as_str),
         Some("-"),
         "the prompt is stdin"
     );
-    let plain = arguments(&CodexOptions::new("/bin/codex"), false);
+    let plain = arguments(&CodexOptions::new("/bin/codex"), &last, None);
     assert!(!plain.contains(&"--output-schema".to_owned()));
     assert!(!plain.contains(&"--model".to_owned()));
+}
+
+#[test]
+fn runs_side_by_side_name_their_files_apart() {
+    let (one, one_schema) = files_of(1);
+    let (two, two_schema) = files_of(2);
+    assert_ne!(one, two);
+    assert_ne!(one_schema, two_schema);
 }
 
 #[test]

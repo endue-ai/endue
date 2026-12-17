@@ -37,6 +37,7 @@ mod brain_choice;
 mod brain_history;
 mod brain_options;
 mod brain_roles;
+mod brain_timing;
 mod calendar_items;
 mod calendar_writes;
 mod cmd_ids;

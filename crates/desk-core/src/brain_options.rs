@@ -30,6 +30,9 @@ pub struct BrainOptions {
     pub mode: BrainMode,
     /// The connection the brain is, when the person added it (ADR 0712).
     pub connection: Option<String>,
+    /// The brain answers in words and runs none of the desk's tools (endue AI's Eris, FT-01): a
+    /// turn that offers them goes straight to the brain after it (ADR 0794).
+    pub words_only: bool,
 }
 
 impl Default for BrainOptions {
@@ -43,6 +46,7 @@ impl Default for BrainOptions {
             give_up: Duration::from_secs(20),
             mode: BrainMode::Cloud,
             connection: None,
+            words_only: false,
         }
     }
 }
