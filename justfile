@@ -8,6 +8,9 @@ path_sep := if os_family() == "windows" { ";" } else { ":" }
 # The dev apps `just dev` loads when DESK_DEV_APPS names none
 dev_examples := (justfile_directory() / "examples/app-hello-ui") + path_sep + (justfile_directory() / "examples/app-hello-view")
 
+# The commit a build is made from, for crash reports and what Eris knows of her build (ADR 0795)
+build_commit := env("DESK_BUILD_COMMIT", `git rev-parse HEAD 2>/dev/null || true`)
+
 # List recipes
 default:
     @just --list
@@ -137,10 +140,10 @@ check-targets: build-sdk build-ui
 deny-advisories:
     node scripts/deny.mjs advisories
 
-# Build the CEF shell (ADR 0143) with the web runtime it serves; on macOS also assemble
-# target/bundle/endue.app, which opens with its built-in apps outside `just dev` too
-# (the CEF framework, its helper apps and a link to apps/)
-build-shell: build-sdk build-ui
+# Build the CEF shell (ADR 0143) with the web runtime it serves, knowing the commit it is built
+# from (ADR 0795); on macOS also assemble target/bundle/endue.app, which opens with its built-in
+# apps outside `just dev` too (the CEF framework, its helper apps and a link to apps/)
+build-shell $DESK_BUILD_COMMIT=build_commit: build-sdk build-ui
     pnpm --filter @endue-ai/desk-app build
     cargo build -p desk-shell --bins
     @# A fresh bundle each time: macOS kills a signed binary that was rewritten in place (SIGKILL at launch).
@@ -190,6 +193,7 @@ package-shell version="0.0.0": build-sdk build-ui
     # Linux: the desk finds libcef.so beside itself.
     if [ "$(uname -s)" = Linux ]; then export RUSTFLAGS='-C link-arg=-Wl,-rpath,$ORIGIN'; fi
     export DESK_VERSION="{{version}}"
+    export DESK_BUILD_COMMIT={{quote(build_commit)}}
     # Build separately so desktop features do not enter the standalone CLI.
     source scripts/package-build-env.sh
     cargo build -p desk-shell --bins --release

@@ -71,6 +71,7 @@ impl Core {
             || self.invoke_documents(&provider, &data)
             || self.invoke_briefs(&provider, &data)
             || self.invoke_protocol_lines(&provider, &data)
+            || self.invoke_about(&provider, &data)
         {
             return;
         }

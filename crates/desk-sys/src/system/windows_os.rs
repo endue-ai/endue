@@ -23,7 +23,10 @@ use windows::core::w;
 use windows_registry::CURRENT_USER;
 
 use super::windows::{NO_SCREENSHOT, PERSONALIZE, power, scalar, shutdown, volume};
-use super::{Act, Appearance, Pane, Power, Sound, System, check_shot, no_way, windows_privacy};
+use super::{
+    Act, Appearance, Load, Machine, Pane, Power, Sound, System, check_shot, machine_windows,
+    no_way, windows_privacy,
+};
 use crate::{Error, ErrorCode};
 
 /// Windows's own calls.
@@ -214,5 +217,13 @@ impl System for Windows {
             .spawn()
             .map(drop)
             .map_err(|e| failed("explorer.exe", e))
+    }
+
+    fn machine(&self) -> Result<Machine, Error> {
+        machine_windows::machine()
+    }
+
+    fn load(&self) -> Result<Load, Error> {
+        machine_windows::load()
     }
 }

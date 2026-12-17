@@ -12,7 +12,10 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::linux_power::power_from;
-use super::{Act, Appearance, MAX_VOLUME, Power, Shot, Sound, System, check_shot, volume_near};
+use super::machine_linux::{load_from, machine_from};
+use super::{
+    Act, Appearance, Load, MAX_VOLUME, Machine, Power, Shot, Sound, System, check_shot, volume_near,
+};
 use crate::{Error, ErrorCode};
 
 /// Where the tools are looked for, in order. Never `PATH`.
@@ -275,5 +278,13 @@ impl System for Linux {
             check_shot(shot)?;
         }
         self.done(&Op::Act(act.clone())).map(drop)
+    }
+
+    fn machine(&self) -> Result<Machine, Error> {
+        Ok(machine_from(Path::new("/")))
+    }
+
+    fn load(&self) -> Result<Load, Error> {
+        Ok(load_from(Path::new("/")))
     }
 }

@@ -176,6 +176,8 @@ mod declared;
 mod desk_files;
 mod dispatch;
 mod endue_binding;
+mod eris_about;
+mod eris_about_words;
 mod eris_brief;
 mod eris_check;
 mod eris_context;

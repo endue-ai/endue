@@ -7,8 +7,8 @@
 use std::process::Command;
 
 use super::{
-    Act, Appearance, Bluetooth, Choices, MAX_VOLUME, Media, Pane, Power, Shot, Sound, System, Wifi,
-    check_shot, mac_keys, mac_more,
+    Act, Appearance, Bluetooth, Choices, Load, MAX_VOLUME, Machine, Media, Pane, Power, Shot,
+    Sound, System, Wifi, check_shot, mac_keys, mac_more,
 };
 use crate::{Error, ErrorCode};
 
@@ -260,6 +260,28 @@ impl System for Mac {
 
     fn media(&self, key: Media) -> Result<(), Error> {
         mac_keys::media(key)
+    }
+
+    fn machine(&self) -> Result<Machine, Error> {
+        #[cfg(target_os = "macos")]
+        {
+            super::machine_mac::machine()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            super::machine::untold("what this computer is")
+        }
+    }
+
+    fn load(&self) -> Result<Load, Error> {
+        #[cfg(target_os = "macos")]
+        {
+            super::machine_mac::load()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            super::machine::untold("how this computer is doing")
+        }
     }
 }
 

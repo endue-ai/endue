@@ -26,6 +26,12 @@ pub struct Crash {
 /// The commit this build was made from, when the build says it.
 const COMMIT: Option<&str> = option_env!("DESK_BUILD_COMMIT");
 
+/// The commit this build was made from; none when the build named it empty (no git where it was
+/// built, ADR 0795).
+pub(crate) fn commit() -> Option<&'static str> {
+    COMMIT.map(str::trim).filter(|commit| !commit.is_empty())
+}
+
 /// Report a start that cannot go on, before there is a desk or a panic hook: a `start` report in
 /// `data`, which the next start shows. `why` says what is missing and what the person can do.
 pub fn start_failed(
@@ -34,13 +40,13 @@ pub fn start_failed(
     home: Option<&Path>,
     why: &str,
 ) -> io::Result<PathBuf> {
-    let context = Context::new(version, COMMIT, home);
+    let context = Context::new(version, commit(), home);
     Crashes::in_data(data).write(&Report::start(why, &context))
 }
 
 /// Install the panic hook for `data`; the returned state answers the window's commands.
 pub fn install(version: &str, data: &Path, home: Option<&Path>) -> Crash {
-    let context = Arc::new(Context::new(version, COMMIT, home));
+    let context = Arc::new(Context::new(version, commit(), home));
     desk_crash::install_hook(data.to_path_buf(), Arc::clone(&context));
     Crash {
         context,

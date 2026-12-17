@@ -4,14 +4,14 @@
 //! `Home`, Bluetooth on with one connected and one paired device, brightness 70 and do-not-disturb
 //! off, and no disk it can read until `with_disk`; two outputs (the speakers, then AirPods) and
 //! two input sources (ABC, then 2-Set Korean), the first of each picked, and nothing playing until
-//! play-pause (ADR 0660). `lacking` makes one of its calls `unsupported`, as the OS's are where it
-//! has no way.
+//! play-pause (ADR 0660); no machine or load it can tell until `with_machine` and `with_load`
+//! (ADR 0795). `lacking` makes one of its calls `unsupported`, as the OS's are where it has no way.
 
 use std::sync::{Mutex, MutexGuard};
 
 use super::{
-    Act, Appearance, Bluetooth, BluetoothDevice, Choice, Choices, Disk, MAX_VOLUME, Media, Pane,
-    Power, Sound, System, Wifi, check_shot, no_way, not_listed,
+    Act, Appearance, Bluetooth, BluetoothDevice, Choice, Choices, Disk, Load, MAX_VOLUME, Machine,
+    Media, Pane, Power, Sound, System, Wifi, check_shot, machine, no_way, not_listed,
 };
 use crate::Error;
 
@@ -44,6 +44,8 @@ struct Inner {
     brightness: u8,
     focus: bool,
     disk: Option<Disk>,
+    machine: Option<Machine>,
+    load: Option<Load>,
     outputs: Choices,
     input_sources: Choices,
     playing: bool,
@@ -87,6 +89,8 @@ impl Default for FakeSystem {
                 brightness: 70,
                 focus: false,
                 disk: None,
+                machine: None,
+                load: None,
                 outputs: choices(&[
                     ("BuiltInSpeakerDevice", "MacBook Pro Speakers"),
                     ("AirPods-UID", "AirPods"),
@@ -136,6 +140,14 @@ impl FakeSystem {
     /// Answer `disk` from now on.
     pub fn with_disk(self, disk: Disk) -> Self {
         self.inner().disk = Some(disk);
+        self
+    }
+
+    /// Answer `machine` and `load` from now on (ADR 0795).
+    pub fn with_machine(self, machine: Machine, load: Load) -> Self {
+        let mut inner = self.inner();
+        (inner.machine, inner.load) = (Some(machine), Some(load));
+        drop(inner);
         self
     }
 
@@ -324,6 +336,20 @@ impl System for FakeSystem {
         match self.has("disk")?.disk {
             Some(disk) => Ok(disk),
             None => no_way("reading the disk"),
+        }
+    }
+
+    fn machine(&self) -> Result<Machine, Error> {
+        match self.has("machine")?.machine.clone() {
+            Some(found) => Ok(found),
+            None => machine::untold("what this computer is"),
+        }
+    }
+
+    fn load(&self) -> Result<Load, Error> {
+        match self.has("load")?.load {
+            Some(load) => Ok(load),
+            None => machine::untold("how this computer is doing"),
         }
     }
 }
