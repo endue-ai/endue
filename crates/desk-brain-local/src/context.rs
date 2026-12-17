@@ -1,6 +1,6 @@
 //! The desk's context for a turn (`TurnContext`, Desk ADR 0096) as one system message for the model:
 //! how Eris speaks (her persona, address and talk, Desk ADR 0616), the facts the desk keeps about
-//! the person, the app she lives in and the computer it runs on (Desk ADR 0793), earlier turns,
+//! the person, the app she lives in and the computer it runs on (Desk ADR 0795), earlier turns,
 //! and what is open on the desk. It goes with its turn only and never joins the stored
 //! conversation.
 

@@ -1,4 +1,4 @@
-//! What Eris knows of the app she lives in and the computer it runs on (ADR 0793): every turn of
+//! What Eris knows of the app she lives in and the computer it runs on (ADR 0795): every turn of
 //! hers carries `desk.about.app` (the build, its updates, how long it has run) and
 //! `desk.about.computer` (what the computer is and how it is doing), and `desk.about.read`
 //! answers the same facts as numbers, read afresh. A computer that tells nothing gives no line.

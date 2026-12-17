@@ -1,4 +1,4 @@
-//! What the computer is and how it is doing (ADR 0793), so Eris can answer "which Mac is this",
+//! What the computer is and how it is doing (ADR 0795), so Eris can answer "which Mac is this",
 //! "how much memory is in use" or "how long has it been on" without a tool. [`Machine`] is what
 //! does not change while the desk runs (the OS and its version, the model, the chip, its cores
 //! and the memory installed); [`Load`] is read again when asked (time since start, the load

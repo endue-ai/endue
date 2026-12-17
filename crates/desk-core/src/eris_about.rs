@@ -1,4 +1,4 @@
-//! What Eris knows of the app she lives in and the computer it runs on (ADR 0793). Each of her
+//! What Eris knows of the app she lives in and the computer it runs on (ADR 0795). Each of her
 //! turns carries two facts beside her character: `desk.about.app` (the build's version and commit,
 //! its update channel and state, how long the desk has run) and `desk.about.computer` (the OS and
 //! its version, the model, chip, cores and memory, then the battery, the disk's free space, the

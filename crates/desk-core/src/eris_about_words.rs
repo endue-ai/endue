@@ -1,4 +1,4 @@
-//! The words and the answer of what Eris knows of the app and the computer (ADR 0793): one line on
+//! The words and the answer of what Eris knows of the app and the computer (ADR 0795): one line on
 //! the app and one on the computer for each turn's background, and `desk.about.read`'s answer with
 //! the same facts as numbers. Memory is counted in binary gigabytes as the OS's About window shows
 //! it, the disk in decimal ones as its storage page does.

@@ -1,4 +1,4 @@
-//! The app Eris lives in and the computer it runs on (Desk ADR 0793): the desk sends them as facts
+//! The app Eris lives in and the computer it runs on (Desk ADR 0795): the desk sends them as facts
 //! of the turn's context (`desk.about.app`, `desk.about.computer`), and the model reads them under
 //! a heading of their own, after her character and before what the desk knows about the person.
 

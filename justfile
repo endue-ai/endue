@@ -8,7 +8,7 @@ path_sep := if os_family() == "windows" { ";" } else { ":" }
 # The dev apps `just dev` loads when DESK_DEV_APPS names none
 dev_examples := (justfile_directory() / "examples/app-hello-ui") + path_sep + (justfile_directory() / "examples/app-hello-view")
 
-# The commit a build is made from, for crash reports and what Eris knows of her build (ADR 0793)
+# The commit a build is made from, for crash reports and what Eris knows of her build (ADR 0795)
 build_commit := env("DESK_BUILD_COMMIT", `git rev-parse HEAD 2>/dev/null || true`)
 
 # List recipes
@@ -141,7 +141,7 @@ deny-advisories:
     node scripts/deny.mjs advisories
 
 # Build the CEF shell (ADR 0143) with the web runtime it serves, knowing the commit it is built
-# from (ADR 0793); on macOS also assemble target/bundle/endue.app, which opens with its built-in
+# from (ADR 0795); on macOS also assemble target/bundle/endue.app, which opens with its built-in
 # apps outside `just dev` too (the CEF framework, its helper apps and a link to apps/)
 build-shell $DESK_BUILD_COMMIT=build_commit: build-sdk build-ui
     pnpm --filter @endue-ai/desk-app build

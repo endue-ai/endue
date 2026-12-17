@@ -1,4 +1,4 @@
-//! What a Windows computer is and how it is doing (ADR 0793): the edition, version and build from
+//! What a Windows computer is and how it is doing (ADR 0795): the edition, version and build from
 //! `HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion`, the model and processor from the firmware's
 //! names under `HKLM\HARDWARE\DESCRIPTION\System`, the memory from `GlobalMemoryStatusEx` and the
 //! time since start from `GetTickCount64`. Windows keeps no load average and no pressure level.

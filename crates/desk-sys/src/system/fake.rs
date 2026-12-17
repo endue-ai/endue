@@ -5,7 +5,7 @@
 //! off, and no disk it can read until `with_disk`; two outputs (the speakers, then AirPods) and
 //! two input sources (ABC, then 2-Set Korean), the first of each picked, and nothing playing until
 //! play-pause (ADR 0660); no machine or load it can tell until `with_machine` and `with_load`
-//! (ADR 0793). `lacking` makes one of its calls `unsupported`, as the OS's are where it has no way.
+//! (ADR 0795). `lacking` makes one of its calls `unsupported`, as the OS's are where it has no way.
 
 use std::sync::{Mutex, MutexGuard};
 
@@ -143,7 +143,7 @@ impl FakeSystem {
         self
     }
 
-    /// Answer `machine` and `load` from now on (ADR 0793).
+    /// Answer `machine` and `load` from now on (ADR 0795).
     pub fn with_machine(self, machine: Machine, load: Load) -> Self {
         let mut inner = self.inner();
         (inner.machine, inner.load) = (Some(machine), Some(load));

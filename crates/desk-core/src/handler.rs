@@ -144,7 +144,7 @@ pub struct Core {
     pub(crate) acts: crate::core_acts::Acts,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
-    /// What Eris knows of this build and the computer (ADR 0793).
+    /// What Eris knows of this build and the computer (ADR 0795).
     pub(crate) about: crate::eris_about::About,
     /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
     pub(crate) routines: crate::core_routines::Seat,

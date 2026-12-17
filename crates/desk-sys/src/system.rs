@@ -3,7 +3,7 @@
 //! restart, shut down, log out and a screenshot. ED-05 (ADR 0471) adds Wi-Fi, Bluetooth, the
 //! brightness, do-not-disturb, keeping the computer awake and opening a pane of the system's settings
 //! (`more`), ADR 0625 the free space on the disk (`disk`), and ED-30 (ADR 0660) the sound output
-//! device, the keyboard input source and the media keys (`choice`), and ADR 0793 what the computer
+//! device, the keyboard input source and the media keys (`choice`), and ADR 0795 what the computer
 //! is and how it is doing (`machine`); where the OS offers no supported way, the call is
 //! `unsupported`. Who may read or change
 //! what is decided above this crate, by group; here a [`System`] only does it.
@@ -204,13 +204,13 @@ pub trait System: Send + Sync {
         home_disk()
     }
 
-    /// What the computer is (ADR 0793): its OS, model, chip, cores and memory. It does not change
+    /// What the computer is (ADR 0795): its OS, model, chip, cores and memory. It does not change
     /// while the desk runs, so a caller reads it once.
     fn machine(&self) -> Result<Machine, Error> {
         machine::untold("what this computer is")
     }
 
-    /// How the computer is doing now (ADR 0793): time since start, load and memory in use.
+    /// How the computer is doing now (ADR 0795): time since start, load and memory in use.
     fn load(&self) -> Result<Load, Error> {
         machine::untold("how this computer is doing")
     }

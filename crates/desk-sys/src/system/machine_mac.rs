@@ -1,4 +1,4 @@
-//! What a Mac is and how it is doing (ADR 0793). The OS's version and build, the model's
+//! What a Mac is and how it is doing (ADR 0795). The OS's version and build, the model's
 //! identifier, the chip, its cores and the memory come from `sysctl`; the model's name, which
 //! `sysctl` does not hold, from `system_profiler SPHardwareDataType -json` once, of which only
 //! `machine_name` is read (the serial number and the hardware's ids beside it are never kept).

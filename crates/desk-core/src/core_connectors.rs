@@ -87,7 +87,7 @@ impl Core {
         // The person's shortcuts (ADR 0640) and what a phrase means (ADR 0622): the core answers.
         self.start_shortcuts();
         // Apps' scripts (ADR 0765), documents' text (#1499), Eris's briefs (#1500) and what she
-        // knows of the build and the computer (ADR 0793).
+        // knows of the build and the computer (ADR 0795).
         self.start_scripting();
         self.start_documents();
         self.start_briefs();

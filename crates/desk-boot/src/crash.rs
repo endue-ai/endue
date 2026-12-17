@@ -27,7 +27,7 @@ pub struct Crash {
 const COMMIT: Option<&str> = option_env!("DESK_BUILD_COMMIT");
 
 /// The commit this build was made from; none when the build named it empty (no git where it was
-/// built, ADR 0793).
+/// built, ADR 0795).
 pub(crate) fn commit() -> Option<&'static str> {
     COMMIT.map(str::trim).filter(|commit| !commit.is_empty())
 }

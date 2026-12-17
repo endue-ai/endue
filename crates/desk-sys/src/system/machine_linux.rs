@@ -1,4 +1,4 @@
-//! What a Linux computer is and how it is doing (ADR 0793), from files the kernel and the
+//! What a Linux computer is and how it is doing (ADR 0795), from files the kernel and the
 //! distribution keep: `/etc/os-release` (else `/usr/lib/os-release`), `/proc/sys/kernel/osrelease`,
 //! the firmware's DMI names under `/sys/devices/virtual/dmi/id`, `/proc/cpuinfo`, `/proc/meminfo`,
 //! `/proc/uptime` and `/proc/loadavg`. Every path is under a root, `/` on the computer and a

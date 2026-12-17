@@ -1,4 +1,4 @@
-//! The words of what Eris knows of the app and the computer (ADR 0793).
+//! The words of what Eris knows of the app and the computer (ADR 0795).
 
 use desk_update::{Channel, Chosen};
 

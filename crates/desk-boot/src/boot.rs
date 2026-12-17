@@ -40,7 +40,7 @@ pub struct BootInput {
     pub data: PathBuf,
     /// The person's home folder.
     pub home: PathBuf,
-    /// This build's version, for crash reports and what Eris knows of it (ADR 0793).
+    /// This build's version, for crash reports and what Eris knows of it (ADR 0795).
     pub version: String,
     /// Process start, for the start-up trace (`DESK_TRACE=1`).
     pub origin: Origin,
@@ -174,7 +174,7 @@ pub fn boot(input: BootInput) -> Booted {
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());
-    // What Eris knows of this build (ADR 0793): its version and commit.
+    // What Eris knows of this build (ADR 0795): its version and commit.
     core = core.with_build(&version, crash::commit());
     core = core.with_volumes(desk_sys::volumes::os());
     // What the computer tells of the person for reading the room (ADR 0630): flags and timers only.
