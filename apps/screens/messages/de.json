@@ -1,5 +1,6 @@
 {
   "title": "Bildschirmfreigabe",
+  "home.desc": "Sehen und bedienen Sie den Bildschirm eines anderen Macs in Ihrem Netzwerk.",
   "command.open": "Bildschirmfreigabe: Computer anzeigen",
   "command.connect": "Bildschirmfreigabe: mit einem Computer verbinden",
   "command.disconnect": "Bildschirmfreigabe: trennen",

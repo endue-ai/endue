@@ -16,17 +16,22 @@ body {
   font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+.desk-header {
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
+}
+
 .state {
   overflow: hidden;
-  color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.desk-bar [aria-pressed="true"] {
-  background: var(--desk-primary-soft);
-  color: var(--desk-primary-text);
+/* View only and Fit, when on: the chosen surface, as any selection. */
+.desk-header-actions [aria-pressed="true"] {
+  background: var(--desk-hover);
+  color: var(--desk-text);
 }
 
 .home {
@@ -47,17 +52,13 @@ body {
 }
 
 .computers {
-  display: grid;
-  gap: var(--desk-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .computer {
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-2);
+  padding: var(--desk-space-1) 0;
 }
 
 .computer-open {
@@ -78,7 +79,12 @@ body {
   text-overflow: ellipsis;
 }
 
+.computer-name {
+  font-weight: 600;
+}
+
 .computer-address {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -92,7 +98,6 @@ body {
 .question label {
   display: grid;
   gap: var(--desk-space-1);
-  font-size: var(--desk-text-xs);
 }
 
 .pair {
@@ -116,6 +121,7 @@ body {
 
 .hint {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -138,16 +144,17 @@ body {
 
 .question h2 {
   margin: 0;
-  font-size: var(--desk-text-base);
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
 }
 
 .question p {
   margin: 0;
 }
 
+/* A key's fingerprint is a value: the mono face, at the size of the text around it. */
 .fingerprint {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
   word-break: break-all;
 }
 

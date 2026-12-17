@@ -20,9 +20,11 @@ main {
   padding: var(--desk-space-3);
 }
 
+/* A section's title: UI text at 600, in the text colour. */
 h2 {
   margin: 0 0 var(--desk-space-2);
-  font-size: var(--desk-text-base);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .line {
@@ -41,9 +43,16 @@ h2 {
   min-width: 0;
 }
 
-.muted {
+/* What the computer is doing is a value; a hint beside a control is secondary. */
+.state {
+  margin: 0 0 var(--desk-space-2);
+}
+
+.hint,
+#status {
   margin: 0;
   color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 footer {
@@ -58,7 +67,6 @@ footer {
 .devices {
   margin: 0 0 var(--desk-space-2);
   padding-left: var(--desk-space-4);
-  color: var(--desk-text-muted);
 }
 
 /* Restart, shut down and log out: apart from the everyday acts. */
@@ -67,7 +75,7 @@ footer {
   padding-top: var(--desk-space-3);
 }
 
-.ends .muted {
+.ends .hint {
   margin-bottom: var(--desk-space-2);
 }
 

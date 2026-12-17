@@ -70,10 +70,12 @@
 
 .item-note {
   grid-column: 1 / -1;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
 .formula {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -244,18 +246,21 @@
   opacity: 1;
 }
 
+/* The chart's own words: a network's name over its band, and the channels on the axis. */
 .flag {
   fill: var(--net-known-text);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs); /* type: label */
 }
 
+/* type: label */
 .channel-number {
   fill: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs);
   font-family: var(--desk-font-mono);
 }
 
 .mine-line {
+  color: var(--desk-text-muted);
   font-family: var(--desk-font-mono);
   font-size: var(--desk-text-xs);
 }

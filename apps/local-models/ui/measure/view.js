@@ -28,7 +28,7 @@ export function measurementsView(app) {
         h(
           "div.desk-card.lm-lib-empty",
           null,
-          h("div.lm-empty-mark", null, icon("gauge")),
+          h("div.lm-empty-mark", null, icon("gauge", "", 20)),
           h("h2.lm-card-title", null, t("measure.none")),
           h("p.lm-muted", null, t("measure.noneHint")),
         ),

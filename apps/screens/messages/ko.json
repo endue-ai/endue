@@ -1,5 +1,6 @@
 {
   "title": "화면 공유",
+  "home.desc": "네트워크에 있는 다른 Mac의 화면을 보고 조작해요.",
   "command.open": "화면 공유: 컴퓨터 보기",
   "command.connect": "화면 공유: 컴퓨터에 연결",
   "command.disconnect": "화면 공유: 연결 끊기",

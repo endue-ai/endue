@@ -1,5 +1,6 @@
 {
   "title": "屏幕共享",
+  "home.desc": "查看并操作你网络中另一台 Mac 的屏幕。",
   "command.open": "屏幕共享：显示电脑",
   "command.connect": "屏幕共享：连接到电脑",
   "command.disconnect": "屏幕共享：断开连接",

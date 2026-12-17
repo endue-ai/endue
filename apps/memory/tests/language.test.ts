@@ -59,7 +59,7 @@ describe("the memory page in the desk's language", () => {
       host.transport,
     );
     await host.settle();
-    expect(document.querySelector("h1")?.textContent).toBe(say("ko", "page.title"));
+    expect(document.querySelector("h1")?.textContent).toBe(say("ko", "title"));
     expect(byId("search").placeholder).toBe(say("ko", "page.search"));
     expect(document.querySelector("[data-filter=fact]")?.textContent).toBe(
       say("ko", "filter.fact"),
@@ -77,7 +77,7 @@ describe("the memory page in the desk's language", () => {
     host.language("de");
     await holder.messages?.ready;
     await host.settle();
-    expect(document.querySelector("h1")?.textContent).toBe(say("de", "page.title"));
+    expect(document.querySelector("h1")?.textContent).toBe(say("de", "title"));
     expect(document.querySelector("[data-filter=fact]")?.textContent).toBe(
       say("de", "filter.fact"),
     );

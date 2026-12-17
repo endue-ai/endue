@@ -3,6 +3,7 @@
 // and every caller's grants when the person opens it. It uses only the public bridge API, exactly as
 // a community app with perm:manage would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createAsked } from "./asked.js";
 import { wireRuns } from "./runs.js";
 import { createView } from "./view.js";

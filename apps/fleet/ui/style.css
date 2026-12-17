@@ -45,13 +45,6 @@ body {
   }
 }
 
-.leave kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-sm);
-  color: var(--desk-text-muted);
-}
-
 .board {
   display: flex;
   flex: 1 1 auto;
@@ -108,13 +101,12 @@ desk-universal-view::part(hue-10) {
   display: none;
 }
 
-.detail-back {
-  align-self: flex-start;
+/* While a run's detail shows, the board's place goes with the board. */
+.board:has(> desk-universal-view[hidden]) {
+  display: none;
 }
 
 .detail-title {
-  margin: 0;
-  font-size: var(--desk-text-lg);
   overflow-wrap: anywhere;
 }
 

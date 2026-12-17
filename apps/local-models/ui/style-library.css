@@ -42,8 +42,6 @@
 
 .lm-stat-value .lm-icon {
   margin-right: var(--desk-space-2);
-  vertical-align: -3px;
-  color: var(--desk-primary-text);
 }
 
 .lm-engines {
@@ -77,6 +75,7 @@
 
 .lm-engine-name .lm-muted {
   font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
   font-family: var(--desk-font-mono);
 }
 
@@ -89,6 +88,7 @@
   transition: width var(--desk-motion-base) var(--desk-easing);
 }
 
+/* type: dense (an engine's log, as a terminal shows it) */
 .lm-log {
   max-height: 220px;
   margin: 0;
@@ -120,7 +120,8 @@
   border-radius: var(--desk-radius-full);
   background: var(--desk-card);
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
 }
 
 .lm-folder-chip:first-of-type {
@@ -143,7 +144,7 @@
   display: inline-block;
   padding: 1px 8px;
   border-radius: var(--desk-radius-full);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   white-space: nowrap;
   color: var(--desk-text-muted);
   background: var(--lm-raised);
@@ -204,7 +205,7 @@
   grid-template-columns: auto minmax(0, 1fr);
   gap: var(--desk-space-1) var(--desk-space-3);
   margin: 0;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .lm-facts dt {
@@ -222,6 +223,7 @@
   cursor: pointer;
 }
 
+/* type: dense (a chat template's code) */
 .lm-template pre {
   max-height: 180px;
   overflow: auto;
@@ -260,6 +262,7 @@
   justify-content: space-between;
   gap: var(--desk-space-2);
   font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
 }
 
 .lm-fit-word {
@@ -317,7 +320,7 @@
 }
 
 .lm-picker-load {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
 }
 
 .lm-picker-file .lm-picker-name {

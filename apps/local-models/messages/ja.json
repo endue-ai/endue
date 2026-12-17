@@ -170,6 +170,7 @@
   "ctl.remove": "{value} を削除",
   "ctl.reset": "{name} をデフォルトに戻す",
   "discover.all": "すべて",
+  "discover.again": "もう一度検索",
   "discover.none": "一致する GGUF リポジトリはありません。",
   "discover.prompt": "検索するとモデルが表示されます。",
   "discover.pull.button": "Pull",

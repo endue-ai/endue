@@ -55,6 +55,7 @@ body.lm-dock-page {
   padding: var(--desk-space-1) var(--desk-space-3) var(--desk-space-2);
   border-bottom: 1px solid var(--lm-line-soft);
   font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
   line-height: 1.35;
 }
 
@@ -84,6 +85,7 @@ body.lm-dock-page {
   overflow-wrap: anywhere;
   font-size: var(--desk-text-sm);
   font-weight: 600;
+  color: var(--desk-text);
   line-height: 1.25;
 }
 
@@ -91,7 +93,6 @@ body.lm-dock-page {
   flex: none;
   min-height: 0;
   padding: 2px var(--desk-space-2);
-  font-size: var(--desk-text-xs);
 }
 
 .lm-dock-quant {

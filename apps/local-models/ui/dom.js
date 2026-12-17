@@ -1,6 +1,6 @@
-// A few lines of DOM building: h() makes an element from a tag, attributes and children, icon() an
-// inline SVG from icons.js. Every view is drawn with these; nothing a model or server wrote is ever
-// put in as HTML.
+// A few lines of DOM building: h() makes an element from a tag, attributes and children, icon() a
+// <desk-icon> of the desk's set (icons.js names it). Every view is drawn with these; nothing a model
+// or server wrote is ever put in as HTML.
 import { ICONS } from "./icons.js";
 import { dateOf, t } from "./say.js";
 
@@ -71,31 +71,29 @@ export function fill(el, ...children) {
   return el;
 }
 
-const SVG = "http://www.w3.org/2000/svg";
-
-/** An icon from icons.js, sized by CSS (1em by default). @param {IconName} name @param {string} [cls] */
-export function icon(name, cls = "") {
-  const el = document.createElementNS(SVG, "svg");
-  el.setAttribute("viewBox", "0 0 24 24");
+/**
+ * An icon of the desk's set, in the colour of the text around it; `size` is what its control gives
+ * it (12, 14, 16 or 20). @param {IconName} name @param {string} [cls] @param {12 | 14 | 16 | 20} [size]
+ */
+export function icon(name, cls = "", size = 16) {
+  const el = document.createElement("desk-icon");
+  el.setAttribute("name", ICONS[name] ?? "sparkle");
+  el.setAttribute("size", String(size));
   el.setAttribute("aria-hidden", "true");
   el.setAttribute("class", `lm-icon ${cls}`.trim());
-  for (const d of ICONS[name] ?? []) {
-    const p = document.createElementNS(SVG, "path");
-    p.setAttribute("d", d);
-    el.append(p);
-  }
   return el;
 }
 
 /**
- * A quiet icon button with a tooltip and an accessible name.
- * @param {IconName} name @param {string} label @param {(e: MouseEvent) => void} onClick @param {Record<string, unknown>} [attrs]
+ * A quiet icon button with a tooltip and an accessible name; a small one (a chip's, a message's) gives
+ * its icon 12 or 14.
+ * @param {IconName} name @param {string} label @param {(e: MouseEvent) => void} onClick @param {Record<string, unknown>} [attrs] @param {12 | 14 | 16 | 20} [size]
  */
-export function iconButton(name, label, onClick, attrs = {}) {
+export function iconButton(name, label, onClick, attrs = {}, size = 16) {
   return h(
     "button.desk-icon-btn.lm-icon-btn",
     { type: "button", title: label, "aria-label": label, onClick, ...attrs },
-    icon(name),
+    icon(name, "", size),
   );
 }
 

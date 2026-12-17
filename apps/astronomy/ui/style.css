@@ -34,14 +34,14 @@ p,
 dl {
   margin: 0;
 }
-h1 {
-  font-size: var(--desk-text-2xl);
-}
-h2 {
-  font-size: var(--desk-text-xl);
-}
+/* A section's title is UI text at 600; the body in view is named as a panel's title. */
+h2,
 h3 {
-  font-size: var(--desk-text-base);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+#body-name {
+  font-size: var(--desk-text-lg);
 }
 .mast {
   padding-bottom: var(--desk-space-4);
@@ -101,11 +101,16 @@ form,
   max-width: 100%;
   margin: var(--desk-space-2) var(--desk-space-2) 0 0;
 }
+/* A field's name over it: secondary text. */
 label {
   display: grid;
   gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   min-width: 0;
+}
+label :is(input, select) {
+  color: var(--desk-text);
 }
 input,
 select {

@@ -107,6 +107,7 @@
   margin: 0;
   max-width: calc(100% - 2 * var(--desk-space-3));
   font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
   pointer-events: none;
 }
 
@@ -216,6 +217,7 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* type: dense (a table of the file's tensors) */
 .lm-in-tensors {
   width: 100%;
   border-collapse: collapse;

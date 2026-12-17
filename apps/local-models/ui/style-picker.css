@@ -91,7 +91,7 @@
 }
 
 .lm-picker-row[data-current] .lm-picker-name {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
 }
 
 .lm-picker-main {
@@ -109,7 +109,7 @@
 
 .lm-picker-id {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -126,7 +126,7 @@
   border: var(--desk-border-width) solid var(--lm-line-soft);
   border-radius: var(--desk-radius-full);
   background: var(--lm-raised);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
   white-space: nowrap;
 }
@@ -146,29 +146,9 @@
   background: var(--lm-raised);
 }
 
-.lm-cap .lm-icon {
-  width: 13px;
-  height: 13px;
-}
-
-.lm-cap[data-cap="vision"] {
-  color: var(--desk-chart-2);
-}
-
-.lm-cap[data-cap="tools"] {
-  color: var(--desk-chart-3);
-}
-
-.lm-cap[data-cap="reasoning"] {
-  color: var(--desk-chart-4);
-}
-
-.lm-cap[data-cap="code"] {
-  color: var(--desk-chart-1);
-}
 
 .lm-picker-check {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
   width: 18px;
 }
 

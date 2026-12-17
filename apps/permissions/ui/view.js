@@ -80,8 +80,9 @@ export function createView(doc, actions, t, options = {}) {
   const warning = (/** @type {string} */ text) => {
     const icon = el("span", { className: "desk-callout-icon" });
     icon.setAttribute("aria-hidden", "true");
-    icon.innerHTML =
-      '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2 1.5 13.5h13L8 2Z"/><path d="M8 6.5v3.5M8 12h.01"/></svg>';
+    icon.append(el("desk-icon"));
+    icon.firstElementChild?.setAttribute("name", "alert");
+    icon.firstElementChild?.setAttribute("size", "14");
     const body = el(
       "div",
       { className: "desk-callout-body" },
@@ -179,11 +180,12 @@ export function createView(doc, actions, t, options = {}) {
     });
     revoke.setAttribute("aria-label", item.revokeLabel);
     revoke.addEventListener("click", () => actions.revoke(item.grantId));
-    const li = el("li", { className: "grant" }, what);
-    li.append(el("p", { className: "duration" }, t("grant.duration", { duration: item.duration })));
-    if (item.warning) li.append(warning(item.warning));
-    li.append(revoke);
-    return li;
+    const text = el("div", { className: "desk-list-text" }, what);
+    text.append(
+      el("p", { className: "duration" }, t("grant.duration", { duration: item.duration })),
+    );
+    if (item.warning) text.append(warning(item.warning));
+    return el("li", { className: "desk-list-row grant" }, text, revoke);
   };
 
   /** A caller's grants under its heading: h2 for apps and the desk, h3 under Agents. */
@@ -200,7 +202,7 @@ export function createView(doc, actions, t, options = {}) {
       "section",
       { className: "caller" },
       heading,
-      el("ul", {}, ...entry.grants.map(row)),
+      el("ul", { className: "desk-list" }, ...entry.grants.map(row)),
     );
     section.setAttribute("aria-labelledby", id);
     return section;
@@ -223,14 +225,9 @@ export function createView(doc, actions, t, options = {}) {
     allow.addEventListener("click", () => actions.allow(item.key));
     const who = el("p", { className: "who" }, item.caller.name, " ");
     who.append(el("span", { className: "kind" }, `${item.caller.kind} · ${item.caller.id}`));
-    return el(
-      "li",
-      { className: "refusal" },
-      who,
-      what,
-      el("p", { className: "duration" }, t("asked", { duration: item.duration })),
-      allow,
-    );
+    const text = el("div", { className: "desk-list-text" }, who, what);
+    text.append(el("p", { className: "duration" }, t("asked", { duration: item.duration })));
+    return el("li", { className: "desk-list-row refusal" }, text, allow);
   };
 
   const api = {

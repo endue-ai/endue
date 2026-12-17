@@ -55,7 +55,7 @@ export function hubModelView(app, d, card) {
         null,
         h("span.desk-badge", null, q.quant),
         q === best
-          ? h("span.lm-best", { title: t("hub.bestHint") }, icon("sparkle"), t("hub.best"))
+          ? h("span.lm-best", { title: t("hub.bestHint") }, icon("sparkle", "", 12), t("hub.best"))
           : null,
       ),
       h(
@@ -154,7 +154,12 @@ export function hubModelView(app, d, card) {
           h("div.lm-hub-fact", null, h("span.lm-muted", null, k), h("strong", null, v)),
         ),
       caps.map((c) =>
-        h("span.lm-cap-word", { dataset: { cap: c } }, icon(CAPS[c].icon), t(CAPS[c].label)),
+        h(
+          "span.lm-cap-word",
+          { dataset: { cap: c } },
+          icon(CAPS[c].icon, "", 14),
+          t(CAPS[c].label),
+        ),
       ),
     ),
     d.base ? h("p.lm-muted.lm-hub-base", null, t("hub.base", { name: d.base })) : null,

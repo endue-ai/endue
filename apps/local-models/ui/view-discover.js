@@ -56,12 +56,12 @@ export function discoverView(app) {
     h("input.desk-field", { placeholder: "llama3.2:3b" })
   );
   const pullRow = h("div.lm-hub-pull");
-  const title = h("h1.lm-page-title");
-  const sub = h("p.lm-page-sub");
+  const title = h("h1.lm-page-title.desk-header-title");
+  const sub = h("p.lm-page-sub.desk-header-desc");
   const el = h(
     "section.lm-page.lm-discover",
     null,
-    h("header.lm-page-head", null, h("div", null, title, sub)),
+    h("header.lm-page-head.desk-header", null, h("div.desk-header-text", null, title, sub)),
     h(
       "div.lm-hub-bar",
       null,
@@ -133,7 +133,7 @@ export function discoverView(app) {
           null,
           h("span", null, org),
           paramsOf(name) ? h("span", null, paramsOf(name)) : null,
-          h("span", null, icon("download"), count(r.downloads)),
+          h("span", null, icon("download", "", 12), count(r.downloads)),
           h("span", null, "♥ ", count(r.likes)),
           r.updated ? h("span", null, ago(Date.parse(r.updated))) : null,
         ),
@@ -142,7 +142,11 @@ export function discoverView(app) {
         "span.lm-picker-caps",
         null,
         caps.map((c) =>
-          h("span.lm-cap", { title: t(CAPS[c].label), dataset: { cap: c } }, icon(CAPS[c].icon)),
+          h(
+            "span.lm-cap",
+            { title: t(CAPS[c].label), dataset: { cap: c } },
+            icon(CAPS[c].icon, "", 14),
+          ),
         ),
       ),
     );
@@ -176,7 +180,16 @@ export function discoverView(app) {
     fill(
       list,
       failure
-        ? h("div.lm-msg-error", null, icon("x"), h("span", null, failure))
+        ? h(
+            "div.desk-error.lm-hub-failed",
+            { role: "alert" },
+            h("p", null, failure),
+            h(
+              "button.desk-btn",
+              { type: "button", onClick: () => void run() },
+              t("discover.again"),
+            ),
+          )
         : busy && !results.length
           ? h("div.lm-hub-loading", null, h("span.lm-spinner"), t("discover.searching"))
           : shown.length

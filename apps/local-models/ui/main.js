@@ -1,6 +1,7 @@
 // Local models: a client for the language models that run on this computer, on the public SDK and
 // bridge only, exactly as a community app would be.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createApp } from "./app.js";
 import { wireCommands } from "./commands.js";
 import { mountDock } from "./dock/page.js";

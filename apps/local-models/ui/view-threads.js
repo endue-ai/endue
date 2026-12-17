@@ -148,9 +148,12 @@ export function threadsView(app) {
                     h(
                       "div.lm-thread-title",
                       null,
-                      th.pinned ? icon("pin", "lm-thread-pin") : null,
+                      th.pinned ? icon("pin", "lm-thread-pin", 12) : null,
                       generating?.threadId === th.id
-                        ? h("span.lm-live-dot", { title: t("threads.writing") })
+                        ? h("span.desk-star.is-small.lm-live-dot", {
+                            title: t("threads.writing"),
+                            dataset: { working: "true" },
+                          })
                         : null,
                       h("span", null, th.title),
                     ),

@@ -18,13 +18,16 @@
     <link rel="stylesheet" href="./panels.css" />
   </head>
   <body>
-    <header class="desk-bar top">
-      <h1 class="desk-bar-title" data-t="app.title">Network</h1>
-      <p id="here" class="here"></p>
-      <span class="desk-bar-spacer"></span>
-      <progress id="busy" class="desk-progress" hidden></progress>
-      <span id="busy-text" class="busy-text" aria-live="polite"></span>
-      <button type="button" id="scan" class="desk-btn desk-btn-primary" data-act="scan" data-t="action.scan">Scan now</button>
+    <header class="desk-header top">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" data-t="app.title">Network</h1>
+        <p id="here" class="desk-header-desc here"></p>
+      </div>
+      <div class="desk-header-actions">
+        <progress id="busy" class="desk-progress" hidden></progress>
+        <span id="busy-text" class="busy-text" aria-live="polite"></span>
+        <button type="button" id="scan" class="desk-btn desk-btn-primary" data-act="scan" data-t="action.scan">Scan now</button>
+      </div>
     </header>
     <nav id="tabs" class="desk-tabs" role="tablist"></nav>
     <section id="problem" class="desk-error problem" role="alert" hidden>

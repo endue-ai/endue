@@ -41,9 +41,9 @@
       </section>
       <section aria-labelledby="appearance-title">
         <h2 id="appearance-title" data-t="appearance.title"></h2>
-        <div class="line" role="group" aria-labelledby="appearance-title">
-          <button id="light" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.light"></button>
-          <button id="dark" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.dark"></button>
+        <div class="desk-tabs" role="group" aria-labelledby="appearance-title">
+          <button id="light" class="desk-tab" type="button" aria-pressed="false" data-t="appearance.light"></button>
+          <button id="dark" class="desk-tab" type="button" aria-pressed="false" data-t="appearance.dark"></button>
         </div>
       </section>
       <section aria-labelledby="keyboard-title">
@@ -61,7 +61,7 @@
         <label class="line">
           <input id="wifi" class="desk-check" type="checkbox" />
           <span data-t="radios.wifi"></span>
-          <span id="wifi-network" class="muted"></span>
+          <span id="wifi-network" class="hint"></span>
         </label>
         <label class="line">
           <input id="bluetooth" class="desk-check" type="checkbox" />
@@ -90,7 +90,7 @@
       </section>
       <section aria-labelledby="awake-title">
         <h2 id="awake-title" data-t="awake.title"></h2>
-        <p id="awake" class="muted"></p>
+        <p id="awake" class="state"></p>
         <div class="line wrap">
           <button id="keep-awake" class="desk-btn" type="button" data-t="awake.keep"></button>
           <button id="allow-sleep" class="desk-btn" type="button" data-t="awake.allow" hidden></button>
@@ -98,7 +98,7 @@
       </section>
       <section aria-labelledby="power-title" hidden>
         <h2 id="power-title" data-t="power.title"></h2>
-        <p id="power" class="muted"></p>
+        <p id="power" class="state"></p>
         <div class="line wrap">
           <button class="desk-btn" type="button" data-pane="battery" data-t="pane.battery"></button>
         </div>
@@ -114,7 +114,7 @@
       </section>
       <section class="ends" aria-labelledby="ends-title">
         <h2 id="ends-title" data-t="ends.title"></h2>
-        <p class="muted" data-t="ends.note"></p>
+        <p class="hint" data-t="ends.note"></p>
         <div class="line wrap">
           <button class="desk-btn desk-btn-danger" type="button" data-act="restart" data-t="act.restart"></button>
           <button class="desk-btn desk-btn-danger" type="button" data-act="shut-down" data-t="act.shut-down"></button>

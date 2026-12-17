@@ -157,7 +157,7 @@ export function chatView(app) {
           )
         : null,
       server && !model ? h("span.lm-pill-meta", null, t("chat.notFound")) : null,
-      icon("chevronDown", "lm-caret"),
+      icon("chevronDown", "lm-caret", 14),
     );
     pickerButton.title = shortcut(
       model
@@ -180,7 +180,7 @@ export function chatView(app) {
       return h(
         "div.lm-empty",
         null,
-        h("div.lm-empty-mark", null, icon("server")),
+        h("div.lm-empty-mark", null, icon("server", "", 20)),
         h("h1.lm-empty-title", null, t("chat.noServer.title")),
         h("p.lm-empty-text", null, t("chat.noServer.text")),
         h(
@@ -206,7 +206,7 @@ export function chatView(app) {
     return h(
       "div.lm-empty",
       null,
-      h("div.lm-empty-mark", null, icon("sparkle")),
+      h("div.lm-empty-mark", null, icon("sparkle", "", 20)),
       h("h1.lm-empty-title", null, t("chat.empty.title")),
       h(
         "p.lm-empty-text",

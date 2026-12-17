@@ -19,6 +19,7 @@ figure {
 h2,
 h3 {
   font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 #main {
@@ -34,8 +35,10 @@ h3 {
 .desk-bar {
   flex: none;
 }
-#counting {
-  font-size: var(--desk-text-sm);
+#tools {
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
 }
 
 #board {
@@ -58,7 +61,7 @@ h3 {
   overflow: auto;
 }
 
-/* A program's letters, on its colour. */
+/* A program's letters, on its colour: a badge. type: label */
 .mark {
   display: inline-grid;
   place-items: center;
@@ -84,7 +87,7 @@ h3 {
   text-align: start;
 }
 .pick.is-selected {
-  background: var(--desk-row-active-bg);
+  background: var(--desk-hover);
 }
 
 /* The limits: a ring per window, what it says beside it. */
@@ -213,9 +216,11 @@ h3 {
   margin-top: var(--desk-space-2);
 }
 .change figcaption {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   overflow-wrap: anywhere;
 }
+/* The change as a diff: a code view. type: dense */
 .change pre {
   margin: 0;
   padding: var(--desk-space-2);
@@ -244,13 +249,16 @@ h3 {
   display: grid;
   gap: var(--desk-space-2);
 }
+/* The strip is one band per account: its facts are secondary, its name is the text's. */
 .strip-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--desk-space-1) var(--desk-space-2);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 .strip-name {
+  color: var(--desk-text);
   display: flex;
   align-items: center;
   min-width: 0;

@@ -72,7 +72,7 @@ function reasoningBlock(text, { live, ms }) {
       null,
       icon("lightbulb"),
       h("span", null, summary),
-      icon("chevronDown", "lm-caret"),
+      icon("chevronDown", "lm-caret", 14),
     ),
     h("div.lm-reasoning-body", null, text),
   );
@@ -265,13 +265,13 @@ export function drawMessage(app, thread, node, el, o = {}) {
       h(
         "div.lm-msg-head",
         null,
-        h("span.lm-avatar", null, icon("sparkle")),
+        h("span.lm-avatar", null, icon("sparkle", "", 14)),
         h("span.lm-msg-model", null, node.modelName ?? node.model ?? t("message.model")),
         live && o.speed
           ? h(
               "span.lm-live-speed",
               null,
-              icon("bolt"),
+              icon("bolt", "", 12),
               t("message.speed", {
                 value: number(o.speed, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
               }),
@@ -290,19 +290,22 @@ export function drawMessage(app, thread, node, el, o = {}) {
   );
 }
 
+/** A message's own icon button, a size below the toolbar's. @type {typeof iconButton} */
+const small = (name, label, onClick, attrs = {}) => iconButton(name, label, onClick, attrs, 14);
+
 /** @param {App} app @param {Thread} thread @param {Node} node @param {boolean} live */
 function actions(app, thread, node, live) {
   const { index, count } = branchOf(thread, node);
   const busy = Boolean(app.S.get().generating);
-  const copy = iconButton("copy", t("action.copy"), async (e) => {
+  const copy = small("copy", t("action.copy"), async (e) => {
     const button = /** @type {HTMLElement} */ (e.currentTarget);
     const text = node.role === "assistant" ? splitThink(node.content).content : node.content;
     if (await copyText(text)) {
-      fill(button, icon("check"));
-      setTimeout(() => fill(button, icon("copy")), 1200);
+      fill(button, icon("check", "", 14));
+      setTimeout(() => fill(button, icon("copy", "", 14)), 1200);
     } else app.toast(t("message.clipboard"), "error");
   });
-  const edit = iconButton(
+  const edit = small(
     "edit",
     node.role === "user" ? t("action.edit") : t("message.editAnswer"),
     () => {
@@ -312,7 +315,7 @@ function actions(app, thread, node, live) {
     { disabled: busy },
   );
   const stopped = node.stats?.stopReason === "stopped" || node.stats?.stopReason === "length";
-  const more = iconButton("more", t("menu.more"), (e) =>
+  const more = small("more", t("menu.more"), (e) =>
     openMenu(e, [
       { label: t("message.branch"), icon: "newChat", run: () => branchToNew(app, node.id) },
       { label: t("message.copyMarkdown"), icon: "copy", run: () => void copyText(node.content) },
@@ -339,11 +342,11 @@ function actions(app, thread, node, live) {
       ? h(
           "div.lm-branch",
           { "aria-label": t("message.version", { index, count }) },
-          iconButton("chevronLeft", t("message.previous"), () => shift(-1), {
+          small("chevronLeft", t("message.previous"), () => shift(-1), {
             disabled: index <= 1 || busy,
           }),
           h("span.lm-branch-count", null, `${number(index)} / ${number(count)}`),
-          iconButton("chevronRight", t("message.next"), () => shift(1), {
+          small("chevronRight", t("message.next"), () => shift(1), {
             disabled: index >= count || busy,
           }),
         )
@@ -354,7 +357,7 @@ function actions(app, thread, node, live) {
       copy,
       edit,
       node.role === "assistant"
-        ? iconButton("refresh", t("message.again"), () => void app.regenerate(node.id), {
+        ? small("refresh", t("message.again"), () => void app.regenerate(node.id), {
             disabled: busy,
           })
         : null,
@@ -364,7 +367,7 @@ function actions(app, thread, node, live) {
       ? h(
           "button.desk-btn.desk-btn-quiet.lm-continue",
           { type: "button", disabled: busy, onClick: () => void continueAnswer(app, node.id) },
-          icon("play"),
+          icon("play", "", 14),
           t("message.continue"),
         )
       : null,

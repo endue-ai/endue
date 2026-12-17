@@ -44,8 +44,8 @@ li > ul { margin-left: var(--desk-space-3); padding-left: var(--desk-space-1); b
 .marker { width: var(--desk-space-3); flex-shrink: 0; }
 .node-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .count { margin-inline-start: auto; font-variant-numeric: tabular-nums; }
-#path { font-size: var(--desk-text-xs); margin-block: 0 var(--desk-space-2); }
-#detail-title { font-size: var(--desk-text-xl); margin: 0 0 var(--desk-space-3); }
+#path { color: var(--desk-text-muted); font-size: var(--desk-text-xs); margin-block: 0 var(--desk-space-2); }
+#detail-title { font-size: var(--desk-text-lg); font-weight: 600; margin: 0 0 var(--desk-space-3); }
 
 /* What is known of an item, in the list and beside the map */
 #details, #panel { overflow-wrap: anywhere; }

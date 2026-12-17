@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Permissions</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -13,12 +13,16 @@
   <body>
     <div id="scrim" class="scrim"></div>
     <main id="grants" class="panel sheet" aria-labelledby="grants-title" hidden>
-      <header class="sheet-head">
-        <h1 id="grants-title" tabindex="-1" data-t="title"></h1>
-        <button type="button" id="grants-close" class="desk-btn desk-btn-quiet" data-t="close"></button>
+      <header class="desk-header sheet-head">
+        <div class="desk-header-text">
+          <h1 id="grants-title" class="desk-header-title" tabindex="-1" data-t="title"></h1>
+          <p id="grants-summary" class="desk-header-desc"></p>
+        </div>
+        <div class="desk-header-actions">
+          <button type="button" id="grants-close" class="desk-btn desk-btn-quiet" data-t="close"></button>
+        </div>
       </header>
       <div class="panel-body">
-        <p id="grants-summary"></p>
         <input
           id="grants-filter"
           class="desk-field"
@@ -31,7 +35,7 @@
         <section id="refused" aria-labelledby="refused-title" hidden>
           <h2 id="refused-title" data-t="refused.title"></h2>
           <p class="kind" data-t="refused.note"></p>
-          <ul id="refused-list"></ul>
+          <ul id="refused-list" class="desk-list"></ul>
         </section>
         <div id="grants-groups"></div>
         <section id="agents" aria-labelledby="agents-title" hidden>
