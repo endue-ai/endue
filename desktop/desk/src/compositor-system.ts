@@ -40,11 +40,11 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   // The agents' floating profiles on the desk, one box each: drawn above the windows, they hear the
   // pointer. What a profile carries outside its own box, the line under it of its handed work and
   // the bubble beside it of what it answered, are boxes of their own, so no window cuts through
-  // them (ADR 0793). The cards of her work's islands, and the button back from one, float the same
-  // way (ADR 0800).
+  // them (ADR 0793). The cards of her work's islands, the button back from one and the one that
+  // opens their map float the same way (ADR 0800, ADR 0804).
   [
     "desk.floats",
-    ".agent-float, .agent-float-gist, .agent-float-said, .island-card, .island-home",
+    ".agent-float, .agent-float-gist, .agent-float-said, .island-card, .island-home, .island-map-button",
     "every",
   ],
   // The status line is drawn over the windows but hears nothing; its buttons do (ADR 0201), and

@@ -3,7 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { windowInUse } from "../eris/visiting";
 import { panOf } from "../shell/Pan";
+import { Ticker } from "../shell/ticker";
 import { islandDesk, row, task } from "./fixtures";
+import { GLIDE_MS } from "./glide";
 import { defineIslandCommands, goHome, goTo, HOME, leftIsland, openRow, putAway, SHOW } from "./go";
 import { islandsOf } from "./model";
 import { mountIslands } from "./mount";
@@ -34,6 +36,39 @@ describe("going to an island and back", () => {
     expect(panOf(d.store.get())).toEqual({ x: -40, y: 10 });
     expect(d.store.get().islands.away).toBeNull();
     expect(await goHome(d.ctx), "already at their own work").toBe(false);
+    d.end();
+  });
+
+  it("glides there, and keeps the way back only once it arrived", async () => {
+    const d = await withIsland();
+    const ctx = { ...d.ctx, ticker: new Ticker(d.clock), reduced: () => false };
+    const frames = async (n: number) => {
+      for (let i = 0; i < n; i++) {
+        d.clock.advance(16);
+        await d.settle();
+      }
+    };
+    const whole = Math.ceil(GLIDE_MS / 16) + 2;
+    const going = goTo(ctx, 1);
+    await frames(4);
+    // On the way: between the two, and not yet at the island.
+    const there = panFor(d.place);
+    expect(panOf(d.store.get()).x).toBeLessThan(0);
+    expect(panOf(d.store.get()).x).toBeGreaterThan(there.x);
+    expect(d.store.get().islands.away).toBeNull();
+    await frames(whole);
+    expect(await going).toBe(true);
+    expect(panOf(d.store.get())).toEqual(there);
+    expect(d.store.get().islands.away).toEqual({ line: 1, home: { x: 0, y: 0 } });
+    // A hand that takes the canvas on the way back keeps it.
+    const back = goHome(ctx);
+    await frames(3);
+    await d.wm.edit([{ op: "pan-by", by: { x: 0, y: 40 } }]);
+    const held = panOf(d.store.get());
+    await frames(whole);
+    expect(await back).toBe(true);
+    expect(panOf(d.store.get())).toEqual(held);
+    expect(d.store.get().islands.away).toBeNull();
     d.end();
   });
 

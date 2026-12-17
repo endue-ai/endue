@@ -40,7 +40,19 @@
 }
 /* In its island's column: placed, and as large as the canvas is drawn, by Islands.ts. */
 .islands > .island-dock { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* Over the cards: the way back from an island, and the map of every island (ADR 0804). */
+.island-bar { display: flex; flex: none; gap: var(--space-2); align-items: center; }
+.islands-edge > .island-bar { justify-content: flex-end; }
 .island-home { flex: none; pointer-events: auto; box-shadow: var(--desk-shadow-md); }
+.icon-button.island-map-button {
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border: 1px solid var(--desk-border);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  pointer-events: auto;
+}
 
 .island-card {
   display: grid;
@@ -188,4 +200,61 @@
 @media (forced-colors: active) {
   .island-card,
   .island-frame { border-color: CanvasText; }
+}
+
+/* The map of the islands (islands/MapPanel.ts, ADR 0804): the person's own work and every island side
+   by side, each drawn small (`.desk-map`, desktops.css). The desktops overview's panel: its lines
+   have fixed heights, and inside its scrim the width outranks the kit's `.dialog`. */
+.islands-map .islands-map-panel {
+  width: fit-content;
+  max-width: min(1120px, calc(100vw - 96px));
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+}
+.islands-map-panel .dialog-title { height: 28px; line-height: 28px; }
+.islands-map-panel .dialog-hint {
+  height: 20px;
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.islands-map-grid { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* One full-width column: the map takes the tile's width, never its name's. */
+.islands-map .island-tile {
+  display: grid;
+  flex: none;
+  width: 264px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  align-content: start;
+  align-items: start;
+  gap: var(--space-2);
+  height: auto;
+  padding: var(--space-2);
+  text-align: left;
+  white-space: normal;
+}
+.islands-map .island-tile[aria-current="true"] { border-color: var(--desk-accent); }
+.island-tile[data-status="waiting"] .desk-map {
+  border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
+}
+.island-tile-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+  line-height: 20px;
+}
+.island-tile-name > :first-child { flex: none; }
+.island-tile-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-tile-meta {
+  height: 16px;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

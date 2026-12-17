@@ -87,7 +87,8 @@ the canvas the desk already pans, and keeps a request's windows a press away.
 * Bad, because whose a window is, is inferred from when it appeared; a window the person opens by
   hand in the same app within 1.5 s of her call is taken for hers
 * Bad, because the pan to an island jumps: the window manager glides a window only when its fill
-  changes, so a glide has to be stepped from the page (to follow)
+  changes, so a glide has to be stepped from the page
+  ([ADR 0804](0804-the-way-to-an-island-glides-and-a-map-shows-every-island.md) does)
 * Bad, because a row shows its app's mark, not a live picture of its window: that needs the
   compositor
 
@@ -98,5 +99,6 @@ the canvas the desk already pans, and keeps a request's windows a press away.
 cards and frames), `go.ts` (going there and back, the commands), `thread-end.ts`. Issue 1662.
 Followed by closing the windows her work is done with
 ([ADR 0802](0802-she-closes-the-windows-her-work-is-done-with.md)) and tidying by words
-([ADR 0803](0803-the-desk-tidies-on-a-word-and-makes-room-for-a-new-window.md)). To follow: the
-motion.
+([ADR 0803](0803-the-desk-tidies-on-a-word-and-makes-room-for-a-new-window.md)), and by the glide
+to an island and the map of them
+([ADR 0804](0804-the-way-to-an-island-glides-and-a-map-shows-every-island.md)).

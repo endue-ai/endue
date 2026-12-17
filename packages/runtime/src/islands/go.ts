@@ -1,11 +1,11 @@
 /**
  * Going to an island and back (ADR 0800). An island lies on the canvas beside the person's view,
- * so going there is a pan: the canvas moves until the island fills the free area of the app, at
- * 100%, on the desktop it lies on, and the pan the person had is kept to come back to. "My work"
- * goes back there. A row of an island opens its window: the one it works in comes into use, and
- * an agent with none open gets its window, which the island takes in. desk.islands.show and
- * desk.islands.home run the same for keys, the talk line and Eris; the words a person says for
- * them are the desk's table's (`keywords/windows.json`).
+ * so going there is a pan: the canvas glides (`glide.ts`, ADR 0804) until the island fills the
+ * free area of the app, at 100%, on the desktop it lies on, and the pan the person had is kept to
+ * come back to. "My work" goes back there. A row of an island opens its window: the one it works
+ * in comes into use, and an agent with none open gets its window, which the island takes in.
+ * desk.islands.show and desk.islands.home run the same for keys, the talk line and Eris; the words
+ * a person says for them are the desk's table's (`keywords/windows.json`).
  */
 import { CommandError } from "../commands";
 import { windowInUse } from "../eris/visiting";
@@ -17,6 +17,7 @@ import type { DeskState } from "../shell/state";
 import { zoomOf } from "../sweep/group";
 import type { Edit } from "../wm/types";
 import { islandsText } from "./copy";
+import { type GlideCtx, glide } from "./glide";
 import { type Island, type IslandRow, islandsOf } from "./model";
 import { placed, screenOf, take } from "./mount";
 import { windowName } from "./names";
@@ -29,11 +30,11 @@ export const HOME = "desk.islands.home";
 /** How long a row waits for its agent's window to open. */
 const OPEN_MS = 4000;
 
-type Ctx = Pick<ShellCtx, "store" | "wm">;
+type Ctx = GlideCtx;
 
 /**
  * Bring line `line`'s island into sight; false while it has no place on the canvas. Once there,
- * the desk keeps where the person came from.
+ * the desk keeps where the person came from; a hand that takes the canvas on the way keeps it.
  */
 export async function goTo(ctx: Ctx, line: number): Promise<boolean> {
   const s = ctx.store.get();
@@ -43,9 +44,9 @@ export async function goTo(ctx: Ctx, line: number): Promise<boolean> {
   const edits: Edit[] = [];
   if (place.desktop !== s.wm.here) edits.push({ op: "switch-to", desktop: place.desktop });
   if (zoomOf(s) !== 1) edits.push({ op: "zoom", to: 1 });
-  edits.push({ op: "pan", to: panFor(place) });
-  await edit(ctx, ...edits);
-  ctx.store.set((now) => ({ islands: { ...now.islands, away: { line, home } } }));
+  if (edits.length) await edit(ctx, ...edits);
+  if (await glide(ctx, panFor(place)))
+    ctx.store.set((now) => ({ islands: { ...now.islands, away: { line, home } } }));
   return true;
 }
 
@@ -61,16 +62,23 @@ export function leftIsland(s: DeskState): IslandsState | undefined {
   return at ? undefined : { ...s.islands, away: null };
 }
 
+/** Go to `island`; one with no window of its own opens its task in the task panel instead. */
+export function showIsland(ctx: ShellCtx, island: Pick<Island, "line" | "task">): void {
+  void goTo(ctx, island.line).then((went) => {
+    if (went) return;
+    const n = (ctx.store.get().erisThreadPicked?.n ?? 0) + 1;
+    ctx.store.set({ taskPanel: true, erisThreadPicked: { task: island.task, n } });
+  });
+}
+
 /** Back to where the person was before going to an island; false when they are there. */
 export async function goHome(ctx: Ctx): Promise<boolean> {
   const s = ctx.store.get();
   const away = s.islands.away;
   if (!away) return false;
   ctx.store.set({ islands: { ...s.islands, away: null } });
-  await edit(ctx, ...(zoomOf(s) !== 1 ? [{ op: "zoom", to: 1 } as Edit] : []), {
-    op: "pan",
-    to: away.home,
-  });
+  if (zoomOf(s) !== 1) await edit(ctx, { op: "zoom", to: 1 });
+  await glide(ctx, away.home);
   return true;
 }
 

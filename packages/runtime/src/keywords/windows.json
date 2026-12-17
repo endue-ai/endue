@@ -245,6 +245,14 @@
     "fr": ["revenir à mon travail", "mes fenêtres", "quitter l'île"],
     "de": ["zurück zu meiner Arbeit", "meine Fenster", "Insel verlassen"]
   },
+  "desk.islands.map": {
+    "en": ["show the map", "island map", "work map", "map of the islands", "where is everything"],
+    "ko": ["지도 보기", "지도 보여 줘", "섬 지도", "작업 지도", "전체 작업 보여 줘"],
+    "ja": ["地図を見せて", "アイランドの地図", "作業マップ", "全体を見せて"],
+    "zh": ["显示地图", "工作岛地图", "工作地图", "看看全部工作"],
+    "fr": ["montre la carte", "carte des îles", "carte du travail", "où est tout"],
+    "de": ["zeig die Karte", "Inselkarte", "Arbeitskarte", "wo ist alles"]
+  },
   "desk.islands.close": {
     "en": ["close the used windows", "close finished windows", "clean up her windows"],
     "ko": ["다 쓴 창 닫아", "쓴 창 닫기", "작업 창 치워 줘", "섬 창 닫아"],

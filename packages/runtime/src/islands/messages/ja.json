@@ -28,5 +28,12 @@
   "islands.noSpare": "閉じるウインドウはありません",
   "islands.noClosed": "もう一度開くウインドウはありません",
   "islands.askCloseOne": "この作業で使い終わったウインドウを閉じましょうか？",
-  "islands.askCloseMany": "この作業で使い終わったウインドウ{n}個を閉じましょうか？"
+  "islands.askCloseMany": "この作業で使い終わったウインドウ{n}個を閉じましょうか？",
+  "islands.map": "作業アイランドの地図を見る",
+  "islands.mapTitle": "作業マップ",
+  "islands.mapHint": "行き先を選んでください。矢印キーで移動、Escで閉じます。",
+  "islands.mapHere": "現在地",
+  "islands.mapEmpty": "作業アイランドはまだありません",
+  "islands.mapSharing": "画面を共有している間は地図を開きません",
+  "islands.noWindows": "ウィンドウなし"
 }

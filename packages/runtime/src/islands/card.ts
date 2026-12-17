@@ -71,7 +71,7 @@ function stateMark(lang: Language, state: RowState): Child {
 }
 
 /** An island's state, as the task panel marks a task's (`shell/task-marks.ts`). */
-function statusMark(status: IslandStatus): Child {
+export function statusMark(status: IslandStatus): Child {
   const inner =
     status === "running"
       ? h("span", { class: "task-mark", "data-state": "working" })
@@ -247,6 +247,23 @@ export function cardOf(lang: Language, island: Island, rows: number): Child[] {
         )
       : null,
   ];
+}
+
+/** The button that opens the map of the islands (`MapPanel.ts`): an icon, named by its tooltip. */
+export function mapButton(lang: Language): HTMLElement {
+  const label = islandsText(lang, "map");
+  return h(
+    "button",
+    {
+      class: "icon-button island-map-button",
+      type: "button",
+      title: label,
+      "aria-label": label,
+      "data-act": "map",
+      "data-key": "island-map",
+    },
+    icon("map", 14),
+  );
 }
 
 /** The button back to the person's own work, shown while they are at an island. */

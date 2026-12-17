@@ -28,5 +28,12 @@
   "islands.noSpare": "Il n’y a aucune fenêtre à fermer",
   "islands.noClosed": "Il n’y a aucune fenêtre fermée à rouvrir",
   "islands.askCloseOne": "Je ferme la fenêtre dont ce travail n’a plus besoin ?",
-  "islands.askCloseMany": "Je ferme les {n} fenêtres dont ce travail n’a plus besoin ?"
+  "islands.askCloseMany": "Je ferme les {n} fenêtres dont ce travail n’a plus besoin ?",
+  "islands.map": "Afficher la carte des îles",
+  "islands.mapTitle": "Carte du travail",
+  "islands.mapHint": "Choisissez où aller. Les flèches déplacent, Échap ferme.",
+  "islands.mapHere": "vous êtes ici",
+  "islands.mapEmpty": "Il n’y a pas encore d’île de travail",
+  "islands.mapSharing": "La carte reste fermée pendant le partage d’écran",
+  "islands.noWindows": "aucune fenêtre"
 }

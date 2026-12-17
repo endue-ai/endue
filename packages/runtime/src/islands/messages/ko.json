@@ -28,5 +28,12 @@
   "islands.noSpare": "닫을 창이 없어요",
   "islands.noClosed": "다시 열 창이 없어요",
   "islands.askCloseOne": "이 일에 쓴 창 하나를 닫을까요?",
-  "islands.askCloseMany": "이 일에 쓴 창 {n}개를 닫을까요?"
+  "islands.askCloseMany": "이 일에 쓴 창 {n}개를 닫을까요?",
+  "islands.map": "작업 지도 보기",
+  "islands.mapTitle": "작업 지도",
+  "islands.mapHint": "갈 곳을 고르세요. 화살표 키로 옮기고 Esc로 닫아요.",
+  "islands.mapHere": "지금 여기",
+  "islands.mapEmpty": "아직 작업 섬이 없어요",
+  "islands.mapSharing": "화면을 공유하는 동안에는 지도를 열지 않아요",
+  "islands.noWindows": "창 없음"
 }
