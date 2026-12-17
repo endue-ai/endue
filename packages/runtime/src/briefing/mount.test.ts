@@ -39,6 +39,8 @@ function desk(
     stored?: Record<string, unknown>;
     locked?: boolean;
     room?: AttentionState;
+    /** The person's answers to Eris's questions wait until `answer` is called. */
+    unanswered?: boolean;
   } = {},
 ) {
   const store = new Store(emptyState("en"));
@@ -96,9 +98,12 @@ function desk(
       },
     },
   } as unknown as ShellCtx;
+  const answers: (() => void)[] = [];
+  const asked = () =>
+    new Promise<{ granted: boolean }>((resolve) => answers.push(() => resolve({ granted: true })));
   const core = {
     call: vi.fn(async (method: string, params: { query?: { kinds?: string[] } }) => {
-      if (method === "perm.request") return { granted: true };
+      if (method === "perm.request") return options.unanswered ? asked() : { granted: true };
       if (method === "data.query")
         return { items: params.query?.kinds?.[0] === "event" ? [STANDUP] : [] };
       if (method === "routines.list") return { routines: [], held: [] };
@@ -111,7 +116,14 @@ function desk(
     looks.push(look);
     return () => {};
   };
-  const briefing = mountBriefing(ctx, core as never, { root, doc: document, speak: aloud, every });
+  const waits = { asked: 30, due: 30 };
+  const briefing = mountBriefing(ctx, core as never, {
+    root,
+    doc: document,
+    speak: aloud,
+    every,
+    ...(options.unanswered ? { waits } : {}),
+  });
   offs.push(briefing.dispose);
   const settle = async () => {
     for (let i = 0; i < 6; i++) await new Promise((resolve) => setTimeout(resolve, 0));
@@ -128,6 +140,9 @@ function desk(
     briefing,
     settle,
     card: () => root.querySelector<HTMLElement>(".eris-briefing"),
+    answer: () => {
+      for (const answer of answers.splice(0)) answer();
+    },
     tick: () => {
       for (const look of looks) look();
     },
@@ -211,6 +226,35 @@ describe("Eris's briefing", () => {
     expect(answer.rows.length).toBeGreaterThan(0);
     expect(d.said).toEqual([]);
     expect(d.card()?.hidden).toBe(false);
+  });
+
+  it("desk.briefing.show never waits on a question the person has not answered (#1643)", async () => {
+    const d = desk({
+      now: at(9),
+      stored: { [BRIEFING_KEY]: { morning: dayOf(at(7)) } },
+      unanswered: true,
+    });
+    await d.settle();
+    const show = d.commands.get("desk.briefing.show");
+    const started = Date.now();
+    const first = (await show?.run({}, undefined as never)) as { speech: string; late?: string[] };
+    expect(Date.now() - started).toBeLessThan(1_000);
+    expect(first.late).toEqual(expect.arrayContaining(["schedule", "mail"]));
+    expect(first.speech).not.toContain("Stand-up");
+    // The question stays open: once the person answers, the next briefing has the schedule.
+    d.answer();
+    await d.settle();
+    const next = (await show?.run({}, undefined as never)) as { speech: string; late?: string[] };
+    expect(next.late).toBeUndefined();
+    expect(next.speech).toContain("Stand-up");
+  });
+
+  it("a briefing due at its time is given though a question stays unanswered (#1643)", async () => {
+    const d = desk({ unanswered: true });
+    await new Promise((resolve) => setTimeout(resolve, 60));
+    await d.settle();
+    expect(d.said).toHaveLength(1);
+    expect(d.said[0]).not.toContain("Stand-up");
   });
 
   it("on speakers she gives the quiet speech, in full with headphones, and waits out a meeting (ADR 0629)", async () => {

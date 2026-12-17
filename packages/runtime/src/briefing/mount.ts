@@ -10,7 +10,9 @@
  * person is away (ADR 0631), it is offered once to an open phone page (ADR 0646); taken, it counts
  * as given and its card shows. Everything is assembled on the computer (`gather.ts`); only the
  * weather asks the network, and only once a place is set. `desk.briefing.show` gives it when asked,
- * as an answer for her to say; `desk.briefing.find-place` finds the weather's place for Settings.
+ * as an answer for her to say, within a few seconds: a question to the person or the weather still
+ * unanswered by then is left out and named, never waited on (#1643); `desk.briefing.find-place`
+ * finds the weather's place for Settings.
  */
 import type { BridgeClient, Language, NetFetchParams } from "@endue-ai/bridge";
 import { herVoice } from "../eris/her-voice";
@@ -32,6 +34,10 @@ import { dueKind, type Given, type Times } from "./when";
 
 /** How often she looks whether a briefing came due while the desk shows. */
 const TICK_MS = 30_000;
+/** How long a briefing asked for waits on a question to the person or the weather. */
+export const ASKED_WAIT_MS = 4_000;
+/** How long one given at its time waits on them. */
+export const DUE_WAIT_MS = 60_000;
 
 export interface BriefingOptions {
   /** Where the card goes; none, no card. */
@@ -41,6 +47,8 @@ export interface BriefingOptions {
   speak?: Parameters<typeof voiceIf>[1];
   /** Run `run` every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
+  /** How long a briefing asked for, and one at its time, waits on a question or the weather. */
+  waits?: { asked: number; due: number };
 }
 
 type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention">;
@@ -107,10 +115,12 @@ export function mountBriefing(
     return got.weather;
   };
 
-  const make = async (kind: BriefingKind, greeting: string): Promise<Briefing> => {
+  const waits = options.waits ?? { asked: ASKED_WAIT_MS, due: DUE_WAIT_MS };
+  const make = async (kind: BriefingKind, greeting: string, wait = waits.due) => {
     const now = ctx.wall();
-    const facts = await gather(ctx, core, kind, { now, given: kept, greeting, weather });
-    return assemble(facts, (part) => partOn(settings, part));
+    const facts = await gather(ctx, core, kind, { now, given: kept, greeting, weather, wait });
+    const briefing: Briefing = assemble(facts, (part) => partOn(settings, part));
+    return { briefing, late: facts.late ?? [] };
   };
 
   const say = (briefing: Briefing) => {
@@ -139,7 +149,7 @@ export function mountBriefing(
           await ctx.bridge.storage.set(GREETED_KEY, day).catch(() => {});
         }
       }
-      const briefing = await make(kind, greeting);
+      const { briefing } = await make(kind, greeting);
       if (!mounted) return;
       card?.show(briefing);
       say(briefing);
@@ -158,7 +168,7 @@ export function mountBriefing(
     phoned.add(once);
     giving = true;
     try {
-      const briefing = await make(kind, "");
+      const { briefing } = await make(kind, "");
       if (!mounted || !(await phone.tell(briefing.speech, "briefing"))) return;
       kept = { ...kept, [kind]: dayOf(now), ...(kind === "evening" ? { eveningAt: now } : {}) };
       save();
@@ -186,10 +196,10 @@ export function mountBriefing(
         : minutes >= timeOf(settings, "evening")
           ? "evening"
           : "morning";
-    const briefing = await make(kind, "");
+    const { briefing, late } = await make(kind, "", waits.asked);
     card?.show(briefing);
     const { title, sentences, speech, rows } = briefing;
-    return { kind, title, sentences, speech, rows };
+    return { kind, title, sentences, speech, rows, ...(late.length > 0 ? { late } : {}) };
   };
 
   const find = async (args: unknown) => {
@@ -209,7 +219,7 @@ export function mountBriefing(
       run: show,
       agent: {
         description:
-          "Eris's briefing, assembled now on this computer, and shown on its card: the morning one (weather, today's schedule, runs that ended overnight, important mail, what waits) or the evening wrap-up (what ended today, how tomorrow starts, what is left, what runs tonight). Answers its sentences in the person's language for you to say. Use it when the person asks for a briefing or how the day went.",
+          "Eris's briefing, assembled now on this computer, and shown on its card: the morning one (weather, today's schedule, runs that ended overnight, important mail, what waits) or the evening wrap-up (what ended today, how tomorrow starts, what is left, what runs tonight). Answers its sentences in the person's language for you to say, within a few seconds. `late` names parts left out because the person has not yet answered whether you may read the calendar or mail, or the weather did not come in time; say so in a few words. Use it when the person asks for a briefing or how the day went.",
         args: {
           type: "object",
           properties: { kind: { type: "string", enum: ["morning", "evening"] } },

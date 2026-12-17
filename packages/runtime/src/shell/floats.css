@@ -137,19 +137,23 @@
 .talk-chip-face { display: inline-grid; flex: none; place-items: center; overflow: hidden; border-radius: var(--radius-full); width: 14px; height: 14px; font-size: calc(var(--text-xs) * 0.75); font-weight: 600; }
 
 /* What an agent Eris asked answered (agent-said.ts, ADR 0770): a card beside its face, to the
-   right, with how it ended and the first line of its reply, or why it failed. A press opens where
-   the answer is. */
+   right, or to the left where the desk ends, with how it ended and the first line of its reply,
+   or why it failed. The line wraps inside the card and stops at three lines (ADR 0793); the
+   compositor draws the card over the windows, as it does the profile. A press opens where the
+   answer is. */
 .btn.agent-float-said {
   position: absolute;
   top: 0;
-  left: calc(50% + 32px);
+  /* Clear of the name under the face, which a wrapped answer reaches down to. */
+  left: calc(50% + 50px);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   justify-content: start;
   justify-items: start;
   gap: 2px;
   width: max-content;
   height: auto;
-  max-width: 240px;
+  max-width: 280px;
   padding: var(--space-1) var(--space-2);
   border: 1px solid color-mix(in srgb, var(--desk-info) 55%, var(--desk-border));
   border-radius: var(--radius-md);
@@ -162,8 +166,11 @@
   line-height: 1.35;
   text-align: left;
   text-transform: none;
+  /* The kit's button keeps its label on one line; this card's line wraps. */
+  white-space: normal;
   cursor: pointer;
 }
+.btn.agent-float-said[data-side="left"] { right: calc(50% + 50px); left: auto; }
 .btn.agent-float-said[hidden] { display: none; }
 .btn.agent-float-said[data-state="failed"] {
   border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
@@ -184,8 +191,11 @@
 }
 .agent-float-said-line {
   display: -webkit-box;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
 }
 .agent-float-said-line[hidden] { display: none; }

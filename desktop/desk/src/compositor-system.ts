@@ -38,8 +38,10 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   // beside her (eris/moon-flow.ts), one box each: drawn over the windows, they hear nothing.
   ["desk.eris-flow", ".eris-moon-thread, .eris-moon-message, .eris-moon-face", "every"],
   // The agents' floating profiles on the desk, one box each: drawn above the windows, they hear the
-  // pointer.
-  ["desk.floats", ".agent-float", "every"],
+  // pointer. What a profile carries outside its own box, the line under it of its handed work and
+  // the bubble beside it of what it answered, are boxes of their own, so no window cuts through
+  // them (ADR 0793).
+  ["desk.floats", ".agent-float, .agent-float-gist, .agent-float-said", "every"],
   // The status line is drawn over the windows but hears nothing; its buttons do (ADR 0201), and
   // so does the notification centre's control right after it (#307), whose panel is a popover.
   ["desk.notices", ".desk-status"],

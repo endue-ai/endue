@@ -12,6 +12,19 @@ export async function openShell(page: Page, query = ""): Promise<void> {
 }
 
 /**
+ * Open an agent's window from the agent bar: a press on its row floats its profile and sends the
+ * talk line to it, opening no window (ADR 0793); the profile's open button opens the window. The
+ * pointer leaves the bar first, whose tooltip lies over the profile beside it.
+ */
+export async function openAgentWindow(page: Page, row: string | Locator): Promise<void> {
+  await (typeof row === "string" ? page.locator(row) : row).click();
+  const float = page.locator(".agent-float[data-chosen]");
+  const box = await float.boundingBox();
+  if (box) await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await float.locator(".agent-float-open").click();
+}
+
+/**
  * Open the windows of apps `ids`, or of every app that is on: a first start opens none, and the
  * next ones those open before (ADR 0456).
  */

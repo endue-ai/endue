@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DESK, openShell } from "./shell-helpers";
+import { DESK, openAgentWindow, openShell } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
@@ -10,7 +10,7 @@ test("Claude session groups work in a narrow window and the layout survives a re
   const view = page.locator('[data-local-view="claude"]');
   const group = view.getByRole("button", { name: "atlas", exact: true });
   await openShell(page, url);
-  await page.locator('[data-local-agent="claude"]').click();
+  await openAgentWindow(page, '[data-local-agent="claude"]');
   await expect(group).toHaveAttribute("aria-expanded", "true");
   await group.focus();
   await page.keyboard.press("Enter");
@@ -41,7 +41,7 @@ test("Claude session groups work in a narrow window and the layout survives a re
   await page.evaluate(() => window.__shell.desk.runtime.preferences.settled());
 
   await openShell(page, url);
-  if (!(await view.isVisible())) await page.locator('[data-local-agent="claude"]').click();
+  if (!(await view.isVisible())) await openAgentWindow(page, '[data-local-agent="claude"]');
   await expect(group).toHaveCount(0);
   await expect(view.locator(".row-title").first()).toHaveText("Add dark mode to the settings page");
 });

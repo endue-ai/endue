@@ -162,16 +162,19 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     expect(root.querySelector('[data-endue-space="sp_sample002"]')?.textContent).toBe("R");
   });
 
-  it("opens an agent's or a space's window on a click", async () => {
+  it("calls an agent up to talk to on a click, opening no window (ADR 0793), and opens a space's", async () => {
     const { root, store, signIn } = mounted();
     signIn();
     await settle();
     await settle();
     root.querySelector<HTMLButtonElement>(`[data-endue-agent="${sampleAgentId(3)}"]`)?.click();
-    expect(store.get().focused).toBe(`endue-agent:${sampleAgentId(3)}`);
+    const view = `endue-agent:${sampleAgentId(3)}`;
+    expect(store.get().floats).toEqual([{ view }]);
+    expect(store.get().talkTo).toBe(view);
+    expect(store.get().focused).not.toBe(view);
     expect(
       root.querySelector(`[data-endue-agent="${sampleAgentId(3)}"]`)?.getAttribute("aria-pressed"),
-    ).toBe("true");
+    ).toBe("false");
     root.querySelector<HTMLButtonElement>('[data-endue-space="sp_sample002"]')?.click();
     expect(store.get().focused).toBe("endue-space:sp_sample002");
   });
@@ -187,10 +190,10 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     expect(on()).toEqual([sampleAgentId(1)]);
     const miso = root.querySelector(`[data-endue-agent="${sampleAgentId(1)}"]`);
     expect(miso?.getAttribute("aria-description")).toBe("On the desk");
-    // A press calls Scout up and selects it: on, and the selected one too.
+    // A press calls Scout up: on, but not selected, since no window of it opened (ADR 0793).
     root.querySelector<HTMLButtonElement>(`[data-endue-agent="${sampleAgentId(3)}"]`)?.click();
     expect(on()).toEqual([sampleAgentId(1), sampleAgentId(3)]);
-    expect(marked(root, sampleAgentId(3), "is-selected")).toBe(true);
+    expect(marked(root, sampleAgentId(3), "is-selected")).toBe(false);
     expect(marked(root, sampleAgentId(1), "is-selected")).toBe(false);
   });
 

@@ -6,7 +6,9 @@
  * so far while she listens, the final words when she stops. With the cloud voice on, endue AI
  * writes the turn down only when the device heard no words (`cloud-ear.ts`, ADR 0515, ADR 0730) in
  * a listen that heard a voice (ADR 0780): a silent one, or one stopped unread, asks no one. The
- * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613).
+ * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613). A line
+ * that has words so far is not held up for the recogniser's final ones: those words stood through
+ * the pause that ended the line, so the final words are awaited only `QUICK_FINAL_MS` (#1651).
  */
 import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
@@ -17,8 +19,10 @@ import { bandsFromSpectrum } from "./voice";
 /** The analyser's byte range in dBFS: a quiet room reads 0, a near voice about two thirds. */
 export const MIN_DB = -90;
 export const MAX_DB = -25;
-/** After the capture stops, its final words are awaited this long. */
+/** After the capture stops, its final words are awaited this long… */
 export const FINAL_WORDS_MS = 2000;
+/** …or this long when it heard words already: they are the line, unless the final ones come now. */
+export const QUICK_FINAL_MS = 300;
 const SIZE = 256;
 const SILENT: Bands = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 
@@ -126,16 +130,22 @@ export async function captureEar(
     async close(voiced = true) {
       if (closed) return "";
       closed = true;
+      const wait = words.trim() ? QUICK_FINAL_MS : FINAL_WORDS_MS;
       const heard = new Promise<string>((resolve) => {
         if (finalWords !== undefined) return resolve(finalWords);
         final = resolve;
-        setTimeout(() => resolve(words), FINAL_WORDS_MS);
+        setTimeout(() => resolve(words), wait);
       });
-      await mic.stop();
+      // The recogniser may take its time over the final words: the line does not wait for it.
+      const stopped = mic.stop();
       // The device's words first: endue AI writes the line down only when it heard none (ADR 0730),
       // and only a line with a voice in it (ADR 0780).
       const local = (await heard).trim();
-      if (local || !voiced || !cloud || !toCloud) return local;
+      if (local || !voiced || !cloud || !toCloud) {
+        stopped.catch(() => {});
+        return local;
+      }
+      await stopped;
       return (await cloudWords(cloud, turn, lang)) ?? local;
     },
   };

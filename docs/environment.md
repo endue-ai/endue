@@ -17,6 +17,7 @@ read counts as unset, and one line in the log says so.
 | `DESK_BRAIN_URL` | text | endue AI | The address of a brain that answers as Eris. |
 | `DESK_CLAUDE_MODEL` | text | Claude Code's own | The model Claude Code answers with. |
 | `DESK_CLAUDE_PATH` | path | the one on PATH | The Claude Code program. |
+| `DESK_CODEX_EFFORT` | text | low | How hard Codex thinks before each answer: `minimal`, `low`, `medium`, `high` or `xhigh`; empty for Codex's own. |
 | `DESK_CODEX_MODEL` | text | Codex's own | The model Codex answers with. |
 | `DESK_CODEX_PATH` | path | the one on PATH | The Codex program. |
 | `DESK_ERIS_SHORTCUT` | text | the one in Settings | The key that calls Eris from any app, such as `Alt+Enter`. |

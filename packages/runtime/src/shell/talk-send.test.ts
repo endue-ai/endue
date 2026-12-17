@@ -1,6 +1,6 @@
 // A line the talk line sends straight to an agent (ADR 0775): a local agent's run, or an endue
 // agent's latest conversation, with no window opened; the agent's latest line is kept with how it
-// stands, until the next line takes its place.
+// stands, until the next line takes its place; it follows its own run, not one it took over.
 import type { StudioChatEventData, StudioConversation } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { CommandError } from "../commands";
@@ -146,6 +146,45 @@ describe("a line sent straight to an agent", () => {
     emit({ conversationId: "c_new", kind: "failed", message: "Out of credits" });
     expect(store.get().agentSends).toMatchObject([{ line: "second", state: "failed" }]);
     expect(listeners.size).toBe(0);
+  });
+
+  it("follows its own run only: the run it took over is stopped, and that is not this line's end", async () => {
+    // As on the Mac (12-17): a line to an agent still at work in its conversation. endue AI stops
+    // the run still going as the new one starts; its stop reached the new line, which read
+    // "failed · 0.8 s" with no reason while its own run went on.
+    const { ctx, store, send, emit, listeners, later } = setup([
+      chat("c_latest", { lastMessageAt: "2026-12-15T00:00:00Z", activity: "active" }),
+    ]);
+    send.mockResolvedValueOnce({ conversationId: "c_latest" });
+    await sendToAgent(ctx, MIRA, "who are you?");
+    later(800);
+    emit({ conversationId: "c_latest", runId: "run_old", kind: "delta", text: "Still" });
+    emit({ conversationId: "c_latest", runId: "run_old", kind: "cancelled" });
+    expect(store.get().agentSends).toMatchObject([{ state: "working" }]);
+    emit({ conversationId: "c_latest", runId: "run_new", kind: "started" });
+    emit({ conversationId: "c_latest", runId: "run_old", kind: "failed", message: "Old run" });
+    expect(store.get().agentSends).toMatchObject([{ state: "working" }]);
+    later(6_600);
+    emit({ conversationId: "c_latest", runId: "run_new", kind: "completed", text: "I am Mira." });
+    expect(store.get().agentSends).toMatchObject([
+      { state: "done", said: "I am Mira.", took: 7_400 },
+    ]);
+    expect(listeners.size).toBe(0);
+  });
+
+  it("says its own run was stopped, and why endue AI refused a line before any run started", async () => {
+    const { ctx, store, emit } = setup();
+    await sendToAgent(ctx, MIRA, "first");
+    emit({ conversationId: "c_new", runId: "run_1", kind: "started" });
+    emit({ conversationId: "c_new", runId: "run_1", kind: "cancelled" });
+    expect(store.get().agentSends).toMatchObject([
+      { state: "failed", said: "It stopped before it finished." },
+    ]);
+    await sendToAgent(ctx, MIRA, "second");
+    emit({ conversationId: "c_new", kind: "failed", message: "Your credits ran out." });
+    expect(store.get().agentSends).toMatchObject([
+      { line: "second", state: "failed", said: "Your credits ran out." },
+    ]);
   });
 
   it("does not send to an agent of the directory, which is written to in its window", async () => {

@@ -19,7 +19,7 @@ import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
 import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/agents";
 import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
-import { callAgent } from "./agent-floats";
+import { pressAgent } from "./agent-floats";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { fleetControl, watchFleet } from "./bar-fleet";
 import { newAgentControl, newSpaceControl } from "./bar-new";
@@ -79,7 +79,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
       },
       onClick: () => {
         ctx.store.set({ popover: null });
-        callAgent(ctx, `agent:${a.id}`, { open: true });
+        pressAgent(ctx, `agent:${a.id}`);
       },
     };
   };
@@ -107,7 +107,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         const now = going();
         return now ? [label, workLine(now.prompt, now.startedAt, ctx.wall())] : [label];
       },
-      onClick: () => callAgent(ctx, `${LOCAL_VIEW}${a.id}`, { open: true }),
+      onClick: () => pressAgent(ctx, `${LOCAL_VIEW}${a.id}`),
     };
   };
 
@@ -187,7 +187,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
                 "data-agent": a.id,
                 onClick: () => {
                   ctx.store.set({ popover: null });
-                  callAgent(ctx, `agent:${a.id}`, { open: true });
+                  pressAgent(ctx, `agent:${a.id}`);
                 },
               },
               h("span", { class: "run-avatar", "aria-hidden": "true" }, initial(a.name)),

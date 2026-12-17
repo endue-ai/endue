@@ -28,8 +28,8 @@ pub const DEFAULT_ECHO_URL: &str = desk_env::DESK_ECHO_URL.default();
 /// Every brain this desk can reach, keeping their sessions in `data`. endue is the person's Eris on
 /// endue AI, asked with `account`'s token (`DESK_BRAIN_URL` points it at a `specs/brain/v0` brain
 /// instead); Codex and Claude Code are `DESK_CODEX_PATH` and `DESK_CLAUDE_PATH`, else the program
-/// found on PATH or where its installers put it, with `DESK_CODEX_MODEL` and `DESK_CLAUDE_MODEL`;
-/// Ollama is at `DESK_OLLAMA_URL` (its own default otherwise).
+/// found on PATH or where its installers put it, with `DESK_CODEX_MODEL`, `DESK_CODEX_EFFORT` and
+/// `DESK_CLAUDE_MODEL`; Ollama is at `DESK_OLLAMA_URL` (its own default otherwise).
 pub fn brains(
     data: &Path,
     home: &Path,
@@ -61,6 +61,9 @@ pub fn brains(
     let mut options = CodexOptions::new(codex);
     if let Some(model) = desk_env::DESK_CODEX_MODEL.get() {
         options = options.with_model(model);
+    }
+    if let Some(effort) = desk_env::DESK_CODEX_EFFORT.get() {
+        options = options.with_effort(effort);
     }
     match LocalBrain::codex(data.join("codex-brain"), options) {
         Ok(brain) => brains = brains.with_codex(Arc::new(brain)),
