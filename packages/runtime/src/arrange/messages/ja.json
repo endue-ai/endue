@@ -42,5 +42,15 @@
   "arrange.notAway": "引き出しにないウィンドウです",
   "arrange.noDesktop": "デスクトップ {desktop} はありません",
   "arrange.noTab": "そのウィンドウにこのタブはありません",
-  "arrange.noTabs": "タブを追加できないウィンドウです。タブはアプリのウィンドウにのみ、同じアプリのものを追加できます"
+  "arrange.noTabs": "タブを追加できないウィンドウです。タブはアプリのウィンドウにのみ、同じアプリのものを追加できます",
+  "arrange.tidy": "見えているウィンドウを整理",
+  "arrange.feature": "このウィンドウだけを大きく表示",
+  "arrange.makeRoom": "重なったウィンドウを横に置く",
+  "arrange.nothingToTidy": "ここには整理するウィンドウがありません",
+  "arrange.noRoom": "そのウィンドウの横に空きがありません",
+  "arrange.coversNone": "そのウィンドウはほかのウィンドウに重なっていません",
+  "arrange.madeRoom": "「{window}」を「{under}」の横に置きました",
+  "arrange.overlap": "「{window}」と「{under}」が重なっています",
+  "arrange.putBeside": "横に置く",
+  "arrange.undo": "元に戻す"
 }

@@ -75,6 +75,50 @@ function pruned(s: DeskState, islands: IslandsState): IslandsState {
   return { ...islands, owned, places, gone, closed, spare, base: none ? null : islands.base };
 }
 
+/** The windows of line `line` the island lays out, the one that waits for the person first. */
+function laidOut(s: DeskState, islands: IslandsState, line: number): string[] {
+  const here = new Set(windowsOf(s).map((w) => w.id));
+  const ids = Object.entries(islands.owned)
+    .filter(([id, o]) => o.line === line && !o.moved && here.has(id))
+    .map(([id]) => id);
+  const waiting = new Set(waitingWindows(s, line, ids));
+  return [...ids.filter((id) => waiting.has(id)), ...ids.filter((id) => !waiting.has(id))];
+}
+
+/** The person places windows `ids` themselves from now on: no island lays them out (ADR 0803). */
+export function leave(store: Pick<Store, "get" | "set">, ids: readonly string[]): void {
+  const owned = { ...store.get().islands.owned };
+  let changed = false;
+  for (const id of ids) {
+    const o = owned[id];
+    if (!o || o.moved) continue;
+    owned[id] = { ...o, moved: true };
+    changed = true;
+  }
+  if (changed) store.set((s) => ({ islands: { ...s.islands, owned } }));
+}
+
+/**
+ * Line `line`'s island lays all its windows out again, those the person moved too (ADR 0803):
+ * where each goes. The account forgets where they were, so wherever they are next the island put
+ * them, and it lays them out itself once they changed.
+ */
+export function relaid(store: Pick<Store, "get" | "set">, line: number): (Rect & { id: string })[] {
+  const s = store.get();
+  const place = s.islands.places[line];
+  if (!place || place.desktop !== s.wm.here) return [];
+  const owned: Record<string, Owned> = { ...s.islands.owned };
+  for (const [id, o] of Object.entries(owned))
+    if (o.line === line) owned[id] = { line, ...(o.kept ? { kept: o.kept } : {}) };
+  const ids = laidOut(s, { ...s.islands, owned }, line);
+  const rects = layout(ids.length, windowArea(place));
+  store.set({ islands: { ...s.islands, owned } });
+  return ids.flatMap((id, i) => {
+    const to = rects[i];
+    return to ? [{ id, ...to }] : [];
+  });
+}
+
 /** Keep the islands; returns their end. */
 export function mountIslands(ctx: Ctx): () => void {
   const { store } = ctx;
@@ -91,16 +135,6 @@ export function mountIslands(ctx: Ctx): () => void {
   /** The window in use when the desk was read last, and the one an island gives the keys back to. */
   let last = windowInUse(store.get());
   let giving: string | undefined;
-
-  /** The windows of line `line` the island lays out, the one that waits for the person first. */
-  const laidOut = (s: DeskState, islands: IslandsState, line: number): string[] => {
-    const here = new Set(windowsOf(s).map((w) => w.id));
-    const ids = Object.entries(islands.owned)
-      .filter(([id, o]) => o.line === line && !o.moved && here.has(id))
-      .map(([id]) => id);
-    const waiting = new Set(waitingWindows(s, line, ids));
-    return [...ids.filter((id) => waiting.has(id)), ...ids.filter((id) => !waiting.has(id))];
-  };
 
   /** Lay every island's windows out where they belong; the keys go back to the person's window. */
   const arrange = async (refocus: boolean): Promise<void> => {

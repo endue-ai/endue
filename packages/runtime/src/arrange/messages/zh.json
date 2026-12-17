@@ -42,5 +42,15 @@
   "arrange.notAway": "该窗口不在抽屉里",
   "arrange.noDesktop": "没有桌面 {desktop}",
   "arrange.noTab": "该窗口没有这个标签页",
-  "arrange.noTabs": "该窗口不支持标签页：只有应用的窗口可以添加标签页，且须属于同一应用"
+  "arrange.noTabs": "该窗口不支持标签页：只有应用的窗口可以添加标签页，且须属于同一应用",
+  "arrange.tidy": "整理看得见的窗口",
+  "arrange.feature": "只放大显示这些窗口",
+  "arrange.makeRoom": "把遮挡的窗口放到旁边",
+  "arrange.nothingToTidy": "这里没有可整理的窗口",
+  "arrange.noRoom": "那个窗口旁边没有空位",
+  "arrange.coversNone": "那个窗口没有遮挡其他窗口",
+  "arrange.madeRoom": "已把“{window}”放到“{under}”旁边",
+  "arrange.overlap": "“{window}”和“{under}”重叠了",
+  "arrange.putBeside": "放到旁边",
+  "arrange.undo": "撤销"
 }

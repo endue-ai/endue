@@ -42,5 +42,15 @@
   "arrange.notAway": "Dieses Fenster ist nicht in der Schublade",
   "arrange.noDesktop": "Kein Desktop {desktop}",
   "arrange.noTab": "Dieses Fenster hat keinen solchen Tab",
-  "arrange.noTabs": "Dieses Fenster nimmt keinen Tab auf: Nur das Fenster einer App nimmt Tabs derselben App auf"
+  "arrange.noTabs": "Dieses Fenster nimmt keinen Tab auf: Nur das Fenster einer App nimmt Tabs derselben App auf",
+  "arrange.tidy": "Fenster aufräumen",
+  "arrange.feature": "Nur diese Fenster groß zeigen",
+  "arrange.makeRoom": "Fenster neben das verdeckte legen",
+  "arrange.nothingToTidy": "Hier gibt es kein Fenster zum Aufräumen",
+  "arrange.noRoom": "Neben diesem Fenster ist kein Platz frei",
+  "arrange.coversNone": "Dieses Fenster verdeckt kein anderes",
+  "arrange.madeRoom": "„{window}“ neben „{under}“ gelegt",
+  "arrange.overlap": "„{window}“ und „{under}“ überlappen sich",
+  "arrange.putBeside": "Daneben legen",
+  "arrange.undo": "Rückgängig"
 }

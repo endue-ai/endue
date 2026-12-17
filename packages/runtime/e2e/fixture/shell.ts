@@ -184,6 +184,8 @@ const core = browserCore({
         ? { "desk.theme.motion": "reduce" }
         : { "desk.theme.motion": "full" }),
       ...(market ? { "desk.theme.markets": [`${MARKET}index.json`] } : {}),
+      // Windows stay where they open, as every spec but the tidying's own expects (ADR 0803).
+      "desk.windows.making-room": "off",
       ...JSON.parse(params.get("init") ?? "{}"),
     },
   },

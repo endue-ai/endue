@@ -581,12 +581,18 @@
   "settingsUi.erisThreadsChipsHint": "A thread shows its latest line, such as how many messages she found, over the open desk. Never while the screen is shared.",
   "settingsUi.erisThreadsOutside": "Show outside the desk",
   "settingsUi.erisThreadsOutsideHint": "Her threads reach windows popped out of the desk and other apps' windows she works in, calm and only while she is at them. Never while the screen is shared.",
-  "settingsUi.erisIslands": "Work islands",
+  "settingsUi.erisIslands": "Work islands and tidying",
   "settingsUi.erisIslandsOn": "Gather her work's windows in an island",
   "settingsUi.erisIslandsOnHint": "A window that opens because Eris or an agent needed its app joins the rest of that request's windows in an island beside your own, and a card says how each piece of the work stands. Windows you ask her to open stay with yours. Off, every window opens in the usual place.",
   "settingsUi.erisIslandsClosing": "When her work is done with a window",
   "settingsUi.erisIslandsClosingHint": "Eris closes a window her work opened once that part of the work is done and she only looked there. Windows you used, moved or pinned, windows with unsaved changes and windows where she made something stay open. What she closed reopens from the island's card.",
   "settingsUi.erisIslandsClosingAsk": "Ask first",
   "settingsUi.erisIslandsClosingTell": "Close and say so",
-  "settingsUi.erisIslandsClosingQuiet": "Close quietly"
+  "settingsUi.erisIslandsClosingQuiet": "Close quietly",
+  "settingsUi.erisIslandsRoom": "When a new window covers the one in use",
+  "settingsUi.erisIslandsRoomHint": "The desk moves the new window beside the window you were using, where it covers the least of your other windows, smaller when the room is. Only the new window moves, never one you placed, and it stays where it opened when there is no room beside. “As before” puts it back.",
+  "settingsUi.erisIslandsRoomOff": "Leave it",
+  "settingsUi.erisIslandsRoomAsk": "Ask first",
+  "settingsUi.erisIslandsRoomTell": "Move and say so",
+  "settingsUi.erisIslandsRoomQuiet": "Move quietly"
 }

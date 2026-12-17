@@ -581,12 +581,18 @@
   "settingsUi.erisThreadsChipsHint": "空いたデスクの糸のそばに「メールを3件見つけました」のような最新の一行を出します。画面共有中は出しません。",
   "settingsUi.erisThreadsOutside": "デスクの外にも表示",
   "settingsUi.erisThreadsOutsideHint": "デスクから出したウインドウや、Erisが使うほかのアプリのウインドウまで糸が届きます。そこで作業している間だけ落ち着いて表示し、画面共有中は出しません。",
-  "settingsUi.erisIslands": "作業アイランド",
+  "settingsUi.erisIslands": "作業アイランドとウィンドウの整理",
   "settingsUi.erisIslandsOn": "作業のウインドウをアイランドにまとめる",
   "settingsUi.erisIslandsOnHint": "Eris やエージェントが作業のために開いたウインドウは、自分のウインドウの横のアイランドに、その依頼のほかのウインドウと一緒にまとまり、カードが作業ごとの進み具合を伝えます。開いてほしいと頼んだウインドウは自分のウインドウのそばに開きます。オフにすると、すべてのウインドウがいつもの場所に開きます。",
   "settingsUi.erisIslandsClosing": "使い終わったウインドウを閉じる",
   "settingsUi.erisIslandsClosingHint": "Eris が作業のために開いたウインドウは、その作業が終わり、見るだけだった場合に閉じます。自分で使った、動かした、固定したウインドウ、保存していない変更があるウインドウ、Eris が何かを作ったウインドウは閉じません。閉じたウインドウはアイランドのカードからもう一度開けます。",
   "settingsUi.erisIslandsClosingAsk": "確認してから",
   "settingsUi.erisIslandsClosingTell": "閉じて知らせる",
-  "settingsUi.erisIslandsClosingQuiet": "静かに閉じる"
+  "settingsUi.erisIslandsClosingQuiet": "静かに閉じる",
+  "settingsUi.erisIslandsRoom": "新しいウィンドウが使用中のウィンドウに重なるとき",
+  "settingsUi.erisIslandsRoomHint": "新しいウィンドウを、使っていたウィンドウの横に移します。ほかのウィンドウにいちばん重ならない場所を選び、狭いときは少し小さくします。動かすのは新しいウィンドウだけで、自分で置いたウィンドウは動かしません。横に場所がなければ開いた場所のままです。「さっきの通りに」で元に戻ります。",
+  "settingsUi.erisIslandsRoomOff": "そのままにする",
+  "settingsUi.erisIslandsRoomAsk": "先に尋ねる",
+  "settingsUi.erisIslandsRoomTell": "動かして知らせる",
+  "settingsUi.erisIslandsRoomQuiet": "静かに動かす"
 }

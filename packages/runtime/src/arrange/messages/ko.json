@@ -42,5 +42,15 @@
   "arrange.notAway": "서랍에 없는 창입니다",
   "arrange.noDesktop": "{desktop} 데스크톱이 없습니다",
   "arrange.noTab": "그 창에 없는 탭입니다",
-  "arrange.noTabs": "탭을 열 수 없는 창입니다: 앱의 창에만 같은 앱의 탭을 열 수 있습니다"
+  "arrange.noTabs": "탭을 열 수 없는 창입니다: 앱의 창에만 같은 앱의 탭을 열 수 있습니다",
+  "arrange.tidy": "보이는 창 정리하기",
+  "arrange.feature": "이 창만 크게 보기",
+  "arrange.makeRoom": "가리는 창을 옆에 놓기",
+  "arrange.nothingToTidy": "여기에는 정리할 창이 없습니다",
+  "arrange.noRoom": "그 창 옆에 자리가 없습니다",
+  "arrange.coversNone": "그 창은 다른 창을 가리지 않습니다",
+  "arrange.madeRoom": "‘{window}’ 창을 ‘{under}’ 창 옆에 놓았습니다",
+  "arrange.overlap": "‘{window}’ 창과 ‘{under}’ 창이 겹칩니다",
+  "arrange.putBeside": "옆에 놓기",
+  "arrange.undo": "되돌리기"
 }

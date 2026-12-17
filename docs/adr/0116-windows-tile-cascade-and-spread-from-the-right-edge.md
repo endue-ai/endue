@@ -137,3 +137,6 @@ undo). Issue #541. Code: `packages/runtime/src/arrange/`, `packages/runtime/src/
 `core/keys.test.ts`, `apps/terminal/tests/keys.test.ts` and
 `packages/runtime/e2e/arrange.spec.ts`. `docs/ko/desk-structure.md` and `docs/architecture.md` do
 not describe window management in this detail, so neither changes.
+
+Restore also puts back what the desk's own tidying replaced
+([ADR 0803](0803-the-desk-tidies-on-a-word-and-makes-room-for-a-new-window.md)).

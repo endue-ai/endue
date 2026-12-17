@@ -5,7 +5,9 @@
  * 0061, or of a level that shows for 0 ms: an error by default) is not lost under a newer one: that
  * one covers it for its own time, then it shows again (#158). The notification centre reads the
  * history (#307): how many arrived since it was last open (`unread`, `markRead`), one taken out
- * (`remove`) or all of them (`clear`), and a word for each change (`onChange`).
+ * (`remove`) or all of them (`clear`), and a word for each change (`onChange`). A passing notice
+ * (`passes`, ADR 0803) is the desk's word on something it just did by itself: it shows for that
+ * long with its actions, then goes, and is kept nowhere.
  */
 import type { NotifyLevel } from "@endue-ai/bridge";
 import type { Clock } from "./clock";
@@ -34,6 +36,11 @@ export interface Notice {
   /** Held back by do-not-disturb: in the history, never shown. */
   held: boolean;
   actions?: NoticeAction[];
+  /**
+   * How long it shows, in ms, actions and all, before it goes by itself (ADR 0803). A passing
+   * notice is not kept: the history, the unread count and those who hear notices never have it.
+   */
+  passes?: number;
 }
 
 export interface NotifySettings {
@@ -54,7 +61,7 @@ export const DEFAULT_NOTIFY: NotifySettings = {
 };
 
 export type NoticeInput = Pick<Notice, "caller" | "title"> &
-  Partial<Pick<Notice, "id" | "body" | "level" | "actions">>;
+  Partial<Pick<Notice, "id" | "body" | "level" | "actions" | "passes">>;
 
 export class Notifications {
   readonly #clock: Clock;
@@ -109,11 +116,16 @@ export class Notifications {
       title: input.title,
       ...(input.body !== undefined ? { body: input.body } : {}),
       ...(input.actions?.length ? { actions: input.actions } : {}),
+      ...(input.passes && input.passes > 0 ? { passes: input.passes } : {}),
       level,
       at: this.#clock.now(),
       time: this.#wall(),
       held,
     };
+    if (notice.passes) {
+      if (!held) this.#show(notice);
+      return notice;
+    }
     this.#history.push(notice);
     this.#unread.add(notice);
     this.#trim();
@@ -231,7 +243,7 @@ export class Notifications {
   }
 
   #duration(notice: Notice): number {
-    return notice.actions ? 0 : this.#settings.durations[notice.level];
+    return notice.passes ?? (notice.actions ? 0 : this.#settings.durations[notice.level]);
   }
 
   #trim(): void {

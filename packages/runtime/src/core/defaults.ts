@@ -8,6 +8,7 @@ import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
 import { ISLANDS_SETTINGS } from "../islands/settings";
 import { isSequence } from "../sequences/parse";
+import { TIDY_SETTINGS } from "../tidy/settings";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
 /** How long a pending prefix waits for the next key (ADR 0118). */
@@ -320,6 +321,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   ...THREADS_SETTINGS,
   // Whether the windows her work opens gather in islands beside the person's (ADR 0800).
   ...ISLANDS_SETTINGS,
+  ...TIDY_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

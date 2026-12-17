@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
-// Settings › Eris voice › Work islands (ADR 0800): the switch writes the desk's own key and
-// follows a change made elsewhere.
+// Settings › Eris voice › Work islands and tidying (ADR 0800, ADR 0802, ADR 0803): each control
+// writes the desk's own key and follows a change made elsewhere.
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
 import { closingOf, ISLANDS_CLOSING, ISLANDS_ON, islandsOn } from "../islands/settings";
 import { Settings } from "../settings";
+import { MAKING_ROOM, makingRoomOf } from "../tidy/settings";
 import { mountErisVoiceSettings } from "./eris-voice";
 
 function mount(language: "en" | "ko" = "en") {
@@ -26,7 +27,7 @@ function mount(language: "en" | "ko" = "en") {
 describe("Settings › Eris voice › Work islands", () => {
   it("is on by default, and the switch writes its key", () => {
     const { settings, pane, group, on } = mount();
-    expect(group.querySelector("h3")?.textContent).toBe("Work islands");
+    expect(group.querySelector("h3")?.textContent).toBe("Work islands and tidying");
     expect(on.checked).toBe(true);
     expect(islandsOn(settings)).toBe(true);
     on.checked = false;
@@ -59,9 +60,33 @@ describe("Settings › Eris voice › Work islands", () => {
     pane.dispose();
   });
 
+  it("says what the desk does when a new window covers the one in use", () => {
+    const { settings, pane, on } = mount("ko");
+    const room = pane.el.querySelector<HTMLSelectElement>('[data-key="eris-islands-room"]');
+    if (!room) throw new Error("no making-room choice");
+    expect(room.value).toBe("tell");
+    expect([...room.options].map((o) => o.textContent)).toEqual([
+      "그대로 두기",
+      "묻고 하기",
+      "알리고 하기",
+      "조용히 하기",
+    ]);
+    room.value = "off";
+    room.dispatchEvent(new Event("change"));
+    expect(settings.get(MAKING_ROOM)).toBe("off");
+    expect(makingRoomOf(settings)).toBe("off");
+    settings.set(MAKING_ROOM, "ask");
+    expect(room.value).toBe("ask");
+    // It is the desk's own tidying: it does not need the islands.
+    on.checked = false;
+    on.dispatchEvent(new Event("change"));
+    expect(room.disabled).toBe(false);
+    pane.dispose();
+  });
+
   it("follows a change made elsewhere and says it in Korean", () => {
     const { settings, pane, group, on } = mount("ko");
-    expect(group.querySelector("h3")?.textContent).toBe("작업 섬");
+    expect(group.querySelector("h3")?.textContent).toBe("작업 섬과 창 정리");
     settings.set(ISLANDS_ON, false);
     expect(on.checked).toBe(false);
     pane.dispose();

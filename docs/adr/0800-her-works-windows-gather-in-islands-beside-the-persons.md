@@ -97,5 +97,6 @@ the canvas the desk already pans, and keeps a request's windows a press away.
 `mount.ts` (keeps the account), `model.ts` (what a card says), `card.ts` and `Islands.ts` (the
 cards and frames), `go.ts` (going there and back, the commands), `thread-end.ts`. Issue 1662.
 Followed by closing the windows her work is done with
-([ADR 0802](0802-she-closes-the-windows-her-work-is-done-with.md)). To follow: tidying by words,
-and the motion.
+([ADR 0802](0802-she-closes-the-windows-her-work-is-done-with.md)) and tidying by words
+([ADR 0803](0803-the-desk-tidies-on-a-word-and-makes-room-for-a-new-window.md)). To follow: the
+motion.
