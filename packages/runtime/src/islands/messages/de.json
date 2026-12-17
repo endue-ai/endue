@@ -28,5 +28,12 @@
   "islands.noSpare": "Es gibt kein Fenster zum Schließen",
   "islands.noClosed": "Es gibt kein geschlossenes Fenster zum Wiederöffnen",
   "islands.askCloseOne": "Soll ich das Fenster schließen, das diese Arbeit nicht mehr braucht?",
-  "islands.askCloseMany": "Soll ich die {n} Fenster schließen, die diese Arbeit nicht mehr braucht?"
+  "islands.askCloseMany": "Soll ich die {n} Fenster schließen, die diese Arbeit nicht mehr braucht?",
+  "islands.map": "Karte der Inseln zeigen",
+  "islands.mapTitle": "Arbeitskarte",
+  "islands.mapHint": "Wähle, wohin es geht. Pfeiltasten bewegen, Esc schließt.",
+  "islands.mapHere": "du bist hier",
+  "islands.mapEmpty": "Es gibt noch keine Arbeitsinsel",
+  "islands.mapSharing": "Die Karte bleibt zu, solange der Bildschirm geteilt wird",
+  "islands.noWindows": "kein Fenster"
 }

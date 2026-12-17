@@ -79,6 +79,8 @@ export type Popover =
   | "desktop-menu"
   | "window-menu"
   | "desktops-overview"
+  /** The map of her work's islands (ADR 0804). */
+  | "islands-map"
   | null;
 
 export interface DeskState {

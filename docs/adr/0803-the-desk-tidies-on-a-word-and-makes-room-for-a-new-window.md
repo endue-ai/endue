@@ -97,4 +97,5 @@ own above the talk line would be a second place for notices beside the status li
 `packages/runtime/src/tidy/`: `layout.ts` (where tidied windows go), `room.ts` (room beside a
 window), `commands.ts`, `log.ts` (as before), `auto.ts` (by itself), `settings.ts`. Restore asks
 it first in `packages/runtime/src/arrange/commands.ts`; `packages/runtime/src/notify.ts` has the
-passing notice. Issue 1673. To follow: motion and a map of the islands.
+passing notice. Issue 1673. Followed by the glide to an island and the map of them
+([ADR 0804](0804-the-way-to-an-island-glides-and-a-map-shows-every-island.md)).

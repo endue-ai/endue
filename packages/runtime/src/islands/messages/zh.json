@@ -28,5 +28,12 @@
   "islands.noSpare": "没有可关闭的窗口",
   "islands.noClosed": "没有可重新打开的窗口",
   "islands.askCloseOne": "这项工作用完的窗口要关闭吗？",
-  "islands.askCloseMany": "这项工作用完的 {n} 个窗口要关闭吗？"
+  "islands.askCloseMany": "这项工作用完的 {n} 个窗口要关闭吗？",
+  "islands.map": "查看工作岛地图",
+  "islands.mapTitle": "工作地图",
+  "islands.mapHint": "选择要去的地方。方向键移动，Esc 关闭。",
+  "islands.mapHere": "当前位置",
+  "islands.mapEmpty": "还没有工作岛",
+  "islands.mapSharing": "共享屏幕时不打开地图",
+  "islands.noWindows": "没有窗口"
 }

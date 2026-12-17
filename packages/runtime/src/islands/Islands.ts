@@ -3,9 +3,10 @@
  * its windows: the page's own pixels, which the compositor shows only where no window lies. Its
  * card (`card.ts`) is a part the compositor draws over windows (`desk.floats`): at the right edge
  * of the app, one under another, while the island is out of sight, and in the island's own column
- * while the person is at it, where a button goes back to their own work. A press on a card's
- * request brings its island into sight (`go.ts`); one with no window opens its task in the task
- * panel. The cards are not shown while the screen is shared: they say what was asked. A card's
+ * while the person is at it, where a button goes back to their own work. A bar over the cards
+ * holds that button and the one that opens the map of every island (`MapPanel.ts`, ADR 0804). A press
+ * on a card's request brings its island into sight (`go.ts`); one with no window opens its task
+ * in the task panel. The cards are not shown while the screen is shared: they say what was asked. A card's
  * buttons also close the windows her work is done with and bring back those she closed
  * (`close.ts`, ADR 0802). This file draws what `model.ts` works out from the store, whenever the
  * store changes or an ended island is due to go.
@@ -16,11 +17,12 @@ import { attr, h, listen, render } from "../shell/dom";
 import { panOf } from "../shell/Pan";
 import { zoomOf } from "../sweep/group";
 import { mountClosingAsk } from "./ask";
-import { cardOf, homeButton } from "./card";
+import { cardOf, homeButton, mapButton } from "./card";
 import { closeSpare, mountClosing, reopen } from "./close";
 import { defineClosingCommands } from "./close-commands";
 import { islandsText } from "./copy";
-import { defineIslandCommands, goHome, goTo, leftIsland, openRow, putAway } from "./go";
+import { defineIslandCommands, goHome, leftIsland, openRow, putAway, showIsland } from "./go";
+import { mountIslandsMap } from "./MapPanel";
 import { type Island, islandsOf, nextChange } from "./model";
 import { mountIslands, screenOf } from "./mount";
 import { windowName } from "./names";
@@ -43,8 +45,11 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
   const frames = h("div", { class: "island-frames", "aria-hidden": "true" });
   const edge = h("div", { class: "islands-edge" });
   const cards = h("div", { class: "islands" }, edge);
+  /** Over the cards: the way back from an island, and the map of them all. */
+  const bar = h("div", { class: "island-bar" });
   root.insertBefore(frames, layer);
   layer.append(cards);
+  const map = mountIslandsMap(root, ctx);
   const entries = new Map<number, Entry>();
   let listed: Island[] = [];
   let due: (() => void) | undefined;
@@ -98,6 +103,16 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
     const host = at ? entryOf(at.line).dock : cards;
     // Out of the dock it stood in before that dock joins the others.
     if (edge.parentElement !== host && edge.parentElement !== cards) cards.append(edge);
+    // The bar leads the island's column while the person is there, the cards at the edge else.
+    const said = `${s.lang}:${at && s.islands.away ? "away" : "home"}`;
+    if (bar.dataset.said !== said) {
+      bar.dataset.said = said;
+      render(bar, () => [at && s.islands.away ? homeButton(s.lang) : null, mapButton(s.lang)]);
+    }
+    const lead = at ? entryOf(at.line).dock : edge;
+    if (!listed.length) bar.remove();
+    else if (lead.firstElementChild !== bar) lead.prepend(bar);
+    const skip = bar.parentElement === edge ? 1 : 0;
     let others = 0;
     for (const island of listed) {
       const entry = entryOf(island.line);
@@ -116,11 +131,6 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
         );
       }
       attr(entry.card, "data-dock", mine ? "island" : "edge");
-      // The way back to the person's own work, on the island they came to.
-      const back = entry.dock.querySelector(":scope > .island-home");
-      if (mine && s.islands.away) {
-        if (!back) entry.dock.prepend(homeButton(s.lang));
-      } else back?.remove();
       if (here) {
         const r = seen(here, pan, zoom);
         const box = `translate(${Math.round(r.x)}px, ${Math.round(r.y)}px)`;
@@ -138,8 +148,8 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
         if (entry.dock.parentElement !== cards) cards.append(entry.dock);
       } else {
         if (entry.dock.style.transform) entry.dock.style.transform = "";
-        if (edge.children[others] !== entry.dock)
-          edge.insertBefore(entry.dock, edge.children[others] ?? null);
+        if (edge.children[others + skip] !== entry.dock)
+          edge.insertBefore(entry.dock, edge.children[others + skip] ?? null);
         others++;
       }
     }
@@ -160,6 +170,7 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
     const act = el.dataset.act;
     const island = islandOf(el);
     if (act === "home") void goHome(ctx);
+    else if (act === "map") map.toggle(true);
     else if (!island) return;
     else if (act === "dismiss") putAway(ctx, island.line);
     else if (act === "close") void closeSpare(ctx, island.line).catch(() => undefined);
@@ -170,13 +181,7 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
     } else if (act === "open") {
       const row = island.rows.find((r) => r.key === el.dataset.row);
       if (row) void openRow(ctx, island, row).catch(() => undefined);
-    } else
-      void goTo(ctx, island.line).then((went) => {
-        // No window of its own: its task in the task panel says the rest.
-        if (went) return;
-        const n = (ctx.store.get().erisThreadPicked?.n ?? 0) + 1;
-        ctx.store.set({ taskPanel: true, erisThreadPicked: { task: island.task, n } });
-      });
+    } else showIsland(ctx, island);
   };
 
   const offs = [
@@ -208,6 +213,7 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
   return () => {
     due?.();
     for (const off of offs) off?.();
+    map.dispose();
     frames.remove();
     cards.remove();
   };

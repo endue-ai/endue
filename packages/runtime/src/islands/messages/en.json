@@ -28,5 +28,12 @@
   "islands.noSpare": "There is no window to close",
   "islands.noClosed": "There is no closed window to reopen",
   "islands.askCloseOne": "Shall I close the window this work is done with?",
-  "islands.askCloseMany": "Shall I close the {n} windows this work is done with?"
+  "islands.askCloseMany": "Shall I close the {n} windows this work is done with?",
+  "islands.map": "Show the map of the islands",
+  "islands.mapTitle": "Work map",
+  "islands.mapHint": "Choose where to go. Arrow keys move, Esc closes.",
+  "islands.mapHere": "you are here",
+  "islands.mapEmpty": "There is no work island yet",
+  "islands.mapSharing": "The map stays closed while the screen is shared",
+  "islands.noWindows": "no window"
 }

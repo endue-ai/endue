@@ -5,7 +5,8 @@ import { DESK, openApps, openShell, step } from "./shell-helpers";
 // needed its app gathers in an island beside the person's windows, which keep the keys; the
 // island's card at the edge of the app says how the work stands and brings the island into sight,
 // and "My work" goes back. A window she opens for the person stays with theirs. A window she only
-// looked in closes once the request ended and comes back from the card (ADR 0802).
+// looked in closes once the request ended and comes back from the card (ADR 0802). The way there
+// and back glides, and a map shows the person's work and every island (ADR 0804).
 test.use({ viewport: DESK });
 
 const NOTES = "endue.notes";
@@ -72,6 +73,15 @@ const account = (page: Page) =>
 
 const call = (callId: string, command: string, provider: string) => ({ callId, command, provider });
 
+/** Let the canvas glide to its end: the desk's clock moves until the person is where `at` says. */
+const glided = (page: Page, at: number | null) =>
+  expect
+    .poll(async () => {
+      await step(page, 400);
+      return (await account(page)).away;
+    })
+    .toBe(at);
+
 test.beforeEach(async ({ page }) => {
   await openShell(page, "?apps=1&lang=en");
   await openApps(page, NOTES);
@@ -124,7 +134,16 @@ test("a window her tool opens gathers in an island; its card goes there and back
 
   // A press on the request brings the island into sight, the card in its own column.
   await card(page).locator(".island-title").click();
-  await expect.poll(async () => (await account(page)).away).not.toBeNull();
+  // The canvas glides: part of the way after a few frames, the person not yet at the island.
+  await expect
+    .poll(async () => {
+      await step(page, 16);
+      return (await account(page)).pan.x;
+    })
+    .toBeLessThan(0);
+  expect((await account(page)).away).toBeNull();
+  await expect(surface(page, NOTES)).toBeInViewport();
+  await glided(page, 1);
   await step(page, 32);
   await expect(surface(page, TERMINAL)).toBeInViewport();
   await expect(card(page)).toHaveAttribute("data-dock", "island");
@@ -136,7 +155,12 @@ test("a window her tool opens gathers in an island; its card goes there and back
 
   // "My work" goes back to where the person was.
   await page.locator(".island-home").click();
-  await expect.poll(async () => (await account(page)).pan).toEqual({ x: 0, y: 0 });
+  await expect
+    .poll(async () => {
+      await step(page, 400);
+      return (await account(page)).pan;
+    })
+    .toEqual({ x: 0, y: 0 });
   await step(page, 32);
   await expect(surface(page, NOTES)).toBeInViewport();
   await expect(card(page)).toHaveAttribute("data-dock", "edge");
@@ -190,7 +214,7 @@ test("a window she only looked in closes once the request ended, and comes back 
   // Its button brings the window back into the island, which comes into sight.
   await note.getByRole("button", { name: "Reopen the windows Eris closed" }).click();
   await expect(surface(page, TERMINAL)).toHaveCount(1);
-  await expect.poll(async () => (await account(page)).away).not.toBeNull();
+  await glided(page, 1);
   await step(page, 32);
   await expect(surface(page, TERMINAL)).toBeInViewport();
   await expect(card(page).locator(".island-note")).toHaveCount(0);
@@ -219,4 +243,78 @@ test("a window she opens for the person stays with theirs", async ({ page }) => 
   await expect(surface(page, TERMINAL)).toBeInViewport();
   expect((await account(page)).owned).toEqual([]);
   await expect(card(page)).toHaveCount(0);
+});
+
+test("the map shows the person's work and the island, and goes where the person chooses", async ({
+  page,
+}) => {
+  const run = call("c1", "endue.terminal.new", TERMINAL);
+  await brainOf(
+    page,
+    [
+      { kind: "tool", ...run, title: "Start the build" },
+      { kind: "tool-result", ...run, ok: true },
+    ],
+    { text: "The build is running." },
+  );
+  await tell(page, "run the build");
+  await step(page, 16);
+  await go(page);
+  await step(page, 16);
+  await runTerminal(page);
+  await expect.poll(async () => (await account(page)).owned).toEqual([TERMINAL]);
+  await step(page, 32);
+
+  // The map's button stands over the cards, an icon named by its tooltip.
+  const button = page.locator(".island-map-button");
+  await expect(button).toHaveAttribute("title", "Show the map of the islands");
+  await expect(button).toHaveText("");
+  await button.click();
+  const panel = page.getByRole("dialog", { name: "Work map" });
+  await expect(panel).toBeVisible();
+  const tiles = panel.locator(".island-tile");
+  await expect(tiles).toHaveCount(2);
+  await expect(tiles.nth(0)).toHaveAttribute("aria-current", "true");
+  await expect(tiles.nth(0)).toBeFocused();
+  await expect(tiles.nth(0).locator(".island-tile-name")).toHaveText("My work");
+  await expect(tiles.nth(0).locator('.desk-map-window[data-window="endue.notes"]')).toHaveCount(1);
+  await expect(tiles.nth(1).locator(".island-tile-name")).toHaveText("run the build");
+  await expect(tiles.nth(1).locator(".island-tile-meta")).toHaveText(
+    "No. 1 · Working · Windows: 1",
+  );
+  await expect(tiles.nth(1).locator(".desk-map-window")).toHaveCount(1);
+  // The panel stays inside the app, and each tile draws its region small.
+  const box = await panel.boundingBox();
+  expect(box && box.x >= 0 && box.x + box.width <= DESK.width).toBe(true);
+  const small = await tiles.nth(1).locator(".desk-map").boundingBox();
+  expect(small && small.width > 100 && small.height > 50).toBe(true);
+
+  // The arrow keys move between them; Enter goes there and closes the map.
+  await page.keyboard.press("ArrowRight");
+  await expect(tiles.nth(1)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(panel).toHaveCount(0);
+  await glided(page, 1);
+  await step(page, 32);
+  await expect(surface(page, TERMINAL)).toBeInViewport();
+
+  // From the island the map marks it; Esc closes the map and nothing moves.
+  await page.locator(".island-map-button").click();
+  await expect(tiles.nth(1)).toHaveAttribute("aria-current", "true");
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  expect((await account(page)).away).toBe(1);
+
+  // "work map" typed in the talk line opens it too; the person's own work goes back.
+  await page.locator("#composer-input").focus();
+  await page.keyboard.type("work map");
+  await expect(page.getByRole("option").first().locator(".composer-label")).toContainText(
+    "Show the map of the islands",
+  );
+  await page.keyboard.press("Enter");
+  await expect(panel).toBeVisible();
+  await tiles.nth(0).click();
+  await expect(panel).toHaveCount(0);
+  await glided(page, null);
+  await expect.poll(async () => (await account(page)).pan).toEqual({ x: 0, y: 0 });
 });
