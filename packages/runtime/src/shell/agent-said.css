@@ -3,7 +3,10 @@
    it ended, beside when and how long; under them the line of the reply that says what it came to,
    at most three lines. A dot marks an answer not seen yet. Under the pointer or focus it opens in
    place: the whole reply, its actions and a close button. Seen and left, it folds to its chip. The
-   compositor draws it over the windows, as it does the profile (desk.floats). */
+   compositor draws it over the windows, as it does the profile (desk.floats). While the agent
+   works (ADR 0797), a dashed card: the line sent, how long, the tools used, the line it writes and
+   Stop; when it asks, its card's answers as buttons. A card with buttons in it opens in place
+   without changing what is above them: only its actions appear below. */
 
 .agent-float-said {
   --said-edge: color-mix(in srgb, var(--desk-info) 45%, var(--desk-border));
@@ -31,6 +34,7 @@
 .agent-float-said[hidden] { display: none; }
 .agent-float-said[data-state="failed"] { --said-edge: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border)); }
 .agent-float-said[data-state="asks"] { --said-edge: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border)); }
+.agent-float-said[data-state="working"] { border-style: dashed; cursor: default; }
 
 /* Its point at the face. */
 .agent-float-said::before {
@@ -89,6 +93,8 @@
 .agent-float-said[data-state="asks"] .agent-float-said-chip::before { content: "? "; }
 .agent-float-said[data-state="failed"] .agent-float-said-chip { background: var(--desk-danger-soft); color: var(--desk-danger-text); }
 .agent-float-said[data-state="failed"] .agent-float-said-chip::before { content: "✕ "; }
+.agent-float-said[data-state="working"] .agent-float-said-chip { background: var(--desk-info-soft); color: var(--desk-info-text); }
+.agent-float-said[data-state="working"] .agent-float-said-chip::before { content: "● "; }
 .agent-float-said-meta[hidden] { display: none; }
 
 .agent-float-said-line {
@@ -102,6 +108,40 @@
   overflow-wrap: anywhere;
 }
 .agent-float-said-line[hidden] { display: none; }
+
+/* While it works: the line sent above, and the line it writes now, quieter and at most two lines. */
+.agent-float-said-sent {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  padding-right: var(--space-4);
+  color: var(--desk-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.agent-float-said-sent[hidden] { display: none; }
+.agent-float-said[data-state="working"] .agent-float-said-line {
+  -webkit-line-clamp: 2;
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+.agent-float-said[data-state="working"] .agent-float-said-line::after { content: "…"; }
+/* What it asks reads whole, beside the buttons that answer it. */
+.agent-float-said[data-state="asks"] .agent-float-said-line { -webkit-line-clamp: 6; }
+
+/* The tools it used so far, and Stop at the row's end. */
+.agent-float-said-work { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.agent-float-said-work[hidden] { display: none; }
+.agent-float-said-tools { display: flex; flex-wrap: wrap; gap: var(--space-1); min-width: 0; }
+.agent-float-said-tool { font-size: var(--text-xs); white-space: nowrap; }
+.agent-float-said .agent-float-said-stop { margin-left: auto; }
+.agent-float-said-stop[hidden] { display: none; }
+
+/* When it asks: its card's answers, and a hint under them. */
+.agent-float-said-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.agent-float-said-choices[hidden],
+.agent-float-said-hint[hidden] { display: none; }
+.agent-float-said-hint { margin: 0; color: var(--desk-text-muted); }
 
 /* Not seen yet: a dot on its corner, as on the agent's avatar in the bar. */
 .agent-float-said-new {
@@ -131,9 +171,9 @@
 /* Open in place: the whole reply, which keeps its shape and scrolls, and what to do with it. */
 .agent-float-said-full,
 .agent-float-said-acts { display: none; }
-.agent-float-said[data-peek] { width: 360px; max-width: 360px; }
-.agent-float-said[data-peek] .agent-float-said-line { display: none; }
-.agent-float-said[data-peek] .agent-float-said-full {
+.agent-float-said[data-peek]:not([data-acting]) { width: 360px; max-width: 360px; }
+.agent-float-said[data-peek]:not([data-acting]) .agent-float-said-line { display: none; }
+.agent-float-said[data-peek]:not([data-acting]) .agent-float-said-full {
   display: grid;
   gap: var(--space-2);
   max-height: 240px;
@@ -162,6 +202,7 @@
 }
 .agent-float-said-full pre code { padding: 0; background: none; }
 .agent-float-said[data-peek] .agent-float-said-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.agent-float-said .agent-float-said-act[hidden] { display: none; }
 
 /* Seen and left: folded to its chip beside the face, until the pointer opens it again. */
 .agent-float-said[data-mode="folded"]:not([data-peek]) {
@@ -171,6 +212,6 @@
   border-radius: var(--radius-full);
 }
 .agent-float-said[data-mode="folded"]:not([data-peek])::before,
-.agent-float-said[data-mode="folded"]:not([data-peek]) .agent-float-said-line { display: none; }
+.agent-float-said[data-mode="folded"]:not([data-peek]) :is(.agent-float-said-line, .agent-float-said-sent, .agent-float-said-work, .agent-float-said-choices, .agent-float-said-hint) { display: none; }
 .agent-float-said[data-mode="folded"]:not([data-peek]) .agent-float-said-head { padding-right: 0; }
 .agent-float-said[data-mode="folded"]:not([data-peek]) .agent-float-said-chip { padding: 0; background: none; }

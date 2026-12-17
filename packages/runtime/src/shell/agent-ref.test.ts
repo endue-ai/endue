@@ -3,7 +3,7 @@
 import type { LocalAgent, LocalAgentRun } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import type { SurfacePlacement } from "../modes/types";
-import { agentLooksAt, agentOfView } from "./agent-ref";
+import { agentLooksAt, agentOfView, agentPresence } from "./agent-ref";
 import { type DeskState, emptyState } from "./state";
 import type { WindowFolder } from "./window-folders";
 
@@ -67,5 +67,16 @@ describe("what an agent at work looks at", () => {
   it("looks at nothing once its run ended", () => {
     if (!claude) throw new Error("no agent");
     expect(agentLooksAt(desk([run("/work/desk", "done")]), claude)).toEqual([]);
+  });
+});
+
+describe("how an agent stands", () => {
+  it("an endue agent asking about a line the talk line sent it waits for the person (ADR 0797)", () => {
+    const ref = { kind: "endue" as const, id: "a_mira", view: "endue-agent:a_mira" };
+    const s = emptyState("en");
+    expect(agentPresence(s, ref)).toBe("idle");
+    const asks = { view: ref.view, line: "book lunch", state: "asks" as const, at: 0 };
+    expect(agentPresence({ ...s, agentSends: [asks] }, ref)).toBe("waiting");
+    expect(agentPresence({ ...s, agentSends: [{ ...asks, state: "done" }] }, ref)).toBe("idle");
   });
 });

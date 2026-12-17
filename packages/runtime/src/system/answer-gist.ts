@@ -43,3 +43,19 @@ export function answerGist(text: string): string | undefined {
   }
   return (lines.find((l) => !l.lead) ?? lines[0])?.line;
 }
+
+/**
+ * The line an agent is writing now, for its bubble while it works (ADR 0797): the last of what it
+ * has written so far that is not a code fence or a table row, plain.
+ */
+export function writingLine(text: string): string | undefined {
+  const lines = text.split("\n");
+  for (let i = lines.length - 1; i >= 0; i--) {
+    const raw = lines[i] ?? "";
+    const trimmed = raw.trim();
+    if (!trimmed || /^(?:```|~~~)/.test(trimmed) || trimmed.startsWith("|")) continue;
+    const line = plain(raw);
+    if (line) return line;
+  }
+  return undefined;
+}

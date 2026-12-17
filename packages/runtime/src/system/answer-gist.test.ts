@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { answerGist } from "./answer-gist";
+import { answerGist, writingLine } from "./answer-gist";
 import { replyGist } from "./local-agent-answers";
 
 const FIX = [
@@ -45,4 +45,12 @@ test("an empty answer has none; replyGist reads only a run that is done", () => 
   expect(answerGist("\n  \n")).toBeUndefined();
   expect(replyGist({ state: "done", text: FIX })).toBe(answerGist(FIX));
   expect(replyGist({ state: "failed", text: FIX })).toBeUndefined();
+});
+
+test("the line being written is the last that is not code or a table, plain", () => {
+  expect(
+    writingLine("좋아요, 살펴볼게요.\n\n`auth/session.ts`에서 토큰을 갱신하는 부분을 보고"),
+  ).toBe("auth/session.ts에서 토큰을 갱신하는 부분을 보고");
+  expect(writingLine("Reading the file.\n```ts\n")).toBe("Reading the file.");
+  expect(writingLine("| a | b |\n\n")).toBeUndefined();
 });

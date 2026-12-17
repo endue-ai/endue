@@ -370,5 +370,14 @@
   "eris.agentSaid.new": "新しい返答",
   "eris.agentSaid.following": "この返答の続き: {gist}",
   "eris.agentSaid.notFollowing": "この返答に続けない",
+  "eris.agentSaid.working": "作業中",
+  "eris.agentSaid.seconds": "{n}秒",
+  "eris.agentSaid.minutesSeconds": "{m}分{s}秒",
+  "eris.agentSaid.toolCalls": "ツール {n} 回",
+  "eris.agentSaid.stop": "停止",
+  "eris.agentSaid.sent": "送った言葉: {line}",
+  "eris.agentSaid.ownWords": "自分で答える…",
+  "eris.agentSaid.sayIt": "Eris に声で答えても大丈夫です。",
+  "eris.agentSaid.answerFailed": "答えを送れませんでした: {reason}",
   "eris.brain.key": "キーは会話では受け取りません。設定 › 頭脳に入れてください。キーチェーンに保管されます。"
 }

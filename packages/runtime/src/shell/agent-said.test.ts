@@ -183,7 +183,14 @@ describe("what an agent answered, by its face", () => {
         ...more,
       }) as LocalAgentRun;
     const s = { erisThreads: [], erisTasks: [], agentSends: [sent], localRuns: [run({})] };
-    expect(agentSaid(s, "local:codex"), "nothing while it runs").toBeUndefined();
+    expect(agentSaid(s, "local:codex"), "while it runs, the work (ADR 0797)").toEqual({
+      id: "send:50:working:0",
+      state: "working",
+      line: "",
+      sent: "test",
+      since: 50,
+      stoppable: true,
+    });
     const done = {
       ...s,
       localRuns: [
@@ -215,7 +222,7 @@ describe("what an agent answered, by its face", () => {
       said: "Which day?",
     };
     expect(agentSaid({ ...s, agentSends: [asks] }, "endue-agent:a1")).toEqual({
-      id: "send:50",
+      id: "send:50:asks:0",
       state: "asks",
       line: "Which day?",
     });

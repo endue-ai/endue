@@ -4,20 +4,36 @@
  * by its close button. An answer not seen yet keeps the whole bubble; seen, it folds to its chip a
  * moment after the pointer leaves. A press, or its Open button, opens where the answer is: the
  * agent's session on its screen, or the endue agent's conversation; Reply sends the talk line to
- * the agent following that answer (`talk-reply.ts`). Its time reads again each half minute.
+ * the agent following that answer (`talk-reply.ts`). Its time reads again each half minute, and
+ * each second while an agent works (ADR 0797), when Stop ends the work and the card's buttons
+ * answer what the agent asks (`talk-act.ts`), which Eris asks too (`talk-asks.ts`).
  */
+
 import { showsOverApps } from "../attention/state";
+import { asksFor } from "../eris/asks";
+import { erisText } from "../eris/copy";
 import { agentConversationPage, ENDUE_AGENT_VIEW } from "../system/endue-ids";
 import { openTalk } from "../system/endue-open";
 import { selectLocalAgent } from "../system/local-agents";
 import { isLocalAgent, LOCAL_VIEW } from "../system/local-ids";
 import { agentOfView, openAgent } from "./agent-ref";
-import { type AgentSaid, agentSaid, saidChip, saidLine, saidMeta, sideOf } from "./agent-said";
-import { type Bubble, makeBubble } from "./agent-said-bubble";
+import {
+  type AgentSaid,
+  agentSaid,
+  saidChip,
+  saidLine,
+  saidMeta,
+  sideOf,
+  toolChips,
+} from "./agent-said";
+import { type Bubble, type BubbleView, makeBubble, WRITING_MS } from "./agent-said-bubble";
 import { markSaid, saidGone, saidSeen } from "./agent-said-marks";
 import type { ShellCtx } from "./context";
 import type { DeskState } from "./state";
+import { answerChoice, choicesOf, stopSend, takesWords } from "./talk-act";
+import { voiceAskId, watchSendAsks } from "./talk-asks";
 import { replyTo } from "./talk-reply";
+import { sendOf } from "./talk-sends";
 
 /** How long a seen bubble stays whole after the pointer leaves it, before it folds. */
 export const FOLD_MS = 4000;
@@ -35,9 +51,12 @@ function openSaid(ctx: ShellCtx, view: string, said: AgentSaid, e: MouseEvent): 
   const s = ctx.store.get();
   markSaid(ctx, view, said, true);
   const sent = s.agentSends?.find((x) => x.view === view);
-  if (sent && said.id === `send:${sent.at}`) {
-    // Opened, the line's answer is seen: its bubble goes.
-    ctx.store.set((now) => ({ agentSends: now.agentSends.filter((x) => x !== sent) }));
+  const base = sent ? `send:${sent.at}` : "";
+  if (sent && (said.id === base || said.id.startsWith(`${base}:`))) {
+    // Opened, the line's answer is seen: its bubble goes. Work going on, or a question, goes on
+    // in the window, and its answer still comes to the bubble (ADR 0797).
+    if (said.id === base)
+      ctx.store.set((now) => ({ agentSends: now.agentSends.filter((x) => x !== sent) }));
     const ref = agentOfView(view);
     if (ref?.kind === "local" && isLocalAgent(ref.id))
       selectLocalAgent(ctx, ref.id, said.sessionId ?? sent.sessionId);
@@ -69,6 +88,7 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
   /** Until when a seen bubble stays whole, by its profile's view. */
   const hold = new Map<string, number>();
   let tick: (() => void) | undefined;
+  let tickEvery = AGO_MS;
   const current = (float: HTMLElement) => agentSaid(ctx.store.get(), float.dataset.view ?? "");
   const hooksOf = (float: HTMLElement) => {
     const view = () => float.dataset.view ?? "";
@@ -92,6 +112,31 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
         ctx.ticker.after(FOLD_MS + 50, later);
         later();
       },
+      stop: () => void stopSend(ctx, view()).catch(() => undefined),
+      choose: (value: string) => void answerChoice(ctx, view(), value),
+    };
+  };
+  /** What the bubble shows of work going on, or of what the agent asks (ADR 0797). */
+  const extra = (s: DeskState, view: string, said: AgentSaid): Partial<BubbleView> => {
+    if (said.state === "working")
+      return {
+        ...(said.sent ? { sent: said.sent } : {}),
+        tools: toolChips(s.lang, said.tools),
+        ...(said.stoppable ? { stop: erisText(s.lang, "agentSaid.stop") } : {}),
+      };
+    const q = said.question;
+    if (said.state !== "asks" || !q) return {};
+    const send = sendOf(s, view);
+    const asked = send && asksFor(ctx.store).asked()?.ask.id === voiceAskId(send);
+    const hint = said.answerFailed
+      ? erisText(s.lang, "agentSaid.answerFailed", { reason: said.answerFailed })
+      : asked
+        ? erisText(s.lang, "agentSaid.sayIt")
+        : undefined;
+    return {
+      choices: choicesOf(q),
+      ...(takesWords(q) ? { own: erisText(s.lang, "agentSaid.ownWords") } : {}),
+      ...(hint ? { hint } : {}),
     };
   };
   /** Where a reply to her task's answer goes: the session her run of the agent worked in. */
@@ -112,6 +157,7 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
       bubbles.delete(float);
     }
     let showing = false;
+    let working = false;
     for (const float of floats) {
       const view = float.dataset.view ?? "";
       const said = sharing ? undefined : agentSaid(s, view);
@@ -126,6 +172,7 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
         bubbles.set(float, bubble);
       }
       showing = true;
+      working ||= said.state === "working";
       if (!came.has(said.id)) came.set(said.id, now);
       const seen = saidSeen(s, view, said);
       bubble.el.hidden = false;
@@ -133,18 +180,28 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
         lang: s.lang,
         said,
         chip: saidChip(s.lang, said),
-        meta: saidMeta(s.lang, said, now - (came.get(said.id) ?? now)),
+        meta: saidMeta(s.lang, said, now - (came.get(said.id) ?? now), now),
         line: saidLine(s.lang, said),
-        unread: !seen,
+        // Work going on is not an answer: no dot for it (ADR 0797).
+        unread: !seen && said.state !== "working",
         folded: seen && !bubble.peeking() && now >= (hold.get(view) ?? 0),
+        ...extra(s, view, said),
       });
       bubble.el.dataset.side = sideOf(layer, float, bubble.el);
     }
-    if (showing && !tick)
-      tick = ctx.ticker.after(AGO_MS, () => {
+    // While an agent works, its time and the line it writes read again each second.
+    const every = working ? WRITING_MS : AGO_MS;
+    if (tick && tickEvery !== every) {
+      tick();
+      tick = undefined;
+    }
+    if (showing && !tick) {
+      tickEvery = every;
+      tick = ctx.ticker.after(every, () => {
         tick = undefined;
         draw();
       });
+    }
   };
   const later = () => queueMicrotask(draw);
   const offs = [
@@ -162,6 +219,8 @@ export function mountAgentSaid(layer: HTMLElement, ctx: ShellCtx): () => void {
       later,
     ),
     ...(ctx.attention ? [ctx.attention.watch(later)] : []),
+    asksFor(ctx.store).onFront(later),
+    watchSendAsks(ctx),
   ];
   draw();
   return () => {
