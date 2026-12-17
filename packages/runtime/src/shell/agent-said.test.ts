@@ -177,10 +177,18 @@ describe("what an agent answered, by its face", () => {
     const done = {
       ...s,
       localRuns: [
-        run({ state: "done", text: "## Passed\nAll 12", endedAt: "2026-12-16T00:00:04.200Z" }),
+        run({
+          state: "done",
+          text: "## Result\nAll 12 passed",
+          endedAt: "2026-12-16T00:00:04.200Z",
+        }),
       ],
     };
-    expect(agentSaid(done, "local:codex")).toEqual({ state: "done", line: "Passed", took: 4_200 });
+    expect(agentSaid(done, "local:codex")).toEqual({
+      state: "done",
+      line: "All 12 passed",
+      took: 4_200,
+    });
     const failed = { ...s, localRuns: [run({ state: "failed", error: "Not logged in" })] };
     expect(agentSaid(failed, "local:codex")).toMatchObject({
       state: "failed",
@@ -207,7 +215,7 @@ describe("what an agent answered, by its face", () => {
     };
     expect(agentSaid(hers, "local:codex")?.line).toBe("Hers");
     expect(agentSaid({ ...hers, agentSends: [{ ...sent, at: 70 }] }, "local:codex")?.line).toBe(
-      "Passed",
+      "All 12 passed",
     );
   });
 

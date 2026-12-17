@@ -5,6 +5,7 @@
 import type { LocalAgentMessage, LocalAgentRun, LocalAgentSession } from "@endue-ai/bridge";
 import type { LocalAgentsBridge, LocalAsk } from "../bridge/types";
 import { CommandError } from "../commands";
+import { answerGist } from "./answer-gist";
 import { applyRunStep } from "./local-agents";
 
 /** How much of a text a tool's answer carries, so a turn stays small. */
@@ -31,22 +32,14 @@ export function runAnswer(run: LocalAgentRun) {
 }
 
 /**
- * One line of a run's answer for the person to see beside Eris's work (ADR 0770): the first line
- * of the agent's reply, once it is done; none while it runs or when it failed.
+ * One line of a run's answer for the person to see beside Eris's work (ADR 0770): the line of the
+ * agent's reply that says what it came to (`answer-gist.ts`), once it is done; none while it runs
+ * or when it failed.
  */
 export function replyGist(result: unknown): string | undefined {
   const { state, text } = (result ?? {}) as { state?: unknown; text?: unknown };
   if (state !== "done" || typeof text !== "string") return undefined;
-  const line = text
-    .split("\n")
-    .map((l) =>
-      l
-        .replace(/^[#>*\-\s]+/, "")
-        .replace(/\*\*/g, "")
-        .trim(),
-    )
-    .find(Boolean);
-  return line || undefined;
+  return answerGist(text);
 }
 
 /** A run as desk.agents.runs lists it: also its access, folder and prompt, so an app can tell whose it is. */
