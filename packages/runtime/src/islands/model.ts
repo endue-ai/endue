@@ -5,8 +5,11 @@
  * of its own or a piece of work that lasts: work handed to an agent, an agent she asks, a place
  * that waits for the person or failed. Its card says the request, how it stands in one sentence
  * (the task panel's, `shell/task-detail.ts`), how far her plan is, and a row per piece of work:
- * who, what it does now, how it stands, and the island's windows it works in. An island whose work
- * ended stays while it has windows, and a minute longer without any, so its end is seen. Pure.
+ * who, what it does now, how it stands, and the island's windows it works in. A row whose window
+ * she closed once her work there was done says so (ADR 0802), and the island keeps what she closed
+ * and what waits for the person's word before it closes. An island whose work ended lists only
+ * what the work left: its results and what failed. It stays while it has windows, and a minute
+ * longer without any, so its end is seen. Pure.
  */
 import { rowGist } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
@@ -31,6 +34,7 @@ import {
 } from "../shell/task-detail";
 import { ENDUE_AGENT_VIEW } from "../system/endue-ids";
 import { LOCAL_VIEW } from "../system/local-ids";
+import { showsApp } from "./own";
 
 /** How long an island with no window stays after its work ended. */
 export const LINGER_MS = 60_000;
@@ -47,6 +51,8 @@ export interface IslandRow {
   state: RowState;
   /** The island's windows it works in. */
   windows: string[];
+  /** The windows of its app she closed once her work there was done: its button reopens them. */
+  closed?: string[];
   /** The view that opens its agent's window. */
   view?: string;
   /** An app's id, for its icon. */
@@ -75,6 +81,10 @@ export interface Island {
   rows: IslandRow[];
   /** Every window the line opened that is still open on the desktop in front. */
   windows: string[];
+  /** The windows her work is done with that wait for the person's word before they close. */
+  spare: string[];
+  /** The windows she closed and said so, the last first: the card's button reopens them. */
+  closed: string[];
 }
 
 const ROW_STATE: Record<Row["state"], RowState> = {
@@ -106,13 +116,16 @@ function placeRow(s: DeskState, row: Row, mine: readonly string[]): IslandRow {
     ...(row.window ? { window: row.window } : {}),
     ...(provider ? { provider } : {}),
   });
+  // An app's place with no window named works in every window of the app, its later ones too.
+  const works = (id: string) =>
+    ends(id) || (!!provider && !row.window && showsApp(s, id, provider));
   return {
     key: row.key,
     kind: row.kind,
     who: row.name,
     what: stepSentence(s.lang, row),
     state: ROW_STATE[row.state],
-    windows: mine.filter(ends),
+    windows: mine.filter(works),
     ...(provider ? { provider } : {}),
     ...(row.agent ? { agent: row.agent } : {}),
   };
@@ -142,13 +155,20 @@ export function waitingWindows(s: DeskState, line: number, mine: readonly string
   return [...new Set(rows.flatMap((r) => placeRow(s, r, mine).windows))];
 }
 
-/** A place lasts: an agent she asks, one with a window of the island, one that waits or failed. */
+/**
+ * A place lasts: an agent she asks, one with a window of the island or one she closed, one that
+ * waits or failed.
+ */
 const lasts = (row: IslandRow) =>
   row.kind === "agent" ||
   row.kind === "endue" ||
   row.windows.length > 0 ||
+  !!row.closed?.length ||
   row.state === "waiting" ||
   row.state === "failed";
+
+/** What an ended line's work left: a place with a window of the island, and one that failed. */
+const left = (row: IslandRow) => row.windows.length > 0 || row.state === "failed";
 
 /** The task of `line` that says how the line stands: the one that waits, else works, else the last. */
 function leadOf(line: readonly ErisTask[], helpers: readonly Helper[]): ErisTask {
@@ -188,10 +208,27 @@ export function islandsOf(
     const handed = line.flatMap((t) => handedOf(t, s.helpers));
     for (const t of line) for (const r of t.steps ?? []) rows.set(r.key, placeRow(s, r, mine));
     for (const h of handed) rows.set(`handed:${h.id}`, handedRow(s, h, mine));
-    const kept = [...rows.values()].filter(lasts);
-    const shown = new Set(kept.flatMap((r) => r.windows));
+    // What she closed and said so: each on the row of its app, else on a row of its own.
+    const closed = s.islands.closed.filter((c) => c.line === id && !c.quiet);
+    for (const c of closed) {
+      const row = c.app ? rows.get(`${APP}${c.app}`) : undefined;
+      if (row) row.closed = [...(row.closed ?? []), c.id];
+      else
+        rows.set(`closed:${c.id}`, {
+          key: `closed:${c.id}`,
+          kind: "window",
+          who: c.title,
+          what: "",
+          state: "done",
+          windows: [],
+          closed: [c.id],
+          ...(c.app ? { provider: c.app } : {}),
+        });
+    }
+    const lasting = [...rows.values()].filter(lasts);
+    const shown = new Set(lasting.flatMap((r) => r.windows));
     for (const window of mine.filter((w) => !shown.has(w)))
-      kept.push({
+      lasting.push({
         key: `window:${window}`,
         kind: "window",
         who: titleOf(window),
@@ -199,10 +236,11 @@ export function islandsOf(
         state: "done",
         windows: [window],
       });
-    if (!kept.length) continue;
+    if (!lasting.length) continue;
     const group = lineGroupOf(line, s.helpers);
     const ended = Math.max(...line.map((t) => t.endedAt ?? t.startedAt));
     if (group === "ended" && !mine.length && now - ended >= LINGER_MS) continue;
+    const kept = group === "ended" ? lasting.filter(left) : lasting;
     const lead = leadOf(line, s.helpers);
     const leadHanded = handedOf(lead, s.helpers);
     const standing = standingOf(lead, leadHanded);
@@ -220,6 +258,8 @@ export function islandsOf(
         : {}),
       rows: kept,
       windows: mine,
+      spare: s.islands.spare.filter((window) => mine.includes(window)),
+      closed: closed.map((c) => c.id),
     });
   }
   return islands.sort((a, b) => ORDER.indexOf(a.group) - ORDER.indexOf(b.group) || a.line - b.line);

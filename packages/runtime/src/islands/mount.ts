@@ -3,11 +3,13 @@
  * appears because one of her tools needed its app (`own.ts`) is taken into its line's island: the
  * island gets its region beside the person's view the first time (`place.ts`), its windows are
  * laid out there without overlap, the one that waits for the person largest, and the window the
- * person was using, their own or one of an island they are at, keeps the keys. A window the person then moves or resizes is theirs to place:
- * the island lays it out no more. A window that closed, and a line the task list let go, leave
- * the account; once no island has a place, the row starts beside wherever the person is next
- * time. Off (`settings.ts`), no window is taken; islands that stand keep theirs. The store's
- * `islands` is the one account (`types.ts`); `take` adds a window to it by hand.
+ * person was using, their own or one of an island they are at, keeps the keys. A window the
+ * person then moves or resizes is theirs to place: the island lays it out no more. One they put
+ * the keys in is theirs to keep: she does not close it (ADR 0802). A window that closed, and a
+ * line the task list let go, leave the account; once no island has a place, the row starts beside
+ * wherever the person is next time. Off (`settings.ts`), no window is taken; islands that stand
+ * keep theirs. The store's `islands` is the one account (`types.ts`); `take` adds a window to it
+ * by hand.
  */
 import { lineOf } from "../eris/task-lines";
 import { windowInUse } from "../eris/visiting";
@@ -59,13 +61,18 @@ function pruned(s: DeskState, islands: IslandsState): IslandsState {
     Object.entries(islands.places).filter(([line]) => alive(Number(line))),
   );
   const gone = islands.gone.filter((line) => lines.has(line));
+  // What she closed is kept while its line is listed and the window has not come back.
+  const closed = islands.closed.filter((c) => alive(c.line) && !open.has(c.id));
+  const spare = islands.spare.filter((id) => id in owned);
   const same =
     Object.keys(owned).length === Object.keys(islands.owned).length &&
     Object.keys(places).length === Object.keys(islands.places).length &&
-    gone.length === islands.gone.length;
+    gone.length === islands.gone.length &&
+    closed.length === islands.closed.length &&
+    spare.length === islands.spare.length;
   if (same) return islands;
   const none = Object.keys(places).length === 0;
-  return { ...islands, owned, places, gone, base: none ? null : islands.base };
+  return { ...islands, owned, places, gone, closed, spare, base: none ? null : islands.base };
 }
 
 /** Keep the islands; returns their end. */
@@ -81,6 +88,9 @@ export function mountIslands(ctx: Ctx): () => void {
   const fresh = new Set<string>();
   /** The windows an island is moving now: where they land is not the person's doing. */
   const placing = new Set<string>();
+  /** The window in use when the desk was read last, and the one an island gives the keys back to. */
+  let last = windowInUse(store.get());
+  let giving: string | undefined;
 
   /** The windows of line `line` the island lays out, the one that waits for the person first. */
   const laidOut = (s: DeskState, islands: IslandsState, line: number): string[] => {
@@ -117,9 +127,11 @@ export function mountIslands(ctx: Ctx): () => void {
       return;
     }
     for (const id of moving) placing.add(id);
+    giving = back;
     try {
       await edit(ctx, ...edits);
     } finally {
+      giving = undefined;
       for (const id of taken) fresh.delete(id);
       // Where the window manager put each (its smallest size, an app's fixed one) is its place.
       const now = store.get();
@@ -157,6 +169,13 @@ export function mountIslands(ctx: Ctx): () => void {
     for (const id of known) if (!all.has(id)) known.delete(id);
     // The window in use, the person's own or one of an island they are at, gets the keys back.
     if (inUse && !fresh.has(inUse)) mine = inUse;
+    // A window of an island the person put the keys in is theirs: she closes it no more (ADR 0802).
+    if (inUse !== last) {
+      last = inUse;
+      const o = inUse ? islands.owned[inUse] : undefined;
+      if (inUse && o && !o.kept && !fresh.has(inUse) && inUse !== giving)
+        islands = { ...islands, owned: { ...islands.owned, [inUse]: { ...o, kept: true } } };
+    }
     // A window the person moved or resized is theirs to place.
     const at = new Map(windowsOf(s).map((w) => [w.id, rectOf(w)]));
     for (const [id, o] of Object.entries(islands.owned)) {

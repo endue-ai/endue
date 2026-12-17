@@ -3,7 +3,7 @@
 // follows a change made elsewhere.
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
-import { ISLANDS_ON, islandsOn } from "../islands/settings";
+import { closingOf, ISLANDS_CLOSING, ISLANDS_ON, islandsOn } from "../islands/settings";
 import { Settings } from "../settings";
 import { mountErisVoiceSettings } from "./eris-voice";
 
@@ -33,6 +33,29 @@ describe("Settings › Eris voice › Work islands", () => {
     on.dispatchEvent(new Event("change"));
     expect(settings.get(ISLANDS_ON)).toBe(false);
     expect(islandsOn(settings)).toBe(false);
+    pane.dispose();
+  });
+
+  it("says how she closes the windows her work is done with, and writes the choice (ADR 0802)", () => {
+    const { settings, pane, on } = mount("ko");
+    const closing = pane.el.querySelector<HTMLSelectElement>('[data-key="eris-islands-closing"]');
+    if (!closing) throw new Error("no closing choice");
+    expect(closing.value).toBe("tell");
+    expect([...closing.options].map((o) => o.textContent)).toEqual([
+      "묻고 하기",
+      "알리고 하기",
+      "조용히 하기",
+    ]);
+    closing.value = "ask";
+    closing.dispatchEvent(new Event("change"));
+    expect(settings.get(ISLANDS_CLOSING)).toBe("ask");
+    expect(closingOf(settings)).toBe("ask");
+    settings.set(ISLANDS_CLOSING, "quiet");
+    expect(closing.value).toBe("quiet");
+    // With no islands there is nothing of her work to close.
+    on.checked = false;
+    on.dispatchEvent(new Event("change"));
+    expect(closing.disabled).toBe(true);
     pane.dispose();
   });
 

@@ -583,5 +583,10 @@
   "settingsUi.erisThreadsOutsideHint": "デスクから出したウインドウや、Erisが使うほかのアプリのウインドウまで糸が届きます。そこで作業している間だけ落ち着いて表示し、画面共有中は出しません。",
   "settingsUi.erisIslands": "作業アイランド",
   "settingsUi.erisIslandsOn": "作業のウインドウをアイランドにまとめる",
-  "settingsUi.erisIslandsOnHint": "Eris やエージェントが作業のために開いたウインドウは、自分のウインドウの横のアイランドに、その依頼のほかのウインドウと一緒にまとまり、カードが作業ごとの進み具合を伝えます。開いてほしいと頼んだウインドウは自分のウインドウのそばに開きます。オフにすると、すべてのウインドウがいつもの場所に開きます。"
+  "settingsUi.erisIslandsOnHint": "Eris やエージェントが作業のために開いたウインドウは、自分のウインドウの横のアイランドに、その依頼のほかのウインドウと一緒にまとまり、カードが作業ごとの進み具合を伝えます。開いてほしいと頼んだウインドウは自分のウインドウのそばに開きます。オフにすると、すべてのウインドウがいつもの場所に開きます。",
+  "settingsUi.erisIslandsClosing": "使い終わったウインドウを閉じる",
+  "settingsUi.erisIslandsClosingHint": "Eris が作業のために開いたウインドウは、その作業が終わり、見るだけだった場合に閉じます。自分で使った、動かした、固定したウインドウ、保存していない変更があるウインドウ、Eris が何かを作ったウインドウは閉じません。閉じたウインドウはアイランドのカードからもう一度開けます。",
+  "settingsUi.erisIslandsClosingAsk": "確認してから",
+  "settingsUi.erisIslandsClosingTell": "閉じて知らせる",
+  "settingsUi.erisIslandsClosingQuiet": "静かに閉じる"
 }

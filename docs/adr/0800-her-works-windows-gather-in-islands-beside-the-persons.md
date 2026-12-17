@@ -96,4 +96,6 @@ the canvas the desk already pans, and keeps a request's windows a press away.
 `packages/runtime/src/islands/`: `own.ts` (whose a window is), `place.ts` (regions and layouts),
 `mount.ts` (keeps the account), `model.ts` (what a card says), `card.ts` and `Islands.ts` (the
 cards and frames), `go.ts` (going there and back, the commands), `thread-end.ts`. Issue 1662.
-To follow: closing the windows her work is done with, tidying by words, and the motion.
+Followed by closing the windows her work is done with
+([ADR 0802](0802-she-closes-the-windows-her-work-is-done-with.md)). To follow: tidying by words,
+and the motion.

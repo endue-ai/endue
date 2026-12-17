@@ -587,5 +587,10 @@
   "settingsUi.erisThreadsOutsideHint": "Ses fils atteignent les fenêtres sorties du bureau et les fenêtres des autres apps où elle travaille, calmes et seulement pendant qu'elle y est. Jamais pendant un partage d'écran.",
   "settingsUi.erisIslands": "Îles de travail",
   "settingsUi.erisIslandsOn": "Regrouper les fenêtres de son travail dans une île",
-  "settingsUi.erisIslandsOnHint": "Une fenêtre qui s’ouvre parce qu’Eris ou un agent a eu besoin de son app rejoint les autres fenêtres de cette demande dans une île à côté des vôtres, et une carte indique où en est chaque partie du travail. Les fenêtres que vous lui demandez d’ouvrir restent avec les vôtres. Désactivé, chaque fenêtre s’ouvre à l’endroit habituel."
+  "settingsUi.erisIslandsOnHint": "Une fenêtre qui s’ouvre parce qu’Eris ou un agent a eu besoin de son app rejoint les autres fenêtres de cette demande dans une île à côté des vôtres, et une carte indique où en est chaque partie du travail. Les fenêtres que vous lui demandez d’ouvrir restent avec les vôtres. Désactivé, chaque fenêtre s’ouvre à l’endroit habituel.",
+  "settingsUi.erisIslandsClosing": "Quand son travail n’a plus besoin d’une fenêtre",
+  "settingsUi.erisIslandsClosingHint": "Eris ferme une fenêtre ouverte par son travail une fois cette partie terminée, si elle n’a fait qu’y regarder. Les fenêtres que vous avez utilisées, déplacées ou épinglées, celles qui ont des modifications non enregistrées et celles où elle a produit quelque chose restent ouvertes. Ce qu’elle a fermé se rouvre depuis la carte de l’île.",
+  "settingsUi.erisIslandsClosingAsk": "Demander d’abord",
+  "settingsUi.erisIslandsClosingTell": "Fermer et le dire",
+  "settingsUi.erisIslandsClosingQuiet": "Fermer sans rien dire"
 }

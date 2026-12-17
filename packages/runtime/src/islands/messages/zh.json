@@ -18,5 +18,15 @@
   "islands.stateQueued": "排队中",
   "islands.stateDone": "已完成",
   "islands.stateFailed": "失败",
-  "islands.stateStopped": "已停止"
+  "islands.stateStopped": "已停止",
+  "islands.close": "关闭用完的窗口",
+  "islands.reopenAll": "重新打开已关闭的窗口",
+  "islands.reopen": "重新打开",
+  "islands.rowClosed": "窗口已关闭",
+  "islands.spareCount": "用完的窗口 {n} 个",
+  "islands.closedCount": "已关闭 {n} 个用完的窗口",
+  "islands.noSpare": "没有可关闭的窗口",
+  "islands.noClosed": "没有可重新打开的窗口",
+  "islands.askCloseOne": "这项工作用完的窗口要关闭吗？",
+  "islands.askCloseMany": "这项工作用完的 {n} 个窗口要关闭吗？"
 }

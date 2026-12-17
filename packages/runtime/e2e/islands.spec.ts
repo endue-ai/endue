@@ -4,7 +4,8 @@ import { DESK, openApps, openShell, step } from "./shell-helpers";
 // Her work's islands (ADR 0800) on the real desk: a window that opens because one of her tools
 // needed its app gathers in an island beside the person's windows, which keep the keys; the
 // island's card at the edge of the app says how the work stands and brings the island into sight,
-// and "My work" goes back. A window she opens for the person stays with theirs.
+// and "My work" goes back. A window she opens for the person stays with theirs. A window she only
+// looked in closes once the request ended and comes back from the card (ADR 0802).
 test.use({ viewport: DESK });
 
 const NOTES = "endue.notes";
@@ -150,6 +151,52 @@ test("a window her tool opens gathers in an island; its card goes there and back
   await card(page).locator(".island-dismiss").click();
   await expect(card(page)).toHaveCount(0);
   expect((await account(page)).owned).toEqual([]);
+});
+
+test("a window she only looked in closes once the request ended, and comes back from the card", async ({
+  page,
+}) => {
+  // ADR 0802: her call only moves what the terminal shows, so its window is no result.
+  const look = call("c1", "endue.terminal.find", TERMINAL);
+  await brainOf(
+    page,
+    [
+      { kind: "tool", ...look, title: "Find the last error" },
+      { kind: "tool-result", ...look, ok: true },
+    ],
+    { text: "The last error was a missing file." },
+  );
+  await tell(page, "what was the last build error");
+  await step(page, 16);
+  await go(page);
+  await step(page, 16);
+  await runTerminal(page);
+  await expect.poll(async () => (await account(page)).owned).toEqual([TERMINAL]);
+  await step(page, 32);
+  await go(page);
+  await step(page, 16);
+  await go(page);
+  await step(page, 32);
+  await expect(card(page)).toHaveAttribute("data-status", "done");
+  // The request ended: a while later she closes the window, and the card says so.
+  await expect(surface(page, TERMINAL)).toHaveCount(1);
+  await step(page, 6_100);
+  await expect(surface(page, TERMINAL)).toHaveCount(0);
+  expect((await account(page)).focused).toBe(NOTES);
+  const note = card(page).locator('.island-note[data-note="closed"]');
+  await expect(note).toHaveText("Windows closed after use: 1");
+  await expect(card(page).locator(".island-row")).toHaveCount(0);
+
+  // Its button brings the window back into the island, which comes into sight.
+  await note.getByRole("button", { name: "Reopen the windows Eris closed" }).click();
+  await expect(surface(page, TERMINAL)).toHaveCount(1);
+  await expect.poll(async () => (await account(page)).away).not.toBeNull();
+  await step(page, 32);
+  await expect(surface(page, TERMINAL)).toBeInViewport();
+  await expect(card(page).locator(".island-note")).toHaveCount(0);
+  // The person's from now on: she does not close it again.
+  await step(page, 13_000);
+  await expect(surface(page, TERMINAL)).toHaveCount(1);
 });
 
 test("a window she opens for the person stays with theirs", async ({ page }) => {

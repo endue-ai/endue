@@ -36,7 +36,7 @@ import { followOf } from "./task-follow";
 import { joinOf, lineOf } from "./task-lines";
 import { RunMatcher, type RunSlot } from "./task-runs";
 import { mountSplit, SPLIT_COMMAND } from "./task-split";
-import { type TaskHandle, trackTask } from "./tasks";
+import { type TaskHandle, trackOn } from "./tasks";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import { type Component, type Hint, learnedOf, type Row } from "./turn-model";
 
@@ -296,7 +296,7 @@ export function mountTurns(
         });
       });
     },
-    track: (shown, joining) => trackTask(ctx.store, shown, false, () => ctx.ticker.now(), joining),
+    track: (shown, joining) => trackOn(ctx, shown, false, joining),
     say: quietly,
   });
 
@@ -325,7 +325,7 @@ export function mountTurns(
       // comes after a running task joins its line and waits for it (ADR 0779).
       const follow = followOf(line);
       const joined = follow ? joinOf(ctx.store.get().erisTasks, follow) : undefined;
-      const task = trackTask(ctx.store, line, spoken, () => ctx.ticker.now(), joined);
+      const task = trackOn(ctx, line, spoken, joined);
       return {
         step: (step) => {
           task.step(step);

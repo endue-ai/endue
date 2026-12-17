@@ -11,7 +11,9 @@
  * `trackTask`, which writes the store.
  */
 import type { BrainReply, BrainStep } from "../bridge/types";
+import { looksOf } from "../islands/looks";
 import { showsThePerson } from "../islands/opens";
+import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
 import { CHECK_COMMAND, mergeParts, type Part } from "./check";
 import { mergePlan, type Plan, PROGRESS_COMMAND } from "./progress";
@@ -156,13 +158,18 @@ const placeOf = (joining: Joining): Partial<ErisTask> => ({
   ...(joining.sums ? { sums: true } : {}),
 });
 
-/** A new task of `line` in the store, and what its turn tells it; `joining`, the line it follows. */
+/**
+ * A new task of `line` in the store, and what its turn tells it; `joining`, the line it follows.
+ * `looks` says which commands only look (`islands/looks.ts`): a call of any other marks its row as
+ * one where she made something (`Row.made`). Without it no row is marked.
+ */
 export function trackTask(
   store: Pick<Store, "get" | "set">,
   line: string,
   spoken: boolean,
   now: () => number,
   joining?: Joining,
+  looks?: (command: string) => boolean,
 ): TaskHandle {
   const tasks = store.get().erisTasks;
   const key = Math.max(0, ...tasks.map((t) => t.key)) + 1;
@@ -197,7 +204,7 @@ export function trackTask(
         else shows.delete(step.callId);
         change((t) => ((t.shows ?? 0) === shows.size ? {} : { shows: shows.size }));
       }
-      model.step(step, now());
+      model.step(step, now(), undefined, !!looks && step.kind === "tool" && !looks(step.command));
       if (step.kind !== "tool") return open();
       open((t) => ({ now: nowOf(step), calls: t.calls + 1 }));
     },
@@ -241,3 +248,19 @@ export function trackTask(
     },
   };
 }
+
+/** A new task on the desk of `ctx`: its rows say where she made something (`islands/looks.ts`). */
+export const trackOn = (
+  ctx: Pick<ShellCtx, "store" | "ticker" | "runtime">,
+  line: string,
+  spoken: boolean,
+  joining?: Joining,
+): TaskHandle =>
+  trackTask(
+    ctx.store,
+    line,
+    spoken,
+    () => ctx.ticker.now(),
+    joining,
+    looksOf(ctx.runtime.commands),
+  );
