@@ -93,6 +93,61 @@ export const ICONS = {
     "M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.86a10 10 0 0 1 5.17-2.69M19 12.86a10 10 0 0 0-2-1.48M2 8.82a15 15 0 0 1 4.17-2.65M10.66 5a15 15 0 0 1 11.34 3.76M12 20h.01",
   "skip-back": "M19 20 9 12l10-8zM5 19V5",
   "skip-forward": "M5 4l10 8-10 8zM19 5v14",
+  // The file and document apps' tools (LK-06): paging, playing, turning and making.
+  "chevron-left": "M15 6l-6 6 6 6",
+  "chevron-right": "M9 6l6 6-6 6",
+  pause: "M6 4h4v16H6zM14 4h4v16h-4z",
+  "rotate-ccw": "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5",
+  "rotate-cw": "M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8M21 3v5h-5",
+  flip: "M3 7l5 5-5 5zM21 7l-5 5 5 5zM12 2v2M12 8v2M12 14v2M12 20v2",
+  refresh:
+    "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5",
+  "folder-plus":
+    "M4 5h5l2 2.5h9a1 1 0 0 1 1 1V18a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM12 10.5v5M9.5 13h5",
+  "file-plus": "M6 3h8l5 5v13H6zM14 3v5h5M12.5 11.5v6M9.5 14.5h6",
+  "eye-off":
+    "M10.7 5.1A10.4 10.4 0 0 1 12 5c6.5 0 10 7 10 7a13 13 0 0 1-1.7 2.7M6.6 6.6A13.5 13.5 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6M14.1 14.1a3 3 0 1 1-4.2-4.2M2 2l20 20",
+  music: "M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  // The system apps' (LK-09): a warning, a server, a chip, sending, stopping, editing,
+  // throwing away, attaching, downloading and unloading.
+  alert:
+    "M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01",
+  server: "M4 3h16v8H4zM4 13h16v8H4zM8 7h.01M8 17h.01",
+  cpu: "M6 6h12v12H6zM9.5 9.5h5v5h-5zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4",
+  "arrow-up": "M12 19V5M5 12l7-7 7 7",
+  stop: "M6 6h12v12H6z",
+  pencil: "M17 3l4 4L8 20H4v-4zM14 6l4 4",
+  trash: "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6",
+  paperclip:
+    "M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5",
+  download: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3",
+  eject: "M12 4l8 11H4zM4 20h16",
+  // The developer tools' (LK-07): sending, lifting, locking, narrowing, wrapping, guarding,
+  // sweeping, tagging, git's commits, merges and remotes, and a container's memory.
+  send: "M22 2L11 13M22 2l-7 20-4-9-9-4z",
+  upload: "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12",
+  "arrow-left": "M19 12H5M12 19l-7-7 7-7",
+  lock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 8 0v4",
+  unlock: "M5 11h14v10H5zM8 11V7a4 4 0 0 1 7.9-1",
+  filter: "M3 4h18l-7 8.5V19l-4 2v-8.5z",
+  info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01",
+  wrap: "M3 6h18M3 12h15a3 3 0 0 1 0 6h-4M16 16l-2 2 2 2M3 18h7",
+  shield: "M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z",
+  bolt: "M13 2L4 14h7l-1 8 9-12h-7z",
+  broom: "M14 3l-4 9M6 12h8l2 9H4zM8 16v5M12 16v5",
+  tag: "M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9zM8 8h.01",
+  star: "M12 3l2.8 5.7 6.2.9-4.5 4.4 1 6.2-5.5-2.9-5.5 2.9 1-6.2L3 9.6l6.2-.9z",
+  keyboard: "M3 6h18v12H3zM7 10h.01M11 10h.01M15 10h.01M7 14h10",
+  memory: "M3 7h18v10H3zM7 7v10M11 7v10M15 7v10M3 20h18",
+  commit: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM3 12h6M15 12h6",
+  merge:
+    "M6 21V9M6 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 9c0 6 6 6 12 9",
+  cloud: "M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 9.4 4.3 4.3 0 0 0 7 18z",
+  // The communication and schedule apps' (LK-08): going forward and flagging a message.
+  "arrow-right": "M5 12h14M12 5l7 7-7 7",
+  flag: "M5 21V4M5 4h11l-2 4 2 4H5",
+  // The apps next to the shell's (LK-05): the light scheme's sun on the first run's desk.
+  sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
 } as const satisfies Record<string, string>;
 
 /** The name of an icon of the set. */

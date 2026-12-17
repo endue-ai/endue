@@ -29,9 +29,8 @@
   grid-column: 1 / -1;
   margin: var(--desk-space-2) 0 0;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  text-transform: uppercase;
 }
 
 .facet,
@@ -141,7 +140,7 @@
 
 .readonly {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   overflow-wrap: anywhere;
 }
 
@@ -241,6 +240,7 @@
 
 .hint {
   flex: 1;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

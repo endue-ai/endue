@@ -38,20 +38,26 @@
                   "text": "Schedule"
                 },
                 {
-                  "tag": "p",
-                  "role": "alert",
-                  "class": "status",
-                  "text": "The fixture source stopped answering."
-                },
-                {
-                  "tag": "desk-button",
-                  "role": "button",
-                  "tabindex": "0",
-                  "density": "regular",
-                  "text": "Reconnect",
-                  "shadow": [
+                  "tag": "div",
+                  "class": "desk-error",
+                  "children": [
                     {
-                      "tag": "slot"
+                      "tag": "p",
+                      "role": "alert",
+                      "class": "status",
+                      "text": "The fixture source stopped answering."
+                    },
+                    {
+                      "tag": "desk-button",
+                      "role": "button",
+                      "tabindex": "0",
+                      "density": "regular",
+                      "text": "Reconnect",
+                      "shadow": [
+                        {
+                          "tag": "slot"
+                        }
+                      ]
                     }
                   ]
                 },
@@ -164,20 +170,26 @@
                   "text": "To do"
                 },
                 {
-                  "tag": "p",
-                  "role": "alert",
-                  "class": "status",
-                  "text": "The fixture source stopped answering."
-                },
-                {
-                  "tag": "desk-button",
-                  "role": "button",
-                  "tabindex": "0",
-                  "density": "regular",
-                  "text": "Reconnect",
-                  "shadow": [
+                  "tag": "div",
+                  "class": "desk-error",
+                  "children": [
                     {
-                      "tag": "slot"
+                      "tag": "p",
+                      "role": "alert",
+                      "class": "status",
+                      "text": "The fixture source stopped answering."
+                    },
+                    {
+                      "tag": "desk-button",
+                      "role": "button",
+                      "tabindex": "0",
+                      "density": "regular",
+                      "text": "Reconnect",
+                      "shadow": [
+                        {
+                          "tag": "slot"
+                        }
+                      ]
                     }
                   ]
                 },

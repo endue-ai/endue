@@ -1,6 +1,7 @@
 {
   "title": "ショートカット",
-  "intro": "Eris が実行してよい macOS のショートカットと、それを呼ぶ言葉を選びます。HomeKit のシーン、照明、デバイスはショートカットを通して操作します。",
+  "intro": "Eris が実行してよい macOS のショートカットと、それを呼ぶ言葉を選びます。",
+  "intro.home": "HomeKit のシーン、照明、デバイスはショートカットを通して操作します。",
   "command.open": "ショートカット: Eris が実行できるものを選ぶ",
   "refresh": "再読み込み",
   "unsupported.title": "ショートカットは macOS だけにあります",

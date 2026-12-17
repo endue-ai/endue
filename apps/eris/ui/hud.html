@@ -20,9 +20,7 @@
         </div>
       </div>
       <button id="hud-close" class="desk-btn" type="button">
-        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-          <path d="M4 4l8 8M12 4l-8 8" />
-        </svg>
+        <desk-icon name="close" size="12"></desk-icon>
       </button>
       <ol id="hud-choices" hidden></ol>
       <ul id="hud-timers" hidden></ul>
@@ -32,6 +30,7 @@
       </div>
     </main>
     <script type="module">
+      import "/_desk/ui.js";
       import { mountHud, nativeSend, wordsOf } from "./hud.js";
       window.deskHud = mountHud(document, nativeSend(window), await wordsOf(window.location));
     </script>

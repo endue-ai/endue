@@ -31,11 +31,8 @@ body {
   z-index: 1;
 }
 
-.leave kbd {
-  padding: 1px 6px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-sm);
-  color: var(--desk-text-muted);
+.leave .desk-kbd {
+  margin-left: var(--desk-space-1);
 }
 
 desk-universal-view {
@@ -43,23 +40,18 @@ desk-universal-view {
   min-height: 0;
 }
 
+/* The view's head (its title and the shape switcher, which keeps to one row) scrolls sideways on its
+   own where the view is narrower than the switcher, rather than widening the page. */
+desk-universal-view::part(head) {
+  overflow-x: auto;
+}
+
 .notice {
-  display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 12px;
-  border: 1px solid var(--desk-warning-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-card);
-  color: var(--desk-warning-text);
 }
 
 .notice[hidden] {
   display: none;
-}
-
-.notice span {
-  flex: 1 1 auto;
 }
 
 /* Eris's bar: what she is making, the preview's choices, the notice after Apply. */
@@ -83,14 +75,8 @@ desk-universal-view {
   flex: 1 1 240px;
 }
 
-.bar[data-mode="drafting"] .bar-text::before {
-  content: "";
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 8px;
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-primary);
+.bar:not([data-mode="drafting"]) .bar-star {
+  display: none;
 }
 
 .bar-buttons {
@@ -185,13 +171,12 @@ desk-universal-view {
   border: 0;
 }
 
+/* A step's title, as a list's header: 14px at 600, in sentence case. */
 .build-step legend {
   margin-bottom: 6px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 .build-step [hidden] {
@@ -241,6 +226,7 @@ desk-universal-view {
 
 .build-preview {
   display: flex;
+  min-width: 0;
   min-height: 0;
   padding: 12px;
   border: 1px solid var(--desk-border);
@@ -250,6 +236,7 @@ desk-universal-view {
 
 .build-preview desk-universal-view {
   flex: 1 1 auto;
+  min-width: 0;
 }
 
 
@@ -264,7 +251,7 @@ desk-universal-view {
   }
 
   .builder {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
   }
 }

@@ -9,6 +9,7 @@
   "recent": "Récentes",
   "all": "Toutes",
   "none": "Aucune app ne porte ce nom.",
+  "none.all": "Afficher toutes les apps",
   "hint": "Enter ouvre, les flèches déplacent, Esc ferme.",
   "tile.cannot": "Ouverture impossible : {reason}",
   "status.cannot": "{name} ne peut pas s’ouvrir : {reason}.",

@@ -1,6 +1,7 @@
 {
   "title": "단축어",
-  "intro": "Eris가 실행해도 되는 macOS 단축어와 그 단축어를 부를 말을 고르세요. HomeKit 장면, 조명, 기기는 단축어를 거쳐 다룹니다.",
+  "intro": "Eris가 실행해도 되는 macOS 단축어와 그 단축어를 부를 말을 고르세요.",
+  "intro.home": "HomeKit 장면, 조명, 기기는 단축어를 거쳐 다룹니다.",
   "command.open": "단축어: Eris가 실행할 단축어 고르기",
   "refresh": "새로 고침",
   "unsupported.title": "단축어는 macOS에만 있어요",

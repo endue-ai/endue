@@ -112,14 +112,13 @@ body {
   min-width: 0;
 }
 
+/* A section's title, as a list's header: 14px at 600, in sentence case. */
 .component-title,
 .container-title {
   margin: 0;
-  font-size: calc(var(--desk-text-sm) - 1px);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--desk-text-muted);
-  text-transform: uppercase;
 }
 
 .status,
@@ -128,8 +127,16 @@ body {
   margin: 0;
 }
 
-.component[data-state="error"] .status {
-  color: var(--desk-text);
+.component .desk-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--desk-space-2);
+  margin: 0;
+}
+
+.component .desk-error .status {
+  color: inherit;
 }
 
 .component desk-button {
@@ -142,6 +149,7 @@ desk-list .title {
 
 desk-list .detail {
   display: block;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -186,15 +194,6 @@ body.previewing #root {
   background: var(--desk-primary-soft);
 }
 
-.preview-bar .badge {
-  padding: 0 var(--desk-space-2);
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-primary);
-  color: var(--desk-primary-foreground);
-  font-size: var(--desk-text-xs);
-  font-weight: 600;
-}
-
 .preview-bar .note,
 .notice-bar p {
   flex: 1 1 240px;
@@ -210,6 +209,7 @@ body.previewing #root {
   gap: var(--desk-space-2);
 }
 
+/* A notice that something went through: neutral, as a callout is; colour is for what needs the person. */
 .notice-bar {
-  background: var(--desk-success-soft);
+  background: var(--desk-muted);
 }

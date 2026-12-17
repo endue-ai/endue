@@ -41,7 +41,7 @@ describe("type-lint", () => {
     assert.deepEqual(rules(css), ["5 2xs", "6 2xs"]);
   });
 
-  it("counts 12px or less on body text, not on secondary text in text-muted", () => {
+  it("counts 12px or less on body text, not on secondary text in text-muted or a status's text", () => {
     const css = [
       ".row-title { font-size: var(--desk-text-xs); }",
       ".row-desc { font-size: var(--desk-text-xs); color: var(--desk-text-muted); }",
@@ -51,8 +51,11 @@ describe("type-lint", () => {
       "}",
       ".name { font-size: var(--desk-text-sm); }",
       ".twelve { font-size: 12px; }",
+      ".field-error { color: var(--desk-danger-text); font-size: var(--desk-text-xs); }",
+      ".needs { color: var(--desk-status-attention-text); font-size: 12px; }",
+      ".tinted { color: var(--desk-danger); font-size: 12px; }",
     ].join("\n");
-    assert.deepEqual(rules(css), ["1 small", "5 small", "8 small"]);
+    assert.deepEqual(rules(css), ["1 small", "5 small", "8 small", "11 small"]);
   });
 
   it("leaves a dense view its sizes: a file, a rule, the line before it or inside it", () => {

@@ -196,6 +196,6 @@
 
 @media (max-width: 640px) {
   .cap {
-    font-size: calc(var(--desk-text-2xl) + 2px);
+    font-size: var(--desk-text-2xl);
   }
 }

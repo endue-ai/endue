@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Eris</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -62,9 +62,7 @@
       <article id="opened" aria-labelledby="opened-title" hidden>
         <header class="opened-head">
           <button id="back" class="desk-icon-btn" type="button" aria-label="All conversations" data-label="conversations.back">
-            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-              <path d="M10 3 5 8l5 5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-            </svg>
+            <desk-icon name="chevron-left" size="16"></desk-icon>
           </button>
           <h1 id="opened-title"></h1>
         </header>

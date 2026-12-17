@@ -1,6 +1,7 @@
 /* Eris's HUD over other apps (ADR 0604): her ring, what she heard and did, and the choices, in a
    window just the size of it. Colours, type, sizes and durations are the desk's tokens, so the
-   theme in force restyles it; her gold is the theme's chart-3, as on the desk. */
+   theme in force restyles it; her gold (the theme's chart-3, as on the desk) is her ring and the
+   follow-up line, never words. */
 html,
 body {
   margin: 0;
@@ -121,11 +122,8 @@ body {
   cursor: default;
 }
 
-#hud-close svg {
+#hud-close desk-icon {
   display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
 }
 
 #hud-choices {
@@ -148,7 +146,7 @@ body {
 }
 
 #hud-choices .n {
-  color: var(--desk-chart-3);
+  color: var(--desk-text-muted);
   font-weight: 600;
 }
 
@@ -180,7 +178,7 @@ body {
 }
 
 #hud-timers .left {
-  color: var(--desk-chart-3);
+  color: var(--desk-text);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
 }

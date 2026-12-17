@@ -160,7 +160,8 @@
   padding: var(--desk-space-1) var(--desk-space-3);
   background: var(--desk-muted);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .rows {

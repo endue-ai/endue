@@ -1,6 +1,7 @@
 {
   "title": "Kurzbefehle",
-  "intro": "Wählen Sie, welche macOS-Kurzbefehle Eris ausführen darf und mit welchen Worten. HomeKit-Szenen, Licht und Geräte erreichen Sie über Ihre Kurzbefehle.",
+  "intro": "Wählen Sie, welche macOS-Kurzbefehle Eris ausführen darf und mit welchen Worten.",
+  "intro.home": "HomeKit-Szenen, Licht und Geräte erreichen Sie über Ihre Kurzbefehle.",
   "command.open": "Kurzbefehle: Auswählen, was Eris ausführen darf",
   "refresh": "Aktualisieren",
   "unsupported.title": "Kurzbefehle gibt es nur unter macOS",

@@ -13,13 +13,20 @@
     <link rel="stylesheet" href="./studio.css" />
   </head>
   <body>
-    <header class="desk-bar" id="bar">
-      <button id="back" class="desk-btn desk-btn-quiet" type="button" data-t="bar.back" hidden>← Home</button>
-      <h1 class="desk-bar-title" id="title">Agents</h1>
-      <span id="counts" class="desk-muted"></span>
-      <span class="desk-bar-spacer"></span>
-      <button id="refresh" class="desk-btn desk-btn-quiet" type="button" data-t="bar.refresh">Refresh</button>
-      <button id="new-agent" class="desk-btn desk-btn-primary" type="button" data-t="page.create">New agent</button>
+    <header class="desk-header" id="bar">
+      <div class="bar-lead">
+        <button id="back" class="desk-btn desk-btn-quiet" type="button" hidden>
+          <desk-icon name="arrow-left" size="16"></desk-icon><span data-t="bar.back">Home</span>
+        </button>
+        <div class="desk-header-text">
+          <h1 class="desk-header-title" id="title">Agents</h1>
+          <p id="counts" class="desk-header-desc"></p>
+        </div>
+      </div>
+      <div class="desk-header-actions">
+        <button id="refresh" class="desk-btn desk-btn-quiet" type="button" data-t="bar.refresh">Refresh</button>
+        <button id="new-agent" class="desk-btn desk-btn-primary" type="button" data-t="page.create">New agent</button>
+      </div>
     </header>
     <main>
       <section id="page-home" class="page" aria-labelledby="title">

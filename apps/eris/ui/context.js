@@ -2,7 +2,7 @@
 // to brain.say's attachments, the core path the shell's drop, paste and picker take (ED-12, ADR
 // 0485). The core reads them for that turn: a picture as a picture, a text file as an excerpt with
 // its path, anything else as its name, type and size. Each shows as a chip in the line until Send,
-// and its × takes it back; a send that fails gives them back.
+// and its close icon takes it back; a send that fails gives them back.
 import { t } from "./say.js";
 
 /** A line takes at most this many, as brain.say does. */
@@ -40,7 +40,10 @@ export function createContext(doc, bridge, commands) {
         remove.className = "desk-icon-btn attach-remove";
         remove.setAttribute("aria-label", t("attach.removeName", { name }));
         remove.title = t("attach.removeName", { name });
-        remove.textContent = "×";
+        const cross = doc.createElement("desk-icon");
+        cross.setAttribute("name", "close");
+        cross.setAttribute("size", "12");
+        remove.append(cross);
         remove.addEventListener("click", () => {
           paths = paths.filter((p) => p !== path);
           notice.textContent = "";
