@@ -79,7 +79,7 @@ test("while it works, the bubble shows the line, the time, the tools and what it
 }) => {
   await sendToMiso(page);
   await expect(said(page)).toHaveAttribute("data-state", "working");
-  await expect(said(page).locator(".agent-float-said-stop")).toHaveText("멈추기");
+  await expect(said(page).locator(".agent-float-said-stop")).toHaveAttribute("title", "멈추기");
   await page.evaluate(() => {
     const run = window.__shell.bridge.fake.thread.held();
     run?.work({

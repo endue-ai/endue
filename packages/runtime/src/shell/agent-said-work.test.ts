@@ -107,7 +107,9 @@ describe("the bubble while an agent works", () => {
     expect(part(".agent-float-said-chip")?.textContent).toBe("일하는 중");
     expect(part(".agent-float-said-meta")?.textContent).toBe("0초");
     expect(texts(".agent-float-said-tool")).toEqual(["도구 6번"]);
-    expect(part(".agent-float-said-stop")?.textContent).toBe("멈추기");
+    expect(part(".agent-float-said-stop")?.textContent, "an icon alone").toBe("");
+    expect(part(".agent-float-said-stop")?.title).toBe("멈추기");
+    expect(part(".agent-float-said-stop")?.getAttribute("aria-label")).toBe("멈추기");
     expect(part(".agent-float-said-line")?.textContent).toBe(
       "auth/session.ts에서 토큰을 갱신하는 부분을 보고",
     );
@@ -197,7 +199,8 @@ describe("the bubble when an agent asks", () => {
     };
     store.set(asking(choice));
     await settle();
-    expect(texts(".agent-float-said-choice")).toEqual(["업무", "개인", "직접 답하기…"]);
+    expect(texts(".agent-float-said-choice")).toEqual(["업무", "개인"]);
+    expect(part(".agent-float-said-own")?.title).toBe("직접 답하기…");
     expect(part(".agent-float-said-hint")?.hidden).toBe(true);
     const asks = asksFor(store);
     const mine = asks.list()[0];
@@ -205,7 +208,7 @@ describe("the bubble when an agent asks", () => {
     asks.put(mine);
     await settle();
     expect(part(".agent-float-said-hint")?.textContent).toBe("Eris에게 말로 답해도 돼요.");
-    part('.agent-float-said-choice[data-value=""]')?.click();
+    part(".agent-float-said-own")?.click();
     const send = store.get().agentSends[0];
     expect(store.get().talkTo).toBe(MIRA);
     expect(store.get().talkReply).toMatchObject({ view: MIRA, id: send && saidIdOf(send, "asks") });

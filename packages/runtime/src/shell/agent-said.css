@@ -137,8 +137,17 @@
 .agent-float-said .agent-float-said-stop { margin-left: auto; }
 .agent-float-said-stop[hidden] { display: none; }
 
+/* The bubble's own buttons: an icon each, named in its tooltip. */
+.agent-float-said :is(.agent-float-said-act, .agent-float-said-stop, .agent-float-said-own) {
+  flex: none;
+  width: var(--desk-control-xs);
+  height: var(--desk-control-xs);
+  color: var(--desk-text-muted);
+}
+.agent-float-said :is(.agent-float-said-act, .agent-float-said-stop, .agent-float-said-own):hover:not(:disabled) { color: var(--desk-text); }
+
 /* When it asks: its card's answers, and a hint under them. */
-.agent-float-said-choices { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.agent-float-said-choices { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .agent-float-said-choices[hidden],
 .agent-float-said-hint[hidden] { display: none; }
 .agent-float-said-hint { margin: 0; color: var(--desk-text-muted); }
@@ -201,7 +210,7 @@
   white-space: pre;
 }
 .agent-float-said-full pre code { padding: 0; background: none; }
-.agent-float-said[data-peek] .agent-float-said-acts { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.agent-float-said[data-peek] .agent-float-said-acts { display: flex; justify-content: flex-end; gap: var(--space-1); }
 .agent-float-said .agent-float-said-act[hidden] { display: none; }
 
 /* Seen and left: folded to its chip beside the face, until the pointer opens it again. */
