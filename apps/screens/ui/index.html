@@ -11,19 +11,22 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header class="desk-bar" data-label="title">
-      <span class="desk-bar-title" id="title"></span>
-      <span class="state" id="state" aria-live="polite"></span>
-      <span class="desk-bar-spacer"></span>
-      <button class="desk-btn desk-btn-quiet" id="view-only" type="button" aria-pressed="false" hidden data-t="bar.viewOnly"></button>
-      <button class="desk-btn desk-btn-quiet" id="fit" type="button" aria-pressed="true" hidden data-t="bar.fit"></button>
-      <button class="desk-btn" id="disconnect" type="button" hidden data-t="bar.disconnect"></button>
+    <header class="desk-header" data-label="title">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" id="title"></h1>
+        <p class="desk-header-desc state" id="state" aria-live="polite"></p>
+      </div>
+      <div class="desk-header-actions">
+        <button class="desk-btn desk-btn-quiet" id="view-only" type="button" aria-pressed="false" hidden data-t="bar.viewOnly"></button>
+        <button class="desk-btn desk-btn-quiet" id="fit" type="button" aria-pressed="true" hidden data-t="bar.fit"></button>
+        <button class="desk-btn" id="disconnect" type="button" hidden data-t="bar.disconnect"></button>
+      </div>
     </header>
 
     <main class="home" id="home">
       <section class="list" aria-labelledby="computers-title">
         <h2 id="computers-title" data-t="computers.title"></h2>
-        <ul class="computers" id="computers"></ul>
+        <ul class="desk-list computers" id="computers"></ul>
         <p class="desk-empty" id="empty" data-t="computers.empty"></p>
       </section>
       <form class="desk-card add" id="add" autocomplete="off">

@@ -1,16 +1,37 @@
 /* Layout only: the look is the kit's and the patterns' (docs/design-system.md). */
+/* One column as wide as the window: a row's long line is cut, it never widens the page. */
 .routines {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--desk-space-6);
   padding: var(--desk-space-6);
   max-width: 56rem;
   margin: 0 auto;
 }
 
+/* A list is as wide as the page, whatever its lines' length. */
+.desk-list {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* A list's rows are its own: no bullets and no indent. */
+.desk-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .edit {
   display: grid;
   gap: var(--desk-space-3);
   padding: var(--desk-space-4);
+}
+
+/* The form's title is a section title, as a list's header is. */
+.edit h2 {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 .edit .row {
@@ -37,7 +58,27 @@
   gap: var(--desk-space-2);
 }
 
+/* A row's actions go under its words when the window is narrow. */
+.desk-list-row {
+  flex-wrap: wrap;
+}
+
+.desk-list-row .desk-list-text {
+  flex: 1 1 14rem;
+}
+
 .desk-list-row .desk-list-meta {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--desk-space-2);
+}
+
+@media (max-width: 480px) {
+  .routines {
+    padding: var(--desk-space-4);
+  }
+
+  .desk-header {
+    flex-wrap: wrap;
+  }
 }

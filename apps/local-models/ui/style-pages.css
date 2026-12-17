@@ -9,22 +9,7 @@
 }
 
 .lm-page-head {
-  display: flex;
-  align-items: flex-end;
-  gap: var(--desk-space-3);
   padding: var(--desk-space-6) var(--desk-space-8) var(--desk-space-4);
-}
-
-.lm-page-title {
-  margin: 0;
-  font-size: var(--desk-text-2xl);
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-
-.lm-page-sub {
-  margin: var(--desk-space-1) 0 0;
-  color: var(--desk-text-muted);
 }
 
 .lm-page-body {
@@ -80,6 +65,7 @@
 .lm-server-name .lm-muted {
   font-family: var(--desk-font-mono);
   font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
 }
 
 .lm-server-note {
@@ -96,8 +82,8 @@
   vertical-align: middle;
 }
 
-.lm-model-table tr[data-current] td:first-child {
-  box-shadow: inset 3px 0 0 var(--desk-primary);
+.lm-model-table tr[data-current] td {
+  background: var(--lm-select);
 }
 
 .lm-model-cell {

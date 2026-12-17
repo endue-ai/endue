@@ -1,5 +1,6 @@
 {
   "title": "邮件",
+  "intro": "所有已连接账户的邮件，最新的在前。",
   "command.open": "显示邮件",
   "command.show": "打开邮件",
   "command.mailbox": "转到邮箱",

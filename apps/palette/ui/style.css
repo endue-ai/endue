@@ -91,13 +91,13 @@ li[role="group"] > ul {
   overflow: visible;
 }
 
+/* A section's title, as a list's header: 14px at 600, in sentence case. */
 .group {
   display: block;
-  padding: 8px 10px 2px;
+  padding: var(--desk-space-2) 10px var(--desk-space-1);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 /* The selected result's actions, in the order Enter and Mod+Enter run them. */

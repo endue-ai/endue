@@ -44,7 +44,7 @@
 }
 
 .lm-live-name {
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
 }
 

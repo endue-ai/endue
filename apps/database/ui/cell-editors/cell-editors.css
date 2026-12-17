@@ -31,7 +31,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .cell-editor-head strong {
@@ -40,6 +40,7 @@
 
 .cell-editor-text,
 .cell-editor-element {
+  /* type: dense */
   box-sizing: border-box;
   width: 100%;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
@@ -98,6 +99,7 @@ textarea.cell-editor-text {
 .cell-editor .cell-editor-error {
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
+  color: var(--desk-danger-text);
   font-size: var(--desk-text-xs);
   overflow-wrap: anywhere;
 }
@@ -105,6 +107,7 @@ textarea.cell-editor-text {
 .cell-editor-size,
 .cell-editor-hint {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

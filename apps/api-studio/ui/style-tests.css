@@ -21,7 +21,7 @@
 .as-snip-btn.desk-btn {
   min-height: 26px;
   padding: 0 8px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-script .ce {
   min-height: 180px;
@@ -50,10 +50,8 @@
   min-height: 30px;
   background: var(--as-soft);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 .as-assert-head span {
   padding: 0 10px;
@@ -63,6 +61,7 @@
 }
 .as-assert-target.desk-field,
 .as-assert-op.desk-field {
+  /* type: dense */
   min-height: 30px;
   margin: 0 4px;
   border-color: transparent;
@@ -80,6 +79,7 @@
 }
 .as-assert-value .vf-input.desk-field,
 .as-assert-value .vf-hl {
+  /* type: dense */
   min-height: 30px;
   border: 0;
   background: transparent;
@@ -109,7 +109,7 @@
 }
 .as-assert-add .desk-btn {
   min-height: 28px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 /* ── the Tests tab ──────────────────────────────────────────────────── */
@@ -141,10 +141,8 @@
 .as-tests-h {
   margin: 10px 0 4px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .as-result {
   display: grid;
@@ -153,7 +151,7 @@
   gap: 8px;
   padding: 6px 10px;
   border-radius: var(--desk-radius-sm);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-result:hover {
   background: var(--desk-hover);
@@ -174,17 +172,18 @@
   color: var(--desk-danger);
 }
 .as-result-detail {
-  color: var(--desk-danger);
+  color: var(--desk-danger-text);
   font-family: var(--as-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 .as-result-from {
-  color: var(--as-faint);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 /* ── the Console ────────────────────────────────────────────────────── */
 .as-console {
+  /* type: dense */
   display: flex;
   flex-direction: column;
   padding: 8px 12px;

@@ -29,14 +29,13 @@ body {
 }
 
 .top {
-  gap: var(--desk-space-3);
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
 .here {
-  margin: 0;
-  color: var(--desk-text-muted);
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
 }
 
 .busy-text {
@@ -136,9 +135,9 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* An address or a MAC is a value: the mono face, at the size of the text around it. */
 .mono {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
 }
 
 .actions {
@@ -230,6 +229,7 @@ footer p {
   gap: var(--desk-space-1);
   padding: 0 var(--desk-space-2);
   border-radius: var(--desk-radius-full);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   border: var(--desk-border-width) solid transparent;
 }

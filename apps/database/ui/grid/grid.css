@@ -98,7 +98,7 @@
   gap: var(--desk-space-1);
   padding: var(--desk-space-1) var(--desk-space-2);
   border-top: 1px solid var(--desk-border);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .grid-find[hidden],

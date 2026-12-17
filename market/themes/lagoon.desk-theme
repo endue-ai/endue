@@ -3,7 +3,7 @@
   "manifest": {
     "id": "market.lagoon",
     "name": "Lagoon",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "kind": "theme",
     "description": "Shallow water over white sand: teal on a pale shore by day, a deep lagoon at night, round corners and calm motion.",
     "theme": {
@@ -61,7 +61,10 @@
           "infoForeground": "#241f11",
           "infoText": "#2667b3",
           "infoSoft": "rgba(80, 145, 224, 0.16)",
-          "infoBorder": "rgba(80, 145, 224, 0.4)"
+          "infoBorder": "rgba(80, 145, 224, 0.4)",
+          "statusAttention": "#cf627f",
+          "statusAttentionSoft": "rgba(207, 98, 127, 0.16)",
+          "statusAttentionText": "#a13e5b"
         },
         "backdrop": {
           "gradient": [
@@ -118,7 +121,10 @@
           "infoForeground": "#021c23",
           "infoText": "#6cadff",
           "infoSoft": "rgba(108, 173, 255, 0.16)",
-          "infoBorder": "rgba(108, 173, 255, 0.4)"
+          "infoBorder": "rgba(108, 173, 255, 0.4)",
+          "statusAttention": "#df7a9b",
+          "statusAttentionSoft": "rgba(223, 122, 155, 0.16)",
+          "statusAttentionText": "#f194b1"
         },
         "backdrop": {
           "gradient": [

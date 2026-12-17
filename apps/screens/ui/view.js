@@ -53,8 +53,11 @@ export function createView(doc, actions, t) {
     if (state && computer) {
       const live = state.phase !== "ended";
       title.textContent = live ? (state.desktop ?? computer.name) : t("title");
-      stateText.textContent = live ? stateWords(state) : "";
-    } else title.textContent = t("title");
+      stateText.textContent = live ? stateWords(state) : t("home.desc");
+    } else {
+      title.textContent = t("title");
+      stateText.textContent = t("home.desc");
+    }
     status.textContent =
       shown.status !== ""
         ? wording(t, shown.status)
@@ -148,16 +151,16 @@ export function createView(doc, actions, t) {
       list.replaceChildren(
         ...computers.map((computer) => {
           const row = doc.createElement("li");
-          row.className = "computer";
+          row.className = "desk-list-row computer";
           const open = doc.createElement("button");
           open.type = "button";
-          open.className = "desk-row computer-open";
+          open.className = "desk-row desk-list-text computer-open";
           open.dataset.computer = computer.id;
           const name = doc.createElement("span");
           name.className = "computer-name";
           name.textContent = computer.name;
           const where = doc.createElement("span");
-          where.className = "desk-muted computer-address";
+          where.className = "computer-address";
           where.textContent = computer.username
             ? `${computer.username} @ ${addressOf(computer)}`
             : addressOf(computer);
@@ -185,7 +188,7 @@ export function createView(doc, actions, t) {
       shown.computer = computer;
       shown.status = "";
       title.textContent = live ? (state.desktop ?? computer.name) : t("title");
-      stateText.textContent = live ? stateWords(state) : "";
+      stateText.textContent = live ? stateWords(state) : t("home.desc");
       for (const button of [viewOnly, fit, disconnect]) button.hidden = !live;
       if (!live) {
         signin.hidden = true;

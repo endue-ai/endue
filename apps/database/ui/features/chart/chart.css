@@ -29,7 +29,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .chart-field select {

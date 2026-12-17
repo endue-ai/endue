@@ -4,7 +4,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import type { AppManifest, ThemePackage } from "../../../packages/bridge/src/index";
-import { colors } from "../../../packages/ui/src/index";
+import { colors, paper } from "../../../packages/ui/src/index";
 import {
   compileTheme,
   contrast,
@@ -111,6 +111,28 @@ describe(ID, () => {
         "statusAttention",
       ])
         expect(Math.max(ratio(t, dot, "card"), outline), dot).toBeGreaterThanOrEqual(3);
+    });
+
+    it("answers the new roles: attention apart from danger, and its own paper at 4.5:1", () => {
+      const variant = theme()[scheme];
+      for (const name of ["statusAttention", "statusAttentionSoft", "statusAttentionText"])
+        expect(variant?.colors?.[name], name).toBeDefined();
+      // Needs the person is a status of its own, never a failure: its hue stands apart from danger's.
+      const apart = Math.abs(hue(variant?.colors?.statusAttention) - hue(variant?.colors?.danger));
+      expect(Math.min(apart, 360 - apart)).toBeGreaterThanOrEqual(12);
+      // Its own paper, the same in both schemes, so a document stays paper when the desk turns dark.
+      expect(Object.keys(variant?.paper ?? {}).sort()).toEqual([
+        "border",
+        "surface",
+        "text",
+        "textMuted",
+      ]);
+      expect(variant?.paper).toEqual(theme().light?.paper);
+      const t = { ...paper, ...tokens() };
+      expect(t.paper).toBe(variant?.paper?.surface);
+      expect(ratio(t, "paperText", "paper")).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(t, "paperTextMuted", "paper")).toBeGreaterThanOrEqual(4.5);
+      expect(gate(t).fixes).toEqual([]);
     });
 
     it("carries the feeling: amber ink and terminal colours, and a scanline tile", () => {

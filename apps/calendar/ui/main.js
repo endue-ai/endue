@@ -1,6 +1,7 @@
 // The calendar app: iCalendar files in month, week, day and agenda views, with an event editor.
 // It uses only the public SDK and bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { createCalendar } from "./calendar.js";
 import { createEditor } from "./editor.js";
 import { createView } from "./view.js";

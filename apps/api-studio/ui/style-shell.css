@@ -103,17 +103,13 @@
   min-height: 0;
 }
 .as-side-head {
-  display: flex;
-  align-items: center;
   gap: 8px;
   min-height: 48px;
   padding: 6px 10px 2px 16px;
+  border-bottom: 0;
 }
 .as-side-head h2 {
   flex: 1;
-  margin: 0;
-  font-size: var(--desk-text-sm);
-  font-weight: 600;
 }
 .as-side-tools {
   display: flex;
@@ -143,7 +139,7 @@
   width: 100%;
   min-height: 30px;
   padding-left: 30px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-side-list {
   flex: 1;
@@ -154,22 +150,18 @@
 .as-side-group {
   padding: 12px 8px 4px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
+/* An empty side list is the desk's empty state (`.desk-empty`): what is missing, then its next step. */
 .as-side-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   gap: 6px;
-  padding: 36px 20px;
-  color: var(--desk-text-muted);
-  text-align: center;
-}
-.as-side-empty p {
   margin: 0;
+  padding: 36px 20px;
+}
+.as-side-empty p:not(.desk-empty-title) {
+  margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 .as-side-empty .desk-btn {
@@ -193,13 +185,13 @@
 .as-hist-url {
   overflow: hidden;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .as-hist-meta {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 /* ── tab strip ──────────────────────────────────────────────────────── */
@@ -333,6 +325,10 @@
   background: linear-gradient(135deg, var(--desk-primary), color-mix(in srgb, var(--desk-chart-2) 80%, var(--desk-primary)));
   box-shadow: var(--desk-shadow-lg);
   color: var(--desk-primary-foreground);
+}
+/* The mark draws the set's icon at its largest (20px), grown to the tile. */
+.as-home-mark .icon {
+  transform: scale(1.6);
 }
 .as-home h1 {
   margin: 8px 0 0;

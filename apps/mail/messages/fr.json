@@ -1,5 +1,6 @@
 {
   "title": "Mail",
+  "intro": "Le courrier de chaque compte connecté, le plus récent d'abord.",
   "command.open": "Afficher les e-mails",
   "command.show": "Ouvrir un message",
   "command.mailbox": "Aller à une boîte aux lettres",

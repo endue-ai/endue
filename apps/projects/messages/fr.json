@@ -1,5 +1,6 @@
 {
   "title": "Projets",
+  "intro": "Les tâches de chaque source connectée, dans la vue de votre choix.",
   "command.open": "Afficher les projets",
   "command.view": "Changer la vue des projets",
   "command.group": "Regrouper les tâches par champ",

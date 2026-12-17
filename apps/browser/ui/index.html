@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title></title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -12,9 +12,9 @@
   </head>
   <body>
     <header class="desk-bar" data-label="title">
-      <button class="desk-btn desk-btn-quiet step" id="back" type="button" data-label="back" data-title="back" disabled>←</button>
-      <button class="desk-btn desk-btn-quiet step" id="forward" type="button" data-label="forward" data-title="forward" disabled>→</button>
-      <button class="desk-btn desk-btn-quiet step" id="reload" type="button" data-label="reload" data-title="reload">↻</button>
+      <button class="desk-icon-btn step" id="back" type="button" data-label="back" data-title="back" disabled><desk-icon name="arrow-left"></desk-icon></button>
+      <button class="desk-icon-btn step" id="forward" type="button" data-label="forward" data-title="forward" disabled><desk-icon name="arrow-right"></desk-icon></button>
+      <button class="desk-icon-btn step" id="reload" type="button" data-label="reload" data-title="reload"><desk-icon name="refresh"></desk-icon></button>
       <div class="address">
         <input
           class="desk-field"

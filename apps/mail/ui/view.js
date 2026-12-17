@@ -210,8 +210,19 @@ export function createView(doc, actions, { t, language }) {
     const marks = doc.createElement("span");
     marks.className = "marks";
     marks.setAttribute("aria-hidden", "true");
-    marks.textContent = `${model.flagged ? "★" : ""}${model.attachments ? "📎" : ""}${model.invitation ? "📅" : ""}`;
-    title.append(marks);
+    // Flagged, with files, an invitation: icons of the set; the row's name says them in words.
+    for (const [on, name] of /** @type {Array<[boolean, string]>} */ ([
+      [model.flagged, "flag"],
+      [model.attachments, "paperclip"],
+      [model.invitation, "calendar"],
+    ])) {
+      if (!on) continue;
+      const icon = doc.createElement("desk-icon");
+      icon.setAttribute("name", name);
+      icon.setAttribute("size", "12");
+      marks.append(icon);
+    }
+    if (marks.childElementCount > 0) title.append(marks);
     const snippet = doc.createElement("div");
     snippet.className = "snippet";
     snippet.textContent = model.snippet;
@@ -251,7 +262,7 @@ export function createView(doc, actions, { t, language }) {
           button.setAttribute("aria-current", String(box.id === nav.current));
           if (box.count) {
             const badge = doc.createElement("span");
-            badge.className = "badge";
+            badge.className = "desk-badge badge";
             badge.textContent = box.count;
             badge.setAttribute(
               "aria-label",

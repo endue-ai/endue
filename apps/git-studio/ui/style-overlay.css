@@ -64,7 +64,7 @@
 
 .dialog-body code {
   color: var(--desk-text);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   padding: 1px 5px;
   border-radius: var(--desk-radius-sm);
   background: var(--gs-softer);
@@ -80,7 +80,7 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
@@ -164,7 +164,7 @@
 
 .ctx-hint {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-family: var(--desk-font-mono);
 }
 

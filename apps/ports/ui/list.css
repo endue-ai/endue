@@ -1,4 +1,5 @@
-/* The list: a heading and rows of one height (list.js), with as many columns as there is room for. */
+/* The list: a heading and rows of one height (list.js), with as many columns as there is room for.
+   type: dense: a table, its rows keep their 12px. */
 #list {
   display: flex;
   flex: 1;

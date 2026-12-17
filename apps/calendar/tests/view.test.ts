@@ -268,11 +268,13 @@ describe("the view", () => {
     expect(actions.today).toHaveBeenCalledTimes(1);
   });
 
-  it("with no calendar, says so and turns the bar's buttons off", () => {
+  it("with no calendar, says so, says what to do and turns the bar's buttons off", () => {
     const { doc, view, grid } = setup();
     view.render(state("month", { calendar: null }));
     expect(doc.getElementById("cal-title")?.textContent).toBe("No calendar open");
-    expect(grid.textContent).toBe("No calendar open.");
+    expect(grid.querySelector(".desk-empty-title")?.textContent).toBe("No calendar open.");
+    expect(grid.textContent).toBe("No calendar open.Open an .ics file, or run Open my calendar.");
+    expect(doc.getElementById("cal-name")?.textContent).toBe("");
     expect(doc.getElementById("new")?.disabled).toBe(true);
     view.render(
       state("month", {

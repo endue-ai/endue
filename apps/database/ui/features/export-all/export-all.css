@@ -10,7 +10,7 @@
   height: 100%;
   min-height: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .export-all-head {

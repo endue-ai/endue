@@ -6,7 +6,7 @@
   "command.new": "エージェント: 新規エージェント",
   "command.studio": "エージェント: Studio",
   "command.list": "endue のエージェント一覧",
-  "bar.back": "← ホーム",
+  "bar.back": "ホーム",
   "bar.refresh": "更新",
   "tab.agents": "エージェント",
   "tab.activity": "アクティビティ",

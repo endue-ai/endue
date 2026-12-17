@@ -6,7 +6,7 @@
   "command.new": "智能体：新建智能体",
   "command.studio": "智能体：Studio",
   "command.list": "列出 endue 智能体",
-  "bar.back": "← 首页",
+  "bar.back": "首页",
   "bar.refresh": "刷新",
   "tab.agents": "智能体",
   "tab.activity": "动态",

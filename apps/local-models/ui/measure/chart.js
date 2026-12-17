@@ -36,6 +36,7 @@ export function ticksOf(most) {
  * @param {{ tip: ReturnType<typeof import("../live/tip.js").createTip> }} deps
  */
 export function createChart({ tip }) {
+  // icon: own (the chart itself, a drawing and not an icon of the set)
   const plot = svg("svg", { class: "lm-chart", role: "img" });
   const table = h("table.sr-only");
   const host = h("div.lm-chart-host");

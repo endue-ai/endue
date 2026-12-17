@@ -35,6 +35,21 @@ export function h(doc, tag, attrs = {}, ...children) {
 }
 
 /**
+ * An icon of the desk's set (`<desk-icon>`, @endue-ai/ui), at 12, 14, 16 or 20: beside words it
+ * says nothing, and alone its control names it.
+ * @param {Document} doc
+ * @param {string} name
+ * @param {"12" | "14" | "16" | "20"} [size]
+ * @returns {HTMLElement}
+ */
+export function icon(doc, name, size = "16") {
+  const el = doc.createElement("desk-icon");
+  el.setAttribute("name", name);
+  el.setAttribute("size", size);
+  return el;
+}
+
+/**
  * Keep a container's children in the order of `items`, by key: an item whose signature did not
  * change keeps its node; a new or changed one is made again; the rest leave.
  * @template T

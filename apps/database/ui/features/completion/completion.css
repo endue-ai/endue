@@ -3,11 +3,12 @@
 #editor-box .cm-completionInfo {
   max-width: 320px;
   padding: 4px 8px;
-  font: var(--desk-text-xs) / 1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
   white-space: pre-wrap;
 }
 
 #editor-box .signature-help {
+  /* type: dense */
   max-width: 480px;
   padding: 4px 8px;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);

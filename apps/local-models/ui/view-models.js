@@ -47,28 +47,31 @@ export function modelsView(app) {
     body.hidden = tab !== "servers";
     if (measurements) measurements.el.hidden = tab !== "measurements";
   };
-  const title = h("h1.lm-page-title");
-  const sub = h("p.lm-page-sub");
+  const title = h("h1.lm-page-title.desk-header-title");
+  const sub = h("p.lm-page-sub.desk-header-desc");
   const again = h("span");
   const el = h(
     "section.lm-page",
     null,
     h(
-      "header.lm-page-head",
+      "header.lm-page-head.desk-header",
       null,
-      h("div", null, title, sub),
-      h("div.lm-head-spacer"),
+      h("div.desk-header-text", null, title, sub),
       h(
-        "button.desk-btn",
-        {
-          type: "button",
-          onClick: () => {
-            void app.scan();
-            void app.local.scan();
+        "div.desk-header-actions",
+        null,
+        h(
+          "button.desk-btn.desk-btn-quiet",
+          {
+            type: "button",
+            onClick: () => {
+              void app.scan();
+              void app.local.scan();
+            },
           },
-        },
-        icon("refresh"),
-        again,
+          icon("refresh"),
+          again,
+        ),
       ),
     ),
     tabs,

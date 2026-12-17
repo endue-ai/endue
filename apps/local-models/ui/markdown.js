@@ -231,12 +231,12 @@ function codeBlock(b, o) {
       onClick: async (/** @type {MouseEvent} */ e) => {
         const button = /** @type {HTMLElement} */ (e.currentTarget);
         if (await copyText(b.text)) {
-          button.replaceChildren(icon("check"), t("action.copied"));
-          setTimeout(() => button.replaceChildren(icon("copy"), t("action.copy")), 1400);
+          button.replaceChildren(icon("check", "", 14), t("action.copied"));
+          setTimeout(() => button.replaceChildren(icon("copy", "", 14), t("action.copy")), 1400);
         }
       },
     },
-    icon("copy"),
+    icon("copy", "", 14),
     t("action.copy"),
   );
   const code = h("code", { dataset: { lang: b.lang || undefined } });
@@ -312,7 +312,9 @@ function blockEl(b, o) {
           dataset: { task: item.task ? (item.done ? "done" : "todo") : undefined },
         });
         if (item.task)
-          li.append(h("span.lm-task", { "aria-hidden": "true" }, item.done ? icon("check") : null));
+          li.append(
+            h("span.lm-task", { "aria-hidden": "true" }, item.done ? icon("check", "", 12) : null),
+          );
         li.append(...inline(item.text, o));
         if (item.sub.length)
           for (const inner of parseBlocks(item.sub.join("\n"))) li.append(blockEl(inner, o));

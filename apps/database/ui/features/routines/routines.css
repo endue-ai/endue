@@ -14,7 +14,7 @@
   flex-direction: column;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .routine-body p {
@@ -98,6 +98,12 @@
   font-weight: 600;
 }
 
+/* Value, NULL or DEFAULT: in a narrow page the choice wraps rather than reach past it. */
+.routine-arg-choice {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+
 .routine-arg-editor {
   display: flex;
   flex-direction: column;
@@ -109,7 +115,7 @@
 .routine-arg-editor .desk-field {
   box-sizing: border-box;
   width: 100%;
-  font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-mono);
 }
 
 .routine-arg-editor textarea.desk-field {
@@ -118,6 +124,7 @@
 }
 
 .routine-arg-cast {
+  /* type: dense */
   width: 16ch;
   height: var(--desk-control-xs);
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
@@ -129,6 +136,7 @@
 }
 
 .routine-sql {
+  /* type: dense */
   margin: 0;
   padding: var(--desk-space-2) var(--desk-space-3);
   border: 1px solid var(--desk-border);

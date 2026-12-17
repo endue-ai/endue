@@ -11,11 +11,15 @@ export const ROW = 24;
 /** Rows drawn when the list has no height yet (a hidden frame, a test). */
 const FALLBACK = 100;
 
-const LOCK =
-  '<svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true"><path d="M3.5 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" stroke-width="1.3"/><rect x="2" y="5" width="8" height="6" rx="1.2" fill="currentColor"/></svg>';
-
 /** @param {Document} doc @param {HTMLElement} tree @param {TreeActions} actions */
 export function createTree(doc, tree, actions) {
+  /** An icon of the desk's set at the row's small size. @param {string} name */
+  const icon = (name) => {
+    const el = doc.createElement("desk-icon");
+    el.setAttribute("name", name);
+    el.setAttribute("size", "12");
+    return el;
+  };
   const space = doc.createElement("div");
   space.className = "space";
   tree.append(space);
@@ -55,11 +59,12 @@ export function createTree(doc, tree, actions) {
     const twisty = doc.createElement("span");
     twisty.className = "twisty";
     twisty.setAttribute("aria-hidden", "true");
-    twisty.textContent = row.expanded === undefined ? "" : row.expanded ? "▾" : "▸";
+    if (row.expanded !== undefined)
+      twisty.append(icon(row.expanded ? "chevron-down" : "chevron-right"));
     const mark = doc.createElement("span");
     mark.className = "mark";
     mark.setAttribute("aria-hidden", "true");
-    mark.textContent = row.marked ? "✓" : "";
+    if (row.marked) mark.append(icon("check"));
     const label = doc.createElement("span");
     label.className = "label";
     label.textContent = row.name;
@@ -75,7 +80,7 @@ export function createTree(doc, tree, actions) {
       lock.dataset.lock = "";
       lock.className = "lock";
       lock.title = t("row.lock");
-      lock.innerHTML = LOCK;
+      lock.append(icon("lock"));
       name.append(lock);
     }
     const cell = (/** @type {string} */ text, /** @type {string} */ cls) => {

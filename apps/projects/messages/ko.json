@@ -1,5 +1,6 @@
 {
   "title": "프로젝트",
+  "intro": "연결된 모든 소스의 작업을 고른 보기로 보여 줍니다.",
   "command.open": "프로젝트 보기",
   "command.view": "프로젝트 뷰 전환",
   "command.group": "필드별로 작업 묶기",

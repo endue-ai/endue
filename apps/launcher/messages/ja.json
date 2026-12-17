@@ -9,6 +9,7 @@
   "recent": "最近",
   "all": "すべて",
   "none": "その名前のアプリはありません。",
+  "none.all": "すべてのアプリを表示",
   "hint": "Enter で開き、矢印キーで移動、Esc で閉じます。",
   "tile.cannot": "開けません: {reason}",
   "status.cannot": "{name} を開けません: {reason}。",

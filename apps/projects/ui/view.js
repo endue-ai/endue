@@ -239,7 +239,7 @@ export function createView(doc, actions) {
   const draw = (/** @type {Screen} */ s) => {
     const c = { today: s.today, selected: s.selected, draggable: true };
     if (s.empty) {
-      return h(doc, "div", { class: "empty" }, [
+      return h(doc, "div", { class: "empty desk-empty" }, [
         h(doc, "p", { text: s.empty.text }),
         s.empty.connect
           ? h(doc, "button", {

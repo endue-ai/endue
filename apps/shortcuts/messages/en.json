@@ -1,6 +1,7 @@
 {
   "title": "Shortcuts",
-  "intro": "Choose which of your macOS shortcuts Eris may run and the words that run them. HomeKit scenes, lights and devices come through your shortcuts.",
+  "intro": "Choose which of your macOS shortcuts Eris may run and the words that run them.",
+  "intro.home": "HomeKit scenes, lights and devices come through your shortcuts.",
   "command.open": "Shortcuts: Choose what Eris may run",
   "refresh": "Refresh",
   "unsupported.title": "Shortcuts are on macOS only",

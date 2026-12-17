@@ -1,5 +1,6 @@
 {
   "title": "项目",
+  "intro": "所有已连接来源的任务，以你选择的视图显示。",
   "command.open": "显示项目",
   "command.view": "切换项目视图",
   "command.group": "按字段对任务分组",

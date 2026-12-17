@@ -20,9 +20,14 @@ main {
   padding: var(--desk-space-3);
 }
 
-h2 {
-  margin: 0 0 var(--desk-space-2);
-  font-size: var(--desk-text-base);
+main p {
+  margin: 0;
+}
+
+#shortcuts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 #loading {

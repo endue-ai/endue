@@ -171,6 +171,7 @@ export function documentOf(layout, palette, title) {
       `<text class="er-type" x="${x + MARGIN + 36}" y="${y + h - 10}">${esc(t("features.diagram.svg.dashed"))}</text>`
     : "";
   return (
+    // icon: own: the schema diagram, as a file.
     `<svg xmlns="http://www.w3.org/2000/svg" class="er" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` +
     `<title>${esc(title)}</title><style>${esc(style)}</style>` +
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${esc(p.background)}"/>` +

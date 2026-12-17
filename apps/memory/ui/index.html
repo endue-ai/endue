@@ -12,8 +12,18 @@
   </head>
   <body>
     <header id="bar">
+      <div class="desk-header">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title" data-t="title">Memory</h1>
+          <p id="where" class="desk-header-desc" data-t="page.where">Kept on this computer only. Edit a fact, or forget anything.</p>
+        </div>
+        <div class="desk-header-actions">
+          <button id="forget-all" class="desk-btn desk-btn-quiet" type="button" data-t="forgetAll.button">
+            Forget everything
+          </button>
+        </div>
+      </div>
       <div class="row">
-        <h1 data-t="page.title">What Eris knows</h1>
         <input
           id="search"
           class="desk-field"
@@ -23,13 +33,7 @@
           data-placeholder="page.search"
           data-label="page.search"
         />
-      </div>
-      <p id="where" data-t="page.where">Kept on this computer only. Edit a fact, or forget anything.</p>
-      <div class="row">
-        <div id="kinds" role="tablist" aria-label="What to show" data-label="page.kinds"></div>
-        <button id="forget-all" class="desk-btn desk-btn-quiet" type="button" data-t="forgetAll.button">
-          Forget everything
-        </button>
+        <div id="kinds" class="desk-tabs" role="tablist" aria-label="What to show" data-label="page.kinds"></div>
       </div>
     </header>
     <main>
@@ -46,7 +50,7 @@
         />
         <button class="desk-btn" type="submit" data-t="add.button">Remember</button>
       </form>
-      <ul id="entries" aria-label="What Eris remembers" data-label="list.label"></ul>
+      <ul id="entries" class="desk-list" aria-label="What Eris remembers" data-label="list.label"></ul>
       <p id="more" hidden data-t="list.more">Only the newest 200 are shown. Search to find older ones.</p>
     </main>
     <footer>

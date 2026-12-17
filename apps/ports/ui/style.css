@@ -33,6 +33,7 @@ pre {
   border-bottom: 1px solid var(--desk-border);
 }
 #tools .desk-bar {
+  flex-wrap: wrap;
   border-bottom: 0;
   padding-block: var(--desk-space-2);
 }
@@ -60,6 +61,7 @@ pre {
 }
 #count {
   flex: none;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -79,11 +81,10 @@ pre {
   min-width: 0;
   max-width: 160px;
   min-height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 #clear {
   min-height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
 }
 #grouping {
   margin-left: auto;

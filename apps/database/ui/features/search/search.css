@@ -213,6 +213,7 @@
 }
 
 .search-text {
+  /* type: dense */
   overflow: hidden;
   min-width: 0;
   font-family: var(--desk-font-mono);
@@ -223,6 +224,7 @@
 
 .search-more {
   padding-left: var(--desk-space-4);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

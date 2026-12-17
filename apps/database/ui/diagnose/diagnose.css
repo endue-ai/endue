@@ -55,7 +55,7 @@
 
 #editor-box .cm-tooltip-lint {
   max-width: 480px;
-  font: var(--desk-text-xs) / 1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
 #editor-box .cm-diagnostic {
@@ -80,6 +80,7 @@
 }
 
 #editor-box .cm-panel.cm-panel-lint ul {
+  /* type: dense */
   max-height: 120px;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
 }
@@ -145,7 +146,7 @@
   border-radius: var(--desk-radius-sm);
   background: var(--desk-card);
   color: var(--desk-text);
-  font: var(--desk-text-xs) / 1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
   cursor: pointer;
 }
 

@@ -43,7 +43,7 @@ body.ai-open .main {
 
 .ai-head small {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .ai-mark {
@@ -90,6 +90,7 @@ body.ai-open .main {
 
 .ai-empty p {
   margin: 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -108,8 +109,8 @@ body.ai-open .main {
 }
 
 .ai-asked small {
-  color: var(--desk-primary-text);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
 }
 
@@ -146,7 +147,7 @@ body.ai-open .main {
 }
 
 .prose {
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   line-height: 1.6;
 }
 
@@ -161,7 +162,7 @@ body.ai-open .main {
 
 .prose h4 {
   margin: var(--desk-space-2) 0 var(--desk-space-1);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .prose code,
@@ -170,10 +171,10 @@ body.ai-open .main {
   border-radius: var(--desk-radius-sm);
   background: var(--ds-softer);
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
 }
 
 .code-block {
+  /* type: dense */
   margin: 0 0 var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
   overflow: auto;
@@ -205,7 +206,7 @@ body.ai-open .main {
   gap: var(--desk-space-3);
   margin: 0;
   padding-left: var(--desk-space-5);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .ai-fixes li > b {
@@ -228,7 +229,7 @@ body.ai-open .main {
   display: flex;
   align-items: center;
   gap: var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
@@ -237,6 +238,7 @@ body.ai-open .main {
 }
 
 .cmd-out {
+  /* type: dense */
   max-height: 160px;
   margin: 0;
   padding: var(--desk-space-2);
@@ -267,7 +269,7 @@ body.ai-open .main {
   display: flex;
   align-items: center;
   gap: var(--desk-space-2);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .ai-savings {
@@ -285,7 +287,7 @@ body.ai-open .main {
   align-items: center;
   gap: 6px;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   cursor: pointer;
 }
 

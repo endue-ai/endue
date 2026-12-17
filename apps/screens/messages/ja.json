@@ -1,5 +1,6 @@
 {
   "title": "画面共有",
+  "home.desc": "ネットワーク上の別の Mac の画面を見て操作します。",
   "command.open": "画面共有: コンピュータを表示",
   "command.connect": "画面共有: コンピュータに接続",
   "command.disconnect": "画面共有: 接続を解除",

@@ -20,6 +20,7 @@ export const HOLDS = {
  */
 export function row(doc, app, { self, toggle, t }) {
   const item = doc.createElement("li");
+  item.className = "desk-list-row";
   const label = doc.createElement("label");
   const box = doc.createElement("input");
   box.type = "checkbox";
@@ -33,7 +34,7 @@ export function row(doc, app, { self, toggle, t }) {
       box.checked = !box.checked;
     }
   });
-  label.append(box, ` ${app.manifest?.name ?? app.id}`);
+  label.append(box, app.manifest?.name ?? app.id);
   item.append(label);
   const note =
     app.status === "failed"
@@ -43,6 +44,7 @@ export function row(doc, app, { self, toggle, t }) {
         : undefined;
   if (note) {
     const small = doc.createElement("small");
+    if (app.status === "failed") small.className = "failed";
     small.textContent = note;
     item.append(small);
   }

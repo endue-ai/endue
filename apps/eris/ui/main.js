@@ -3,6 +3,7 @@
 // `state` command, for example runtime.apps.command("endue.eris", "state", "thinking"); the desk
 // opens the Conversations tab at one with `endue.eris.conversations` ({ conversation: id | "current" }).
 import { defineUiApp } from "@endue-ai/app-sdk";
+import "@endue-ai/ui";
 import { mountConversations } from "./conversations.js";
 import { label, t, useMessages } from "./say.js";
 import { REDUCED, WISP } from "./soul-text.js";

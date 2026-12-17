@@ -22,10 +22,8 @@
   height: 30px;
   overflow: hidden;
   border-bottom: 1px solid var(--gs-line);
-  font-size: var(--desk-text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
   color: var(--desk-text-muted);
 }
 
@@ -128,6 +126,7 @@
 }
 
 .node-text {
+  /* type: label */
   fill: var(--desk-primary-foreground);
   font-size: var(--desk-text-2xs);
   font-weight: 700;
@@ -204,6 +203,7 @@
 }
 
 .ref-pill {
+  /* type: dense */
   --ref-soft: color-mix(in srgb, var(--ref-color) 20%, var(--desk-background));
   display: inline-flex;
   align-items: center;
@@ -251,6 +251,7 @@
 }
 
 .ref-more {
+  /* type: label */
   flex: none;
   padding: 0 5px;
   border-radius: var(--desk-radius-sm);
@@ -285,6 +286,6 @@
   padding: 0 4px;
   color: inherit;
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   text-decoration: underline;
 }

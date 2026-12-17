@@ -21,7 +21,7 @@ function card(source, pick) {
   about.id = `source-about-${source.id}`;
   button.setAttribute("aria-describedby", about.id);
   const face = element("span", "source-face");
-  face.append(icon(source.id, 22));
+  face.append(icon(source.id, 20));
   const text = element("span", "source-text");
   text.append(element("span", "source-name", source.label), about);
   const state = element("span", "source-state");
@@ -98,7 +98,7 @@ function fly(d, button) {
   const from = centre(button.querySelector(".source-face") ?? button);
   const to = centre($("frame").querySelector(".toolbar"));
   const ghost = element("div", "ghost");
-  ghost.append(icon(button.dataset.source ?? "", 18));
+  ghost.append(icon(button.dataset.source ?? "", 20));
   Object.assign(ghost.style, { left: `${from.x}px`, top: `${from.y}px` });
   $("root").append(ghost);
   const now = d.timeline.time;

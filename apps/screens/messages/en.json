@@ -1,5 +1,6 @@
 {
   "title": "Screen Sharing",
+  "home.desc": "See and use the screen of another Mac on your network.",
   "command.open": "Screen Sharing: Show the computers",
   "command.connect": "Screen Sharing: Connect to a computer",
   "command.disconnect": "Screen Sharing: Disconnect",

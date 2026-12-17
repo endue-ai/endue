@@ -1,5 +1,6 @@
 {
   "title": "メール",
+  "intro": "つないだすべてのアカウントのメールを、新しい順に表示します。",
   "command.open": "メールを表示",
   "command.show": "メッセージを開く",
   "command.mailbox": "メールボックスへ移動",

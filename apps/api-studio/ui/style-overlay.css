@@ -58,7 +58,7 @@
 .as-menu-method .as-menu-label {
   color: var(--m);
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 700;
 }
 .as-menu-sep {
@@ -69,10 +69,8 @@
 .as-menu-heading {
   padding: 6px 10px 2px;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 
 /* ── dialogs ────────────────────────────────────────────────────────── */
@@ -199,15 +197,15 @@
 }
 .var-tip-name {
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 .var-tip-scope {
   padding: 1px 8px;
   border-radius: var(--desk-radius-full);
   background: color-mix(in srgb, var(--desk-success) 16%, transparent);
-  color: var(--desk-success);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-success-text);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
 }
 .var-tip-scope.s-missing {
@@ -239,6 +237,7 @@
   gap: 8px;
 }
 .as-paste.desk-field {
+  /* type: dense */
   min-height: 180px;
   padding: 10px 12px;
   font-family: var(--as-mono);
@@ -268,9 +267,10 @@
 .as-jar-head strong {
   flex: 1;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-jar-row {
+  /* type: dense */
   display: grid;
   grid-template-columns: minmax(80px, auto) minmax(0, 1fr) auto auto;
   align-items: center;
@@ -337,9 +337,11 @@
   display: flex;
   align-items: center;
   gap: 6px;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 .as-gen-code {
+  /* type: dense */
   flex: 1;
   max-height: 60vh;
   margin: 0;

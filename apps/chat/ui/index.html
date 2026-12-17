@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <title>Chat</title>
     <script type="importmap">
-      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
     </script>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
@@ -13,22 +13,27 @@
     <link rel="stylesheet" href="./layouts.css" />
   </head>
   <body data-layout="conversation" data-density="comfortable" data-thread="closed">
-    <header id="bar">
-      <h1 id="title" data-t="title"></h1>
-      <div id="layouts" class="desk-tabs" role="tablist" data-label="bar.layouts"></div>
-      <input
-        id="search"
-        class="desk-field"
-        type="search"
-        data-example="bar.search"
-        data-label="bar.searchLabel"
-        autocomplete="off"
-      />
-      <div class="bar-tools" role="toolbar" data-label="bar.tools">
-        <button id="read-all" class="desk-btn desk-btn-quiet" type="button" data-title="bar.readAllTitle" data-t="bar.readAll"></button>
-        <button id="refresh" class="desk-icon-btn" type="button" data-title="bar.refresh" data-label="bar.refresh">
-          <span aria-hidden="true">↻</span>
-        </button>
+    <header id="bar" class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions">
+        <div id="layouts" class="desk-tabs" role="tablist" data-label="bar.layouts"></div>
+        <input
+          id="search"
+          class="desk-field"
+          type="search"
+          data-example="bar.search"
+          data-label="bar.searchLabel"
+          autocomplete="off"
+        />
+        <div class="bar-tools" role="toolbar" data-label="bar.tools">
+          <button id="read-all" class="desk-btn desk-btn-quiet" type="button" data-title="bar.readAllTitle" data-t="bar.readAll"></button>
+          <button id="refresh" class="desk-icon-btn" type="button" data-title="bar.refresh" data-label="bar.refresh">
+            <desk-icon name="refresh"></desk-icon>
+          </button>
+        </div>
       </div>
     </header>
     <nav id="nav" aria-labelledby="title">

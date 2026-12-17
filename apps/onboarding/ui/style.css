@@ -93,14 +93,16 @@ body {
   opacity: 0.18;
 }
 
+/* 3, 2, 1 where her core will be: a part of the sphere's drawing, a fifth of its width, not UI text. */
 .sphere .count {
   position: absolute;
   inset: 0;
-  font-size: calc(var(--desk-text-2xl) * 3);
+  container-type: size;
   font-weight: 400;
 }
 
 .sphere .count .wrap {
+  font-size: 20cqw;
   position: absolute;
   inset: 0;
   display: flex;
@@ -262,8 +264,6 @@ input {
 #formslot .entry-eyebrow {
   font-size: var(--desk-text-xs);
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--desk-text-muted);
 }
 

@@ -12,6 +12,7 @@
 
 .lm-verdict-said,
 .lm-verdict-note {
+  /* type: dense (a cell of the files table) */
   font-size: var(--desk-text-xs);
   text-wrap: balance;
 }
@@ -115,6 +116,7 @@
   display: block;
 }
 
+/* type: label (the chart's axes) */
 .lm-chart text {
   fill: var(--desk-text-muted);
   font-size: var(--desk-text-2xs);
@@ -127,7 +129,7 @@
   stroke: var(--desk-card-bg);
   stroke-width: 4px;
   paint-order: stroke;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-2xs); /* type: label (a point's name on the chart) */
 }
 
 .lm-chart-grid {

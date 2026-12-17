@@ -27,6 +27,7 @@
 
 .wip-head p {
   margin: 2px 0 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -43,10 +44,8 @@
 }
 
 .wip-section-title {
-  font-size: var(--desk-text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
   color: var(--desk-text-muted);
 }
 
@@ -67,7 +66,7 @@
   height: 24px;
   padding: 0 8px;
   gap: 4px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .wip-rows {
@@ -122,14 +121,14 @@
 }
 
 .wip-label {
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-danger-text);
 }
 
 .desk-btn.wip-resolve {
   height: 24px;
   padding: 0 10px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .wip-none {
@@ -170,7 +169,7 @@
   height: 26px;
   padding: 0 8px;
   gap: 5px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   color: var(--desk-primary-text);
 }
 

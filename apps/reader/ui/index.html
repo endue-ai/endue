@@ -18,24 +18,24 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <header>
-      <div id="heading">
-        <h1 id="title"></h1>
-        <p id="detail"></p>
+    <header class="desk-header">
+      <div id="heading" class="desk-header-text">
+        <h1 id="title" class="desk-header-title"></h1>
+        <p id="detail" class="desk-header-desc"></p>
       </div>
-      <div role="toolbar" id="tools" data-label="tools.label" aria-controls="doc" hidden>
+      <div role="toolbar" id="tools" class="desk-header-actions" data-label="tools.label" aria-controls="doc" hidden>
         <button type="button" id="contents-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="side" data-t="tab.contents"></button>
         <span class="group">
-          <button type="button" id="prev" class="desk-icon-btn" data-label="nav.previousPage"><span aria-hidden="true">‹</span></button>
+          <button type="button" id="prev" class="desk-icon-btn" data-label="nav.previousPage"><desk-icon name="chevron-left"></desk-icon></button>
           <label for="page" id="page-label" data-t="unit.page"></label>
           <input id="page" class="desk-field" type="number" min="1" value="1" inputmode="numeric" aria-describedby="count" />
           <span id="count">/ 0</span>
-          <button type="button" id="next" class="desk-icon-btn" data-label="nav.nextPage"><span aria-hidden="true">›</span></button>
+          <button type="button" id="next" class="desk-icon-btn" data-label="nav.nextPage"><desk-icon name="chevron-right"></desk-icon></button>
         </span>
         <span class="group">
-          <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoom.out"><span aria-hidden="true">−</span></button>
+          <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoom.out"><desk-icon name="minus"></desk-icon></button>
           <span id="zoom" role="img">100%</span>
-          <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoom.in"><span aria-hidden="true">+</span></button>
+          <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoom.in"><desk-icon name="plus"></desk-icon></button>
           <button type="button" id="fit-width" class="desk-btn desk-btn-quiet" data-t="zoom.fitWidth"></button>
           <button type="button" id="fit-page" class="desk-btn desk-btn-quiet" data-t="zoom.fitPage"></button>
         </span>
@@ -48,10 +48,10 @@
     </header>
     <form id="find" role="search" data-label="find.label" hidden>
       <input id="find-text" class="desk-field" type="search" data-label="find.for" autocomplete="off" spellcheck="false" />
-      <button type="button" id="find-prev" class="desk-icon-btn" data-label="find.previous" aria-keyshortcuts="Shift+Meta+G Shift+Control+G"><span aria-hidden="true">↑</span></button>
-      <button type="submit" id="find-next" class="desk-icon-btn" data-label="find.next" aria-keyshortcuts="Meta+G Control+G"><span aria-hidden="true">↓</span></button>
+      <button type="button" id="find-prev" class="desk-icon-btn" data-label="find.previous" aria-keyshortcuts="Shift+Meta+G Shift+Control+G"><desk-icon name="chevron-up"></desk-icon></button>
+      <button type="submit" id="find-next" class="desk-icon-btn" data-label="find.next" aria-keyshortcuts="Meta+G Control+G"><desk-icon name="chevron-down"></desk-icon></button>
       <span id="find-status" aria-live="polite"></span>
-      <button type="button" id="find-close" class="desk-icon-btn" data-label="find.close"><span aria-hidden="true">×</span></button>
+      <button type="button" id="find-close" class="desk-icon-btn" data-label="find.close"><desk-icon name="close"></desk-icon></button>
     </form>
     <desk-progress id="opening" hidden></desk-progress>
     <div id="body">
@@ -76,9 +76,11 @@
         </div>
       </aside>
       <main id="doc" tabindex="0" data-label="doc.label">
-        <p id="empty" data-t="empty.hint"></p>
+        <div id="empty" class="desk-empty">
+          <p class="desk-empty-title" data-t="empty.hint"></p>
+        </div>
         <div id="pages" hidden></div>
-        <article id="chapter" hidden></article>
+        <article id="chapter" class="desk-paper" hidden></article>
         <nav id="chapter-nav" data-label="chapter.nav" hidden>
           <button type="button" id="chapter-prev" class="desk-btn desk-btn-quiet" data-t="chapter.previous"></button>
           <button type="button" id="chapter-next" class="desk-btn desk-btn-quiet" data-t="chapter.next"></button>

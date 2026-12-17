@@ -10,6 +10,7 @@
       "children": [
         {
           "tag": "kbd",
+          "class": "desk-kbd",
           "text": "Esc"
         }
       ]
@@ -18,14 +19,15 @@
       "tag": "div",
       "role": "alert",
       "hidden": "",
-      "class": "notice",
+      "class": "desk-callout notice",
       "children": [
         {
-          "tag": "span"
+          "tag": "span",
+          "class": "desk-callout-body"
         },
         {
           "tag": "button",
-          "class": "desk-btn",
+          "class": "desk-btn desk-callout-action",
           "text": "Allow"
         }
       ]
@@ -37,6 +39,11 @@
       "hidden": "",
       "class": "bar",
       "children": [
+        {
+          "tag": "span",
+          "aria-hidden": "true",
+          "class": "desk-star bar-star"
+        },
         {
           "tag": "span",
           "role": "status",
@@ -380,7 +387,7 @@
       "children": [
         {
           "tag": "h2",
-          "class": "desk-universal-page-title",
+          "class": "desk-universal-page-title desk-brief",
           "text": "Today"
         },
         {

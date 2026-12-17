@@ -28,6 +28,7 @@ export function niceMax(/** @type {number} */ value) {
 export function areaChart(first) {
   let spec = first;
   const height = first.height ?? 120;
+  // icon: own: the area chart of a series.
   const plot = svg("svg", { class: "area-svg", height, role: "img", "aria-label": first.label });
   const tip = h("div.chart-tip", { role: "presentation", hidden: true });
   const host = h("div.area-chart", { style: { "--chart-h": `${height}px` } }, plot, tip);
@@ -134,6 +135,7 @@ export function sparkline(
   /** @type {number[]} */ values,
   { width = 72, height = 22, max = 0, color = "--desk-chart-1" } = {},
 ) {
+  // icon: own: a sparkline of a series.
   const el = svg("svg", {
     class: "spark",
     width,

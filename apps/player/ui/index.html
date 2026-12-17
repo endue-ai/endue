@@ -19,9 +19,11 @@
   </head>
   <body>
     <main aria-labelledby="title">
-      <header>
-        <h1 id="title" tabindex="-1">No file open</h1>
-        <p id="detail"></p>
+      <header class="desk-header">
+        <div class="desk-header-text">
+          <h1 id="title" class="desk-header-title" tabindex="-1">No file open</h1>
+          <p id="detail" class="desk-header-desc"></p>
+        </div>
       </header>
       <div id="body">
         <div id="empty" class="desk-empty">
@@ -34,7 +36,7 @@
           <div id="overlay" aria-hidden="true"></div>
           <div id="card" hidden>
             <img id="cover" data-alt="cover.alt" hidden />
-            <div id="no-cover" aria-hidden="true">♪</div>
+            <div id="no-cover" aria-hidden="true"><desk-icon name="music" size="20"></desk-icon></div>
             <dl id="tags"></dl>
           </div>
           <audio id="audio" preload="metadata" hidden></audio>
@@ -73,9 +75,9 @@
         <button type="button" id="resume-no" class="desk-btn" data-t="resume.no"></button>
       </div>
       <div id="transport" role="toolbar" data-label="transport.label" hidden>
-        <button type="button" id="previous" class="desk-icon-btn" data-label="transport.previous" hidden>⏮</button>
-        <button type="button" id="play" class="desk-icon-btn" data-label="transport.play">▶</button>
-        <button type="button" id="next" class="desk-icon-btn" data-label="transport.next" hidden>⏭</button>
+        <button type="button" id="previous" class="desk-icon-btn" data-label="transport.previous" hidden><desk-icon name="skip-back"></desk-icon></button>
+        <button type="button" id="play" class="desk-icon-btn" data-label="transport.play"><desk-icon name="play"></desk-icon></button>
+        <button type="button" id="next" class="desk-icon-btn" data-label="transport.next" hidden><desk-icon name="skip-forward"></desk-icon></button>
         <span id="time" aria-hidden="true">0:00</span>
         <input id="seek" type="range" min="0" max="0" step="any" value="0" data-label="transport.seek" />
         <span id="duration" aria-hidden="true">0:00</span>

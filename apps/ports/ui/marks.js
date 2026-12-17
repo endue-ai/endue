@@ -57,6 +57,7 @@ export function markOf(doc, kind, left = false) {
   const size = left ? 4 : 5;
   const points = corners.map((at) => at.map((n) => (n * size).toFixed(1)).join()).join(" ");
   const shape = points ? make("polygon", { points }) : make("circle", { r: size });
+  // icon: own: an owner kind's mark, the radar's legend.
   const svg = make("svg", { class: "mark", viewBox: "-8 -8 16 16", "aria-hidden": "true" });
   svg.dataset.kind = kind;
   svg.append(shape);

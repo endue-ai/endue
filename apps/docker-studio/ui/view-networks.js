@@ -41,7 +41,18 @@ export function createNetworks(app) {
         ],
         at,
       ),
-    empty: () => h("div.table-empty", null, icon("network", 28), h("b", null, t("networks.empty"))),
+    empty: () =>
+      h(
+        "div.table-empty.desk-empty",
+        null,
+        icon("network", 28),
+        h("b.desk-empty-title", null, t("networks.empty")),
+        button({
+          label: t("networks.create"),
+          icon: "plus",
+          onClick: () => app.dialogs.createNetwork(),
+        }),
+      ),
     columns: [
       {
         key: "name",

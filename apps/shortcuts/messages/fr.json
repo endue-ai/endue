@@ -1,6 +1,7 @@
 {
   "title": "Raccourcis",
-  "intro": "Choisissez les raccourcis macOS qu’Eris peut lancer et les mots qui les lancent. Les scènes HomeKit, les lumières et les appareils passent par vos raccourcis.",
+  "intro": "Choisissez les raccourcis macOS qu’Eris peut lancer et les mots qui les lancent.",
+  "intro.home": "Les scènes HomeKit, les lumières et les appareils passent par vos raccourcis.",
   "command.open": "Raccourcis : choisir ce qu’Eris peut lancer",
   "refresh": "Actualiser",
   "unsupported.title": "Les raccourcis n’existent que sur macOS",

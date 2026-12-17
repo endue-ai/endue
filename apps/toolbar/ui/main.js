@@ -1,6 +1,8 @@
 // The right status panel: a list of drawers, one open at a time. It uses only the public bridge
 // API (app.list and app.changed), exactly as a community app with app:manage would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+// The desk's elements: <desk-icon> for the drawers' chevrons.
+import "@endue-ai/ui";
 import { drawers } from "./drawers.js";
 import { label } from "./words.js";
 
@@ -65,12 +67,22 @@ defineUiApp({
       const head = document.createElement("button");
       head.type = "button";
       head.id = `drawer-${drawer.id}`;
-      head.className = drawer.warning ? "head warning" : "head";
+      head.className = "desk-row head";
+      if (drawer.warning) head.classList.add("warning");
       head.setAttribute("aria-expanded", String(drawer.id === open));
       head.setAttribute("aria-controls", `drawer-${drawer.id}-body`);
-      const chevron = span("chevron", "›");
-      chevron.setAttribute("aria-hidden", "true");
-      head.append(span("title", drawer.title), " ", span("summary", drawer.summary), chevron);
+      const chevron = document.createElement("desk-icon");
+      chevron.className = "chevron";
+      chevron.setAttribute("name", "chevron-down");
+      chevron.setAttribute("size", "16");
+      head.append(span("title", drawer.title), " ", span("summary", drawer.summary));
+      // Something needs a look: a dot after the summary's words.
+      if (drawer.warning) {
+        const dot = span("desk-dot", "");
+        dot.dataset.tone = "warning";
+        head.append(dot);
+      }
+      head.append(chevron);
       head.addEventListener("click", () => {
         open = open === drawer.id ? null : drawer.id;
         state.set({ open });

@@ -3,7 +3,7 @@
 // options move with the arrow keys (roving tabindex) and open with Enter or a click.
 import { badge } from "../format.js";
 import { t } from "../say.js";
-import { h, keyed } from "./h.js";
+import { h, icon, keyed } from "./h.js";
 
 /**
  * @typedef {import("../present.js").Chrome} Chrome
@@ -11,11 +11,12 @@ import { h, keyed } from "./h.js";
  * @typedef {import("../present.js").ConversationRow} ConversationRow
  */
 
+/** The icon of each kind of conversation, from the desk's set. */
 const GLYPHS = /** @type {Record<string, string>} */ ({
-  channel: "#",
-  private: "🔒",
-  dm: "@",
-  group: "👥",
+  channel: "channel",
+  private: "lock",
+  dm: "user",
+  group: "chat",
 });
 
 /** @param {Document} doc */
@@ -76,13 +77,16 @@ export function createNav(doc) {
         title: r.preview,
         tabindex: -1,
       },
-      h(doc, "span", {
-        class: `glyph hue-${r.platform.hue}`,
-        "aria-hidden": "true",
-        text: GLYPHS[r.kind] ?? "#",
-      }),
+      h(
+        doc,
+        "span",
+        { class: "glyph", "aria-hidden": "true" },
+        icon(doc, GLYPHS[r.kind] ?? "channel", "14"),
+      ),
       h(doc, "span", { class: "name", text: r.name }),
-      r.pinned ? h(doc, "span", { class: "pin", "aria-hidden": "true", text: "▣" }) : null,
+      r.pinned
+        ? h(doc, "span", { class: "pin", "aria-hidden": "true" }, icon(doc, "pin", "12"))
+        : null,
       r.mentions
         ? h(doc, "span", { class: "badge loud", "aria-hidden": "true", text: badge(r.mentions) })
         : r.unread

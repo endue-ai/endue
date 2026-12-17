@@ -53,7 +53,7 @@
 
 .brand-text small {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 .desk-btn.engine-card {
@@ -76,14 +76,14 @@
 }
 
 .engine-text b {
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
 }
 
 .engine-text small {
   overflow: hidden;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -97,10 +97,8 @@
 .side-group {
   margin: var(--desk-space-3) var(--desk-space-3) var(--desk-space-1);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .desk-btn.side-item {
@@ -123,7 +121,7 @@
 }
 
 .desk-btn.side-item.active .icon {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
 }
 
 .side-label {
@@ -150,11 +148,6 @@
   border-top: 1px solid var(--ds-line);
 }
 
-.desk-btn.side-item.ai-item,
-.desk-btn.side-item.ai-item .icon {
-  color: var(--ds-ai);
-}
-
 /* ── main column ───────────────────────────────────────────────────────── */
 .main {
   display: grid;
@@ -173,27 +166,10 @@
   background: var(--desk-background);
 }
 
-.page-head {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  line-height: 1.25;
-}
-
-.page-title {
-  margin: 0;
-  overflow: hidden;
-  font-size: var(--desk-text-lg);
-  font-weight: 650;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
+/* The page's header row is the desk's: `.desk-header` with its title and line (view-shell.js). */
+.page-title,
 .page-sub {
-  margin: 0;
   overflow: hidden;
-  color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -274,7 +250,7 @@
   border-top: 1px solid var(--ds-line);
   background: var(--ds-soft);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   white-space: nowrap;
 }
 

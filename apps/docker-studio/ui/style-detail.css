@@ -101,7 +101,7 @@
   display: inline-flex;
   gap: 4px;
   min-height: 22px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .hero-ports {
@@ -189,7 +189,7 @@
   gap: var(--desk-space-2) var(--desk-space-4);
   margin: 0;
   padding: var(--desk-space-3) var(--desk-space-4);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .facts dt {
@@ -219,6 +219,7 @@
 }
 
 .kv {
+  /* type: dense */
   display: grid;
   grid-template-columns: minmax(120px, 40%) minmax(0, 1fr) auto;
   align-items: center;
@@ -327,11 +328,13 @@
 }
 
 .top-table td {
+  /* type: dense */
   height: 36px;
   font-size: var(--desk-text-xs);
 }
 
 .jt {
+  /* type: dense */
   flex: 1;
   padding: var(--desk-space-3) var(--desk-space-4);
   overflow: auto;

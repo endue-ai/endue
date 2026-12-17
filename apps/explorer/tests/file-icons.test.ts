@@ -3,6 +3,7 @@ import "./english";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { hasIcon } from "../../../packages/ui/src/icons";
 import { fileIcon, iconOf } from "../ui/file-icons.js";
 import { drawIcon, GLYPHS } from "../ui/glyphs.js";
 import type { Row } from "../ui/tree.js";
@@ -16,7 +17,7 @@ const at = (name: string) => {
 };
 
 describe("the icon a row shows", () => {
-  it("draws folders in the theme's primary colour, open when expanded, home for ~", () => {
+  it("marks folders as folders, open when expanded, home for ~", () => {
     const dir = { kind: "dir", name: "src", path: "~/src" } as const;
     expect(iconOf(dir)).toEqual({ glyph: "folder", tone: "accent" });
     expect(iconOf({ ...dir, expanded: true })).toEqual({ glyph: "folder-open", tone: "accent" });
@@ -158,29 +159,30 @@ describe("the glyphs", () => {
     for (const name of names) expect(GLYPHS[fileIcon(name).glyph], name).toBeDefined();
   });
 
-  it("styles every tone a file can take from the theme", () => {
+  it("paints no tone: every icon is the muted text colour, as colour belongs to the star", () => {
     const css = readFileSync(join(import.meta.dirname, "../ui/style.css"), "utf8");
-    const tones = new Set(names.map((name) => fileIcon(name).tone));
-    tones.add("accent");
-    tones.delete("muted");
-    for (const tone of tones)
-      expect(css).toMatch(new RegExp(`\\.icon\\[data-tone="${tone}"\\] \\{ color: var\\(--desk-`));
+    expect(css).not.toMatch(/data-tone/);
+    expect(css).not.toMatch(/--desk-chart-/);
+    expect(css).toMatch(/\.icon \{[^}]*color: var\(--desk-text-muted\)/);
   });
 
-  it("draws an inline svg hidden from assistive technology", () => {
-    const svg = drawIcon(document, { glyph: "markdown", tone: "4" });
-    expect(svg.getAttribute("class")).toBe("icon");
-    expect(svg.getAttribute("aria-hidden")).toBe("true");
-    expect(svg.getAttribute("data-glyph")).toBe("markdown");
-    expect(svg.getAttribute("data-tone")).toBe("4");
-    expect([...svg.querySelectorAll("path")].map((p) => p.getAttribute("class"))).toEqual([
-      "body",
-      "lines",
-    ]);
+  it("draws an icon of the desk's set, hidden from assistive technology", () => {
+    const icon = drawIcon(document, { glyph: "markdown", tone: "4" });
+    expect(icon.localName).toBe("desk-icon");
+    expect(icon.getAttribute("class")).toBe("icon");
+    expect(icon.getAttribute("name")).toBe("note");
+    expect(icon.getAttribute("aria-hidden")).toBe("true");
+    expect(icon.getAttribute("data-glyph")).toBe("markdown");
+    expect(icon.getAttribute("data-tone")).toBe("4");
+    expect(icon.querySelector("svg")).toBeNull();
     const again = drawIcon(document, { glyph: "markdown", tone: "7" });
-    expect(again).not.toBe(svg);
+    expect(again).not.toBe(icon);
     expect(again.getAttribute("data-tone")).toBe("7");
-    expect(svg.getAttribute("data-tone")).toBe("4");
+    expect(icon.getAttribute("data-tone")).toBe("4");
+  });
+
+  it("names only icons the set holds", () => {
+    for (const name of Object.values(GLYPHS)) expect(hasIcon(name), name).toBe(true);
   });
 });
 

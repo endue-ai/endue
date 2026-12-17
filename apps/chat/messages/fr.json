@@ -1,5 +1,6 @@
 {
   "title": "Discussion",
+  "intro": "Chaque service de discussion au même endroit.",
   "bar.layouts": "Disposition",
   "bar.search": "Rechercher (/)",
   "bar.searchLabel": "Rechercher dans toutes les discussions",

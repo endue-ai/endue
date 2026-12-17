@@ -6,7 +6,8 @@
   --ds-soft: color-mix(in srgb, var(--desk-text) 3.5%, var(--desk-background));
   --ds-softer: color-mix(in srgb, var(--desk-text) 7%, var(--desk-background));
   --ds-raised: color-mix(in srgb, var(--desk-text) 5%, var(--desk-card));
-  --ds-select: color-mix(in srgb, var(--desk-primary) 15%, transparent);
+  /* A selected row or chip lies on the hover surface, as the desk's lists do. */
+  --ds-select: var(--desk-hover);
   --ds-select-line: color-mix(in srgb, var(--desk-primary) 55%, transparent);
   --ds-ok: var(--desk-success);
   --ds-warn: var(--desk-warning);
@@ -40,7 +41,7 @@ kbd {
   background: var(--ds-soft);
   color: var(--desk-text-muted);
   font-family: var(--desk-font-sans);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   line-height: 1;
 }
 
@@ -137,6 +138,7 @@ kbd {
 
 
 .pill {
+  /* type: label */
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -177,7 +179,6 @@ kbd {
 
 .mono {
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-xs);
 }
 
 .muted {
@@ -188,7 +189,7 @@ kbd {
   min-height: 26px;
   padding: 0 var(--desk-space-2);
   color: var(--desk-primary-text);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .desk-btn.ai {

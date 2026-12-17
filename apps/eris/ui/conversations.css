@@ -16,6 +16,7 @@
 
 #found {
   margin: var(--desk-space-2) 0 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -60,6 +61,7 @@
   align-items: center;
   gap: var(--desk-space-1) var(--desk-space-2);
   margin: var(--desk-space-4) 0 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -87,10 +89,6 @@
   background: var(--desk-muted);
 }
 
-#lines article[data-kind="person"] {
-  border-left: 2px solid var(--desk-chart-3);
-}
-
 #lines article[data-kind="error"] {
   border-left: 2px solid var(--desk-danger);
 }
@@ -102,8 +100,9 @@
 }
 
 #lines strong {
-  color: var(--desk-text);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
 }
 
 #lines p {
@@ -116,7 +115,7 @@
 #lines small {
   display: block;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 #lines:focus-visible {
@@ -125,6 +124,7 @@
 
 #opened-status {
   margin: var(--desk-space-2) 0 0;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

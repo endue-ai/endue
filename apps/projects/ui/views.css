@@ -4,26 +4,31 @@
 .backlog {
   --tone: var(--desk-text-muted);
   --tone-soft: var(--desk-muted);
+  --tone-text: var(--desk-text-muted);
 }
 
 .todo {
   --tone: var(--desk-info);
   --tone-soft: var(--desk-info-soft);
+  --tone-text: var(--desk-info-text);
 }
 
 .doing {
   --tone: var(--desk-warning);
   --tone-soft: var(--desk-warning-soft);
+  --tone-text: var(--desk-warning-text);
 }
 
 .done {
   --tone: var(--desk-success);
   --tone-soft: var(--desk-success-soft);
+  --tone-text: var(--desk-success-text);
 }
 
 .cancelled {
   --tone: var(--desk-danger);
   --tone-soft: var(--desk-danger-soft);
+  --tone-text: var(--desk-danger-text);
 }
 
 .card {
@@ -38,12 +43,12 @@
   cursor: pointer;
 }
 
+/* The task the keys are on is drawn as the hover surface. */
 .card[aria-current="true"],
 .row[aria-current="true"],
 tr[aria-current="true"],
 .tline[aria-current="true"] {
-  outline: 2px solid var(--desk-ring);
-  outline-offset: -1px;
+  background: var(--desk-hover);
 }
 
 .card.dragging {
@@ -74,7 +79,6 @@ tr[aria-current="true"],
 
 .card.compact {
   padding: 1px 6px;
-  font-size: var(--desk-text-xs);
   box-shadow: none;
 }
 
@@ -102,13 +106,15 @@ tr[aria-current="true"],
   padding: 0 6px;
   border-radius: var(--desk-radius-full);
   background: var(--desk-muted);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   white-space: nowrap;
 }
 
+/* The status: its category's words on its category's soft colour. */
 .pill {
   background: var(--tone-soft);
-  color: var(--desk-text);
+  color: var(--tone-text);
 }
 
 .priority.p1 {
@@ -126,6 +132,7 @@ tr[aria-current="true"],
   color: var(--desk-danger-text);
 }
 
+/* type: label (initials in a badge) */
 .avatar {
   display: inline-grid;
   place-items: center;
@@ -269,7 +276,7 @@ tr[aria-current="true"],
   color: var(--desk-text-muted);
 }
 
-/* Database */
+/* Database: a table (type: dense) */
 .db {
   width: 100%;
   border-collapse: collapse;

@@ -84,15 +84,15 @@ describe("the view", () => {
     const open = await mount({ init: { "endue.local-agents.access": "agent" } });
     view.render(open.view.latest());
     expect(head()).toBe(`${two} · ${say("access.agent")}`);
-    // The sentence shares the tabs' row; the app's name is only the h1, for assistive technology.
-    expect($("body > header > #tabs + #head")).not.toBeNull();
+    // The page opens with its header: the app's name, the state as its sentence, the tabs under it.
+    expect(
+      $("body > header > .desk-header .desk-header-title + #head.desk-header-desc"),
+    ).not.toBeNull();
+    expect($("body > header > .desk-header + #tabs")).not.toBeNull();
     const h1 = $("h1");
     expect(h1.textContent).toBe(say("title"));
-    expect(h1.classList.contains("sr-only")).toBe(true);
-    const shown = [...document.body.querySelectorAll("header > :not(h1)")].map(
-      (node) => node.textContent,
-    );
-    expect(shown.join(" ")).not.toContain(say("title"));
+    expect(h1.classList.contains("desk-header-title")).toBe(true);
+    expect(h1.classList.contains("sr-only")).toBe(false);
   });
 
   it("installed and ready to install are two sections", async () => {

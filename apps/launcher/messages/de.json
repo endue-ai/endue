@@ -9,6 +9,7 @@
   "recent": "Zuletzt benutzt",
   "all": "Alle",
   "none": "Keine App hat diesen Namen.",
+  "none.all": "Alle Apps zeigen",
   "hint": "Eingabe öffnet, die Pfeiltasten bewegen, Esc schließt.",
   "tile.cannot": "Nicht zu öffnen: {reason}",
   "status.cannot": "{name} lässt sich nicht öffnen: {reason}.",

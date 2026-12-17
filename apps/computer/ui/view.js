@@ -64,15 +64,18 @@ export function createView(doc, actions, t) {
         ...shown.permissions.map((p) =>
           el(
             "li",
-            { class: "permission", "data-granted": String(p.granted) },
+            { class: "desk-list-row permission", "data-granted": String(p.granted) },
             el(
               "div",
-              { class: "what" },
-              el("strong", { text: p.label }),
-              el("p", { text: p.why }),
-              p.note ? el("p", { class: "note", text: p.note }) : null,
+              { class: "desk-list-text" },
+              el("div", { class: "desk-list-title", text: p.label }),
+              el("p", { class: "desk-list-desc", text: p.why }),
+              p.note ? el("p", { class: "desk-list-desc note", text: p.note }) : null,
             ),
-            el("span", { class: "state", text: t(p.granted ? "perm.allowed" : "perm.notYet") }),
+            el("span", {
+              class: "desk-list-meta state",
+              text: t(p.granted ? "perm.allowed" : "perm.notYet"),
+            }),
             p.granted ? null : button(t("perm.ask"), () => actions.ask(p.id)),
             button(t("perm.open"), () => actions.openSettings(p.id)),
           ),
@@ -88,19 +91,14 @@ export function createView(doc, actions, t) {
           ? shown.apps.map((id) =>
               el(
                 "li",
-                {},
-                el("code", { text: id }),
+                { class: "desk-list-row" },
+                el("code", { class: "desk-list-text", text: id }),
                 button(t("apps.remove"), () => actions.removeApp(id), {
                   "aria-label": t("apps.removeLabel", { id }),
                 }),
               ),
             )
-          : [
-              el("li", {
-                class: "empty",
-                text: t("apps.every"),
-              }),
-            ]),
+          : [el("li", { class: "desk-list-row", text: t("apps.every") })]),
       );
       recent.replaceChildren(
         ...(shown.recent.length
@@ -108,24 +106,20 @@ export function createView(doc, actions, t) {
               const what = actText(row.what, t);
               return el(
                 "li",
-                { "data-state": state },
-                el("span", { class: "when", text: when }),
+                { class: "desk-list-row", "data-state": state },
                 el("span", {
+                  class: "desk-list-text",
                   text: app
                     ? t("recent.rowIn", { who, what, app })
                     : t("recent.row", { who, what }),
                 }),
                 state === "failed"
-                  ? el("span", { class: "state", text: t("recent.failed") })
+                  ? el("span", { class: "desk-list-meta state", text: t("recent.failed") })
                   : null,
+                el("span", { class: "desk-list-meta", text: when }),
               );
             })
-          : [
-              el("li", {
-                class: "empty",
-                text: t("recent.empty"),
-              }),
-            ]),
+          : [el("li", { class: "desk-list-row hint", text: t("recent.empty") })]),
       );
     },
     /** @param {string} text */

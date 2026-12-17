@@ -44,10 +44,12 @@
 .price {
   color: var(--desk-text-muted);
 }
+/* The chart's key: secondary text beside each swatch. */
 .legend {
   display: flex;
   flex-wrap: wrap;
   gap: var(--desk-space-3);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 .legend li {
@@ -71,6 +73,7 @@
   min-width: 18rem;
   max-width: 40rem;
 }
+/* The day grid's axis. type: label */
 .grid .day {
   fill: var(--desk-text-muted);
   font-size: var(--desk-text-2xs);

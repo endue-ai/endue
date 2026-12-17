@@ -1,5 +1,6 @@
 {
   "title": "Projects",
+  "intro": "Every connected source's tasks, in the view you pick.",
   "command.open": "Show projects",
   "command.view": "Switch the projects view",
   "command.group": "Group tasks by a field",

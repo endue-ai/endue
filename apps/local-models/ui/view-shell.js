@@ -48,7 +48,7 @@ export function mountShell(app, root) {
     const online = servers.filter((s) => s.status === "online").length;
     fill(
       rail,
-      h("div.lm-mark", { title: t("shell.title") }, icon("sparkle")),
+      h("div.lm-mark", { title: t("shell.title") }, icon("sparkle", "", 20)),
       h(
         "div.lm-rail-list",
         null,
@@ -62,7 +62,7 @@ export function mountShell(app, root) {
               "aria-current": view === s.id ? "page" : undefined,
               onClick: () => S.set({ view: s.id }),
             },
-            icon(s.icon),
+            icon(s.icon, "", 20),
             s.id === "discover" && downloading
               ? h(
                   "span.lm-rail-badge",

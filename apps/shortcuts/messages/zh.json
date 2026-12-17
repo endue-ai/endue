@@ -1,6 +1,7 @@
 {
   "title": "快捷指令",
-  "intro": "选择 Eris 可以运行哪些 macOS 快捷指令,以及用来运行它们的说法。HomeKit 场景、灯光和设备都通过快捷指令来控制。",
+  "intro": "选择 Eris 可以运行哪些 macOS 快捷指令,以及用来运行它们的说法。",
+  "intro.home": "HomeKit 场景、灯光和设备都通过快捷指令来控制。",
   "command.open": "快捷指令:选择 Eris 可以运行的内容",
   "refresh": "刷新",
   "unsupported.title": "快捷指令只在 macOS 上提供",

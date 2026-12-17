@@ -27,7 +27,11 @@ export function capBadges(m) {
   return m.caps
     .filter((c) => CAPS[c])
     .map((c) =>
-      h("span.lm-cap", { title: t(CAPS[c].label), dataset: { cap: c } }, icon(CAPS[c].icon)),
+      h(
+        "span.lm-cap",
+        { title: t(CAPS[c].label), dataset: { cap: c } },
+        icon(CAPS[c].icon, "", 14),
+      ),
     );
 }
 
@@ -45,7 +49,7 @@ export function pickerView(app) {
   const panel = h(
     "div.desk-dialog.lm-picker",
     { role: "dialog" },
-    h("div.lm-picker-head", null, icon("search"), input, h("kbd.lm-kbd", null, "Esc")),
+    h("div.lm-picker-head", null, icon("search"), input, h("kbd.desk-kbd", null, "Esc")),
     list,
     h(
       "div.lm-picker-foot",
@@ -73,7 +77,7 @@ export function pickerView(app) {
       weave(
         "picker.keys",
         {},
-        { move: h("kbd.lm-kbd", null, "↑↓"), choose: h("kbd.lm-kbd", null, "Enter") },
+        { move: h("kbd.desk-kbd", null, "↑↓"), choose: h("kbd.desk-kbd", null, "Enter") },
       ),
     );
     fill(manage, t("picker.manage"));

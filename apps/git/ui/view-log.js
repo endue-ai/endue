@@ -61,6 +61,7 @@ export function renderLog(doc, model, t, now = Date.now()) {
  */
 export function graphSvg(doc, graph, lanes) {
   const width = lanes * LANE_WIDTH;
+  // icon: own: the commit graph's lanes.
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("class", "graph");
   svg.setAttribute("width", String(width));

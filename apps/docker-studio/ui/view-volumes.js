@@ -43,7 +43,18 @@ export function createVolumes(app) {
     open: (v) => app.open({ kind: "volume", id: v.name }),
     menu: (rows, at) => menu(rows, at),
     selected: () => drawBulk(),
-    empty: () => h("div.table-empty", null, icon("volume", 28), h("b", null, t("volumes.empty"))),
+    empty: () =>
+      h(
+        "div.table-empty.desk-empty",
+        null,
+        icon("volume", 28),
+        h("b.desk-empty-title", null, t("volumes.empty")),
+        button({
+          label: t("volumes.create"),
+          icon: "plus",
+          onClick: () => app.dialogs.createVolume(),
+        }),
+      ),
     columns: [
       {
         key: "name",

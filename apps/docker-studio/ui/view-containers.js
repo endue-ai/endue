@@ -51,11 +51,11 @@ export function createContainers(app) {
     rowClass: (c) => (app.act.busy.has(c.id) ? "busy" : ""),
     empty: () =>
       h(
-        "div.table-empty",
+        "div.table-empty.desk-empty",
         null,
         icon("container", 28),
         h(
-          "b",
+          "b.desk-empty-title",
           null,
           query.words.length || query.fields.length
             ? t("containers.noMatch")
@@ -64,7 +64,6 @@ export function createContainers(app) {
         button({
           label: t("dash.runContainer"),
           icon: "play",
-          kind: "desk-btn-primary",
           onClick: () => app.dialogs.run(),
         }),
       ),

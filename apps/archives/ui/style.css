@@ -18,38 +18,7 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
-}
-
-button,
-input {
-  font: inherit;
-  color: inherit;
-}
-
-button {
-  padding: 2px 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled),
-button:focus-visible {
-  border-color: var(--desk-ring);
-}
-
-button:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
-input {
-  padding: 2px 6px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-background);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
 :focus-visible {
@@ -57,10 +26,9 @@ input {
   outline-offset: 1px;
 }
 
+/* The archive's name and what it is: the desk's header, its tools on the right. */
 header {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
   gap: 6px 12px;
   padding: 8px 12px 6px;
   border-bottom: 1px solid var(--desk-border);
@@ -71,25 +39,32 @@ header {
   min-width: 0;
 }
 
-h1,
+#archive-name,
 h2 {
-  margin: 0;
   overflow: hidden;
-  font-size: var(--desk-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 p {
   margin: 0;
 }
 
-#archive-about,
-#summary,
 .caption,
-#status,
 dt {
   color: var(--desk-text-muted);
+}
+
+#summary,
+#status {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #archive-about {
@@ -111,14 +86,20 @@ dt {
   color: var(--desk-text-muted);
 }
 
+/* The levels to go back up to: words, not boxed buttons. */
 #levels button {
   padding: 0 4px;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: var(--desk-text-muted);
+  font: inherit;
+  cursor: pointer;
 }
 
-.actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
+#levels button:hover {
+  background: var(--desk-hover);
+  color: var(--desk-text);
 }
 
 #about {
@@ -220,9 +201,9 @@ main {
   text-overflow: ellipsis;
 }
 
+/* The chosen entry: the hover surface (selection is a surface, not a bar of colour). */
 .row[aria-selected="true"] {
-  background: var(--desk-background);
-  box-shadow: inset 2px 0 0 var(--desk-ring);
+  background: var(--desk-hover);
 }
 
 .row .size,
@@ -235,13 +216,14 @@ main {
 
 .twisty,
 .mark {
-  display: inline-block;
-  width: 1.2ch;
+  display: inline-flex;
+  width: 14px;
   color: var(--desk-text-muted);
+  vertical-align: -1px;
 }
 
 .mark {
-  color: var(--desk-primary-text);
+  color: var(--desk-text);
 }
 
 .kind-folder .label {
@@ -249,6 +231,7 @@ main {
 }
 
 .lock {
+  display: inline-flex;
   margin-left: 6px;
   color: var(--archives-danger);
   vertical-align: -1px;
@@ -279,6 +262,7 @@ main {
   flex: none;
 }
 
+/* type: dense: a file's own text, in the mono face, as a code view shows it. */
 #preview pre {
   flex: 1;
   min-height: 0;

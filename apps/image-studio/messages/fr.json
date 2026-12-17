@@ -1,5 +1,6 @@
 {
   "title": "Studio d’images",
+  "intro": "Modifiez une image en calques et exportez-la en PNG.",
   "command.open": "Studio d’images : ouvrir une image",
   "command.inspect": "Studio d’images : inspecter l’image courante",
   "command.apply": "Studio d’images : appliquer des modifications",

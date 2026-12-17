@@ -167,9 +167,13 @@ export function drawComponent(doc, component, env, buttons, wire, t) {
     case "stale":
       section.append(...items(), status(""), ...button());
       break;
-    case "error":
-      section.append(status("alert"), ...button(), ...items());
+    case "error": {
+      // What failed and its fix, as the error pattern draws them; what was there stays below.
+      const failed = make(doc, "div", { class: "desk-error" });
+      failed.append(status("alert"), ...button());
+      section.append(failed, ...items());
       break;
+    }
     case "loading":
       section.append(status("status"));
       break;
@@ -300,7 +304,7 @@ export function drawPreview(doc, preview, choose, t) {
     event.preventDefault();
     pick("retry");
   });
-  const badge = make(doc, "span", { class: "badge" });
+  const badge = make(doc, "span", { class: "desk-badge" });
   word(badge, t, "preview");
   const actions = make(doc, "div", { class: "actions" });
   actions.append(...buttons);

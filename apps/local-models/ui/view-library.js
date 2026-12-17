@@ -369,7 +369,7 @@ export function libraryView(app) {
         : h(
             "div.desk-card.lm-lib-empty",
             null,
-            h("div.lm-empty-mark", null, icon("cube")),
+            h("div.lm-empty-mark", null, icon("cube", "", 20)),
             h(
               "h2.lm-card-title",
               null,

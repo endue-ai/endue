@@ -87,11 +87,9 @@
   border-bottom: 1px solid var(--ds-line);
   background: var(--ds-soft);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
-  letter-spacing: 0.04em;
   text-align: left;
-  text-transform: uppercase;
   white-space: nowrap;
 }
 
@@ -216,6 +214,7 @@
 }
 
 .name-text small {
+  /* type: dense */
   color: var(--desk-text-muted);
   font-size: var(--desk-text-2xs);
 }
@@ -240,6 +239,7 @@
 }
 
 .status-cell small {
+  /* type: dense */
   color: var(--desk-text-muted);
   font-size: var(--desk-text-2xs);
 }
@@ -260,9 +260,9 @@
   border: 1px solid var(--ds-line);
   border-radius: var(--desk-radius-sm);
   background: var(--ds-soft);
-  color: var(--desk-primary-text);
+  color: var(--desk-text-muted);
   font-family: var(--desk-font-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 400;
 }
 
@@ -271,6 +271,7 @@
 }
 
 .live-cell {
+  /* type: dense */
   display: flex;
   align-items: center;
   gap: var(--desk-space-2);
@@ -279,6 +280,7 @@
 }
 
 .num {
+  /* type: dense */
   font-size: var(--desk-text-xs);
   font-variant-numeric: tabular-nums;
 }
@@ -307,17 +309,9 @@
   padding-right: var(--desk-space-2) !important;
 }
 
+/* An empty table says so in the desk's empty state (`.desk-empty`), with its next step. */
 .table-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--desk-space-3);
   padding: var(--desk-space-10) 0;
-  color: var(--desk-text-muted);
-}
-
-.table-empty b {
-  color: var(--desk-text);
 }
 
 .empty-row td {

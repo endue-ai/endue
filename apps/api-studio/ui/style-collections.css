@@ -58,9 +58,10 @@
 .as-node-icon {
   display: inline-grid;
   place-items: center;
-  color: var(--desk-chart-3);
+  color: var(--desk-text-muted);
 }
 .as-node .method {
+  /* type: label */
   min-width: 32px;
   font-size: var(--desk-text-2xs);
 }
@@ -69,7 +70,7 @@
   flex: 1;
   min-width: 0;
   overflow: hidden;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -115,7 +116,7 @@
   border: 0;
   background: transparent;
   color: var(--desk-primary);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 /* ── a folder's or collection's page ────────────────────────────────── */
@@ -162,7 +163,7 @@
   overflow: hidden;
   color: var(--desk-text-muted);
   font-family: var(--as-mono);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -232,10 +233,8 @@
 .as-over-col h3 {
   margin: 0;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
 }
 .as-docs-input.desk-field {
   min-height: 260px;
@@ -264,11 +263,11 @@
 }
 .as-over-name {
   flex: 1;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-over-meta {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }
 
 /* ── the Save dialog's places ───────────────────────────────────────── */

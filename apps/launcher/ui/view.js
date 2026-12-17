@@ -17,6 +17,11 @@ export function createView(doc, on, t, hasIcon = () => false) {
   /** @type {(() => void) | undefined} */
   let retry;
   el("retry").addEventListener("click", () => retry?.());
+  // No app matches: the whole list again, with the field ready for another name.
+  el("show-all").addEventListener("click", () => {
+    on.type("");
+    find.focus();
+  });
   const ARROWS = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down" };
 
   find.addEventListener("input", () => on.type(find.value));

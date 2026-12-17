@@ -9,6 +9,7 @@
   "recent": "최근",
   "all": "전체",
   "none": "그런 이름의 앱이 없습니다.",
+  "none.all": "모든 앱 보기",
   "hint": "Enter로 열고, 화살표로 이동하고, Esc로 닫습니다.",
   "tile.cannot": "열 수 없음: {reason}",
   "status.cannot": "{name} 앱을 열 수 없습니다: {reason}.",

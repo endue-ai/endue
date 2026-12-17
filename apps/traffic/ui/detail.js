@@ -57,6 +57,7 @@ export function mountDetail({ doc, view, app, say, clock, built, explainer }) {
           ([at, bytes]) =>
             `${(((at - (now - DAY)) / DAY) * WIDE).toFixed(1)},${(TALL - (bytes / most) * (TALL - 2)).toFixed(1)}`,
         );
+      // icon: own: an owner's traffic over the day.
       const svg = doc.createElementNS(SVG, "svg");
       svg.setAttribute("viewBox", `0 0 ${WIDE} ${TALL}`);
       svg.setAttribute("class", "traffic-spark");

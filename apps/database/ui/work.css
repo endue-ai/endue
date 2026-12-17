@@ -72,8 +72,9 @@
   color: var(--desk-warning-text);
 }
 
+/* The count of pending changes wraps in a narrow page rather than widen the toolbar. */
 #changes-count {
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 #edit-note:empty {
@@ -83,6 +84,7 @@
 #edit-note {
   margin: 0;
   padding: 2px 12px;
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -114,6 +116,7 @@
 }
 
 .cell-input {
+  /* type: dense */
   position: absolute;
   z-index: 2;
   box-sizing: border-box;
@@ -130,6 +133,7 @@
 }
 
 .plan {
+  /* type: dense */
   margin: 0;
   padding: 6px 0;
   overflow: auto;
@@ -176,6 +180,7 @@
 }
 
 .plan-hot {
+  /* type: dense */
   grid-column: 2;
   grid-row: 1;
   font-size: var(--desk-text-2xs);
@@ -205,6 +210,7 @@
 }
 
 #value-text {
+  /* type: dense */
   min-height: min(220px, 40vh);
   max-height: 60vh;
   font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
@@ -212,6 +218,7 @@
 }
 
 #preview-sql {
+  /* type: dense */
   max-height: 50vh;
   margin: 0;
   padding: 8px;

@@ -8,31 +8,29 @@ body {
   overflow: hidden;
 }
 
+/* While an agent acts: who and what, beside the star, and Stop. */
 #live {
   display: flex;
   align-items: center;
   gap: var(--desk-space-2);
   padding: var(--desk-space-2) var(--desk-space-3);
-  border-bottom: var(--desk-border-width) solid var(--desk-accent);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
 #live[hidden] {
   display: none;
 }
 
-.dot {
-  width: var(--desk-space-2);
-  height: var(--desk-space-2);
-  border-radius: var(--desk-radius-full);
-  background: var(--desk-accent);
-}
-
-#live .what,
-.permission .what {
+#live .what {
   display: flex;
   flex: 1 1 10rem;
   flex-direction: column;
   min-width: 0;
+}
+
+#live-detail {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #bar {
@@ -40,26 +38,23 @@ body {
   border-bottom: var(--desk-border-width) solid var(--desk-border);
 }
 
-h1 {
-  margin: 0 0 var(--desk-space-1);
-  font-size: var(--desk-text-lg);
-}
-
+/* A section's title: UI text at 600. */
 h2 {
   margin: 0 0 var(--desk-space-2);
-  font-size: var(--desk-text-base);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
-#bar p,
-.muted,
-.permission p,
-.when,
-.empty,
-.state,
+.intro {
+  margin: 0;
+}
+
+.hint,
+.desk-list-desc.note,
 #status {
   margin: 0;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-sm);
+  font-size: var(--desk-text-xs);
 }
 
 main {
@@ -71,30 +66,24 @@ main {
   padding: var(--desk-space-3);
 }
 
-ul {
-  display: grid;
-  gap: var(--desk-space-2);
+.desk-list {
   margin: 0 0 var(--desk-space-2);
   padding: 0;
   list-style: none;
 }
 
-li {
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-2);
+.desk-list-row {
+  flex-wrap: wrap;
 }
 
-.permission {
-  flex-wrap: wrap;
-  padding: var(--desk-space-2);
-  border: var(--desk-border-width) solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
+.desk-list-desc {
+  white-space: normal;
 }
 
 .permission[data-granted="true"] .state {
   color: var(--desk-success-text);
 }
+
 
 #recent li[data-state="failed"] .state {
   color: var(--desk-warning-text);

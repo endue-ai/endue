@@ -58,8 +58,10 @@ describe("the Browser's page", () => {
     expect([back?.disabled, forward?.disabled]).toEqual([false, true]);
     reload?.click();
     expect(on.reload).toHaveBeenCalledTimes(1);
+    expect(reload?.querySelector("desk-icon")?.getAttribute("name")).toBe("refresh");
     view.shows({ ...idle, url: "https://example.com/", loading: true });
     expect(reload?.getAttribute("aria-label")).toBe(say("stop"));
+    expect(reload?.querySelector("desk-icon")?.getAttribute("name")).toBe("close");
     reload?.click();
     expect(on.stop).toHaveBeenCalledTimes(1);
     back?.click();

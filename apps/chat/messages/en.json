@@ -1,5 +1,6 @@
 {
   "title": "Chat",
+  "intro": "Every chat service in one place.",
   "bar.layouts": "Layout",
   "bar.search": "Search every chat (/)",
   "bar.searchLabel": "Search every chat",

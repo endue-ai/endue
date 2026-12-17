@@ -60,12 +60,14 @@
 }
 
 .avatar.small {
+  /* type: label */
   width: 26px;
   height: 26px;
   font-size: var(--desk-text-2xs);
 }
 
 .avatar.tiny {
+  /* type: label */
   width: 18px;
   height: 18px;
   font-size: var(--desk-text-2xs);
@@ -88,7 +90,7 @@
 
 .hist-meta,
 .hist-rename {
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
 }
 
@@ -119,6 +121,7 @@
 
 /* ── blame ──────────────────────────────────────────────────────────────── */
 .blame-body {
+  /* type: dense */
   flex: 1;
   overflow: auto;
   outline: none;
@@ -138,6 +141,7 @@
 }
 
 .bl-who {
+  /* type: dense */
   display: flex;
   align-items: center;
   gap: 6px;

@@ -28,6 +28,11 @@ body {
   display: flex;
   flex-direction: column;
   gap: var(--desk-space-2);
+}
+
+/* The field's label: secondary text above it. */
+.find > span {
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 
@@ -42,13 +47,12 @@ body {
   gap: var(--desk-space-3);
 }
 
+/* A section's title, as a list's header: 14px at 600, in sentence case. */
 .group h2 {
   margin: 0;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 .grid {
@@ -94,9 +98,9 @@ body {
   text-overflow: ellipsis;
 }
 
-/* The chosen tile is the hover surface, outlined in the ring's colour. */
+/* The chosen tile is the hover surface with a control's edge, as a chosen chip is. */
 .tile[aria-selected="true"] {
-  border-color: var(--desk-ring);
+  border-color: var(--desk-input);
   background: var(--desk-hover);
 }
 
@@ -119,7 +123,8 @@ body {
   gap: var(--desk-space-3);
 }
 
-#failed[hidden] {
+#failed[hidden],
+#none[hidden] {
   display: none;
 }
 

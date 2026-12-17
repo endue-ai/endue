@@ -22,15 +22,14 @@
   align-items: baseline;
   gap: var(--desk-space-2);
   margin: 0 0 var(--desk-space-1);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .card h2 .note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-weight: 400;
-  text-transform: none;
 }
 
 .card .row {

@@ -202,7 +202,10 @@
 
 .card .actions button {
   padding: 0 6px;
-  font-size: var(--desk-text-xs);
+}
+
+.card .actions desk-icon {
+  display: flex;
 }
 
 #card-detail,

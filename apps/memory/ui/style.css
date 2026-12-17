@@ -23,31 +23,17 @@ body {
   gap: var(--desk-space-2);
 }
 
-h1 {
-  margin: 0;
-  font-size: var(--desk-text-lg);
-  white-space: nowrap;
-}
-
 #search {
-  flex: 1 1 140px;
+  flex: 1 1 120px;
   min-width: 0;
 }
 
-#forget-all {
-  margin-left: auto;
-}
-
-#where,
+/* When it was kept, by whom, and the status line: secondary text. */
 .meta,
 #more,
 #status {
   margin: 0;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-sm);
-}
-
-.meta {
   font-size: var(--desk-text-xs);
 }
 
@@ -59,8 +45,7 @@ h1 {
 }
 
 #kinds {
-  display: flex;
-  gap: var(--desk-space-1);
+  flex: none;
 }
 
 main {
@@ -82,21 +67,18 @@ main {
 }
 
 #entries {
-  display: grid;
-  gap: var(--desk-space-2);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* An entry is a hairline row: what is kept, then its two actions. */
 .entry {
   display: flex;
   gap: var(--desk-space-3);
   align-items: flex-start;
-  padding: var(--desk-space-2) var(--desk-space-3);
-  border: var(--desk-border-width) solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-card);
+  padding: var(--desk-space-3) 0;
+  border-top: var(--desk-border-width) solid var(--desk-border);
 }
 
 .body,
@@ -148,6 +130,8 @@ main {
 }
 
 .empty {
+  padding: var(--desk-space-3) 0;
+  border-top: var(--desk-border-width) solid var(--desk-border);
   color: var(--desk-text-muted);
 }
 
@@ -165,6 +149,7 @@ footer:has(#status:empty) {
 #ask-title {
   margin: 0 0 var(--desk-space-2);
   font-size: var(--desk-text-lg);
+  font-weight: 600;
 }
 
 #ask-text {

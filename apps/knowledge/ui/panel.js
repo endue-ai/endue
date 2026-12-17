@@ -58,7 +58,7 @@ export function drawPanel(
           title: t("panel.close"),
           onclick: () => actions.select(null),
         },
-        "✕",
+        el("desk-icon", { name: "close" }),
       ),
     ),
     el("div", { class: "title" }, p.title),

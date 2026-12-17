@@ -4,8 +4,8 @@ body {
   height: 100vh;
   margin: 0;
   background: var(--desk-card);
-  color: var(--desk-text-muted);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  color: var(--desk-text);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-sans);
 }
 
 /* Now and Conversations (tabs.js): a compact segmented row over the view it shows. */
@@ -37,6 +37,12 @@ body {
   grid-row: 1;
   margin: 0;
   text-align: center;
+}
+
+/* Her state under the portrait is a secondary line. */
+#pose figcaption {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 .portrait {
@@ -98,13 +104,11 @@ body {
   background: var(--desk-muted);
 }
 
-#conversation article[data-role="user"] {
-  border-left: 2px solid var(--desk-chart-3);
-}
-
+/* Who said a line is its secondary label; the person's lines carry no colour of their own. */
 #conversation strong {
-  color: var(--desk-text);
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
 }
 
 #conversation p {
@@ -213,7 +217,8 @@ body {
 
 #context-notice {
   margin: 0;
-  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
 }
 
 #context-notice:empty {

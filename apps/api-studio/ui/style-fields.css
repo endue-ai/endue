@@ -22,7 +22,7 @@
 .kv-toggle.desk-btn {
   min-height: 26px;
   padding: 0 8px;
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .kv-grid {
   overflow: hidden;
@@ -63,10 +63,8 @@
   min-height: 30px;
   background: var(--as-soft);
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
 }
 .kv-cell {
   display: flex;
@@ -98,6 +96,7 @@
 .kv-cell .vf-input.desk-field,
 .kv-cell .vf-hl,
 .kv-note.desk-field {
+  /* type: dense */
   height: 100%;
   min-height: 32px;
   border: 0;
@@ -118,6 +117,7 @@
   background: color-mix(in srgb, var(--desk-primary) 6%, transparent);
 }
 .kv-kind.desk-field {
+  /* type: dense */
   min-height: 26px;
   margin-left: 6px;
   padding: 0 6px;
@@ -138,6 +138,7 @@
   opacity: 1;
 }
 .kv-bulk.desk-field {
+  /* type: dense */
   min-height: 220px;
   padding: 10px 12px;
   font-family: var(--as-mono);
@@ -221,7 +222,7 @@
 .as-form-row .vf .vf-hl {
   border: 0;
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .as-form-row .vf:focus-within {
   border-color: var(--desk-field-focus-border);
@@ -252,9 +253,9 @@
 }
 .vf-option-name {
   font-family: var(--as-mono);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 .vf-option-scope {
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
 }

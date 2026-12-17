@@ -9,6 +9,7 @@
   "recent": "Recent",
   "all": "All",
   "none": "No app has that name.",
+  "none.all": "Show all apps",
   "hint": "Enter opens, the arrows move, Escape closes.",
   "tile.cannot": "Cannot open: {reason}",
   "status.cannot": "{name} cannot open: {reason}.",

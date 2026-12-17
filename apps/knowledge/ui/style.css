@@ -14,9 +14,18 @@ body,
   flex-direction: column;
   height: 100%;
 }
+/* The page's header: the title and what the base holds, then the views and the tools. */
 .top {
+  flex: none;
   flex-wrap: wrap;
-  padding-block: var(--desk-space-1);
+  gap: var(--desk-space-2) var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+.top .desk-header-actions {
+  flex: 1 1 auto;
+  justify-content: flex-end;
+  min-width: 0;
 }
 .top .desk-field {
   flex: 1 1 10rem;
@@ -51,15 +60,9 @@ body,
   border-left: var(--desk-border-width) solid var(--desk-border);
   background: var(--desk-card);
 }
-h1 {
-  font-size: var(--desk-text-lg);
-  margin: 0;
-}
 h2 {
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--desk-text-muted);
   margin: 0 0 var(--desk-space-1);
 }
@@ -168,12 +171,19 @@ section {
 .empty {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: var(--desk-space-3);
+  justify-content: safe center;
+  padding: 0;
 }
 .empty p {
   max-width: 40rem;
   margin: 0;
+}
+.empty .desk-error {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+  align-self: center;
 }
 .empty[hidden],
 .note-box[hidden],
@@ -311,15 +321,20 @@ section {
     display: none;
   }
 }
-/* A phone-narrow window keeps the bar to one row: sync and notes stay in the palette. */
+/* A phone-narrow window keeps the header to one row: sync and notes stay in the palette, and the
+   title gives way to the views once there is something to show. */
 @media (max-width: 480px) {
-  .top .desk-bar-title,
+  .kb:not(.is-empty) .top .desk-header-text,
   .top .sync,
   .top .notes {
     display: none;
   }
-  .top {
+  .top,
+  .top .desk-header-actions {
+    flex-wrap: nowrap;
     gap: var(--desk-space-1);
+  }
+  .top {
     padding-inline: var(--desk-space-2);
   }
   .top .desk-field {

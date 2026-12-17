@@ -26,7 +26,7 @@
   width: 100%;
   padding-left: 30px;
   height: var(--desk-control-xs);
-  font-size: var(--desk-text-xs);
+  font-size: var(--desk-text-sm);
 }
 
 .side-body {
@@ -51,10 +51,8 @@
   background: none;
   color: var(--desk-text-muted);
   font: inherit;
-  font-size: var(--desk-text-2xs);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
   cursor: pointer;
   border-radius: var(--desk-radius-sm);
 }
@@ -122,11 +120,12 @@
 }
 
 .side-meta {
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
 }
 
 .side-track {
+  /* type: label */
   display: inline-flex;
   align-items: center;
   gap: 1px;
@@ -181,9 +180,13 @@
   color: var(--desk-primary-foreground);
 }
 
-.welcome-card h1 {
-  margin: var(--desk-space-4) 0 var(--desk-space-1);
-  font-size: var(--desk-text-2xl);
+/* The mark draws the set's icon at its largest (20px), grown to the tile. */
+.welcome-mark .icon {
+  transform: scale(1.6);
+}
+
+.welcome-head {
+  margin-top: var(--desk-space-4);
 }
 
 .welcome-form {
@@ -202,11 +205,7 @@
 }
 
 .welcome-recent h2 {
-  margin: var(--desk-space-6) 0 var(--desk-space-2);
-  font-size: var(--desk-text-xs);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--desk-text-muted);
+  margin-top: var(--desk-space-6);
 }
 
 .desk-row.welcome-repo {
@@ -216,11 +215,11 @@
   width: 100%;
   padding: var(--desk-space-2);
   border: 0;
+  border-top: 1px solid var(--desk-border);
   background: none;
   color: inherit;
   font: inherit;
   text-align: left;
-  border-radius: var(--desk-radius-md);
   cursor: pointer;
 }
 
@@ -228,7 +227,7 @@
   background: var(--gs-softer);
 }
 
-.welcome-repo span {
+.welcome-repo .desk-list-text {
   display: flex;
   flex-direction: column;
 }

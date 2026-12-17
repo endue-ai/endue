@@ -73,7 +73,8 @@ export function createDraw(doc, sheet, t) {
       const header = m.header ?? m.top / 2;
       const footer = m.footer ?? m.bottom / 2;
       const article = doc.createElement("article");
-      article.className = "page";
+      // The person's page sits on the desk's paper (.desk-paper): Ink's page in every theme.
+      article.className = "page desk-paper";
       article.dataset.page = String(index + 1);
       article.dataset.pages = String(pages.length);
       article.setAttribute("aria-label", t("page.label", { page: index + 1, pages: pages.length }));

@@ -126,6 +126,8 @@ export async function mountStudio(ctx, { byteSource, startWorker }) {
     void run(operation).catch(() => {});
   };
   open.addEventListener("click", () => act(() => session.open()));
+  // The empty state's next action is the header's Open image.
+  byId("empty-open").addEventListener("click", () => act(() => session.open()));
   undo.addEventListener("click", () => act(() => session.edit("undo", session.inspect())));
   redo.addEventListener("click", () => act(() => session.edit("redo", session.inspect())));
   exportPng.addEventListener("click", () => act(() => session.export()));
