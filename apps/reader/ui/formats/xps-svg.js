@@ -1,7 +1,7 @@
 // One XPS FixedPage as SVG: Canvas as <g> (render transform, opacity, clip), Path as <path>
 // (geometry, fill rule, solid, gradient and image brushes, strokes), Glyphs as <text> in the page's
 // fonts. Resources resolve through {StaticResource} in scope. Every value is escaped: the SVG is
-// written here, nothing from the file is copied through.
+// written here, nothing from the file is copied through. The person's page, not an icon: icon: own
 import { abbreviated, matrix, numbers, pathGeometry } from "./xps-geometry.js";
 
 /**

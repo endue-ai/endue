@@ -1,8 +1,8 @@
 /* Every colour, font, size, radius and duration of the reader is the theme's: the desk's tokens
-   come from /_desk/tokens.css and the runtime redefines them for the theme in force. The paper and
-   the marks on it are the document's: a page is white in every theme, so its find marks are too. */
+   come from /_desk/tokens.css and the runtime redefines them for the theme in force. A page and a
+   chapter sit on the desk's paper (.desk-paper), Ink's page in every theme, so the find marks on
+   it are the document's own. */
 :root {
-  --reader-paper: #ffffff; /* theme: content */
   --reader-hit: rgb(255 200 0 / 0.45); /* theme: content */
   --reader-hit-current: rgb(255 120 0 / 0.6); /* theme: content */
 }
@@ -19,43 +19,38 @@ body {
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+/* The page header (.desk-header): the document's name and its format, then the quiet tools. */
 header {
-  display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 12px;
-  padding: 6px 12px;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
 }
 
 #heading {
-  min-width: 0;
   flex: 1 1 200px;
 }
 
-h1 {
-  margin: 0;
+/* The tools may shrink below their one row and wrap, so a narrow window never scrolls sideways. */
+#tools {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+#title,
+#detail {
   overflow: hidden;
-  font-size: var(--desk-text-sm);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-#detail,
 #status,
 .quiet {
   margin: 0;
   color: var(--desk-text-muted);
-}
-
-#detail {
-  overflow: hidden;
-  font-size: var(--desk-text-xs);
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 [role="toolbar"],
@@ -72,43 +67,15 @@ h1 {
   gap: 4px 12px;
 }
 
-button,
-input,
-textarea,
 output {
   font: inherit;
   color: inherit;
 }
 
-button {
-  min-height: 24px;
-  padding: 1px 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: transparent;
-  cursor: pointer;
-}
-
-button:hover:not(:disabled) {
-  border-color: var(--desk-ring);
-}
-
-button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-button[aria-expanded="true"] {
-  border-color: var(--desk-ring);
-  background: color-mix(in srgb, var(--desk-primary) 18%, transparent);
-}
-
-input,
-textarea {
-  box-sizing: border-box;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-background);
+/* A pressed or open tool: the hover surface, as a chosen row's (selection is a surface). */
+.desk-btn[aria-pressed="true"],
+.desk-btn[aria-expanded="true"] {
+  background: var(--desk-hover);
 }
 
 #page {
@@ -131,13 +98,12 @@ textarea {
 }
 
 #find {
-  padding: 4px 12px;
+  padding: var(--desk-space-1) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
 }
 
 #find-text {
   width: min(22em, 50vw);
-  padding: 2px 6px;
 }
 
 #find-status {
@@ -183,15 +149,22 @@ textarea {
   margin: 2px 0;
 }
 
+/* A line of the contents, a bookmark or a note: a row with no box, the hover surface when
+   pointed at. */
 #side li button {
   max-width: 100%;
-  border-color: transparent;
+  padding: 2px var(--desk-space-2);
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
   text-align: left;
+  cursor: pointer;
 }
 
-#side li button:hover,
-#side li button:focus-visible {
-  border-color: var(--desk-ring);
+#side li button:hover {
+  background: var(--desk-hover);
 }
 
 #note-form {
@@ -202,8 +175,8 @@ textarea {
 }
 
 #note-text {
+  box-sizing: border-box;
   width: 100%;
-  padding: 4px 6px;
   resize: vertical;
 }
 
@@ -227,7 +200,6 @@ textarea {
   box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--desk-ring) 45%, transparent);
 }
 
-#empty,
 #unlock,
 #details {
   max-width: 34em;
@@ -236,7 +208,8 @@ textarea {
 }
 
 #empty {
-  color: var(--desk-text-muted);
+  max-width: 34em;
+  margin: var(--desk-space-12) auto;
 }
 
 #unlock {
@@ -257,13 +230,10 @@ textarea {
   margin: 0;
 }
 
-#password {
-  padding: 3px 6px;
-}
-
 #details h2 {
   margin: 0 0 4px;
-  font-size: calc(var(--desk-text-sm) + 1px);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
 }
 
 #details dl {
@@ -293,8 +263,6 @@ textarea {
   position: relative;
   flex: none;
   overflow: hidden;
-  background: var(--reader-paper);
-  box-shadow: var(--desk-shadow-sm);
 }
 
 .page > canvas,
@@ -321,7 +289,7 @@ textarea {
 }
 /* The library gives no word positions: the page holding the current match is outlined instead. */
 .page:has(> .page-text mark.current) { outline: 3px solid var(--reader-hit-current); outline-offset: 3px; }
-.page > .page-note { position: absolute; inset: auto 0 0; margin: 0; padding: 4px 8px; background: var(--desk-card); color: var(--desk-text); font-size: var(--desk-text-xs); }
+.page > .page-note { position: absolute; inset: auto 0 0; margin: 0; padding: 4px 8px; background: var(--desk-card); color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 
 /* A page that could not be drawn holds the reader's sentence, not the document's paper. */
 .page[data-failed] {
@@ -350,9 +318,13 @@ textarea {
   fill: #d24f00; /* theme: content */
 }
 
+/* The chapter is the paper itself, the pane's whole width: no edge, corner or shadow. */
 #chapter {
   display: block;
   min-height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
 #chapter[hidden],
@@ -370,8 +342,9 @@ textarea {
 #status {
   min-height: 1.5em;
   margin: 0;
-  padding: 2px 12px;
+  padding: 2px var(--desk-space-3);
   border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
 }
 

@@ -10,11 +10,8 @@
     padding: 3px 10px 2px;
   }
 
-  h1 {
-    overflow: hidden;
+  #title {
     font-size: var(--desk-text-sm);
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   /* The format, length and path: the window is too short for them. */
@@ -44,7 +41,6 @@
   #no-cover {
     width: 64px;
     height: 64px;
-    font-size: var(--desk-text-2xl);
   }
 
   #status {
@@ -87,7 +83,6 @@
   #no-cover {
     width: 96px;
     height: 96px;
-    font-size: var(--desk-text-3xl);
   }
 }
 
@@ -108,6 +103,5 @@
   #no-cover {
     width: 64px;
     height: 64px;
-    font-size: var(--desk-text-2xl);
   }
 }

@@ -50,6 +50,9 @@ export function createView(doc, actions, dnd) {
   const status = byId("status");
   const hidden = /** @type {HTMLButtonElement} */ (byId("toggle-hidden"));
   const empty = byId("empty");
+  // The state panel in place of the tree: what belongs here and, with no folder yet, Add a folder.
+  const emptyState = byId("empty-state");
+  const emptyAdd = byId("empty-add");
   /** @type {Header | undefined} */
   let heading;
   /** @type {Map<string, HTMLElement>} */
@@ -75,6 +78,7 @@ export function createView(doc, actions, dnd) {
   });
 
   byId("add-folder").addEventListener("click", () => actions.addFolder());
+  emptyAdd.addEventListener("click", () => actions.addFolder());
   byId("new-file").addEventListener("click", () => actions.newFile());
   byId("refresh").addEventListener("click", () => actions.refresh());
   hidden.addEventListener("click", () => actions.toggleHidden());
@@ -261,6 +265,7 @@ export function createView(doc, actions, dnd) {
     hidden.setAttribute("aria-pressed", String(header.showHidden));
     hidden.title = header.showHidden ? t("tool.hideDotfiles") : t("tool.showDotfiles");
     empty.textContent = header.folders.length === 0 ? t("empty.noFolders") : t("empty.nothing");
+    emptyAdd.hidden = header.folders.length > 0;
   };
   return {
     header: drawHeader,
@@ -279,7 +284,7 @@ export function createView(doc, actions, dnd) {
       });
       tree.replaceChildren(...nodes);
       tree.tabIndex = picked === null || !items.has(picked) ? 0 : -1;
-      empty.hidden = rows.length > 0;
+      emptyState.hidden = rows.length > 0;
       if (heldFocus) focus(selected);
     },
 

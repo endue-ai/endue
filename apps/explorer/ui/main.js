@@ -1,9 +1,12 @@
 // The explorer app: the folders the person allows as a tree, files opened through the desk. It
 // uses only the public SDK and bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
+import { defineElements } from "@endue-ai/ui";
 import { createExplorer } from "./explorer.js";
 import { createView } from "./view.js";
 import { useMessages } from "./words.js";
+
+defineElements();
 
 defineUiApp({
   async mount(ctx) {

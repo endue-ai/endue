@@ -188,6 +188,7 @@ function tiff(/** @type {Uint8Array} */ b) {
 
 /** SVG: the root element's width and height, else its viewBox. */
 function svg(/** @type {string} */ text) {
+  // The person's SVG file, read for its size: nothing is drawn. icon: own
   const root = text.match(/<svg\b[^>]*>/i)?.[0] ?? "";
   const attr = (/** @type {string} */ name) =>
     root.match(new RegExp(`\\s${name}\\s*=\\s*["']([^"']*)["']`, "i"))?.[1];

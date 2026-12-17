@@ -243,7 +243,8 @@ export function createPages(doc, host, scroller, hooks) {
       drawn.clear();
       boxes = next.pages.map((_, i) => {
         const box = doc.createElement("section");
-        box.className = "page";
+        // A page of the person's document, on the desk's paper (.desk-paper): Ink's page.
+        box.className = "page desk-paper";
         box.setAttribute("aria-label", t("page.n", { n: i + 1 }));
         box.dataset.unit = String(i);
         return box;

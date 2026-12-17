@@ -11,72 +11,42 @@ body {
   flex-direction: column;
   box-sizing: border-box;
   margin: 0;
-  padding: 8px 0 4px;
+  padding: 0 0 var(--desk-space-1);
   background: var(--desk-card);
   color: var(--desk-text);
-  font: calc(var(--desk-text-sm) - 1px)/1.6 var(--desk-font-sans);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
 }
 
+/* The page header (.desk-header): the title and its sentence, then the tools, quiet icon buttons
+   with the set's icons (<desk-icon>). A narrow panel puts the tools under the title. */
 header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 0 12px 6px;
+  flex-wrap: wrap;
+  padding: var(--desk-space-3) var(--desk-space-3) var(--desk-space-2);
   border-bottom: 1px solid var(--desk-border);
 }
 
-h1 {
-  margin: 0;
-  font-size: calc(var(--desk-text-sm) - 1px);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  word-break: keep-all;
-  color: var(--desk-text-muted);
-}
-
 .tools {
-  display: flex;
   gap: 2px;
 }
 
-button {
-  min-width: 24px;
-  height: 24px;
-  padding: 0 6px;
-  border: 1px solid transparent;
-  border-radius: var(--desk-radius-md);
-  background: transparent;
-  color: var(--desk-text-muted);
-  font: inherit;
-  cursor: pointer;
+.tools .desk-icon-btn {
+  --desk-icon-button-size: var(--desk-control-sm);
 }
 
-button:hover {
-  background: var(--desk-background);
-  color: var(--desk-text);
-}
+/* A short window keeps its height for the tree: the header is one line, its sentence gives way. */
+@media (max-height: 420px) {
+  header {
+    flex-wrap: nowrap;
+    padding: var(--desk-space-1) var(--desk-space-3);
+  }
 
-button[aria-pressed="true"] {
-  border-color: var(--desk-primary-text);
-  color: var(--desk-text);
-}
+  header .desk-header-title {
+    font-size: var(--desk-text-sm);
+  }
 
-/* The tools' line icons (index.html), drawn as the rows' are (glyphs.js), in the button's colour. */
-.tool-icon {
-  display: block;
-  width: 16px;
-  height: 16px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.75;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.tool-icon .dot {
-  stroke-width: 3.5;
+  header .desk-header-desc {
+    display: none;
+  }
 }
 
 main {
@@ -107,13 +77,13 @@ header,
   align-items: center;
   gap: 4px;
   box-sizing: border-box;
-  padding: 2px 12px 2px calc(12px + var(--depth, 0) * 14px);
+  padding: 2px var(--desk-space-3) 2px calc(var(--desk-space-3) + var(--depth, 0) * var(--desk-space-4));
   white-space: nowrap;
   cursor: default;
 }
 
 .row:hover {
-  background: var(--desk-background);
+  background: var(--desk-hover);
 }
 
 .row[aria-selected="true"] {
@@ -133,38 +103,11 @@ header,
   text-align: center;
 }
 
-/* The entry's icon (file-icons.js, glyphs.js): its tone is a theme colour, its body a faint wash of it. */
+/* The entry's icon (file-icons.js, glyphs.js): an icon of the set in the muted text colour, as a
+   secondary control's is. Colour belongs to the star, so a file's kind has none. */
 .icon {
-  flex: none;
-  width: 16px;
-  height: 16px;
   margin-right: 2px;
   color: var(--desk-text-muted);
-}
-
-.icon .body {
-  fill: currentColor;
-  fill-opacity: 0.16;
-}
-
-.icon[data-glyph="more"] {
-  stroke-width: 3;
-}
-
-.icon[data-tone="accent"] { color: var(--desk-primary-text); }
-.icon[data-tone="warning"] { color: var(--desk-warning-text); }
-.icon[data-tone="1"] { color: var(--desk-chart-1); }
-.icon[data-tone="2"] { color: var(--desk-chart-2); }
-.icon[data-tone="3"] { color: var(--desk-chart-3); }
-.icon[data-tone="4"] { color: var(--desk-chart-4); }
-.icon[data-tone="5"] { color: var(--desk-chart-5); }
-.icon[data-tone="6"] { color: var(--desk-chart-6); }
-.icon[data-tone="7"] { color: var(--desk-chart-7); }
-.icon[data-tone="8"] { color: var(--desk-chart-8); }
-
-.is-hidden > .icon,
-.kind-symlink > .icon {
-  opacity: 0.6;
 }
 
 .name {
@@ -191,7 +134,7 @@ header,
 .detail,
 .error {
   flex: none;
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
 }
 
@@ -203,14 +146,11 @@ header,
   animation: spin calc(var(--desk-motion-slow) * 2.5) linear infinite;
 }
 
-#empty,
 #status {
-  margin: 4px 12px 0;
+  min-height: 1.5em;
+  margin: var(--desk-space-1) var(--desk-space-3) 0;
   color: var(--desk-text-muted);
-}
-
-#status {
-  min-height: 1.6em;
+  font-size: var(--desk-text-xs);
 }
 
 :focus-visible {
@@ -238,15 +178,16 @@ header,
   flex: 0 1 40%;
   min-height: 120px;
   overflow: auto;
-  padding: 10px 12px;
+  padding: var(--desk-space-3);
   border-top: 1px solid var(--desk-border);
   background: var(--desk-background);
 }
 
-.preview-tools { display: flex; align-items: center; gap: 4px; }
-#preview-title { flex: 1; min-width: 0; margin: 0; font-size: calc(var(--desk-text-sm) - 1px); overflow-wrap: anywhere; }
-#preview-detail { margin: 4px 0 8px; color: var(--desk-text-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
+.preview-tools { display: flex; align-items: center; gap: var(--desk-space-1); }
+#preview-title { flex: 1; min-width: 0; margin: 0; font-size: var(--desk-text-sm); font-weight: 600; overflow-wrap: anywhere; }
+#preview-detail { margin: var(--desk-space-1) 0 var(--desk-space-2); color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
 #preview-content { color: var(--desk-text-muted); overflow: auto; }
+/* A file's own text, as a code editor shows it. type: dense */
 #preview-content pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--desk-text); font: var(--desk-text-xs)/1.6 var(--desk-font-mono); }
 #preview-content p { margin: 0 0 8px; }
 #preview-content img { display: block; max-width: 100%; max-height: 280px; margin: auto; object-fit: contain; }
@@ -273,6 +214,9 @@ header,
   display: block;
   width: 100%;
   height: auto;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
   padding: calc(var(--desk-row-padding-y) / 2) var(--desk-row-padding-x);
   border: 0;
   line-height: 1.4;
@@ -285,8 +229,8 @@ header,
 #find {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 6px 12px;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-2) var(--desk-space-3);
   border-bottom: 1px solid var(--desk-border);
 }
 
@@ -299,7 +243,6 @@ header,
 #find-query {
   flex: 1;
   min-width: 0;
-  height: 24px;
   box-sizing: border-box;
   font: inherit;
 }
@@ -315,8 +258,8 @@ header,
 .found {
   display: flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 12px;
+  gap: var(--desk-space-2);
+  padding: 2px var(--desk-space-3);
   white-space: nowrap;
   cursor: default;
 }
@@ -333,5 +276,11 @@ header,
   overflow: hidden;
   text-overflow: ellipsis;
   color: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
+  font-size: var(--desk-text-xs);
+}
+
+/* A pressed or open tool: the hover surface, as a chosen row's (selection is a surface). */
+.desk-btn[aria-pressed="true"],
+.desk-btn[aria-expanded="true"] {
+  background: var(--desk-hover);
 }

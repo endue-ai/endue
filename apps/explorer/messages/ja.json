@@ -1,6 +1,7 @@
 {
   "title": "エクスプローラー",
   "heading": "ファイル",
+  "intro": "許可したフォルダとそのファイル。",
   "command.open": "エクスプローラーを表示",
   "command.reveal": "使用中のファイルをエクスプローラーで表示",
   "command.refresh": "エクスプローラーを更新",

@@ -1,5 +1,5 @@
 // Fills as CSS backgrounds (solid, linear and radial gradients, pictures) and lines as SVG strokes
-// with dashes and arrow heads.
+// with dashes and arrow heads: the slide's own drawing, not an icon (icon: own).
 import { arrowHead } from "../geometry.js";
 
 /**

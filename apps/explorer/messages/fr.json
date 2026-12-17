@@ -1,6 +1,7 @@
 {
   "title": "Explorateur",
   "heading": "Explorateur",
+  "intro": "Les dossiers que vous avez autorisés et leurs fichiers.",
   "command.open": "Afficher l’explorateur",
   "command.reveal": "Repérer le fichier en cours dans l’explorateur",
   "command.refresh": "Actualiser l’explorateur",

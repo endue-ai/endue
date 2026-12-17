@@ -12,27 +12,27 @@
     <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
-    <header>
-      <div id="heading">
-        <h1 id="name">No image open</h1>
-        <p id="summary">
+    <header class="desk-header">
+      <div id="heading" class="desk-header-text">
+        <h1 id="name" class="desk-header-title">No image open</h1>
+        <p id="summary" class="desk-header-desc">
           <span id="format"></span>
           <span id="position" data-label="position.label"></span>
         </p>
       </div>
-      <div id="toolbar" role="toolbar" data-label="toolbar.label" aria-controls="stage">
-        <button type="button" id="previous" class="desk-icon-btn" data-label="previous.label" data-tip="previous.tip">‹</button>
-        <button type="button" id="next" class="desk-icon-btn" data-label="next.label" data-tip="next.tip">›</button>
+      <div id="toolbar" class="desk-header-actions" role="toolbar" data-label="toolbar.label" aria-controls="stage">
+        <button type="button" id="previous" class="desk-icon-btn" data-label="previous.label" data-tip="previous.tip"><desk-icon name="chevron-left"></desk-icon></button>
+        <button type="button" id="next" class="desk-icon-btn" data-label="next.label" data-tip="next.tip"><desk-icon name="chevron-right"></desk-icon></button>
         <span class="gap" aria-hidden="true"></span>
-        <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoomOut.label" data-tip="zoomOut.tip">−</button>
+        <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoomOut.label" data-tip="zoomOut.tip"><desk-icon name="minus"></desk-icon></button>
         <output id="zoom-level" data-label="zoom.label">100%</output>
-        <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoomIn.label" data-tip="zoomIn.tip">+</button>
+        <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoomIn.label" data-tip="zoomIn.tip"><desk-icon name="plus"></desk-icon></button>
         <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet" data-tip="fit.tip" data-t="fit.label">Fit</button>
         <button type="button" id="zoom-actual" class="desk-btn desk-btn-quiet" data-tip="actual.tip">100%</button>
         <span class="gap" aria-hidden="true"></span>
-        <button type="button" id="rotate-left" class="desk-icon-btn" data-label="rotateLeft.label" data-tip="rotateLeft.label">⟲</button>
-        <button type="button" id="rotate-right" class="desk-icon-btn" data-label="rotateRight.label" data-tip="rotateRight.label">⟳</button>
-        <button type="button" id="flip" class="desk-icon-btn" data-label="flip.label" aria-pressed="false" data-tip="flip.tip">⇋</button>
+        <button type="button" id="rotate-left" class="desk-icon-btn" data-label="rotateLeft.label" data-tip="rotateLeft.label"><desk-icon name="rotate-ccw"></desk-icon></button>
+        <button type="button" id="rotate-right" class="desk-icon-btn" data-label="rotateRight.label" data-tip="rotateRight.label"><desk-icon name="rotate-cw"></desk-icon></button>
+        <button type="button" id="flip" class="desk-icon-btn" data-label="flip.label" aria-pressed="false" data-tip="flip.tip"><desk-icon name="flip"></desk-icon></button>
         <span class="gap" aria-hidden="true"></span>
         <button type="button" id="compare" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-expanded="false" aria-controls="compare-pick" data-tip="compare.tip" data-t="compare.label">Compare</button>
         <label id="compare-pick" hidden>

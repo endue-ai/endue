@@ -56,6 +56,7 @@ export function imageType(b) {
   if (startsWith(b, [0x49, 0x49, 0x2a, 0]) || startsWith(b, [0x4d, 0x4d, 0, 0x2a]))
     return "image/tiff";
   const head = utf8(b.subarray(0, 256)).trimStart();
+  // A picture in the deck that is an SVG file, known by its bytes: nothing is drawn. icon: own
   if (head.startsWith("<svg") || (head.startsWith("<?xml") && head.includes("<svg")))
     return "image/svg+xml";
   return "";

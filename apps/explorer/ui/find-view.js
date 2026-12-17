@@ -122,7 +122,9 @@ export function findView(doc, actions, back) {
     reveal.type = "button";
     reveal.className = "desk-icon-btn";
     reveal.tabIndex = -1;
-    reveal.textContent = "↗";
+    const icon = doc.createElement("desk-icon");
+    icon.setAttribute("name", "pop-out");
+    reveal.append(icon);
     wording(reveal, found.name);
     item.append(name, folder, reveal);
     item.addEventListener("focus", () => item.setAttribute("aria-selected", "true"));

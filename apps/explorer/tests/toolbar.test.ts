@@ -5,6 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { hasIcon } from "../../../packages/ui/src/icons";
 import { label } from "../ui/label.js";
 import { words } from "./english";
 
@@ -16,7 +17,7 @@ label(document);
 const tools = [...document.querySelectorAll<HTMLButtonElement>("[role=toolbar] button")];
 
 describe("the toolbar", () => {
-  it("draws each tool as a line icon with a name, never a text glyph", () => {
+  it("draws each tool as an icon of the desk's set with a name, never a text glyph", () => {
     expect(tools.map((tool) => [tool.id, tool.getAttribute("aria-label")])).toEqual([
       ["add-folder", words["tool.addFolder"]],
       ["new-file", words["tool.newFile"]],
@@ -26,16 +27,16 @@ describe("the toolbar", () => {
     ]);
     for (const tool of tools) {
       expect(tool.textContent?.trim(), tool.id).toBe("");
-      const icon = tool.querySelector("svg");
-      expect(icon?.getAttribute("aria-hidden"), tool.id).toBe("true");
-      expect(icon?.getAttribute("viewBox"), tool.id).toBe("0 0 24 24");
-      expect(icon?.querySelectorAll("path").length, tool.id).toBeGreaterThan(0);
+      expect(tool.querySelector("svg"), tool.id).toBeNull();
+      const icon = tool.querySelector("desk-icon");
+      expect(hasIcon(icon?.getAttribute("name") ?? ""), tool.id).toBe(true);
+      expect(icon?.hasAttribute("label"), tool.id).toBe(false);
     }
   });
 
   it("shows New file as a page with a plus, and Add a folder as a folder with one", () => {
-    expect(document.querySelector("#new-file svg")?.getAttribute("data-icon")).toBe("file-plus");
-    expect(document.querySelector("#add-folder svg")?.getAttribute("data-icon")).toBe(
+    expect(document.querySelector("#new-file desk-icon")?.getAttribute("name")).toBe("file-plus");
+    expect(document.querySelector("#add-folder desk-icon")?.getAttribute("name")).toBe(
       "folder-plus",
     );
   });

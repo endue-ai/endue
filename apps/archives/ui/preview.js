@@ -26,6 +26,7 @@ export function imageType(head, name) {
   if (at(head, 0, "RIFF") && at(head, 8, "WEBP")) return "image/webp";
   if (
     /\.svgz?$/i.test(name) ||
+    // icon: own (an SVG file's own text, sniffed; not an icon drawn)
     /^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*<svg[\s>]/.test(
       new TextDecoder().decode(head.subarray(0, 512)),
     )
