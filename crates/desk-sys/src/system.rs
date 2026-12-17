@@ -3,8 +3,9 @@
 //! restart, shut down, log out and a screenshot. ED-05 (ADR 0471) adds Wi-Fi, Bluetooth, the
 //! brightness, do-not-disturb, keeping the computer awake and opening a pane of the system's settings
 //! (`more`), ADR 0625 the free space on the disk (`disk`), and ED-30 (ADR 0660) the sound output
-//! device, the keyboard input source and the media keys (`choice`); where the OS offers no
-//! supported way, the call is `unsupported`. Who may read or change
+//! device, the keyboard input source and the media keys (`choice`), and ADR 0793 what the computer
+//! is and how it is doing (`machine`); where the OS offers no supported way, the call is
+//! `unsupported`. Who may read or change
 //! what is decided above this crate, by group; here a [`System`] only does it.
 //!
 //! `os()` is macOS's own tools (`mac`), Linux's (`linux`, ADR 0492) and Windows's own calls
@@ -27,6 +28,10 @@ pub mod mac;
 mod mac_audio;
 pub mod mac_keys;
 pub mod mac_more;
+pub mod machine;
+pub mod machine_linux;
+pub mod machine_mac;
+pub mod machine_windows;
 mod more;
 pub mod windows;
 #[cfg(windows)]
@@ -35,6 +40,7 @@ mod windows_os;
 pub use choice::{Choice, Choices, Media, not_listed};
 pub use disk::{Disk, disk_of, home_disk};
 pub use linux_power::power_from;
+pub use machine::{Load, Machine, Pressure};
 pub use more::{
     Bluetooth, BluetoothDevice, Pane, Privacy, Wifi, mac_privacy, no_way, windows_privacy,
 };
@@ -196,6 +202,17 @@ pub trait System: Send + Sync {
     /// same way.
     fn disk(&self) -> Result<Disk, Error> {
         home_disk()
+    }
+
+    /// What the computer is (ADR 0793): its OS, model, chip, cores and memory. It does not change
+    /// while the desk runs, so a caller reads it once.
+    fn machine(&self) -> Result<Machine, Error> {
+        machine::untold("what this computer is")
+    }
+
+    /// How the computer is doing now (ADR 0793): time since start, load and memory in use.
+    fn load(&self) -> Result<Load, Error> {
+        machine::untold("how this computer is doing")
     }
 }
 
