@@ -6,11 +6,15 @@
 
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use desk_brain::{ContentPart, ImageMediaType, decode};
 use serde_json::{Value, json};
 
 use crate::ollama;
+
+/// The runs that wrote pictures, so each names its files apart.
+static RUNS: AtomicU64 = AtomicU64::new(0);
 
 /// Where a picture stood in the words, in the conversation the brain keeps.
 pub const PICTURE: &str = "(picture)";
@@ -85,6 +89,8 @@ impl Files {
     /// Write every picture of `messages` into `folder` and name each in its message's words, so
     /// the transcript tells the program which file to read. The messages lose their `images`.
     pub fn write(folder: &Path, messages: &[Value]) -> Result<(Self, Vec<Value>), String> {
+        // Each run's own names: runs side by side in one folder never share a file (ADR 0794).
+        let run = RUNS.fetch_add(1, Ordering::Relaxed) + 1;
         let mut files = Self::default();
         let mut out = Vec::with_capacity(messages.len());
         for message in messages {
@@ -102,7 +108,11 @@ impl Files {
                     continue;
                 };
                 let kind = ImageMediaType::sniff(&bytes).unwrap_or(ImageMediaType::ImagePng);
-                let name = format!("picture-{}.{}", files.paths.len() + 1, kind.extension());
+                let name = format!(
+                    "picture-{run}-{}.{}",
+                    files.paths.len() + 1,
+                    kind.extension()
+                );
                 let path = folder.join(&name);
                 fs::write(&path, &bytes).map_err(|e| format!("{name} cannot be written: {e}"))?;
                 files.paths.push(path);
@@ -159,14 +169,14 @@ mod tests {
         fs::create_dir_all(&folder).unwrap();
         let (files, messages) = Files::write(&folder, &[user(&parts(), true)]).unwrap();
         let path = files.paths[0].clone();
-        assert!(path.ends_with("picture-1.png") && path.is_file());
+        let name = path.file_name().unwrap().to_string_lossy().into_owned();
+        assert!(name.starts_with("picture-") && name.ends_with("-1.png"));
+        assert!(path.is_file());
         assert!(messages[0].get("images").is_none());
-        assert!(
-            messages[0]["content"]
-                .as_str()
-                .unwrap()
-                .contains("picture-1.png")
-        );
+        assert!(messages[0]["content"].as_str().unwrap().contains(&name));
+        // Another run in the same folder names its picture apart.
+        let (again, _) = Files::write(&folder, &[user(&parts(), true)]).unwrap();
+        assert_ne!(again.paths[0], path);
         drop(files);
         assert!(!path.exists());
         let _ = fs::remove_dir_all(&folder);

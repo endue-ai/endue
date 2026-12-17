@@ -144,12 +144,14 @@ impl Conversation {
         // result then goes back under the lease acquired again, not by running the turn again.
         for again in [false, true] {
             let lease_id = state.lease.ensure().map_err(|e| lease_stop(state, e))?;
-            match self.brain.submit_tool_result(
-                session,
-                turn_id,
-                &request(lease_id),
-                &mut |event| held.on(sink, event),
-            ) {
+            let started = std::time::Instant::now();
+            let answered =
+                self.brain
+                    .submit_tool_result(session, turn_id, &request(lease_id), &mut |event| {
+                        held.on(sink, event)
+                    });
+            self.timed(sink.turn, "answer", started);
+            match answered {
                 Ok(_) => return Ok(()),
                 Err(f) if !again && f.code() == Some(BrainErrorCode::LeaseExpired) => {
                     state.lease.refused(f);

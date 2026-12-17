@@ -8,6 +8,7 @@ use std::ffi::OsString;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use desk_brain::{BrainErrorCode, BrainFailure, StopReason};
@@ -23,10 +24,16 @@ use crate::pictures::Files;
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(180);
 /// How long a reachability answer is kept, so brain.status does not start a program every time.
 const REACH_KEPT: Duration = Duration::from_secs(30);
-/// The file the answer is written to, in the brain's folder.
-const LAST: &str = "codex-answer.txt";
-/// The answer's schema, in the brain's folder.
-const SCHEMA: &str = "codex-schema.json";
+/// The runs of this process, so runs side by side in one folder never share a file (ADR 0794).
+static RUNS: AtomicU64 = AtomicU64::new(0);
+
+/// Run `run`'s files in the brain's folder: the one its answer is written to, and its schema.
+fn files_of(run: u64) -> (String, String) {
+    (
+        format!("codex-answer-{run}.txt"),
+        format!("codex-schema-{run}.json"),
+    )
+}
 
 /// Which Codex to run, and with which model.
 #[derive(Debug, Clone, PartialEq)]
@@ -98,10 +105,12 @@ impl Model for Codex {
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
         let schema = schema(tools, required);
-        let last = self.folder.join(LAST);
-        let _ = fs::remove_file(&last);
+        let (last_name, schema_name) = files_of(RUNS.fetch_add(1, Ordering::Relaxed) + 1);
+        let last = self.folder.join(&last_name);
+        let schema_file = self.folder.join(&schema_name);
+        let _gone = Gone([last.clone(), schema_file.clone()]);
         if let Some(schema) = &schema {
-            fs::write(self.folder.join(SCHEMA), schema).map_err(|e| {
+            fs::write(&schema_file, schema).map_err(|e| {
                 BrainFailure::Protocol(format!("the schema cannot be written: {e}"))
             })?;
         }
@@ -109,7 +118,8 @@ impl Model for Codex {
         // --image (ADR 0466); they are removed when `files` drops, after the run.
         let (files, messages) =
             Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
-        let mut args = arguments(&self.options, schema.is_some());
+        let named = schema.is_some().then_some(schema_name.as_str());
+        let mut args = arguments(&self.options, &last_name, named);
         let dash = args.pop();
         for path in &files.paths {
             args.extend(["--image".to_owned(), path.display().to_string()]);
@@ -169,9 +179,21 @@ impl Model for Codex {
     }
 }
 
-/// The arguments of one answer: a read-only sandbox, so Codex never acts on its own; the prompt is
-/// read from stdin (`-`).
-pub(crate) fn arguments(options: &CodexOptions, schema: bool) -> Vec<String> {
+/// A run's files, removed once its answer was read.
+struct Gone([PathBuf; 2]);
+
+impl Drop for Gone {
+    fn drop(&mut self) {
+        for path in &self.0 {
+            let _ = fs::remove_file(path);
+        }
+    }
+}
+
+/// The arguments of one answer: a read-only sandbox, so Codex never acts on its own; the answer
+/// goes to the file `last`, shaped by the schema in the file `schema`; the prompt is read from
+/// stdin (`-`).
+pub(crate) fn arguments(options: &CodexOptions, last: &str, schema: Option<&str>) -> Vec<String> {
     let mut args: Vec<String> = [
         "exec",
         "--skip-git-repo-check",
@@ -180,12 +202,12 @@ pub(crate) fn arguments(options: &CodexOptions, schema: bool) -> Vec<String> {
         "--color",
         "never",
         "--output-last-message",
-        LAST,
+        last,
     ]
     .map(str::to_owned)
     .into();
-    if schema {
-        args.extend(["--output-schema".to_owned(), SCHEMA.to_owned()]);
+    if let Some(schema) = schema {
+        args.extend(["--output-schema".to_owned(), schema.to_owned()]);
     }
     if let Some(model) = &options.model {
         args.extend(["--model".to_owned(), model.clone()]);

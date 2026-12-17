@@ -60,6 +60,8 @@ pub trait BrainConnections: Send + Sync {
 #[derive(Clone, Default)]
 pub struct Brains {
     endue: Option<Arc<dyn Brain>>,
+    /// endue AI answers in words only: its Eris runs none of the desk's tools (ADR 0794).
+    endue_words: bool,
     echo: Option<Arc<dyn Brain>>,
     claude: Option<Arc<dyn Brain>>,
     codex: Option<Arc<dyn Brain>>,
@@ -75,6 +77,14 @@ impl Brains {
     /// endue AI: the brain behind the person's endue ID.
     pub fn with_endue(mut self, brain: Arc<dyn Brain>) -> Self {
         self.endue = Some(brain);
+        self
+    }
+
+    /// endue AI as a brain that answers in words only (the person's Eris on endue AI, FT-01): a
+    /// turn that offers the desk's tools goes straight to the brain after it (ADR 0794).
+    pub fn with_endue_words(mut self, brain: Arc<dyn Brain>) -> Self {
+        self.endue = Some(brain);
+        self.endue_words = true;
         self
     }
 
@@ -331,6 +341,7 @@ impl BrainChoice {
         let options = BrainOptions {
             state_file: self.brains.folder.as_ref().map(|folder| folder.join(file)),
             mode,
+            words_only: key == "endue" && self.brains.endue_words,
             connection,
             ..self.brains.options.clone()
         };

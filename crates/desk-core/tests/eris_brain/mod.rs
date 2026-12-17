@@ -17,7 +17,7 @@ use desk_brain::{
     TurnCompletedEvent, TurnEvent, TurnRequest, TurnStartedEvent,
 };
 use desk_brain_endue::HttpBrain;
-use desk_core::{BrainOptions, Core, Delivery, LocalAgents, LocalAgentsOptions};
+use desk_core::{BrainOptions, Brains, Core, Delivery, LocalAgents, LocalAgentsOptions};
 use serde_json::{Value, json};
 
 pub const MAIL: &str = "example.mail";
@@ -145,18 +145,29 @@ pub fn core_on(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Deliv
     core_with(brain, home, None)
 }
 
+/// `core_on`, choosing among `brains` as the desk does (ADR 0094, ADR 0712).
+pub fn core_choosing(brains: Brains, home: &Path) -> (Arc<Core>, Receiver<Delivery>) {
+    build(Talks::Choosing(Box::new(brains)), home, None, false, None)
+}
+
+/// What a test core talks to: one brain, or the desk's choice among several.
+enum Talks {
+    One(Arc<dyn Brain>),
+    Choosing(Box<Brains>),
+}
+
 /// `core_on`, with the agent programs in `bin` on this computer when it is given (ADR 0110).
 pub fn core_with(
     brain: Arc<dyn Brain>,
     home: &Path,
     bin: Option<PathBuf>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
-    build(brain, home, bin, false, None)
+    build(Talks::One(brain), home, bin, false, None)
 }
 
 /// `core_on`, keeping Eris's memory under `home` (ADR 0096).
 pub fn core_remembering(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Delivery>) {
-    build(brain, home, None, true, None)
+    build(Talks::One(brain), home, None, true, None)
 }
 
 /// `core_on`, with the decision model answering `decisions` for a signed-in desk (ADR 0462).
@@ -166,11 +177,17 @@ pub fn core_deciding(
     decisions: Arc<dyn desk_intent::Decide>,
     thresholds: desk_intent::Thresholds,
 ) -> (Arc<Core>, Receiver<Delivery>) {
-    build(brain, home, None, false, Some((decisions, thresholds)))
+    build(
+        Talks::One(brain),
+        home,
+        None,
+        false,
+        Some((decisions, thresholds)),
+    )
 }
 
 fn build(
-    brain: Arc<dyn Brain>,
+    talks: Talks,
     home: &Path,
     bin: Option<PathBuf>,
     memory: bool,
@@ -197,7 +214,10 @@ fn build(
     if memory {
         core = core.with_memory_dir(home.join("data/memory"));
     }
-    let mut core = core.with_brain(brain, options);
+    let mut core = match talks {
+        Talks::One(brain) => core.with_brain(brain, options),
+        Talks::Choosing(brains) => core.with_brains((*brains).with_options(options)),
+    };
     if let Some((decide, thresholds)) = decisions {
         core = core.with_decisions(decide, thresholds);
     }
