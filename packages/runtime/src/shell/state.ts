@@ -23,8 +23,10 @@ import type { SweepState } from "../sweep/model";
 import { type EndueState, emptyEndue } from "../system/endue-ids";
 import type { Adopted, DrawerItem, WmView } from "../wm/types";
 import { emptyView } from "../wm/view";
+import type { SaidMark } from "./agent-said-marks";
 import type { Edge } from "./away";
 import type { Lang } from "./copy";
+import type { TalkReply } from "./talk-reply";
 import type { AgentSend } from "./talk-send";
 import type { WindowFolder } from "./window-folders";
 
@@ -141,6 +143,13 @@ export interface DeskState {
   windowFolders: WindowFolder[];
   /** Lines the talk line sent straight to an agent, the latest per agent (`shell/talk-send.ts`). */
   agentSends: AgentSend[];
+  /**
+   * Each agent's latest answer the person has seen or put away, by the view of its window
+   * (`shell/agent-said-marks.ts`, ADR 0796): seen folds its bubble; gone takes it away.
+   */
+  agentSaidMarks: Record<string, SaidMark>;
+  /** The answer the next line to its agent follows up (`shell/talk-reply.ts`), or null. */
+  talkReply: TalkReply | null;
   /**
    * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
    * many runs need the person (desk.fleet.attention's total).
@@ -296,6 +305,8 @@ export function emptyState(lang: Lang): DeskState {
     localSteps: {},
     windowFolders: [],
     agentSends: [],
+    agentSaidMarks: {},
+    talkReply: null,
     fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],

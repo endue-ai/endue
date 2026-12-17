@@ -153,6 +153,7 @@
 .talk-with > .attach-chips[hidden] { display: none; }
 .talk-chip,
 .talk-context,
+.talk-reply,
 .talk-with .attach-chip {
   display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%;
   border-radius: var(--radius-full);
@@ -166,11 +167,17 @@
 .talk-chip-pin { min-width: 0; padding: 0 var(--space-1) 0 var(--space-2); background: transparent; box-shadow: none; }
 .talk-chip-pin:hover:not(:disabled) { background: transparent; }
 .talk-chip-text,
-.talk-context-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.talk-context-text,
+.talk-reply-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .talk-chip-clear { flex: none; width: var(--space-5); height: var(--space-5); border-color: transparent; border-radius: var(--radius-full); background: transparent; }
-.talk-context { gap: var(--space-1); padding: 0 var(--space-1) 0 var(--space-2); color: var(--desk-text-muted); cursor: default; }
-.talk-context:hover { background: var(--desk-card); }
-.talk-context-lead { display: grid; flex: none; place-items: center; }
+.talk-context,
+.talk-reply { gap: var(--space-1); padding: 0 var(--space-1) 0 var(--space-2); color: var(--desk-text-muted); cursor: default; }
+.talk-context:hover,
+.talk-reply:hover { background: var(--desk-card); }
+.talk-context-lead,
+.talk-reply-lead { display: grid; flex: none; place-items: center; }
+/* The answer a line follows up (talk-reply.ts, ADR 0796): at most a third of the line. */
+.talk-reply { max-width: min(100%, 360px); }
 .talk-context-thumb { width: var(--space-8); height: var(--space-5); border-radius: var(--radius-sm); object-fit: cover; }
 
 /* A pill placed high opens downwards: the same stack, turned over. */
@@ -186,5 +193,6 @@
   .talk-pill.is-open[data-listed] .talk-tray,
   .talk-chip,
   .talk-context,
+  .talk-reply,
   .talk-with .attach-chip { border: 1px solid CanvasText; }
 }

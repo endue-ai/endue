@@ -83,7 +83,8 @@ test("a long answer wraps inside its bubble, three lines at most, the whole of i
   await page.mouse.move(720, 860);
   await answered(page, { state: "done", said: LONG, took: 7_400 });
   await expect(said(page)).toBeVisible();
-  await expect(said(page).locator(".agent-float-said-head")).toHaveText("답함 · 7.4초");
+  await expect(said(page).locator(".agent-float-said-chip")).toHaveText("답함");
+  await expect(said(page).locator(".agent-float-said-meta")).toHaveText("방금 · 7.4초");
   await shot(page, "said-long");
   const { bubble, line, height, face } = await page.evaluate(() => {
     const b = document.querySelector<HTMLElement>(".agent-float-said");
@@ -97,14 +98,14 @@ test("a long answer wraps inside its bubble, three lines at most, the whole of i
     return { bubble: box(b), line: box(l), height: lh, face: box(f) };
   });
   if (!bubble || !line || !face) throw new Error("no bubble");
-  expect(bubble.w).toBeLessThanOrEqual(280.5);
+  expect(bubble.w).toBeLessThanOrEqual(300.5);
   expect(line.r).toBeLessThanOrEqual(bubble.r);
   expect(line.l).toBeGreaterThanOrEqual(bubble.l);
   // Three lines, no more, and more than one: the answer wrapped.
   expect(line.h).toBeGreaterThan(height * 1.5);
   expect(line.h).toBeLessThanOrEqual(height * 3 + 1);
   expect(bubble.l).toBeGreaterThan(face.l + face.w / 2);
-  await expect(said(page)).toHaveAttribute("title", LONG);
+  await expect(said(page).locator(".agent-float-said-main")).toHaveAttribute("title", LONG);
   await expect(said(page)).toHaveAttribute("data-side", "right");
 });
 
@@ -117,7 +118,9 @@ test("a failure with no reason says that none came", async ({ page }) => {
   await answered(page, { state: "failed", said: "", took: 800 });
   await expect(said(page)).toHaveAttribute("data-state", "failed");
   await shot(page, "said-no-reason");
-  await expect(said(page)).toHaveText("실패 · 0.8초이유를 받지 못했어요. 눌러서 대화를 보세요.");
+  await expect(said(page).locator(".agent-float-said-main")).toHaveText(
+    "실패방금 · 0.8초이유를 받지 못했어요. 눌러서 대화를 보세요.",
+  );
 });
 
 test("at the desk's right edge the bubble stands left of the face", async ({ page }) => {

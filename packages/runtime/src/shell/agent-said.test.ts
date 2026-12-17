@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // What an agent Eris asked answered, beside its face (ADR 0770): her thread to it raises its
-// profile, the bubble says it answered, how long it took and its reply's first line, or that it
+// profile, the bubble says it answered, how long it took and its reply's gist, or that it
 // failed and why, or that no reason came (ADR 0793); it goes with the thread, hides while the screen
 // is shared, stands left of the face at the desk's right edge, and a press opens the session the
 // answer is in.
@@ -16,7 +16,7 @@ import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
 import { mountAgentFloats } from "./agent-floats";
 import { windowShowing } from "./agent-ref";
-import { agentSaid, saidHead, saidLine, sideOf } from "./agent-said";
+import { agentSaid, saidChip, saidLine, saidMeta, sideOf } from "./agent-said";
 import type { ShellCtx } from "./context";
 import { emptyState, Store } from "./state";
 import { Ticker } from "./ticker";
@@ -90,7 +90,8 @@ function setup() {
   } as unknown as ShellCtx;
   cleanups.push(mountAgentFloats(shell, ctx), () => ticker.dispose());
   const bubble = () => shell.querySelector<HTMLElement>(".agent-float-said");
-  return { shell, store, bubble, attention };
+  const part = (selector: string) => bubble()?.querySelector(selector)?.textContent;
+  return { shell, store, bubble, part, attention };
 }
 
 const settle = () => new Promise((r) => setTimeout(r, 0));
@@ -103,12 +104,16 @@ describe("what an agent answered, by its face", () => {
       ...s,
       erisTasks: [task([row({ state: "done", gist: "네, 잘 들립니다.", took: 18_800 })])],
     };
-    expect(agentSaid(done, "local:codex")).toEqual({
+    const said = agentSaid(done, "local:codex");
+    expect(said).toEqual({
+      id: "task:3:agent:codex",
       state: "done",
       line: "네, 잘 들립니다.",
       took: 18_800,
     });
-    expect(saidHead("ko", { state: "done", line: "", took: 18_800 })).toBe("답함 · 18.8초");
+    expect(saidChip("ko", { state: "done" })).toBe("답함");
+    if (said) expect(saidMeta("ko", said)).toBe("18.8초");
+    if (said) expect(saidMeta("ko", said, 150_000)).toBe("2분 전 · 18.8초");
     const failed = {
       ...s,
       erisTasks: [
@@ -119,14 +124,17 @@ describe("what an agent answered, by its face", () => {
       state: "failed",
       line: "Not inside a trusted directory",
     });
-    expect(saidHead("en", { state: "failed", line: "", took: 28_900 })).toBe("failed · 28.9 s");
+    expect(saidChip("en", { state: "failed" })).toBe("failed");
+    expect(saidMeta("en", { id: "x", state: "failed", line: "", took: 28_900 }, 0)).toBe(
+      "just now · 28.9 s",
+    );
     expect(agentSaid({ ...done, erisThreads: [thread({ phase: "back" })] }, "local:codex")).toBe(
       undefined,
     );
   });
 
   it("raises the face her thread goes to and shows the bubble on it, which opens the session", async () => {
-    const { store, bubble, attention } = setup();
+    const { store, bubble, part, attention } = setup();
     store.set({ erisThreads: [thread()], erisTasks: [task([row({})])] });
     await settle();
     expect(store.get().floats).toEqual([{ view: "local:codex", raised: true }]);
@@ -141,7 +149,9 @@ describe("what an agent answered, by its face", () => {
     await settle();
     expect(bubble()?.hidden).toBe(false);
     expect(bubble()?.dataset.state).toBe("done");
-    expect(bubble()?.textContent).toBe("답함 · 18.8초네, 잘 들립니다.");
+    expect(part(".agent-float-said-chip")).toBe("답함");
+    expect(part(".agent-float-said-meta")).toBe("방금 · 18.8초");
+    expect(part(".agent-float-said-line")).toBe("네, 잘 들립니다.");
     // While the screen is shared, it hides; back again after.
     attention.take({ ...attention.now(), hud: false });
     await settle();
@@ -185,8 +195,10 @@ describe("what an agent answered, by its face", () => {
       ],
     };
     expect(agentSaid(done, "local:codex")).toEqual({
+      id: "send:50",
       state: "done",
       line: "All 12 passed",
+      text: "## Result\nAll 12 passed",
       took: 4_200,
     });
     const failed = { ...s, localRuns: [run({ state: "failed", error: "Not logged in" })] };
@@ -203,10 +215,11 @@ describe("what an agent answered, by its face", () => {
       said: "Which day?",
     };
     expect(agentSaid({ ...s, agentSends: [asks] }, "endue-agent:a1")).toEqual({
+      id: "send:50",
       state: "asks",
       line: "Which day?",
     });
-    expect(saidHead("ko", { state: "asks", line: "" })).toBe("물어봄");
+    expect(saidChip("ko", { state: "asks" })).toBe("물어봄");
     // Her task to the agent started after the line: her thread's row shows instead.
     const hers = {
       ...done,
@@ -220,7 +233,7 @@ describe("what an agent answered, by its face", () => {
   });
 
   it("puts the bubble on the face the line went to, and a press opens it and lets it go", async () => {
-    const { store, bubble } = setup();
+    const { shell, store, bubble, part } = setup();
     store.set({
       floats: [{ view: "local:codex" }],
       agentSends: [
@@ -246,8 +259,10 @@ describe("what an agent answered, by its face", () => {
     });
     await settle();
     expect(bubble()?.dataset.state).toBe("done");
-    expect(bubble()?.textContent).toBe("답함 · 1.5초Done.");
-    bubble()?.click();
+    expect(part(".agent-float-said-chip")).toBe("답함");
+    expect(part(".agent-float-said-meta")).toBe("방금 · 1.5초");
+    expect(part(".agent-float-said-line")).toBe("Done.");
+    shell.querySelector<HTMLElement>(".agent-float-said-main")?.click();
     await settle();
     expect(store.get().agentSends).toEqual([]);
     expect(
@@ -259,21 +274,25 @@ describe("what an agent answered, by its face", () => {
 
   it("never reads as a bare failure: one without a reason says that none came", async () => {
     // As on the Mac (12-17): "✕ 실패 · 0.8초" and nothing more.
-    expect(saidLine("ko", { state: "failed", line: " " })).toBe(
+    expect(saidLine("ko", { id: "x", state: "failed", line: " " })).toBe(
       "이유를 받지 못했어요. 눌러서 대화를 보세요.",
     );
-    expect(saidLine("en", { state: "failed", line: "Your credits ran out." })).toBe(
+    expect(saidLine("en", { id: "x", state: "failed", line: "Your credits ran out." })).toBe(
       "Your credits ran out.",
     );
-    expect(saidLine("en", { state: "done", line: "" })).toBe("");
-    const { store, bubble } = setup();
+    expect(saidLine("en", { id: "x", state: "done", line: "" })).toBe("");
+    const { shell, store, part } = setup();
     store.set({
       floats: [{ view: "local:codex" }],
       agentSends: [{ view: "local:codex", line: "hi", state: "failed", at: 0, took: 800 }],
     });
     await settle();
-    expect(bubble()?.textContent).toBe("실패 · 0.8초이유를 받지 못했어요. 눌러서 대화를 보세요.");
-    expect(bubble()?.title).toBe("이유를 받지 못했어요. 눌러서 대화를 보세요.");
+    expect(part(".agent-float-said-chip")).toBe("실패");
+    expect(part(".agent-float-said-meta")).toBe("방금 · 0.8초");
+    expect(part(".agent-float-said-line")).toBe("이유를 받지 못했어요. 눌러서 대화를 보세요.");
+    expect(shell.querySelector<HTMLElement>(".agent-float-said-main")?.title).toBe(
+      "이유를 받지 못했어요. 눌러서 대화를 보세요.",
+    );
   });
 
   it("stands left of the face where the desk ends on the right", () => {

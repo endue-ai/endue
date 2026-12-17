@@ -10,6 +10,7 @@
  * called up on the desk is marked on, as the directory's are (bar-avatar.ts, issue 1220).
  */
 import type { StudioAgent, StudioSpace } from "@endue-ai/bridge";
+import { erisText } from "../eris/copy";
 import { endueText } from "../surface/endue/copy";
 import { initialOf, presenceText } from "../surface/endue/model";
 import {
@@ -22,6 +23,7 @@ import {
   openEndueSpace,
 } from "../system/endue";
 import { pressAgent } from "./agent-floats";
+import { saidUnread } from "./agent-said-marks";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
@@ -85,6 +87,9 @@ function agentEntry(
     selected: open,
     paused: presence === "paused",
     onDesk: onDesk(s, `${ENDUE_AGENT_VIEW}${agent.id}`) ? ctx.tr("onDesk") : undefined,
+    unread: saidUnread(s, `${ENDUE_AGENT_VIEW}${agent.id}`)
+      ? erisText(s.lang, "agentSaid.new")
+      : undefined,
     tip: () => {
       const now = running();
       return now ? [label, workLine(now.title, now.lastMessageAt ?? "", ctx.wall())] : [label];

@@ -23,6 +23,8 @@ export interface BarEntry {
   paused?: boolean;
   /** The words for an agent that is on the desk, given only while it is. */
   onDesk?: string;
+  /** The words for an agent with an answer the person has not seen yet (ADR 0796). */
+  unread?: string;
   /** The avatar's tooltip lines (bar-tip.ts). */
   tip: () => readonly string[];
   onClick: () => void;
@@ -34,20 +36,20 @@ export const onDesk = (s: Pick<DeskState, "floats">, view: string) =>
 
 /** One control of the bar: its avatar. */
 export function barControl(e: BarEntry): HTMLButtonElement {
-  const marks = `${e.selected ? " is-selected" : ""}${e.paused ? " is-paused" : ""}${e.onDesk ? " is-on-desk" : ""}`;
+  const marks = `${e.selected ? " is-selected" : ""}${e.paused ? " is-paused" : ""}${e.onDesk ? " is-on-desk" : ""}${e.unread ? " has-unread" : ""}`;
   const button = h(
     "button",
     {
       class: `icon-button ${e.face}${marks}`,
       type: "button",
       ...e.attrs,
-      "aria-description": e.onDesk,
+      "aria-description": [e.unread, e.onDesk].filter(Boolean).join(", ") || undefined,
       onClick: e.onClick,
     },
     // Art fills the face itself, so a picture takes the avatar's corners; it hides itself from
     // screen readers (an empty alt, an aria-hidden mark), as the glyph's span does.
     e.art ? e.art() : h("span", { "aria-hidden": "true" }, e.glyph),
   );
-  const said = e.onDesk;
-  return withTip(button, said ? () => [...e.tip(), said] : e.tip);
+  const more = [e.unread, e.onDesk].filter((w): w is string => !!w);
+  return withTip(button, more.length ? () => [...e.tip(), ...more] : e.tip);
 }
