@@ -180,6 +180,10 @@ impl Core {
         let commands = self.turn_commands(self.agent_commands());
         // What the decision model said of the line, when it picked nothing (ADR 0730).
         let hint = self.quick.hint_of(turn).unwrap_or_default();
+        // A line the decision model is sure needs words alone offers no tool (ADR 0799).
+        if hint.words {
+            return None;
+        }
         // Eris keeps facts on a desk with memory, whether or not apps offer commands (ADR 0096).
         let remember = self.memory().is_some();
         if commands.is_empty() && !remember {

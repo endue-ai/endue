@@ -164,9 +164,10 @@ pub(crate) trait Tools: Send + Sync {
     }
     /// A turn ended in words: what was asked, the answer and the commands its errands ran.
     fn finished(&self, _asked: &str, _answered: &str, _steps: Vec<MemoryStep>) {}
-    /// Whether a turn offers the brain any of the desk's tools: a brain that answers in words only
-    /// hands it on (ADR 0794).
-    fn offers(&self) -> bool {
+    /// Whether turn `turn` offers the brain any of the desk's tools: a brain that answers in words
+    /// only hands it on (ADR 0794), unless the decision model is sure the line needs words alone
+    /// (ADR 0799).
+    fn offers(&self, _turn: &str) -> bool {
         false
     }
     /// Turn `turn` offers the desk's tools, so a brain that answers in words only handed it to

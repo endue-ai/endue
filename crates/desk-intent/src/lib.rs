@@ -15,8 +15,10 @@ mod score;
 mod wire;
 
 pub use catalogue::{Catalogue, Example, Need, Row};
-pub use hints::{Hint, LIKELY, MOST, TALK, hint};
-pub use questions::{ACTION, APP, CHAT, MOST_APPS, ON, questions};
+pub use hints::{DEPTH_SURE, Depth, Hint, LIKELY, MOST, TALK, WORDS_SURE, hint};
+pub use questions::{
+    ACTION, APP, CHAT, DEPTH, DEPTHS, MOST_APPS, ON, THINGS, WAY, WORDS, questions,
+};
 pub use read::{Pick, Reason, Scored, Thresholds, Way, language_of, number_in, read};
 pub use rules::{Facts, MOST_CHARS, rules};
 pub use score::{MAX_FALSE_ACTS, Recorded, score};

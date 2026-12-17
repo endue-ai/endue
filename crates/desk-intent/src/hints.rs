@@ -4,10 +4,13 @@
 //! turn even where the desk has more commands than a turn offers. A line it took for talk with
 //! high confidence needs no command up front: the turn offers the desk's own two tools, with which
 //! the brain finds and runs any command, and the turn is that much smaller and quicker.
+//!
+//! The same answer says which way the line goes and how much work it is (ADR 0799): a line it is
+//! sure needs words alone goes to a brain that answers in words only, with no tool offered.
 
 use crate::catalogue::Catalogue;
-use crate::questions::{ACTION, CHAT};
-use crate::wire::Decision;
+use crate::questions::{ACTION, CHAT, DEPTH, DEPTHS, WAY, WORDS};
+use crate::wire::{ChoiceAnswer, Decision};
 
 /// The least a choice's probability for its command to come first.
 pub const LIKELY: f64 = 0.15;
@@ -15,12 +18,48 @@ pub const LIKELY: f64 = 0.15;
 pub const MOST: usize = 4;
 /// From this confidence on, a line taken for talk is offered no command up front.
 pub const TALK: f64 = 0.9;
+/// From this confidence on, a line the model takes for words alone needs none of the desk's
+/// things; until the scoring run records `way`, a fixed figure (ADR 0799).
+pub const WORDS_SURE: f64 = 0.85;
+/// From this confidence on, the model's `depth` is kept.
+pub const DEPTH_SURE: f64 = 0.6;
 
-/// The commands a turn offers first, likeliest first, and whether the line is plainly talk.
+/// How much work a line asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Depth {
+    Light,
+    Normal,
+    Deep,
+}
+
+impl Depth {
+    pub fn key(self) -> &'static str {
+        match self {
+            Depth::Light => DEPTHS[0],
+            Depth::Normal => DEPTHS[1],
+            Depth::Deep => DEPTHS[2],
+        }
+    }
+
+    fn of(key: &str) -> Option<Self> {
+        [Depth::Light, Depth::Normal, Depth::Deep]
+            .into_iter()
+            .find(|depth| depth.key() == key)
+    }
+}
+
+/// The commands a turn offers first, likeliest first, whether the line is plainly talk, whether
+/// it needs words alone, and how much work it is.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Hint {
     pub commands: Vec<String>,
     pub talk: bool,
+    pub words: bool,
+    pub depth: Option<Depth>,
+}
+
+fn sure(answer: Option<&ChoiceAnswer>, key: &str, at: f64) -> bool {
+    answer.is_some_and(|a| a.choice == key && a.confidence.is_some_and(|c| c >= at))
 }
 
 /// What `decision` says about the turn of a line no pick took; none when it decided nothing.
@@ -52,7 +91,18 @@ pub fn hint(decision: &Decision, catalogue: &Catalogue) -> Option<Hint> {
             commands.push(row.command.clone());
         }
     }
-    Some(Hint { commands, talk })
+    let words = action.choice == CHAT && sure(decided.answers.get(WAY), WORDS, WORDS_SURE);
+    let depth = decided
+        .answers
+        .get(DEPTH)
+        .filter(|a| a.confidence.is_some_and(|c| c >= DEPTH_SURE))
+        .and_then(|a| Depth::of(&a.choice));
+    Some(Hint {
+        commands,
+        talk,
+        words,
+        depth,
+    })
 }
 
 #[cfg(test)]
@@ -128,5 +178,48 @@ mod tests {
             ms: 0,
         });
         assert_eq!(super::hint(&none, &catalogue), None);
+    }
+
+    fn with(decision: Decision, name: &str, choice: &str, confidence: f64) -> Decision {
+        let Decision::Decided(mut decided) = decision else {
+            return decision;
+        };
+        let answer = ChoiceAnswer {
+            choice: choice.to_owned(),
+            confidence: Some(confidence),
+            probabilities: None,
+        };
+        decided.answers.insert(name.to_owned(), answer);
+        Decision::Decided(decided)
+    }
+
+    #[test]
+    fn a_line_sure_to_need_words_alone_says_so() {
+        let catalogue = Catalogue::builtin();
+        let talk = with(decided(CHAT, 0.7, &[]), WAY, WORDS, 0.9);
+        assert!(hint(&talk, &catalogue).unwrap().words);
+        // Not sure enough, or the desk's things, or a row picked: not words alone.
+        let unsure = with(decided(CHAT, 0.7, &[]), WAY, WORDS, 0.6);
+        assert!(!hint(&unsure, &catalogue).unwrap().words);
+        let things = with(decided(CHAT, 0.95, &[]), WAY, crate::THINGS, 0.95);
+        assert!(!hint(&things, &catalogue).unwrap().words);
+        let row = catalogue.rows[0].key.clone();
+        let picked = with(decided(&row, 0.5, &[]), WAY, WORDS, 0.95);
+        assert!(!hint(&picked, &catalogue).unwrap().words);
+    }
+
+    #[test]
+    fn a_sure_depth_is_kept() {
+        let catalogue = Catalogue::builtin();
+        let deep = with(decided(CHAT, 0.9, &[]), DEPTH, "deep", 0.8);
+        assert_eq!(hint(&deep, &catalogue).unwrap().depth, Some(Depth::Deep));
+        let light = with(decided(CHAT, 0.9, &[]), DEPTH, "light", 0.61);
+        assert_eq!(hint(&light, &catalogue).unwrap().depth, Some(Depth::Light));
+        let unsure = with(decided(CHAT, 0.9, &[]), DEPTH, "deep", 0.4);
+        assert_eq!(hint(&unsure, &catalogue).unwrap().depth, None);
+        assert_eq!(
+            hint(&decided(CHAT, 0.9, &[]), &catalogue).unwrap().depth,
+            None
+        );
     }
 }

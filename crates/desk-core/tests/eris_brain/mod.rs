@@ -150,6 +150,17 @@ pub fn core_choosing(brains: Brains, home: &Path) -> (Arc<Core>, Receiver<Delive
     build(Talks::Choosing(Box::new(brains)), home, None, false, None)
 }
 
+/// `core_choosing`, with the decision model answering `decisions` for a signed-in desk (ADR 0799).
+pub fn core_choosing_deciding(
+    brains: Brains,
+    home: &Path,
+    decisions: Arc<dyn desk_intent::Decide>,
+    thresholds: desk_intent::Thresholds,
+) -> (Arc<Core>, Receiver<Delivery>) {
+    let given = Some((decisions, thresholds));
+    build(Talks::Choosing(Box::new(brains)), home, None, false, given)
+}
+
 /// What a test core talks to: one brain, or the desk's choice among several.
 enum Talks {
     One(Arc<dyn Brain>),

@@ -116,6 +116,27 @@ impl Places {
 }
 
 impl Conversation {
+    /// Start turn `turn` at `place`. A line that follows no turn asks `quick` first, so what the
+    /// decision model said of it chooses who runs it: a line it is sure needs words alone stays
+    /// with a brain that answers in words only (ADR 0799). A line that follows asks once its turn
+    /// has come, where the turn before it ran.
+    pub(super) fn start_placed(
+        self: &Arc<Self>,
+        turn: &str,
+        line: Line<'_>,
+        fallback: Option<Fallback>,
+        (before, place): (Option<Arc<Place>>, &Place),
+        quick: impl Fn() -> bool,
+    ) {
+        let first = before.is_none();
+        if first && quick() {
+            return self.hand_on(place, None);
+        }
+        let (runs, fallback) = self.runner(turn, fallback);
+        let quick = || !first && quick();
+        runs.run_placed(turn, line, fallback.as_ref(), (before, place), quick);
+    }
+
     /// Run turn `turn` at `place`: after the turn at `before` when it is given, else as it comes
     /// (`run_free`). A line stopped while it waited does not run. `quick` may answer the line
     /// without the brain (ADR 0472); a line that follows asks it only once its turn has come.
