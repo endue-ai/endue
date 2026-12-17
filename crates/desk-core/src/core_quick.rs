@@ -5,7 +5,9 @@
 //! desk-spoken's grammar, for the commands that map to an agent command. Two: the rules
 //! (desk-intent). Three: one call to endue AI's decision model, only for a language with a scored
 //! set. A pick runs as the person's own act (core_quick_run.rs); anything else is the brain's turn,
-//! with the same words. The desk's log keeps why, never the line.
+//! with the same words. A line read while the person still said it (ADR 0800, core_foresee.rs) is
+//! not asked again: its decision is taken, or waited for within the deadline. The desk's log keeps
+//! why, never the line.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -21,6 +23,7 @@ use desk_spoken::{App, Command, Context, Lang, Parsed, SystemOp, WindowOp, parse
 use serde_json::{Map, Value, json};
 
 use crate::account::{Problem, State};
+use crate::core_foresee::{Foresight, Taken};
 use crate::handler::Core;
 
 /// How long the decision model may take before the line goes to the brain (ADR 0798): the relay
@@ -40,6 +43,8 @@ pub(crate) struct Quick {
     thresholds: OnceLock<Thresholds>,
     /// What the decision model said of each turn's line that it picked nothing for (ADR 0730).
     hints: Mutex<HashMap<String, Hint>>,
+    /// What it said of lines while the person still said them (ADR 0800).
+    pub(crate) foresight: Foresight,
 }
 
 impl Quick {
@@ -81,7 +86,7 @@ impl Quick {
         self.offered.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    fn catalogue(&self) -> &Catalogue {
+    pub(crate) fn catalogue(&self) -> &Catalogue {
         self.catalogue.get_or_init(Catalogue::builtin)
     }
 
@@ -184,22 +189,38 @@ impl Core {
         })
     }
 
+    /// Step two, and whom step three asks: why the decision model is not asked about `line` in
+    /// `lang`, or its client.
+    pub(crate) fn quick_asker(&self, line: &str, lang: &str) -> Result<Arc<dyn Decide>, Reason> {
+        if let Some(reason) = rules(line, self.facts()) {
+            return Err(reason);
+        }
+        let decide = self.decide().ok_or(Reason::NoClient)?;
+        if self.quick.thresholds().of(lang).is_none() {
+            return Err(Reason::Unscored);
+        }
+        Ok(decide)
+    }
+
     /// Steps two and three.
     fn decided(&self, turn: &str, line: &str, lang: &str, apps: &[String]) -> Way {
-        if let Some(reason) = rules(line, self.facts()) {
-            return Way::Brain(reason);
-        }
-        let Some(decide) = self.decide() else {
-            return Way::Brain(Reason::NoClient);
+        let decide = match self.quick_asker(line, lang) {
+            Ok(decide) => decide,
+            Err(reason) => return Way::Brain(reason),
         };
         let (catalogue, thresholds) = (self.quick.catalogue(), self.quick.thresholds());
-        if thresholds.of(lang).is_none() {
-            return Way::Brain(Reason::Unscored);
-        }
-        let request = questions(catalogue, line, apps);
         let start = Instant::now();
-        let Ok(decision) = decide.decide(&request) else {
-            return Way::Brain(Reason::Failed);
+        // Read while the person said it (ADR 0800): that answer, with the apps it named.
+        let (decision, apps) = match self.quick.foresight.take(line, start + DEADLINE) {
+            Taken::Came(decision, named) => {
+                self.foreseen_log(turn, start.elapsed());
+                (decision, named)
+            }
+            Taken::Late => return Way::Brain(Reason::Late),
+            Taken::Not => match decide.decide(&questions(catalogue, line, apps)) {
+                Ok(decision) => (decision, apps.to_vec()),
+                Err(_) => return Way::Brain(Reason::Failed),
+            },
         };
         if matches!(&decision, Decision::Undecided(no) if no.reason == "notice") {
             self.quick.unnoticed.store(true, Ordering::SeqCst);
@@ -213,7 +234,7 @@ impl Core {
             catalogue,
             thresholds,
             line,
-            apps,
+            &apps,
             start.elapsed(),
             DEADLINE,
         )
@@ -253,7 +274,7 @@ impl Core {
     }
 
     /// The names of the ordinary apps running, as the decision model may see them.
-    fn running_apps(&self) -> Vec<String> {
+    pub(crate) fn running_apps(&self) -> Vec<String> {
         let Ok(computer) = self.computer.computer() else {
             return Vec::new();
         };
@@ -275,6 +296,16 @@ impl Core {
             fields.insert("depth".to_owned(), json!(depth));
         }
         let message = format!("a line went to the brain: {why}");
+        self.append("brain", LogLevel::Debug, message, Some(fields));
+    }
+
+    /// The line's decision was made while the person said it; `waited` at its end, if at all.
+    fn foreseen_log(&self, turn: &str, waited: Duration) {
+        let mut fields = Map::new();
+        fields.insert("quickTurn".to_owned(), json!(turn));
+        let waited = u64::try_from(waited.as_millis()).unwrap_or(u64::MAX);
+        fields.insert("waitedMs".to_owned(), json!(waited));
+        let message = "a line's decision was made while it was said".to_owned();
         self.append("brain", LogLevel::Debug, message, Some(fields));
     }
 }

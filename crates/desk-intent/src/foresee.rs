@@ -1,0 +1,70 @@
+//! The line while the person still says it (ADR 0800). The desk asks the decision model the line's
+//! usual questions about the words so far, and one more: whether the line is finished. A line the
+//! model is sure is finished ends after a short quiet; one it is sure is not waits for the rest. The
+//! same answer serves the line's end when the final words are the same words: [`line_key`] keeps
+//! letters and digits alone, lower-cased, since a recogniser's final words often differ from its
+//! words so far only in spaces and punctuation.
+
+use std::collections::BTreeMap;
+
+use crate::catalogue::Catalogue;
+use crate::questions::questions;
+use crate::wire::{ChoiceQuestion, Decision, DecisionRequest};
+
+pub const FINISHED: &str = "finished";
+/// The `finished` key of a whole line.
+pub const DONE: &str = "done";
+/// The `finished` key of a line that stops mid-thought.
+pub const MORE: &str = "more";
+/// From this probability on the model's reading of a line's end is kept, either way; until the
+/// scoring run records `finished`, a fixed figure (ADR 0800).
+pub const FINISHED_SURE: f64 = 0.9;
+
+/// What to ask about `line`, said so far: [`questions`] and `finished`, at most six.
+pub fn foresight(catalogue: &Catalogue, line: &str, apps: &[String]) -> DecisionRequest {
+    let mut request = questions(catalogue, line, apps);
+    let criteria: BTreeMap<String, String> = [
+        (
+            DONE,
+            "`message` is a whole request, question or remark: nothing has to follow for it to \
+             make sense",
+        ),
+        (
+            MORE,
+            "`message` stops mid-thought: it ends on a word that wants more, or names only part \
+             of what it asks",
+        ),
+    ]
+    .into_iter()
+    .map(|(key, when)| (key.to_owned(), when.to_owned()))
+    .collect();
+    let instructions = "Whether the person finished saying `message`; they may still be speaking";
+    let question = ChoiceQuestion {
+        instructions: instructions.to_owned(),
+        criteria,
+    };
+    request.questions.insert(FINISHED.to_owned(), question);
+    request
+}
+
+/// How likely the model holds the line finished, 0 to 1; `None` when it did not answer that.
+pub fn finished(decision: &Decision) -> Option<f64> {
+    let Decision::Decided(decided) = decision else {
+        return None;
+    };
+    let answer = decided.answers.get(FINISHED)?;
+    let given = answer.probabilities.as_ref().and_then(|p| p.get(DONE));
+    let likely = match (given, answer.confidence) {
+        (Some(done), _) => *done,
+        (None, Some(sure)) if answer.choice == DONE => sure,
+        (None, Some(sure)) if answer.choice == MORE => 1.0 - sure,
+        _ => return None,
+    };
+    Some(likely.clamp(0.0, 1.0))
+}
+
+/// What two lines must share to be the same line: their letters and digits, lower-cased.
+pub fn line_key(line: &str) -> String {
+    let kept = line.chars().filter(|c| c.is_alphanumeric());
+    kept.flat_map(char::to_lowercase).collect()
+}

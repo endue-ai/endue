@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "no words to read",
+  "instance": { "id": 43, "method": "brain.foresee", "params": { "text": "" } }
+}

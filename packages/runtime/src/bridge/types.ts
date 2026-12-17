@@ -533,6 +533,11 @@ export interface ShellBridge {
    */
   handsFree?: import("../eris/talk").HandsFree;
   /**
+   * Her line read by the desk's decision model while the person still says it (brain.foresee,
+   * ADR 0800). Hosts without a core leave it out.
+   */
+  foresee?: import("../eris/foresee").ForeseeHost;
+  /**
    * Her HUD over other apps (ADR 0604): what her spoken turn does, shown while the person works
    * elsewhere. Hosts without windows over other apps leave it out.
    */

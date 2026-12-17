@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime asks about the words heard so far while the person still speaks",
+  "instance": { "id": 42, "method": "brain.foresee", "params": { "text": "음소거 해 줘" } }
+}

@@ -60,6 +60,7 @@ impl Core {
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
             R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
+            R::BrainForesee(r) => (r.id, self.brain_foresee(caller, r.params)),
             R::BrainHalt(r) => (r.id, self.brain_halt(caller, r.params)),
             R::BrainUndo(r) => (r.id, self.brain_undo(caller, r.params)),
             R::BrainActs(r) => (r.id, self.brain_acts(caller, r.params)),

@@ -1,0 +1,5 @@
+{
+  "target": "BridgeEvent",
+  "description": "the decision model holds the words heard so far a finished line",
+  "instance": { "event": "brain.foreseen", "data": { "text": "음소거 해 줘", "finished": 0.94 } }
+}

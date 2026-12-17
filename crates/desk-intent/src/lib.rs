@@ -1,12 +1,14 @@
 //! What a short line for Eris asks (ADR 0462). The desk holds the choices: a [`Catalogue`] of agent
 //! commands, each with one English sentence saying when to choose it, the values it needs and
-//! example lines. [`questions`] asks endue AI's decision model at most four questions at once;
-//! [`read`] turns its answer into a [`Pick`] to run, or a [`Reason`] the line goes to the brain.
+//! example lines. [`questions`] asks endue AI's decision model at most five questions at once, and
+//! [`foresight`] one more about a line still being said (ADR 0800); [`read`] turns its answer into
+//! a [`Pick`] to run, or a [`Reason`] the line goes to the brain.
 //! [`rules`] sends a line to the brain before any model is asked. [`score`] makes the thresholds from
 //! recorded answers to the examples. No network here: [`Decide`] is the client, [`fake`] its fake.
 
 mod catalogue;
 pub mod fake;
+mod foresee;
 mod hints;
 mod questions;
 mod read;
@@ -15,6 +17,7 @@ mod score;
 mod wire;
 
 pub use catalogue::{Catalogue, Example, Need, Row};
+pub use foresee::{DONE, FINISHED, FINISHED_SURE, MORE, finished, foresight, line_key};
 pub use hints::{DEPTH_SURE, Depth, Hint, LIKELY, MOST, TALK, WORDS_SURE, hint};
 pub use questions::{
     ACTION, APP, CHAT, DEPTH, DEPTHS, MOST_APPS, ON, THINGS, WAY, WORDS, questions,

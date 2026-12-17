@@ -247,6 +247,14 @@ export function shellBridge(core: BridgeClient): ShellBridge {
           if (event.event === "voice.list") listener(event.data.items);
         }),
     },
+    // Her line read while the person says it (ADR 0800): the core asks the decision model.
+    foresee: {
+      ask: (text) => core.call("brain.foresee", { text }).then((result) => result.asked),
+      onForeseen: (listener) =>
+        core.onEvent((event) => {
+          if (event.event === "brain.foreseen") listener(event.data.text, event.data.finished);
+        }),
+    },
     brain: {
       status,
       // The choice is the runtime's own setting, which the core reads every turn (ADR 0094).

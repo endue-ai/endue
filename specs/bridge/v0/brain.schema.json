@@ -380,6 +380,35 @@
       "required": ["stopped"],
       "additionalProperties": false
     },
+    "BrainForeseeRequest": {
+      "description": "Read the person's line while they still say it (ADR 0800): the core asks the decision model about the words so far on a thread of its own, answers at once, and tells the runtime with brain.foreseen. The quick path at the line's end takes that decision for the same words instead of asking again. Only the runtime calls it, while her ear is open.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.foresee" },
+        "params": { "$ref": "#/$defs/BrainForeseeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainForeseeParams": {
+      "description": "Parameters of brain.foresee: the words heard so far. Lines are the same line when their letters and digits match, case aside; such words already asked are not asked again.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "BrainForeseeResult": {
+      "description": "Result of brain.foresee: whether the decision model is asked about these words, or was already. False where the quick path asks no decision model (signed out, offline, another brain, a language with no scored thresholds): the runtime asks no more for this line.",
+      "type": "object",
+      "properties": {
+        "asked": { "type": "boolean" }
+      },
+      "required": ["asked"],
+      "additionalProperties": false
+    },
     "BrainHaltRequest": {
       "description": "Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken \"stop everything\" and the shell's shortcut.",
       "type": "object",
@@ -1577,6 +1606,26 @@
         "stopped": { "$ref": "#/$defs/BrainHalted" }
       },
       "required": ["halted"],
+      "additionalProperties": false
+    },
+    "BrainForeseenEvent": {
+      "description": "What the decision model read of words brain.foresee asked about (ADR 0800). Sent to the runtime alone, once per words asked, and only when the model answered.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "brain.foreseen" },
+        "data": { "$ref": "#/$defs/BrainForeseenData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainForeseenData": {
+      "description": "Payload of brain.foreseen: the words as asked, and how likely the model holds the line finished, 0 to 1 (absent when it did not say).",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "finished": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["text"],
       "additionalProperties": false
     },
     "BrainTurnData": {

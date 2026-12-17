@@ -555,6 +555,16 @@ stop is lowered and a time that passed follows the routine's `missed`. Nothing i
 says whether the halt is on and what stopped; `brain.halted` tells the runtime the same, also when a
 spoken "stop everything" or the shell's shortcut halted. Only the runtime may call it.
 
+**brain.foresee** (ADR 0800) reads the person's line while they still say it. The runtime sends the
+words heard so far once they stood still for a moment, at most four times a line; the core answers at
+once whether the decision model is asked (`asked`), asks it the quick path's questions and whether the
+line is finished on a thread of its own, and tells the runtime with `brain.foreseen` (`text` as asked,
+`finished` from 0 to 1). It asks only where the quick path would ask the decision model at the line's
+end, and never twice for the same line: lines are the same when their letters and digits match, case
+aside. The quick path at the line's end takes that decision for the same line, or waits for it within
+its deadline, instead of asking again. The words stay in memory for at most 30 seconds and are never
+logged. Only the runtime may call it.
+
 **brain.undo** (JV-19, ADR 0655) takes back what Eris did for the person's last request. Every command
 answered `ok` inside one of her turns (a brain.say turn, the person's own short-path pick in it, a
 routine run) is one of her acts, kept in memory for her last 20 requests; the undoable ones land on the
