@@ -35,6 +35,8 @@
   "settingsUi.brainSection.fallbackRemove": "Remove {brain}",
   "settingsUi.brainSection.localOnly": "Only on this computer",
   "settingsUi.brainSection.localOnlyHint": "Only brains on this computer answer, so nothing Eris sees leaves it.",
+  "settingsUi.brainSection.endueDecisions": "Quick decisions on endue AI",
+  "settingsUi.brainSection.endueDecisionsHint": "While another brain answers, a short line is still read by endue AI's decision model, so a plain command runs at once. Only the line and the names of the apps running leave this computer; signed in to endue only. Off under “Only on this computer”.",
   "settingsUi.brainSection.offComputer": "What Eris sees, the screen in words, files and tool results, goes to {name}, and your key pays for it.",
   "settingsUi.brainSection.useIt": "Use {name}",
   "settingsUi.brainSection.cancel": "Cancel",

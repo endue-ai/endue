@@ -175,6 +175,25 @@ describe("Settings, Brain", () => {
     );
   });
 
+  it("lets quick decisions be asked of endue AI while another brain answers", async () => {
+    const { section, values } = mount({ "brain.use": "local" });
+    await section.ready;
+    const quick = one<HTMLInputElement>(section.el, "[data-brain-endue-decisions]");
+    expect(quick.checked).toBe(false);
+    expect(quick.disabled).toBe(false);
+    quick.click();
+    await section.idle();
+    expect(values["brain.endue-decisions"]).toBe(true);
+    expect(one<HTMLInputElement>(section.el, "[data-brain-endue-decisions]").checked).toBe(true);
+    // Only on this computer wins: the switch shows off and cannot be pressed.
+    one<HTMLInputElement>(section.el, "[data-brain-local-only]").click();
+    await section.idle();
+    const held = one<HTMLInputElement>(section.el, "[data-brain-endue-decisions]");
+    expect(held.disabled).toBe(true);
+    expect(held.checked).toBe(false);
+    expect(values["brain.endue-decisions"]).toBe(true);
+  });
+
   it("puts the previous setting back", async () => {
     const { section, stub } = mount();
     await section.ready;

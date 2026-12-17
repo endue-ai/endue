@@ -50,6 +50,24 @@ pub fn desk_in(
     echo: &Echo,
     decisions: Option<Arc<FakeDecisions>>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
+    desk_on(home, echo, decisions, false)
+}
+
+/// As `desk`, but its turns go to another brain than endue AI's (ADR 0805).
+pub fn desk_beside(
+    tag: &str,
+    echo: &Echo,
+    decisions: Arc<FakeDecisions>,
+) -> (Arc<Core>, Receiver<Delivery>) {
+    desk_on(&home(tag), echo, Some(decisions), true)
+}
+
+fn desk_on(
+    home: &Path,
+    echo: &Echo,
+    decisions: Option<Arc<FakeDecisions>>,
+    beside: bool,
+) -> (Arc<Core>, Receiver<Delivery>) {
     let options = BrainOptions {
         retry: Duration::from_millis(50),
         ..BrainOptions::default()
@@ -57,9 +75,11 @@ pub fn desk_in(
     let mut core = Core::new(roots(home))
         .with_prompter(NeverAsk)
         .with_brain(Arc::new(HttpBrain::new(echo.url()).unwrap()), options);
-    if let Some(decisions) = decisions {
-        core = core.with_decisions(decisions, thresholds());
-    }
+    core = match decisions {
+        Some(decisions) if beside => core.with_decisions_beside(decisions, thresholds()),
+        Some(decisions) => core.with_decisions(decisions, thresholds()),
+        None => core,
+    };
     // As desk-boot's grant_runtime: keys run commands for the person, whoever provides them.
     let invoke = json!({ "permission": "cmd:invoke", "ids": ["*"] });
     for permission in [
@@ -144,6 +164,12 @@ pub fn say(
             _ => {}
         }
     }
+}
+
+/// Set the desk's own setting `key` to `value`, as Settings does.
+pub fn set_desk(core: &Core, key: &str, value: Value) {
+    let params = json!({ "key": key, "value": value });
+    call(core, "desk", "settings.set", params).unwrap();
 }
 
 /// The brain took the line: brain-echo said it back, and nothing ran.

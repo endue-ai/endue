@@ -1,4 +1,5 @@
-//! Step two: what sends a line to the brain at once, before any model is asked (ADR 0462).
+//! Step two: what sends a line to the brain at once, before any model is asked (ADR 0462). A line
+//! for another brain than endue AI's is asked about only when the person lets it be (ADR 0805).
 
 use crate::read::Reason;
 
@@ -12,6 +13,9 @@ pub struct Facts {
     pub online: bool,
     /// The brain turns go to is endue AI's.
     pub endue_brain: bool,
+    /// The person lets the decision model on endue AI be asked while another brain answers
+    /// (`brain.endue-decisions`, ADR 0805); never under `brain.local-only`.
+    pub endue_decisions: bool,
     /// The account acknowledged endue AI's notice; `false` once the relay answered `notice`.
     pub noticed: bool,
     /// The person handed files or pictures with the line.
@@ -32,7 +36,7 @@ pub fn rules(line: &str, facts: Facts) -> Option<Reason> {
     if !facts.online {
         return Some(Reason::Offline);
     }
-    if !facts.endue_brain {
+    if !facts.endue_brain && !facts.endue_decisions {
         return Some(Reason::OtherBrain);
     }
     if !facts.noticed {

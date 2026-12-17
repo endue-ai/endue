@@ -3,7 +3,9 @@
 //! whole turn of the brain. Before that, one question to the decision model, with the commands the
 //! turn ran and her answer, says whether all the line asked was done; a sure yes (`MET_SURE`)
 //! spares the brain's check and her words go as she said them. Only where the quick path would ask
-//! the model (core_quick.rs); the desk's log keeps how sure it was, never the line or the answer.
+//! the model (core_quick.rs), and only on endue AI's brain: while another brain answers, her answer
+//! and the commands she ran stay on this computer (ADR 0805). The desk's log keeps how sure it
+//! was, never the line or the answer.
 
 use std::time::Instant;
 
@@ -20,6 +22,10 @@ impl Core {
     pub(crate) fn met(&self, turn: &str, line: &str, steps: &[MemoryStep], answer: &str) -> bool {
         // The person's own lines only: a line from the runtime, as brain.say takes it.
         if self.turn_stops.caller_of(turn).as_deref() != Some(RUNTIME) {
+            return false;
+        }
+        // Another brain's turn: what she did and said is not sent to endue AI (ADR 0805).
+        if !self.facts().endue_brain {
             return false;
         }
         let Ok(decide) = self.quick_asker(line, language_of(line)) else {

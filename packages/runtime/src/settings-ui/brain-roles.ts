@@ -1,8 +1,10 @@
 /**
  * Settings › Brain, Roles (ADR 0712): Talk and Work as menus of Eris's brains and the person's
  * connections, the order a turn goes when a brain cannot answer (the person's brains first, then
- * the desk's own, always there and never removed), and "Only on this computer". A connection off
- * this computer chosen for a role first says what goes there; only "Use it" sets it.
+ * the desk's own, always there and never removed), "Only on this computer", and quick decisions
+ * asked of endue AI while another brain answers (ADR 0805), which "Only on this computer" turns
+ * off. A connection off this computer chosen for a role first says what goes there; only "Use it"
+ * sets it.
  */
 import type { BrainConnectionInfo } from "@endue-ai/bridge";
 import { h } from "../shell/dom";
@@ -20,6 +22,8 @@ export interface Roles {
   work: string;
   fallback: string[];
   localOnly: boolean;
+  /** `brain.endue-decisions`: endue AI's decision model is asked while another brain answers. */
+  endueDecisions: boolean;
 }
 
 /** A role waiting for the person to say yes to a connection off this computer. */
@@ -40,6 +44,7 @@ export interface RolesView {
   confirm(yes: boolean): void;
   fallback(next: string[]): void;
   localOnly(on: boolean): void;
+  endueDecisions(on: boolean): void;
 }
 
 /** Whether `value` names a connection on this computer, or a brain of the desk's on it. */
@@ -168,6 +173,16 @@ export function rolesGroup(view: RolesView): HTMLElement {
     "aria-label": view.tr("localOnly"),
     onChange: (event: Event) => view.localOnly((event.target as HTMLInputElement).checked),
   });
+  // Under Only on this computer nothing is asked of endue AI: shown off, and held.
+  const quick = h("input", {
+    class: "desk-check",
+    type: "checkbox",
+    checked: view.roles.endueDecisions && !view.roles.localOnly,
+    disabled: view.roles.localOnly,
+    "data-brain-endue-decisions": "",
+    "aria-label": view.tr("endueDecisions"),
+    onChange: (event: Event) => view.endueDecisions((event.target as HTMLInputElement).checked),
+  });
   return h(
     "section",
     { class: "settings-group brain-roles", "data-brain-roles": "" },
@@ -180,6 +195,7 @@ export function rolesGroup(view: RolesView): HTMLElement {
       asking(view),
       fallbackRow(view),
       row(view.tr("localOnly"), view.tr("localOnlyHint"), only),
+      row(view.tr("endueDecisions"), view.tr("endueDecisionsHint"), quick),
     ),
   );
 }
