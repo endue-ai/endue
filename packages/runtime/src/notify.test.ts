@@ -114,3 +114,43 @@ describe("Notifications", () => {
     expect(notifications.current()).toBeNull();
   });
 });
+
+describe("a passing notice", () => {
+  it("shows with its actions for its own time, then goes, and is kept nowhere", () => {
+    const { clock, shown, notifications } = center();
+    const heard: string[] = [];
+    notifications.onPush((notice) => heard.push(notice.title));
+    const notice = notifications.push({
+      caller: "desk",
+      title: "Put “Mail” beside “Plan”",
+      actions: [{ label: "Undo", command: "desk.windows.restore-arrangement" }],
+      passes: 6000,
+    });
+    expect(shown).toEqual(["Put “Mail” beside “Plan”"]);
+    expect(notifications.stays(notice)).toBe(false);
+    expect(notifications.history()).toEqual([]);
+    expect(notifications.unread()).toBe(0);
+    expect(heard).toEqual([]);
+    clock.advance(5999);
+    expect(notifications.current()).toBe(notice);
+    clock.advance(1);
+    expect(notifications.current()).toBeNull();
+  });
+
+  it("gives way to a notice that stays, which shows again after it", () => {
+    const { clock, notifications } = center();
+    notifications.push({ caller: "desk", title: "Shell failed", level: "error" });
+    notifications.push({ caller: "desk", title: "Moved", passes: 2000 });
+    expect(notifications.current()?.title).toBe("Moved");
+    clock.advance(2000);
+    expect(notifications.current()?.title).toBe("Shell failed");
+  });
+
+  it("is not shown during do-not-disturb", () => {
+    const { shown, notifications } = center();
+    notifications.configure({ ...DEFAULT_NOTIFY, dnd: true });
+    notifications.push({ caller: "desk", title: "Moved", passes: 2000 });
+    expect(shown).toEqual([]);
+    expect(notifications.history()).toEqual([]);
+  });
+});

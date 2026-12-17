@@ -1,8 +1,8 @@
 /**
  * The desk the islands' tests run on (ADR 0800): desk-wm as WebAssembly on a 1440 × 900 app, the
  * person's notes window in use, her tasks set by hand, on a clock that moves when told to, with
- * the desk's buffers (none unsaved until a test says so) and what she says kept. Only tests import
- * this.
+ * the desk's buffers (none unsaved until a test says so), and what she says and the notices the
+ * desk raises kept. Only tests import this.
  */
 import { Buffers } from "../buffers";
 import { ManualClock } from "../clock";
@@ -10,6 +10,7 @@ import type { Helper } from "../eris/delegation";
 import type { ErisTask } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
 import type { SurfacePlacement } from "../modes/types";
+import type { NoticeInput } from "../notify";
 import type { ShellCtx } from "../shell/context";
 import { type CopyKey, t } from "../shell/copy";
 import { emptyState, Store } from "../shell/state";
@@ -104,10 +105,16 @@ export async function islandDesk() {
   const buffers = new Buffers();
   /** What she said on the desk, in order. */
   const said: string[] = [];
+  /** The notices the desk raised, in order. */
+  const notices: NoticeInput[] = [];
   const runtime = {
     settings,
     commands,
     buffers,
+    notify: (input: NoticeInput) => {
+      notices.push(input);
+      return input;
+    },
     shortcuts: { focused: null },
     followSurface() {},
     focusSurface() {},
@@ -155,6 +162,7 @@ export async function islandDesk() {
     commands,
     buffers,
     said,
+    notices,
     tasks,
     open,
     at,

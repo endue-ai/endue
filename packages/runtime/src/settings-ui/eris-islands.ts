@@ -1,9 +1,9 @@
 /**
- * Settings › Eris voice › Work islands: whether the windows her work opens gather in an island
- * beside the person's own (ADR 0800), and how she closes the ones her work is done with: after
- * asking, saying so, or quietly (ADR 0802). The keys are the desk's own (`islands/settings.ts`);
- * only the person changes them, and a change is in force for the next window her work opens or
- * is done with.
+ * Settings › Eris voice › Work islands and tidying: whether the windows her work opens gather in
+ * an island beside the person's own (ADR 0800), how she closes the ones her work is done with:
+ * after asking, saying so, or quietly (ADR 0802), and what the desk does when a new window covers
+ * the one in use (ADR 0803). The keys are the desk's own (`islands/settings.ts`,
+ * `tidy/settings.ts`); only the person changes them, and a change is in force for the next window.
  */
 
 import {
@@ -17,6 +17,13 @@ import {
 } from "../islands/settings";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
+import {
+  MAKING_ROOM,
+  MAKING_ROOMS,
+  type MakingRoom,
+  makingRoomOf,
+  touchesMakingRoom,
+} from "../tidy/settings";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 
 /** The group, and what stops it following changes made elsewhere. */
@@ -48,15 +55,32 @@ export function mountIslandSettings(
     },
     CLOSINGS.map((c) => h("option", { value: c }, tr(NAMES[c]))),
   );
+  const ROOMS: Record<MakingRoom, SettingsCopy> = {
+    off: "erisIslandsRoomOff",
+    ask: "erisIslandsRoomAsk",
+    tell: "erisIslandsRoomTell",
+    quiet: "erisIslandsRoomQuiet",
+  };
+  const room = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("erisIslandsRoom"),
+      "data-key": "eris-islands-room",
+      onChange: () => settings.set(MAKING_ROOM, room.value),
+    },
+    MAKING_ROOMS.map((m) => h("option", { value: m }, tr(ROOMS[m]))),
+  );
   const show = () => {
     on.checked = islandsOn(settings);
     closing.value = closingOf(settings);
     // With no islands she has no window of her work to close.
     closing.disabled = !on.checked;
+    room.value = makingRoomOf(settings);
   };
   show();
   const off = settings.onChange((keys) => {
-    if (touchesClosing(keys)) show();
+    if (touchesClosing(keys) || touchesMakingRoom(keys)) show();
   });
   const el = h(
     "section",
@@ -86,6 +110,17 @@ export function mountIslandSettings(
           h("p", {}, tr("erisIslandsClosingHint")),
         ),
         closing,
+      ),
+      h(
+        "div",
+        { class: "settings-row", "data-setting": MAKING_ROOM },
+        h(
+          "div",
+          { class: "settings-row-label" },
+          h("span", {}, tr("erisIslandsRoom")),
+          h("p", {}, tr("erisIslandsRoomHint")),
+        ),
+        room,
       ),
     ),
   );

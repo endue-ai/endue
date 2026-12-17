@@ -581,12 +581,18 @@
   "settingsUi.erisThreadsChipsHint": "在空白桌面的线旁显示最新一行，例如“找到 3 封邮件”。共享屏幕时不显示。",
   "settingsUi.erisThreadsOutside": "在桌面外也显示",
   "settingsUi.erisThreadsOutsideHint": "线会延伸到从桌面弹出的窗口，以及 Eris 正在使用的其他应用窗口。仅在她处理那里时平静地显示，共享屏幕时不显示。",
-  "settingsUi.erisIslands": "工作岛",
+  "settingsUi.erisIslands": "工作岛与窗口整理",
   "settingsUi.erisIslandsOn": "把工作窗口收进工作岛",
   "settingsUi.erisIslandsOnHint": "Eris 或智能体为了工作而打开的窗口，会和这项请求的其他窗口一起收在你的窗口旁边的工作岛里，卡片会说明每项工作的进展。你让她打开的窗口仍然开在你的窗口旁边。关闭后，所有窗口都在平常的位置打开。",
   "settingsUi.erisIslandsClosing": "关闭用完的窗口",
   "settingsUi.erisIslandsClosingHint": "Eris 为了工作而打开的窗口，在那部分工作完成且她只是查看过之后会关闭。你用过、移动过或固定的窗口，有未保存内容的窗口，以及她在其中做出了东西的窗口不会关闭。关闭的窗口可以从工作岛的卡片重新打开。",
   "settingsUi.erisIslandsClosingAsk": "先询问",
   "settingsUi.erisIslandsClosingTell": "关闭并告知",
-  "settingsUi.erisIslandsClosingQuiet": "悄悄关闭"
+  "settingsUi.erisIslandsClosingQuiet": "悄悄关闭",
+  "settingsUi.erisIslandsRoom": "新窗口遮挡正在使用的窗口时",
+  "settingsUi.erisIslandsRoomHint": "把新窗口移到你正在用的窗口旁边，选择最少遮挡其他窗口的位置，位置较窄时会缩小一些。只移动新窗口，不动你自己摆放的窗口；旁边没有位置时留在打开的位置。说“恢复刚才的样子”即可还原。",
+  "settingsUi.erisIslandsRoomOff": "保持不动",
+  "settingsUi.erisIslandsRoomAsk": "先询问",
+  "settingsUi.erisIslandsRoomTell": "移动并告知",
+  "settingsUi.erisIslandsRoomQuiet": "安静地移动"
 }

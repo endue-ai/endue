@@ -17,6 +17,7 @@ import { ISLANDS_SETTINGS } from "../islands/settings";
 import { LANGUAGE_SETTING } from "../policies/language";
 import { schemaFits } from "../settings";
 import { h } from "../shell/dom";
+import { TIDY_SETTINGS } from "../tidy/settings";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { jumpHeading, jumpIndex } from "./jump";
 import type { SettingsSection } from "./panels";
@@ -82,6 +83,7 @@ const DRAWN = new Set([
   ...Object.keys(THREADS_SETTINGS),
   // Settings › Eris voice's Work islands (eris-islands.ts, ADR 0800).
   ...Object.keys(ISLANDS_SETTINGS),
+  ...Object.keys(TIDY_SETTINGS),
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

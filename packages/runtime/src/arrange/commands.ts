@@ -2,7 +2,9 @@
  * desk.windows.*: tile, cascade, spread and restore as the desk's own commands (ADR 0017, 0116), so
  * keys, the palette, the rail's Arrange button and Eris run the same thing. The window manager arranges
  * and keeps what each arrangement replaced (crates/desk-wm `Arranger`, #83); tile and cascade name
- * restore-arrangement as their undo: each is one step on the desk's undo stack (ADR 0077). The
+ * restore-arrangement as their undo: each is one step on the desk's undo stack (ADR 0077). Restore
+ * puts back the latest of the desktop in front, the window manager's or the desk's own tidying
+ * (`tidy/log.ts`, ADR 0803), whichever came last. The
  * spread is the compositor's to draw (#54, ADR 0161): its command asks the window manager's host,
  * and the window picked in it takes the focus through desk.windows.focus. desk.windows.close closes
  * a window of the desktop in front, or one out of the canvas, by id, asking about unsaved changes
@@ -12,6 +14,7 @@ import { CommandError } from "../commands";
 import { type Ctx, desktopsOf, edit, windowsOf } from "../shell/actions";
 import { closeWindow, focusTab } from "../shell/windows";
 import { outWindows } from "../surface/placed";
+import { keep, putBack } from "../tidy/log";
 import type { Arranged } from "../wm/types";
 import { type ArrangeCopyKey, arrangeText } from "./copy";
 import { openWindow } from "./focus-open";
@@ -54,6 +57,19 @@ const ARRANGED = {
   },
   required: ["desktop", "entry", "kind", "windows"],
 };
+/** What restore takes back: a tile or cascade, or a tidying of the desk's own (ADR 0803). */
+const PUT_BACK = {
+  ...ARRANGED,
+  properties: {
+    ...ARRANGED.properties,
+    kind: { type: "string", enum: ["tile", "cascade", "tidy", "feature", "room"] },
+    away: {
+      type: "array",
+      items: { type: "string" },
+      description: "The windows it put in the drawer, by id.",
+    },
+  },
+};
 /**
  * Restore's args: none from the rail, keys, the palette or an agent; from cmd.undo, the
  * arrangement's own `{ args, result }` (ADR 0077). The core checks an undo's args against these
@@ -62,10 +78,10 @@ const ARRANGED = {
 const RESTORE_ARGS = {
   type: "object",
   properties: {
-    args: { ...NO_ARGS, description: "The args the tile or cascade ran with: none." },
+    args: { type: "object", description: "The args the arrangement ran with." },
     result: {
-      ...ARRANGED,
-      description: "The arrangement to put back, as tile or cascade answered it.",
+      ...PUT_BACK,
+      description: "The arrangement to put back, as the command that made it answered it.",
     },
   },
   additionalProperties: false,
@@ -107,6 +123,8 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
       run: async (): Promise<Arranged> => {
         const [done] = await edit(ctx, { op: "arrange", kind, now: Math.round(ctx.wall()) });
         if (!isArranged(done)) throw new CommandError("failed", say("nothingToArrange"));
+        // The desk's own tidying is put back in the order it happened with these (ADR 0803).
+        keep(ctx.store, { desktop: done.desktop, entry: done.entry, kind });
         return done;
       },
       agent: {
@@ -123,6 +141,9 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
       run: async (args) => {
         // cmd.undo hands the inverse { args, result } of the arrangement it undoes.
         const result = (args as { result?: unknown } | undefined)?.result;
+        // The latest is the desk's own tidying, or the one named is: put back here (ADR 0803).
+        const tidied = await putBack(ctx, result);
+        if (tidied) return tidied;
         const named = isArranged(result);
         const [done] = await edit(ctx, {
           op: "restore-arrangement",
@@ -134,7 +155,7 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
       },
       agent: {
         description:
-          "Put the windows of the current desktop back where they were before the last tile or cascade. Takes no args; the desk's undo passes the arrangement it undoes.",
+          'Put the windows of the current desktop back as they were before the last tile, cascade, tidy, only-these (desk.windows.feature) or make-room: each window where it was, and the windows put in the drawer out again. Use it for "as before". Takes no args; the desk\'s undo passes the arrangement it undoes.',
         args: RESTORE_ARGS,
       },
     }),

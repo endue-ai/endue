@@ -9,6 +9,7 @@ import { CommandError } from "../commands";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
+import { restorable } from "../tidy/log";
 import { CASCADE, RESTORE, SPREAD, TILE } from "./commands";
 import { type ArrangeCopyKey, arrangeText } from "./copy";
 import type { ArrangeIcon } from "./icons";
@@ -45,7 +46,7 @@ export function arrangeActions(ctx: ShellCtx, s: DeskState): ArrangeAction[] {
     tile: !some,
     cascade: !some,
     spread: windowsOf(s).length === 0,
-    restore: !s.wm.restorable,
+    restore: !restorable(s),
   };
   const combos = ctx.runtime.keymap.bindings();
   return ITEMS.map((item) => ({
@@ -61,7 +62,7 @@ export function arrangeActions(ctx: ShellCtx, s: DeskState): ArrangeAction[] {
 
 /** What the actions depend on, for a store watch. */
 export const arrangeWatch = (s: DeskState) => [
-  s.wm.restorable,
+  restorable(s),
   windowsOf(s).map((p) => [p.id, p.floating === true, p.pinned]),
 ];
 

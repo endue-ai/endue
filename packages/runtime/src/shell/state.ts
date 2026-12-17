@@ -22,6 +22,7 @@ import { baseMode } from "../modes/profiles";
 import type { Desktop, DesktopId, DesktopRef, Mode } from "../modes/types";
 import type { SweepState } from "../sweep/model";
 import { type EndueState, emptyEndue } from "../system/endue-ids";
+import { noTidy, type TidyState } from "../tidy/types";
 import type { Adopted, DrawerItem, WmView } from "../wm/types";
 import { emptyView } from "../wm/view";
 import type { SaidMark } from "./agent-said-marks";
@@ -166,6 +167,8 @@ export interface DeskState {
   /** Her work's islands (ADR 0800, `islands/types.ts`): the windows each line of her work opened,
    * where each island lies on the canvas and where the person was before going to one. */
   islands: IslandsState;
+  /** What the desk's tidying replaced, for "as before" (ADR 0803, `tidy/types.ts`). */
+  tidy: TidyState;
   /**
    * The windows Eris looks at or uses now (ADR 0271, `eris/visiting.ts`), each with how brightly
    * its frame glows, 0 to 1.
@@ -317,6 +320,7 @@ export function emptyState(lang: Lang): DeskState {
     erisTasks: [],
     taskPanel: false,
     islands: noIslands(),
+    tidy: noTidy(),
     erisWindows: [],
     agentWindows: [],
     erisThreads: [],

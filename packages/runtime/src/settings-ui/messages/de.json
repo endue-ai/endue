@@ -581,12 +581,18 @@
   "settingsUi.erisThreadsChipsHint": "Ein Faden zeigt seine letzte Zeile, etwa wie viele Nachrichten sie fand, auf dem freien Schreibtisch. Nie, solange der Bildschirm geteilt wird.",
   "settingsUi.erisThreadsOutside": "Auch außerhalb des Schreibtischs zeigen",
   "settingsUi.erisThreadsOutsideHint": "Ihre Fäden reichen bis zu Fenstern, die aus dem Schreibtisch gelöst sind, und zu Fenstern anderer Apps, in denen sie arbeitet, ruhig und nur solange sie dort ist. Nie, solange der Bildschirm geteilt wird.",
-  "settingsUi.erisIslands": "Arbeitsinseln",
+  "settingsUi.erisIslands": "Arbeitsinseln und Aufräumen",
   "settingsUi.erisIslandsOn": "Fenster ihrer Arbeit in einer Insel sammeln",
   "settingsUi.erisIslandsOnHint": "Ein Fenster, das sich öffnet, weil Eris oder ein Agent seine App brauchte, kommt zu den übrigen Fenstern dieser Anfrage in eine Insel neben Ihren eigenen, und eine Karte zeigt, wie jeder Teil der Arbeit steht. Fenster, die Sie von ihr öffnen lassen, bleiben bei Ihren. Ausgeschaltet öffnet sich jedes Fenster am gewohnten Platz.",
   "settingsUi.erisIslandsClosing": "Wenn ihre Arbeit ein Fenster nicht mehr braucht",
   "settingsUi.erisIslandsClosingHint": "Eris schließt ein Fenster, das ihre Arbeit geöffnet hat, sobald dieser Teil erledigt ist und sie dort nur nachgesehen hat. Fenster, die Sie benutzt, verschoben oder angeheftet haben, Fenster mit ungespeicherten Änderungen und Fenster, in denen sie etwas erstellt hat, bleiben offen. Was sie geschlossen hat, lässt sich über die Karte der Insel wieder öffnen.",
   "settingsUi.erisIslandsClosingAsk": "Erst fragen",
   "settingsUi.erisIslandsClosingTell": "Schließen und Bescheid geben",
-  "settingsUi.erisIslandsClosingQuiet": "Still schließen"
+  "settingsUi.erisIslandsClosingQuiet": "Still schließen",
+  "settingsUi.erisIslandsRoom": "Wenn ein neues Fenster das benutzte verdeckt",
+  "settingsUi.erisIslandsRoomHint": "Der Desk legt das neue Fenster neben das Fenster, das Sie benutzt haben, dorthin, wo es Ihre anderen Fenster am wenigsten verdeckt, und verkleinert es, wenn der Platz knapp ist. Nur das neue Fenster bewegt sich, nie eines, das Sie platziert haben; ohne Platz daneben bleibt es, wo es sich geöffnet hat. „Wie vorhin“ stellt es zurück.",
+  "settingsUi.erisIslandsRoomOff": "So lassen",
+  "settingsUi.erisIslandsRoomAsk": "Erst fragen",
+  "settingsUi.erisIslandsRoomTell": "Verschieben und Bescheid sagen",
+  "settingsUi.erisIslandsRoomQuiet": "Still verschieben"
 }

@@ -42,5 +42,15 @@
   "arrange.notAway": "That window is not in the drawer",
   "arrange.noDesktop": "No desktop {desktop}",
   "arrange.noTab": "That window has no such tab",
-  "arrange.noTabs": "That window takes no tab: only an app's window takes tabs, of its own app"
+  "arrange.noTabs": "That window takes no tab: only an app's window takes tabs, of its own app",
+  "arrange.tidy": "Tidy windows",
+  "arrange.feature": "Show only these windows",
+  "arrange.makeRoom": "Put window beside the one it covers",
+  "arrange.nothingToTidy": "No window here to tidy",
+  "arrange.noRoom": "No room beside that window",
+  "arrange.coversNone": "That window covers no other",
+  "arrange.madeRoom": "Put “{window}” beside “{under}”",
+  "arrange.overlap": "“{window}” and “{under}” overlap",
+  "arrange.putBeside": "Put beside",
+  "arrange.undo": "Undo"
 }

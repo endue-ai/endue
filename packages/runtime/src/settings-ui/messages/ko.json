@@ -581,12 +581,18 @@
   "settingsUi.erisThreadsChipsHint": "빈 데스크 위 실 옆에 \"메일 3통 찾음\" 같은 최근 한 줄을 보여요. 화면을 공유하는 동안에는 보이지 않아요.",
   "settingsUi.erisThreadsOutside": "데스크 밖에도 보이기",
   "settingsUi.erisThreadsOutsideHint": "데스크에서 꺼낸 창과 Eris가 쓰는 다른 앱 창까지 실이 닿아요. 그 창에서 일하는 동안만 차분하게 보이고, 화면을 공유하는 동안에는 보이지 않아요.",
-  "settingsUi.erisIslands": "작업 섬",
+  "settingsUi.erisIslands": "작업 섬과 창 정리",
   "settingsUi.erisIslandsOn": "작업 창을 섬에 모으기",
   "settingsUi.erisIslandsOnHint": "Eris나 에이전트가 일하느라 연 창은 내 창 옆의 섬에 그 요청의 다른 창과 함께 모이고, 카드가 일마다 진행 상황을 알려 줘요. 내가 열어 달라고 한 창은 내 창 곁에 그대로 열려요. 끄면 모든 창이 평소 자리에 열려요.",
   "settingsUi.erisIslandsClosing": "다 쓴 창 닫기",
   "settingsUi.erisIslandsClosingHint": "Eris가 일하느라 연 창은 그 일이 끝나고 보기만 한 창이면 닫아요. 내가 쓰거나 옮기거나 고정한 창, 저장하지 않은 내용이 있는 창, Eris가 무언가를 만든 창은 닫지 않아요. 닫은 창은 섬 카드에서 다시 열 수 있어요.",
   "settingsUi.erisIslandsClosingAsk": "묻고 하기",
   "settingsUi.erisIslandsClosingTell": "알리고 하기",
-  "settingsUi.erisIslandsClosingQuiet": "조용히 하기"
+  "settingsUi.erisIslandsClosingQuiet": "조용히 하기",
+  "settingsUi.erisIslandsRoom": "새 창이 쓰던 창을 가릴 때",
+  "settingsUi.erisIslandsRoomHint": "새 창이 쓰던 창을 가리면 그 옆으로 옮겨요. 다른 창을 가장 덜 가리는 자리를 고르고, 좁으면 조금 줄여요. 새 창만 옮기고 내가 놓은 창은 건드리지 않아요. 옆에 자리가 없으면 열린 자리에 그대로 둬요. “아까대로”라고 하면 되돌려요.",
+  "settingsUi.erisIslandsRoomOff": "그대로 두기",
+  "settingsUi.erisIslandsRoomAsk": "묻고 하기",
+  "settingsUi.erisIslandsRoomTell": "알리고 하기",
+  "settingsUi.erisIslandsRoomQuiet": "조용히 하기"
 }

@@ -42,5 +42,15 @@
   "arrange.notAway": "Cette fenêtre n’est pas dans le tiroir",
   "arrange.noDesktop": "Le bureau {desktop} n’existe pas",
   "arrange.noTab": "Cette fenêtre n’a pas cet onglet",
-  "arrange.noTabs": "Cette fenêtre n’accepte pas d’onglet : seule la fenêtre d’une app en accepte, et de la même app"
+  "arrange.noTabs": "Cette fenêtre n’accepte pas d’onglet : seule la fenêtre d’une app en accepte, et de la même app",
+  "arrange.tidy": "Ranger les fenêtres",
+  "arrange.feature": "Afficher seulement ces fenêtres, en grand",
+  "arrange.makeRoom": "Placer la fenêtre à côté de celle qu’elle couvre",
+  "arrange.nothingToTidy": "Il n’y a aucune fenêtre à ranger ici",
+  "arrange.noRoom": "Il n’y a pas de place libre à côté de cette fenêtre",
+  "arrange.coversNone": "Cette fenêtre n’en couvre aucune autre",
+  "arrange.madeRoom": "« {window} » placée à côté de « {under} »",
+  "arrange.overlap": "« {window} » et « {under} » se chevauchent",
+  "arrange.putBeside": "Placer à côté",
+  "arrange.undo": "Annuler"
 }
