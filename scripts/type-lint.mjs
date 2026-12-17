@@ -30,7 +30,8 @@ export const RULES = ["derived", "2xs", "small"];
 const DENSE = /type:\s*dense/;
 const LABEL = /type:\s*label/;
 /** The colours of secondary text: muted, or a status's own text colour (an error under a field). */
-const SECONDARY = /--desk-(text-muted|(danger|warning|success|info|attention|status-attention)-text)\b/;
+const SECONDARY =
+  /--desk-(text-muted|(danger|warning|success|info|attention|status-attention)-text)\b/;
 const SKIP_DIRS = new Set(["vendor", "node_modules", "dist", "tests", "e2e", "lib", "test-dom"]);
 /** Where 11px belongs: a count badge, a rail label, a calendar or chart axis. */
 const LABEL_PLACE = /badge|count|rail|axis/i;

@@ -5,10 +5,12 @@ import type { Frame } from "@playwright/test";
  * fonts, but their opacity, transform, filter and visibility depend only on the clock, so this tree
  * is the same on every OS (ADR 0011). Numbers in those values are kept to three decimals: engines
  * print them to different precisions (WebKit to six places, Chromium to six significant digits), and
- * a thousandth of a pixel or of opacity never shows.
+ * a thousandth of a pixel or of opacity never shows. What `floating` matches keeps no transform: an
+ * idle float follows the clock's whole time, which depends on how many steps a wait took to see a
+ * control, not on what the test does.
  */
-export async function frameTree(frame: Frame): Promise<string> {
-  const tree = await frame.evaluate(() => {
+export async function frameTree(frame: Frame, floating?: string): Promise<string> {
+  const tree = await frame.evaluate((floating) => {
     const styles = ["display", "visibility", "opacity", "transform", "filter", "color"];
     const number = /(?<![\w.])-?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?/gi;
     const rounded = (value: string) =>
@@ -25,7 +27,12 @@ export async function frameTree(frame: Frame): Promise<string> {
         if (value !== null) node[name] = value;
       }
       node.style = Object.fromEntries(
-        styles.map((name) => [name, rounded(computed.getPropertyValue(name))]),
+        styles.map((name) => [
+          name,
+          name === "transform" && floating && el.matches(floating)
+            ? "floats"
+            : rounded(computed.getPropertyValue(name)),
+        ]),
       );
       const text = [...el.childNodes]
         .filter((child) => child.nodeType === Node.TEXT_NODE)
@@ -39,6 +46,6 @@ export async function frameTree(frame: Frame): Promise<string> {
     const root = document.querySelector("#root");
     if (!root) throw new Error("no #root in the app frame");
     return walk(root);
-  });
+  }, floating);
   return `${JSON.stringify(tree, null, 2)}\n`;
 }

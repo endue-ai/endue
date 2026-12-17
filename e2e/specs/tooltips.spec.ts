@@ -232,9 +232,20 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
       w.panes.some((p) => p.app === "e2e.input"),
     );
     if (!dropped) throw new Error("no input window");
-    // Its tools clear of the bars that float over the windows' ends.
-    await run("desk.windows.move", { window: dropped.id, x: 300, y: 200 });
-    const win = await windowUntil(dropped.id, (w) => w.x === 300 && w.y === 200, "moved");
+    // Its tools clear of the bars that float over the windows' ends: the rail's column on the
+    // right, with the task panel's button over it, sits where the rail's height puts it.
+    const column = await browser.execute(() =>
+      Math.min(
+        innerWidth,
+        ...[".rail", ".task-dock"].map(
+          (selector) =>
+            document.querySelector(selector)?.getBoundingClientRect().left ?? innerWidth,
+        ),
+      ),
+    );
+    const x = Math.round(Math.min(300, column - 24 - dropped.w));
+    await run("desk.windows.move", { window: dropped.id, x, y: 200 });
+    const win = await windowUntil(dropped.id, (w) => w.x === x && w.y === 200, "moved");
     // Its three tools: the window menu, Pop out and Close, each titled with its name (and its
     // command's key, which the e2e desk binds none of).
     for (const [tool, name] of [
