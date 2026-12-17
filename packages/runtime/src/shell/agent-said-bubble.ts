@@ -6,7 +6,8 @@
  * to its chip. A press on it opens its window, as before (ADR 0793). While the agent works on a
  * line the person sent it (ADR 0797), it shows that line, how long it has worked, the tools it used
  * and the line it is writing, changed at most once a second, with Stop; when the agent asks, its
- * card's answers as buttons, "answer in my words" where words answer it, and a hint below.
+ * card's answers as buttons, "answer in my words" where words answer it, and a hint below. Its
+ * own buttons show an icon alone, named in their tooltip; an answer's buttons keep its words.
  */
 import { erisText } from "../eris/copy";
 import type { AgentSaid } from "./agent-said";
@@ -69,16 +70,50 @@ export interface Bubble {
   dispose(): void;
 }
 
-function act(name: string, onClick: (e: MouseEvent) => void): HTMLButtonElement {
-  return h("button", {
-    class: "btn btn-xs agent-float-said-act",
-    type: "button",
-    "data-act": name,
-    onClick: (e: Event) => {
-      e.stopPropagation();
-      onClick(e as MouseEvent);
+/** The icons of the bubble's buttons: an icon each, its name in its tooltip and label. */
+const ICONS = {
+  open: "pop-out",
+  reply: "chat",
+  copy: "copy",
+  copied: "check",
+  stop: "stop",
+  own: "pencil",
+} as const;
+
+/** A button that shows its icon alone, and says what it does in its tooltip and to a reader. */
+function iconButton(
+  className: string,
+  name: keyof typeof ICONS,
+  onClick: (e: MouseEvent) => void,
+): HTMLButtonElement {
+  return h(
+    "button",
+    {
+      class: `icon-button ${className}`,
+      type: "button",
+      onClick: (e: Event) => {
+        e.stopPropagation();
+        onClick(e as MouseEvent);
+      },
     },
-  });
+    icon(ICONS[name], 14),
+  );
+}
+
+/** Name `button` and show `name`'s icon on it. */
+function label(button: HTMLButtonElement, name: keyof typeof ICONS, words: string): void {
+  if (button.title !== words) {
+    button.title = words;
+    button.setAttribute("aria-label", words);
+  }
+  if (button.firstElementChild?.getAttribute("data-icon") !== ICONS[name])
+    button.replaceChildren(icon(ICONS[name], 14));
+}
+
+function act(name: "open" | "reply" | "copy", onClick: (e: MouseEvent) => void) {
+  const button = iconButton("agent-float-said-act", name, onClick);
+  button.dataset.act = name;
+  return button;
 }
 
 export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): Bubble {
@@ -94,14 +129,7 @@ export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): B
     line,
   );
   const tools = h("span", { class: "agent-float-said-tools" });
-  const stop = h("button", {
-    class: "btn btn-outline btn-xs agent-float-said-stop",
-    type: "button",
-    onClick: (e: Event) => {
-      e.stopPropagation();
-      hooks.stop();
-    },
-  });
+  const stop = iconButton("agent-float-said-stop", "stop", () => hooks.stop());
   const work = h("div", { class: "agent-float-said-work" }, tools, stop);
   const choices = h("div", { class: "agent-float-said-choices", role: "group" });
   const hint = h("p", { class: "agent-float-said-hint" });
@@ -116,11 +144,11 @@ export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): B
     void navigator.clipboard
       ?.writeText(said.text ?? said.line)
       .then(() => {
-        copy.textContent = erisText(view?.lang ?? "en", "agentSaid.copied");
+        label(copy, "copied", erisText(view?.lang ?? "en", "agentSaid.copied"));
         copied?.();
         copied = ctx.ticker.after(COPIED_MS, () => {
           copied = undefined;
-          if (view) copy.textContent = erisText(view.lang, "agentSaid.copy");
+          if (view) label(copy, "copy", erisText(view.lang, "agentSaid.copy"));
         });
       })
       .catch(() => undefined);
@@ -234,11 +262,11 @@ export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): B
       drawnText = text;
       full.replaceChildren(...saidBlocks(text));
     }
-    open.textContent = erisText(lang, "agentSaid.open");
-    reply.textContent = erisText(lang, "agentSaid.reply");
+    label(open, "open", erisText(lang, "agentSaid.open"));
+    label(reply, "reply", erisText(lang, "agentSaid.reply"));
     reply.hidden = writing || !!next.own;
     copy.hidden = writing;
-    if (!copied) copy.textContent = erisText(lang, "agentSaid.copy");
+    if (!copied) label(copy, "copy", erisText(lang, "agentSaid.copy"));
     close.setAttribute("aria-label", erisText(lang, "agentSaid.close"));
     main.setAttribute(
       "aria-label",
@@ -259,9 +287,15 @@ export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): B
       tools.replaceChildren(
         ...chips.map((c) => h("span", { class: "desk-chip agent-float-said-tool" }, c)),
       );
-    stop.textContent = next.stop ?? "";
+    if (next.stop) label(stop, "stop", next.stop);
     stop.hidden = !next.stop;
     work.hidden = !chips.length && !next.stop;
+  };
+  /** "Answer in my words": its icon, at the end of the answers. */
+  const own = (words: string) => {
+    const button = iconButton("agent-float-said-own", "own", () => hooks.reply());
+    label(button, "own", words);
+    return button;
   };
   const drawChoices = (next: BubbleView) => {
     const all = next.choices ?? [];
@@ -285,23 +319,7 @@ export function makeBubble(ctx: Pick<ShellCtx, "ticker">, hooks: BubbleHooks): B
           c.label,
         ),
       ),
-      ...(next.own
-        ? [
-            h(
-              "button",
-              {
-                class: "btn btn-ghost btn-xs agent-float-said-choice",
-                type: "button",
-                "data-value": "",
-                onClick: (e: Event) => {
-                  e.stopPropagation();
-                  hooks.reply();
-                },
-              },
-              next.own,
-            ),
-          ]
-        : []),
+      ...(next.own ? [own(next.own)] : []),
     );
   };
   return {

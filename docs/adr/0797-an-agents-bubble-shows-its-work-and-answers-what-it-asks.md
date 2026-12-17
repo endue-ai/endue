@@ -57,6 +57,9 @@ mockups the person picked with those of ADR 0796.
   conversation starts), or put away, she no longer asks it.
 * A bubble with buttons in it opens in place without changing what is above them: only its
   actions appear below, so Stop and the answers stay under the pointer.
+* The bubble's own buttons (Open in window, Reply, Copy, Stop, answer in my words, put away) show
+  an icon alone, named in their tooltip and to a screen reader, so the answer is what reads; the
+  answers an agent offers keep their words.
 
 ### Consequences
 

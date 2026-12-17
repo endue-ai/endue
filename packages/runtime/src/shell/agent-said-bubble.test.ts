@@ -169,7 +169,8 @@ describe("an agent's answer bubble", () => {
     part('[data-act="copy"]')?.click();
     await settle();
     expect(writeText).toHaveBeenCalledWith(ANSWER);
-    expect(part('[data-act="copy"]')?.textContent).toBe("복사했어요");
+    expect(part('[data-act="copy"]')?.title).toBe("복사했어요");
+    expect(part('[data-act="copy"] svg')?.dataset.icon).toBe("check");
   });
 
   it("says how long ago it came, again as the minutes pass", async () => {
