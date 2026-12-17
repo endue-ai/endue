@@ -6,7 +6,7 @@ import type { CaptureFrame, CaptureOptions, MicCapture, ShellBridge } from "../b
 import { type CloudEar, DICTATION_DEADLINE_MS } from "./cloud-ear";
 import type { CloudHeard, CloudVoiceHost } from "./cloud-voice";
 import { openMic } from "./ear";
-import { captureEar, FINAL_WORDS_MS } from "./ear-capture";
+import { captureEar, FINAL_WORDS_MS, QUICK_FINAL_MS } from "./ear-capture";
 import type { Ear } from "./talk";
 
 type Refusal = "unheard" | "speech-refused" | null;
@@ -91,6 +91,46 @@ describe("Eris's ear through audio.capture", () => {
     const closed = ear.close();
     await vi.advanceTimersByTimeAsync(FINAL_WORDS_MS + 10);
     await expect(closed).resolves.toBe("hello there");
+  });
+
+  it("with words so far, the line waits only briefly for the final ones (#1651)", async () => {
+    vi.useFakeTimers();
+    const mic = fakeMic();
+    // The recogniser takes its time over the end: the line does not wait for the stop.
+    mic.stop.mockImplementation(() => new Promise<void>(() => {}));
+    const ear = asEar(await openMic("en", undefined, mic.audio));
+    mic.heard("open my mail");
+    let line: string | undefined;
+    void ear.close().then((text) => {
+      line = text;
+    });
+    await vi.advanceTimersByTimeAsync(QUICK_FINAL_MS - 50);
+    expect(line).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(60);
+    expect(line).toBe("open my mail");
+    expect(mic.stop).toHaveBeenCalledTimes(1);
+
+    // Final words that come in that time win.
+    const second = asEar(await openMic("en", undefined, mic.audio));
+    mic.heard("what time");
+    const closed = second.close();
+    mic.heard("what time is it", true);
+    await expect(closed).resolves.toBe("what time is it");
+  });
+
+  it("with no words so far, the line waits the long wait for the final ones", async () => {
+    vi.useFakeTimers();
+    const mic = fakeMic();
+    const ear = asEar(await openMic("en", undefined, mic.audio));
+    let line: string | undefined;
+    void ear.close().then((text) => {
+      line = text;
+    });
+    await vi.advanceTimersByTimeAsync(QUICK_FINAL_MS + 100);
+    expect(line).toBeUndefined();
+    mic.heard("late words", true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(line).toBe("late words");
   });
 
   it("an_ear_without_a_recogniser_says_it_hears_no_words", async () => {
