@@ -4,7 +4,8 @@
  * permission at a time, she says what it is for and opens its page of the system's settings (or
  * the system's own prompt, for one never asked), then waits, reading the system's answer every
  * moment, and says what she can do now as soon as it is on, and goes on by herself. "다음" or no
- * skips one; later stops. Where is kept on this computer (`eris-setup-guide`), so a walk the
+ * skips one; later stops. Once accessibility is on, she finds the desk's row on the page and rings
+ * it (ADR 0815). Where is kept on this computer (`eris-setup-guide`), so a walk the
  * system ends with "Quit & Reopen" (Screen Recording) goes on after the desk starts again. She
  * never clicks the system's switches: the person does (the system ignores input that is not
  * theirs). "Eris 설정" (ADR 0644) stays the walk anyone can ask for, step by step.
@@ -43,6 +44,18 @@ export const POLL_MS = 1_500;
 export const WAIT_MS = 3 * 60_000;
 /** How long after a step began a start of the desk still goes on with the walk. */
 export const RESUME_MS = 30 * 60_000;
+/** The system's settings, the one app whose interface the runtime may read (ADR 0815). */
+export const SETTINGS_APP = "com.apple.systempreferences";
+const SEE = { permission: "computer:see" as const, apps: [SETTINGS_APP] };
+/** The desk as the system's lists name it: its bundle's name. */
+export const LISTED_AS = "endue";
+/** How deep the settings' page is searched for it. */
+const FIND = { depth: 30, nodes: 4000, limit: 5 };
+/** A row's switch, rung before the row's words. */
+const TOGGLE = /switch|checkbox/i;
+/** How long a ring shows (the most computer.point allows), and how often it is drawn again. */
+const RING_SECONDS = 15;
+export const RING_EVERY_MS = 14_000;
 
 /** The permissions the walk would go through, of those the system holds for the desk. */
 export function guidedQueue(needs: readonly SystemAccessNeed[]): SystemNeed[] {
@@ -118,8 +131,14 @@ export function mountSetupGuide(
     const mine = ++walking;
     clearTimeout(timer);
     await storage.set(GUIDE_KEY, { queue, at: ctx.wall() } satisfies Kept).catch(() => {});
+    const now = new Map((await read().catch(() => [])).map((n) => [n.need, n.state]));
     // Already on (allowed in another way meanwhile): on to the next.
-    if ((await stateOf(need)) === "granted") return step(rest);
+    if (now.get(need) === "granted") return step(rest);
+    // A page of the settings opens (not the system's prompt), and she can read it: she rings the row.
+    const rings =
+      need !== "accessibility" &&
+      now.get("accessibility") === "granted" &&
+      now.get(need) !== "notAsked";
     say(t("guide.step", words(need)));
     offers.follow({
       until: ctx.wall() + (options.wait ?? WAIT_MS),
@@ -139,8 +158,10 @@ export function mountSetupGuide(
     });
     await core.call("system.accessOpen", { need }).catch(() => {});
     const until = ctx.wall() + (options.wait ?? WAIT_MS);
+    let rung = Number.NEGATIVE_INFINITY;
     const watch = async () => {
       if (gone || mine !== walking) return;
+      if (rings && ctx.wall() - rung >= RING_EVERY_MS && (await ring())) rung = ctx.wall();
       if ((await stateOf(need)) === "granted") {
         if (mine !== walking) return;
         say(t("guide.granted", words(need)));
@@ -153,6 +174,27 @@ export function mountSetupGuide(
       timer = setTimeout(() => void watch(), options.poll ?? POLL_MS);
     };
     timer = setTimeout(() => void watch(), options.poll ?? POLL_MS);
+  };
+
+  /** Ring the desk's row in the settings in front; false where it is not found (yet). */
+  const ring = async (): Promise<boolean> => {
+    const found = await core
+      .call("computer.ax.find", { title: LISTED_AS, exact: true, ...FIND, scope: SEE })
+      .catch(() => undefined);
+    const shown = (found?.elements ?? []).filter(
+      (e) => e.frame && e.frame.width > 0 && e.frame.height > 0,
+    );
+    const target = shown.find((e) => TOGGLE.test(`${e.role} ${e.subrole ?? ""}`)) ?? shown[0];
+    if (!target?.frame) return false;
+    await core
+      .call("computer.point", {
+        frame: target.frame,
+        caption: t("guide.point"),
+        seconds: RING_SECONDS,
+        scope: SEE,
+      })
+      .catch(() => {});
+    return true;
   };
 
   const start = async () => {

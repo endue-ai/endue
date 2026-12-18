@@ -6,7 +6,15 @@ import { describe, expect, it, vi } from "vitest";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { answerOffer } from "./offer";
-import { GUIDE, GUIDE_KEY, guidedQueue, mountSetupGuide, RESUME_MS } from "./setup-guide";
+import {
+  GUIDE,
+  GUIDE_KEY,
+  guidedQueue,
+  mountSetupGuide,
+  RESUME_MS,
+  RING_EVERY_MS,
+  SETTINGS_APP,
+} from "./setup-guide";
 
 const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -41,6 +49,8 @@ function desk(
       },
     },
   } as unknown as ShellCtx;
+  const shown: object[] = [];
+  const rung: unknown[] = [];
   const call = vi.fn(async (method: string, params?: { need?: SystemNeed }) => {
     if (method === "system.access")
       return {
@@ -52,6 +62,11 @@ function desk(
     if (method === "system.accessOpen" && params?.need) {
       opened.push(params.need);
       return {};
+    }
+    if (method === "computer.ax.find") return { pid: 7, elements: [...shown] };
+    if (method === "computer.point") {
+      rung.push(params);
+      return { seconds: 15 };
     }
     throw Error(`unexpected ${method}`);
   });
@@ -65,7 +80,7 @@ function desk(
   const tick = (ms: number) => {
     now += ms;
   };
-  return { ctx, access, storage, said, opened, off, start, tick };
+  return { ctx, access, storage, said, opened, off, start, tick, shown, rung, call };
 }
 
 describe("which permissions the walk goes through", () => {
@@ -162,5 +177,71 @@ describe("a walk the system's Quit & Reopen cut", () => {
     expect(d.opened).toEqual([]);
     expect(d.storage.get(GUIDE_KEY)).toBeNull();
     d.off();
+  });
+});
+
+describe("the desk's row in the system's settings (ADR 0815)", () => {
+  const ROW = { x: 400, y: 300, width: 120, height: 20 };
+  const SWITCH = { x: 700, y: 298, width: 38, height: 22 };
+
+  it("is rung once she can read the page, the switch before its words, and again a while later", async () => {
+    const d = desk({ accessibility: "granted", screenRecording: "denied" });
+    await d.start();
+    await settle();
+    // The page is still loading: nothing found yet, nothing rung.
+    expect(d.rung).toEqual([]);
+    d.shown.push(
+      {
+        path: [0],
+        role: "AXStaticText",
+        title: "endue",
+        frame: ROW,
+        enabled: true,
+        focused: false,
+        actions: [],
+      },
+      {
+        path: [1],
+        role: "AXCheckBox",
+        subrole: "AXSwitch",
+        description: "endue",
+        frame: SWITCH,
+        enabled: true,
+        focused: false,
+        actions: [],
+      },
+    );
+    await settle();
+    expect(d.rung).toEqual([
+      {
+        frame: SWITCH,
+        caption: "Turn this on",
+        seconds: 15,
+        scope: { permission: "computer:see", apps: [SETTINGS_APP] },
+      },
+    ]);
+    expect(d.call).toHaveBeenCalledWith(
+      "computer.ax.find",
+      expect.objectContaining({ title: "endue", exact: true }),
+    );
+    await settle();
+    expect(d.rung).toHaveLength(1);
+    d.tick(RING_EVERY_MS);
+    await settle();
+    expect(d.rung).toHaveLength(2);
+    d.off();
+  });
+
+  it("is not looked for before accessibility is on, nor under the system's own prompt", async () => {
+    const first = desk({ accessibility: "denied", calendar: "denied" });
+    await first.start();
+    await settle();
+    expect(first.call).not.toHaveBeenCalledWith("computer.ax.find", expect.anything());
+    first.off();
+    const prompt = desk({ accessibility: "granted", calendar: "notAsked" });
+    await prompt.start();
+    await settle();
+    expect(prompt.call).not.toHaveBeenCalledWith("computer.ax.find", expect.anything());
+    prompt.off();
   });
 });
