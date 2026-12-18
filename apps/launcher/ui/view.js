@@ -1,5 +1,15 @@
 // The launcher's DOM: the field, the Recent row and the grid of every app.
 
+/** Each part's title, by what its apps are for. */
+const PART = {
+  daily: "part.daily",
+  make: "part.make",
+  dev: "part.dev",
+  agents: "part.agents",
+  system: "part.system",
+  other: "part.other",
+};
+
 /**
  * @typedef {import("./model.js").Tile} Tile
  * @param {Document} doc
@@ -87,16 +97,44 @@ export function createView(doc, on, t, hasIcon = () => false) {
     return b;
   };
 
+  /**
+   * One part of the grid: its title (what the apps are for) over its tiles. Found apps are one
+   * part with no title.
+   * @param {import("./launcher.js").Shown} part
+   * @param {string | undefined} selected
+   */
+  const section = (part, selected) => {
+    const box = doc.createElement("div");
+    box.className = "part";
+    box.dataset.kind = part.kind;
+    box.setAttribute("role", "group");
+    if (part.kind !== "found") {
+      const title = doc.createElement("h3");
+      title.id = `part-${part.kind}`;
+      title.textContent = t(PART[part.kind]);
+      box.setAttribute("aria-labelledby", title.id);
+      box.append(title);
+    }
+    const grid = doc.createElement("div");
+    grid.className = "grid";
+    grid.append(...part.tiles.map((tile) => button(tile, selected, "all")));
+    box.append(grid);
+    return box;
+  };
+
   return {
-    /** @param {{ recent: Tile[], all: Tile[], selected: string | undefined, typed: string }} s */
+    /**
+     * @param {{ recent: Tile[], parts: import("./launcher.js").Shown[],
+     *   selected: string | undefined, typed: string }} s
+     */
     draw(s) {
       if (find.value !== s.typed) find.value = s.typed;
       recentGroup.hidden = s.recent.length === 0;
       recent.replaceChildren(...s.recent.map((t) => button(t, s.selected, "recent")));
       // An app in the Recent row is selected there, not a second time below.
       const below = s.recent.some((t) => t.id === s.selected) ? undefined : s.selected;
-      all.replaceChildren(...s.all.map((t) => button(t, below, "all")));
-      none.hidden = s.all.length > 0;
+      all.replaceChildren(...s.parts.map((part) => section(part, below)));
+      none.hidden = s.parts.some((part) => part.tiles.length > 0);
       const chosen = doc.querySelector('.tile[aria-selected="true"]');
       if (chosen) find.setAttribute("aria-activedescendant", chosen.id);
       else find.removeAttribute("aria-activedescendant");
@@ -120,9 +158,40 @@ export function createView(doc, on, t, hasIcon = () => false) {
     },
     /** How many tiles a row of the grid holds now. */
     columns() {
-      const tops = [...all.children].map((c) => /** @type {HTMLElement} */ (c).offsetTop);
+      const grid = all.querySelector(".grid") ?? all;
+      const tops = [...grid.children].map((c) => /** @type {HTMLElement} */ (c).offsetTop);
       const row = tops.filter((top) => top === tops[0]).length;
       return Math.max(1, row);
+    },
+    /**
+     * The tile a step up or down lands on as laid out: the nearest one in the next row, across
+     * the parts' titles. Undefined when nothing is laid out (no sizes), so the caller counts.
+     * @param {string | undefined} from the selected app
+     * @param {"up" | "down"} step
+     */
+    beside(from, step) {
+      const tiles = /** @type {HTMLElement[]} */ ([...doc.querySelectorAll(".tile")]);
+      const at = tiles.find(
+        (b) => b.dataset.app === from && b.getAttribute("aria-selected") === "true",
+      );
+      const box = (/** @type {HTMLElement} */ b) => b.getBoundingClientRect();
+      if (!at || box(at).height === 0) return undefined;
+      const here = box(at);
+      const rows = tiles
+        .map((b) => ({ b, r: box(b) }))
+        .filter(({ r }) => (step === "down" ? r.top > here.bottom - 1 : r.bottom < here.top + 1));
+      if (rows.length === 0) return from;
+      const edge =
+        step === "down"
+          ? Math.min(...rows.map(({ r }) => r.top))
+          : Math.max(...rows.map(({ r }) => r.top));
+      const row = rows.filter(({ r }) => Math.abs(r.top - edge) < 1);
+      const mid = here.left + here.width / 2;
+      row.sort(
+        (a, b) =>
+          Math.abs(a.r.left + a.r.width / 2 - mid) - Math.abs(b.r.left + b.r.width / 2 - mid),
+      );
+      return row[0]?.b.dataset.app;
     },
   };
 }

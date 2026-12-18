@@ -151,7 +151,7 @@ const USES: &str = r#"{
     { "permission": "fs:write", "paths": ["~/.desk/knowledge/**"] },
     { "permission": "cmd:invoke", "ids": ["desk.files.open"] }],
   "endue.launcher": [{ "permission": "app:manage" },
-    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }],
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open", "desk.apps.names"] }],
   "endue.local-agents": [{ "permission": "proc:spawn", "commands": ["claude", "codex", "gemini", "grok",
     "qwen", "copilot", "cursor-agent", "opencode"] }, { "permission": "agents:manage" },
     { "permission": "cmd:invoke", "ids": ["desk.palette.pick"] }],

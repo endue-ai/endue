@@ -3,11 +3,11 @@
   "command.open": "Launcher: alle Apps zeigen",
   "command.close": "Launcher: schließen",
   "find.label": "App suchen",
-  "find.example": "Namen eingeben",
+  "find.example": "Name einer App (Deutsch oder Englisch)",
   "failed.list": "Die Apps konnten nicht aufgelistet werden: {reason}.",
   "failed.retry": "Erneut versuchen",
   "recent": "Zuletzt benutzt",
-  "all": "Alle",
+  "all": "Alle Apps",
   "none": "Keine App hat diesen Namen.",
   "none.all": "Alle Apps zeigen",
   "hint": "Eingabe öffnet, die Pfeiltasten bewegen, Esc schließt.",
@@ -16,5 +16,11 @@
   "notify.title": "{name} konnte nicht geöffnet werden",
   "notify.body": "{reason}. Versuchen Sie es erneut über den Launcher oder die Palette.",
   "reason.failed": "fehlgeschlagen",
-  "reason.none": "keine Antwort"
+  "reason.none": "keine Antwort",
+  "part.daily": "Jeden Tag",
+  "part.make": "Ansehen und erstellen",
+  "part.dev": "Entwicklung",
+  "part.agents": "Eris und Agenten",
+  "part.system": "System",
+  "part.other": "Weitere Apps"
 }

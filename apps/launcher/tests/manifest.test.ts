@@ -42,7 +42,7 @@ describe("app.json", () => {
   it("asks to list the apps, to open one and to say when one did not open, and nothing more", () => {
     expect(manifest.permissions).toEqual([
       { permission: "app:manage" },
-      { permission: "cmd:invoke", ids: ["desk.apps.open"] },
+      { permission: "cmd:invoke", ids: ["desk.apps.open", "desk.apps.names"] },
       { permission: "ui:notify" },
     ]);
   });

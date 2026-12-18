@@ -1,7 +1,18 @@
 // What the launcher lists and in which order (ui/model.js).
 import { describe, expect, it } from "vitest";
 import type { AppInfo } from "../../../packages/bridge/src/index";
-import { initialsOf, KEPT, matching, moved, opened, RECENT, recent, tiles } from "../ui/model.js";
+import {
+  initialsOf,
+  KEPT,
+  kindOf,
+  matching,
+  moved,
+  opened,
+  parts,
+  RECENT,
+  recent,
+  tiles,
+} from "../ui/model.js";
 
 const ui = (id: string, name: string, placement?: string, more: Partial<AppInfo> = {}) =>
   ({
@@ -39,6 +50,31 @@ const apps = [
 
 describe("the launcher's tiles", () => {
   const all = tiles(apps);
+
+  it("go by their window's name in the desk's language, and are found by the written one too", () => {
+    const named = tiles(apps, undefined, "ko", { "endue.notes": "메모", "endue.git": " " });
+    const notes = named.find((t) => t.id === "endue.notes");
+    expect(notes).toMatchObject({ name: "메모", alias: "Notes", initial: "메" });
+    // A blank name is none: the app keeps its own.
+    expect(named.find((t) => t.id === "endue.git")).toMatchObject({ name: "Git" });
+    expect(named.find((t) => t.id === "endue.git")?.alias).toBeUndefined();
+    expect(matching(named, "notes").map((t) => t.id)).toEqual(["endue.notes"]);
+    expect(matching(named, "메").map((t) => t.id)).toEqual(["endue.notes"]);
+  });
+
+  it("stand in parts by what the apps are for, every day first and other apps last", () => {
+    const more = [...apps, ui("example.weather", "Weather", "center", { builtIn: false })];
+    const shown = parts(tiles(more));
+    expect(shown.map((p) => p.kind)).toEqual(["daily", "dev", "agents", "other"]);
+    expect(shown.map((p) => p.tiles.map((t) => t.name))).toEqual([
+      ["Browser", "Notes"],
+      ["Git", "Terminal"],
+      ["Eris"],
+      ["Weather"],
+    ]);
+    expect(kindOf("example.weather")).toBe("other");
+    expect(kindOf("endue.system")).toBe("system");
+  });
 
   it("are the apps that open on the desk, by name, without the desk's chrome or itself", () => {
     expect(all.map((t) => t.name)).toEqual(["Browser", "Eris", "Git", "Notes", "Terminal"]);

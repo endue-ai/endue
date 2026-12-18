@@ -1,7 +1,7 @@
 // The launcher's behaviour: the list from app.list, the Recent row from its own store, what is
 // typed, the selection, and opening an app with desk.apps.open. view.js holds the DOM,
 // main.js the SDK.
-import { matching, moved, opened, recent, tiles } from "./model.js";
+import { matching, moved, opened, parts, recent, tiles } from "./model.js";
 
 const KEY = "recent";
 
@@ -13,16 +13,35 @@ const KEY = "recent";
  *   show(): void,
  *   hide(): void,
  *   language?(): string,
+ *   names?(): Promise<unknown>,
  *   t: import("./words.js").Say,
  * }} Desk
+ * @typedef {{ kind: import("./model.js").Kind | "found", tiles: Tile[] }} Shown
  * @typedef {{
- *   draw(state: { recent: Tile[], all: Tile[], selected: string | undefined, typed: string }): void,
+ *   draw(state: { recent: Tile[], parts: Shown[], selected: string | undefined,
+ *     typed: string }): void,
  *   status(text: string): void,
  *   failed(text: string | null, retry?: () => void): void,
  *   focus(): void,
  *   columns(): number,
+ *   beside?(from: string | undefined, step: "up" | "down"): string | undefined,
  * }} View
  */
+
+/**
+ * desk.apps.names's answer as names by app id; anything else is none.
+ * @param {unknown} said
+ * @returns {Record<string, string>}
+ */
+export function namesOf(said) {
+  const apps = /** @type {{ apps?: unknown } | undefined} */ (said)?.apps;
+  if (!Array.isArray(apps)) return {};
+  return Object.fromEntries(
+    apps
+      .filter((a) => typeof a?.id === "string" && typeof a?.name === "string")
+      .map((a) => [a.id, a.name]),
+  );
+}
 
 /**
  * @param {Desk} desk
@@ -53,17 +72,22 @@ export function createLauncher(desk, view) {
     void open();
   };
 
-  /** The tiles in the order the arrows walk them: the Recent row, then the rest. */
+  /**
+   * The tiles in the order the arrows walk them: the Recent row, then the grid's parts by what the
+   * apps are for; what was typed finds them in one list instead.
+   */
   const walk = () => {
-    const found = matching(all, typed);
-    const first = typed.trim() === "" ? recent(all, kept) : [];
-    return { first, found, order: [...first, ...found] };
+    const searching = typed.trim() !== "";
+    const first = searching ? [] : recent(all, kept);
+    /** @type {Shown[]} */
+    const shown = searching ? [{ kind: "found", tiles: matching(all, typed) }] : parts(all);
+    return { first, shown, order: [...first, ...shown.flatMap((part) => part.tiles)] };
   };
 
   function draw() {
-    const { first, found, order } = walk();
+    const { first, shown, order } = walk();
     if (!order.some((t) => t.id === selected)) selected = order[0]?.id;
-    view.draw({ recent: first, all: found, selected, typed });
+    view.draw({ recent: first, parts: shown, selected, typed });
   }
 
   async function open() {
@@ -71,14 +95,16 @@ export function createLauncher(desk, view) {
     selected = undefined;
     /** @type {unknown} */
     let error;
-    const [listed, stored] = await Promise.all([
+    const [listed, stored, said] = await Promise.all([
       desk.call("app.list", { scope: { permission: "app:manage" } }).catch((reason) => {
         error = reason;
         return undefined;
       }),
       desk.call("store.get", { key: KEY }).catch(() => undefined),
+      // The names the apps' windows carry in the desk's language; without them, as written.
+      desk.names?.().catch(() => undefined),
     ]);
-    all = tiles(listed?.apps ?? [], undefined, desk.language?.() ?? "en");
+    all = tiles(listed?.apps ?? [], undefined, desk.language?.() ?? "en", namesOf(said));
     kept = stored?.value;
     note = undefined;
     view.status("");
@@ -115,6 +141,13 @@ export function createLauncher(desk, view) {
     /** An arrow key. */
     move(/** @type {"left" | "right" | "up" | "down"} */ step) {
       const { order } = walk();
+      // Up and down go by what the person sees, across the parts' titles, when it is laid out.
+      const seen = step === "up" || step === "down" ? view.beside?.(selected, step) : undefined;
+      if (seen !== undefined) {
+        selected = seen;
+        draw();
+        return;
+      }
       const at = Math.max(
         0,
         order.findIndex((t) => t.id === selected),

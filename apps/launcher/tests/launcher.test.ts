@@ -28,7 +28,12 @@ const appInfo = (id: string, name: string, more: Record<string, unknown> = {}) =
   };
 };
 
-function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
+function mount(
+  kept: unknown = ["endue.notes"],
+  listed = true,
+  opens = true,
+  named?: Array<{ id: string; name: string }>,
+) {
   const answers = { listed, opens };
   document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, "");
   const calls: Array<[string, any]> = [];
@@ -74,6 +79,7 @@ function mount(kept: unknown = ["endue.notes"], listed = true, opens = true) {
         ran.push([command, args]);
         if (!answers.opens) throw new Error("The app's entry did not load.");
       },
+      ...(named ? { names: async () => ({ apps: named }) } : {}),
       show: () => {
         visible = true;
       },
@@ -108,12 +114,33 @@ describe("the launcher", () => {
     await app.toggle();
     expect(visible()).toBe(true);
     expect(names("recent")).toEqual(["Notes"]);
-    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
+    // In parts by what the apps are for, each part titled.
+    expect(names("all")).toEqual(["Browser", "Calendar", "Notes", "Git", "Terminal"]);
+    expect([...document.querySelectorAll("#all .part h3")].map((h) => h.textContent)).toEqual([
+      say("part.daily"),
+      say("part.dev"),
+    ]);
+    expect(document.querySelector("#all .part")?.getAttribute("role")).toBe("group");
     expect(selected()).toEqual(["endue.notes"]);
     expect(document.activeElement?.id).toBe("find");
     // The same command puts it away.
     await app.toggle();
     expect(visible()).toBe(false);
+  });
+
+  it("names a tile as its app's window, and finds it by the manifest's name too", async () => {
+    const { app, names } = mount([], true, true, [
+      { id: "endue.notes", name: "메모" },
+      { id: "endue.browser", name: "브라우저" },
+    ]);
+    await app.toggle();
+    expect(names("all")).toContain("메모");
+    const find = document.getElementById("find") as HTMLInputElement;
+    find.value = "notes";
+    find.dispatchEvent(new Event("input"));
+    expect(names("all")).toEqual(["메모"]);
+    // Found apps are one list with no part titles.
+    expect(document.querySelector("#all .part h3")).toBeNull();
   });
 
   it("a tile shows its app's icon, and its letters when it names none", async () => {
@@ -216,7 +243,7 @@ describe("the launcher", () => {
     expect(names("all")).toEqual([]);
     retry.click();
     await settle();
-    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
+    expect(names("all")).toEqual(["Browser", "Calendar", "Notes", "Git", "Terminal"]);
     expect(failed.hidden).toBe(true);
     expect(visible()).toBe(true);
   });

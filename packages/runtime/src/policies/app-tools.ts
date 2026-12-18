@@ -1,8 +1,13 @@
 /** Agent tools for app inventory, market reviews, and narrowing existing permissions. */
 import type { AppInfo, BridgeClient, MarketKind } from "@endue-ai/bridge";
+import { windowTitle } from "../app-title-messages";
 import { MANAGE_APPS } from "../apps-launch";
 import { CommandError, type Commands } from "../commands";
+import { moduleText } from "../i18n/messages";
+import * as catalogs from "./catalogs";
 import { type DeskContext, disposer, type Installed } from "./context";
+
+const text = moduleText("policies", catalogs);
 
 const PERMISSIONS = { permission: "perm:manage" } as const;
 const NAME = { type: "string", minLength: 1 };
@@ -14,7 +19,7 @@ const schema = (properties: Record<string, unknown>, required: string[] = []) =>
   properties,
   ...(required.length ? { required } : {}),
 });
-const text = (value: string | undefined) => value?.trim().toLowerCase() ?? "";
+const lower = (value: string | undefined) => value?.trim().toLowerCase() ?? "";
 
 interface AppTools {
   opened(app: string): boolean;
@@ -22,12 +27,30 @@ interface AppTools {
 }
 
 export function installAppTools(
-  { hub, bridge }: Pick<DeskContext, "hub" | "bridge">,
+  { hub, bridge, language }: Pick<DeskContext, "hub" | "bridge" | "language">,
   { opened, confirmClose }: AppTools,
 ): Installed {
   const offs = disposer();
   const { commands } = hub;
   const apps = async () => (await bridge.call("app.list", { scope: MANAGE_APPS })).apps;
+  // Each app by the name its window carries in the desk's language (its surface's title from its
+  // catalog, ADR 0393), so the launcher's tile and the app's window say the same name (ADR 0808).
+  offs.add(
+    commands.define("desk.apps.names", {
+      title: () => text(language?.() ?? "en", "appsNames"),
+      owner: "desk",
+      run: async () => {
+        // The app host's list carries the titles in the desk's language; the core's, as written.
+        const titled = new Map(hub.apps.map((info) => [info.id, info]));
+        return {
+          apps: (await apps()).map((info) => ({
+            id: info.id,
+            name: windowTitle(titled.get(info.id) ?? info),
+          })),
+        };
+      },
+    }),
+  );
   const grants = async (caller?: string) => {
     const known = new Set((await apps()).map((app) => app.id));
     const eligible = (id: string) => id.startsWith("agent:") || known.has(id);
@@ -51,11 +74,11 @@ export function installAppTools(
       },
       run: async (args) => {
         const { state, query } = args as { state?: string; query?: string };
-        const needle = text(query);
+        const needle = lower(query);
         const shown = (await apps()).filter(
           (app) =>
             stateMatches(app, opened(app.id), state) &&
-            [app.id, app.manifest?.name].some((name) => text(name).includes(needle)),
+            [app.id, app.manifest?.name].some((name) => lower(name).includes(needle)),
         );
         return {
           apps: shown.map(({ id, enabled, manifest }) => ({
@@ -176,7 +199,7 @@ export function installMarketTools(
       },
       run: async (args) => {
         const { kind: requested, query } = args as { kind: MarketKind; query: string };
-        const needle = text(query);
+        const needle = lower(query);
         const { entries } = await bridge.call("market.list", { scope: MANAGE_APPS });
         return {
           entries: entries
@@ -184,7 +207,7 @@ export function installMarketTools(
               ({ entry }) =>
                 entry.kind === requested &&
                 [entry.id, entry.name, entry.description, entry.publisher].some((part) =>
-                  text(part).includes(needle),
+                  lower(part).includes(needle),
                 ),
             )
             .slice(0, 50)

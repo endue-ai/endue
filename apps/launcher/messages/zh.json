@@ -3,11 +3,11 @@
   "command.open": "启动器：显示所有应用",
   "command.close": "启动器：关闭",
   "find.label": "查找应用",
-  "find.example": "输入名称",
+  "find.example": "应用名称 (中文或英文)",
   "failed.list": "无法列出应用：{reason}。",
   "failed.retry": "重试",
   "recent": "最近",
-  "all": "全部",
+  "all": "所有应用",
   "none": "没有该名称的应用。",
   "none.all": "显示所有应用",
   "hint": "按 Enter 打开，方向键移动，Esc 关闭。",
@@ -16,5 +16,11 @@
   "notify.title": "{name} 未能打开",
   "notify.body": "{reason}。请从启动器或命令面板重试。",
   "reason.failed": "失败",
-  "reason.none": "无响应"
+  "reason.none": "无响应",
+  "part.daily": "每天使用",
+  "part.make": "查看与创作",
+  "part.dev": "开发",
+  "part.agents": "Eris 与智能体",
+  "part.system": "系统",
+  "part.other": "更多应用"
 }
