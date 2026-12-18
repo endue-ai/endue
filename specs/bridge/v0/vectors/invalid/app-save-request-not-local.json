@@ -1,0 +1,45 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.save takes only ids inside local.",
+  "instance": {
+    "id": 71,
+    "method": "app.save",
+    "params": {
+      "manifest": {
+        "id": "example.todo-list",
+        "name": "Todo list",
+        "version": "0.1.0",
+        "kind": "ui",
+        "entry": "index.html",
+        "description": "Things to do, checked off one by one.",
+        "surfaces": [
+          {
+            "id": "main",
+            "title": "Todo list",
+            "placement": "center",
+            "window": {
+              "size": {
+                "width": 420,
+                "height": 520
+              },
+              "opens": "canvas"
+            }
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "index.html",
+          "text": "<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"/_desk/tokens.css\"></head><body><ul id=\"list\"></ul><script type=\"module\" src=\"./app.js\"></script></body></html>"
+        },
+        {
+          "path": "app.js",
+          "text": "import { defineUiApp } from \"/_desk/app-sdk.js\";\ndefineUiApp({ mount() {} });\n"
+        }
+      ],
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

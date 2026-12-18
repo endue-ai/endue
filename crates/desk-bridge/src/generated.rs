@@ -6091,6 +6091,9 @@ pub struct AppInfo {
     /// True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically.
     #[serde(rename = "autoStart", default, skip_serializing_if = "Option::is_none")]
     pub auto_start: Option<bool>,
+    /// True for an app app.save kept for a while only (temporary): the launcher leaves it out, and the core deletes it once it is a week old.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary: Option<bool>,
 }
 
 /// Why an app is off for this run only, whatever its remembered choice says: init (init.yaml's apps.disabled), safe-mode (ADR 0061) or quarantine (its version stopped an earlier start, ADR 0061). Absent when nothing holds it. app.setEnabled ends the hold; desk app sync leaves a held app as it is.
@@ -6111,6 +6114,47 @@ pub enum AppStatus {
     Ready,
     #[serde(rename = "failed")]
     Failed,
+}
+
+/// Write a UI app inside local. into the local apps folder and install it at once, no restart: a new app, or a new version of one app.save wrote there before. temporary keeps it in a folder of its own for a week only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveRequest {
+    pub id: RequestId,
+    pub method: AppSaveRequestMethod,
+    pub params: AppSaveParams,
+}
+
+/// Parameters of app.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveParams {
+    /// The app's app.json: kind ui, an id inside local. (for example local.todo-list), and an entry among files. An id the desk holds from elsewhere (built in, a market, a dev folder) is already_exists.
+    pub manifest: AppManifest,
+    /// The folder's files besides app.json, each path once; 2 MiB of text in all. Left out only to keep a temporary app for good as it is, with this manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<AppSaveFile>>,
+    /// Keep the app for a week only, apart from the apps the person keeps: app.list marks it temporary, and an app.save of the same id without temporary keeps it for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary: Option<bool>,
+    pub scope: AppManagePermission,
+}
+
+/// One text file of the app, by its path inside the folder.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveFile {
+    /// A relative path with forward slashes, without .. segments; not app.json.
+    pub path: String,
+    /// The file's text (UTF-8).
+    pub text: String,
+}
+
+/// Result of app.save: the app as installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveResult {
+    pub app: AppInfo,
 }
 
 /// Turn an app on or off. By default the choice is remembered as a manual choice.
@@ -8425,6 +8469,7 @@ pub enum BridgeRequest {
     PermPending(PermPendingRequest),
     AppList(AppListRequest),
     AppSetEnabled(AppSetEnabledRequest),
+    AppSave(AppSaveRequest),
     AppStats(AppStatsRequest),
     AppProcesses(AppProcessesRequest),
     MarketList(MarketListRequest),
@@ -12983,7 +13028,7 @@ pub struct AppInstallResult {
     pub app: AppInfo,
 }
 
-/// Remove an app a market installed: its folder, its grants and its lock line.
+/// Remove an app a market installed, or one inside local. in the local apps folder (app.save's, temporary or kept, or one copied there): its folder, its grants and its lock line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppRemoveRequest {
@@ -24773,6 +24818,14 @@ pub enum AppListRequestMethod {
     #[default]
     #[serde(rename = "app.list")]
     AppList,
+}
+
+/// The `method` of [`AppSaveRequest`]: always `"app.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AppSaveRequestMethod {
+    #[default]
+    #[serde(rename = "app.save")]
+    AppSave,
 }
 
 /// The `method` of [`AppSetEnabledRequest`]: always `"app.setEnabled"`.

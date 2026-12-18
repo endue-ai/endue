@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/apps.schema.json",
   "title": "endue bridge v0: app",
-  "description": "Installed apps: list them, turn them on and off, and hear when they change. Scoped by app:manage.",
+  "description": "Installed apps: list them, turn them on and off, save a local UI app, and hear when they change. Scoped by app:manage.",
   "$defs": {
     "AppListRequest": {
       "description": "List every installed app with its state.",
@@ -58,6 +58,10 @@
         "autoStart": {
           "description": "True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically.",
           "type": "boolean"
+        },
+        "temporary": {
+          "description": "True for an app app.save kept for a while only (temporary): the launcher leaves it out, and the core deletes it once it is a week old.",
+          "type": "boolean"
         }
       },
       "required": ["id", "status", "enabled", "builtIn", "revision"],
@@ -72,6 +76,73 @@
       "description": "ready: the manifest is valid and the entry exists; failed: it cannot run.",
       "type": "string",
       "enum": ["ready", "failed"]
+    },
+    "AppSaveRequest": {
+      "description": "Write a UI app inside local. into the local apps folder and install it at once, no restart: a new app, or a new version of one app.save wrote there before. temporary keeps it in a folder of its own for a week only.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.save" },
+        "params": { "$ref": "#/$defs/AppSaveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSaveParams": {
+      "description": "Parameters of app.save.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "The app's app.json: kind ui, an id inside local. (for example local.todo-list), and an entry among files. An id the desk holds from elsewhere (built in, a market, a dev folder) is already_exists.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest",
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "pattern": "^local\\." },
+            "kind": { "const": "ui" },
+            "entry": { "$ref": "../../app/v0/app.schema.json#/$defs/EntryPath" }
+          },
+          "required": ["id", "kind", "entry"]
+        },
+        "files": {
+          "description": "The folder's files besides app.json, each path once; 2 MiB of text in all. Left out only to keep a temporary app for good as it is, with this manifest.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/AppSaveFile" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "temporary": {
+          "description": "Keep the app for a week only, apart from the apps the person keeps: app.list marks it temporary, and an app.save of the same id without temporary keeps it for good.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["manifest", "scope"],
+      "additionalProperties": false
+    },
+    "AppSaveFile": {
+      "description": "One text file of the app, by its path inside the folder.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "A relative path with forward slashes, without .. segments; not app.json.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/-]+$"
+        },
+        "text": { "description": "The file's text (UTF-8).", "type": "string" }
+      },
+      "required": ["path", "text"],
+      "additionalProperties": false
+    },
+    "AppSaveResult": {
+      "description": "Result of app.save: the app as installed.",
+      "type": "object",
+      "properties": { "app": { "$ref": "#/$defs/AppInfo" } },
+      "required": ["app"],
+      "additionalProperties": false
     },
     "AppSetEnabledRequest": {
       "description": "Turn an app on or off. By default the choice is remembered as a manual choice.",

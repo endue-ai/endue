@@ -249,6 +249,7 @@ impl AppRegistry {
                 && !self.held_off.contains_key(&entry.id)
                 && !self.store.enabled.contains_key(&entry.id))
             .then_some(true),
+            temporary: temporary(&entry.dir).then_some(true),
         }
     }
 
@@ -277,6 +278,15 @@ impl AppRegistry {
         }
     }
 }
+
+/// Whether `dir` is one app.save keeps for a while only: a folder of the local apps folder's
+/// `.temporary` (ADR 0807).
+pub(crate) fn temporary(dir: &Path) -> bool {
+    dir.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new(TEMPORARY))
+}
+
+/// The folder of the local apps folder that holds app.save's temporary apps.
+pub(crate) const TEMPORARY: &str = ".temporary";
 
 /// The folder as app.list names it: absolute, with forward slashes (a bridge `Path`).
 fn folder(dir: &Path) -> String {

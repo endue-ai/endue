@@ -31,6 +31,7 @@ import { mountSpeakUp } from "../eris/speak-up";
 import { threadsOf } from "../eris/threads-mount";
 import { mountUndo } from "../eris/undo";
 import { mountErisCard } from "../eris-card/commands";
+import { mountErisMake } from "../eris-make/commands";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
@@ -360,6 +361,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountProtocols(ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
+    // Apps and sketches she makes with the desk's own tools, whatever brain answers (ADR 0807).
+    mountErisMake(ctx, options.core),
     // The threads of her work: one per place each of her tasks goes to (ADR 0760).
     threadsOf(ctx, root),
     // Those that leave the desk, which the shell draws on over other apps (ADR 0790).

@@ -506,6 +506,7 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 }
                 "BrainRevertResult" => roundtrip::<desk_bridge::BrainRevertResult>(vector),
                 "BrainStatusResult" => roundtrip::<desk_bridge::BrainStatusResult>(vector),
+                "BrainForeseeResult" => roundtrip::<desk_bridge::BrainForeseeResult>(vector),
                 "MessageCatalog" => roundtrip::<desk_bridge::MessageCatalog>(vector),
                 "AccountConnectors" => roundtrip::<desk_bridge::AccountConnectors>(vector),
                 "VoiceHearResult" => roundtrip::<desk_bridge::VoiceHearResult>(vector),

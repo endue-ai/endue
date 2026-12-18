@@ -13,15 +13,16 @@ export const KEPT = 24;
  */
 
 /**
- * One tile per UI app that opens on the desk, by name. A failed app keeps its tile,
- * unavailable, so people see why it is missing. The launcher itself has none.
+ * One tile per UI app that opens on the desk, by name, temporary ones left out. A failed app keeps
+ * its tile, unavailable, so people see why it is missing. The launcher itself has none.
  * @param {import("@endue-ai/bridge").AppInfo[]} apps
  * @param {string} [self] the launcher's own id
  * @returns {Tile[]}
  */
 export function tiles(apps, self = "endue.launcher", language = "en") {
+  // A temporary app (an Eris sketch, ADR 0807) is not one the person keeps.
   return apps
-    .filter((app) => app.id !== self && opensOnDesk(app))
+    .filter((app) => app.id !== self && !app.temporary && opensOnDesk(app))
     .map((app) => {
       const name = app.manifest?.name || app.id;
       const ready = app.status === "ready";

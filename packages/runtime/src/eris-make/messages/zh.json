@@ -1,0 +1,11 @@
+{
+  "erisMake.cmdMake": "Eris · 制作应用",
+  "erisMake.cmdRemove": "Eris · 删除她制作的应用",
+  "erisMake.cmdSketch": "Eris · 显示草图",
+  "erisMake.cmdKeep": "Eris · 将草图保留为应用",
+  "erisMake.made": "Eris 制作了应用 {name}，可在启动器中找到。",
+  "erisMake.changed": "Eris 修改了应用 {name}。",
+  "erisMake.kept": "Eris 已将 {name} 保留为应用，可在启动器中找到。",
+  "erisMake.removed": "Eris 删除了 {app}。",
+  "erisMake.undo": "撤销"
+}
