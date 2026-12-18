@@ -322,5 +322,11 @@
   "shell.taskSplitText": "{count}갈래로 나눠 동시에 · {ended}개 끝남",
   "shell.taskSumQueuedText": "갈래가 다 끝나면 이 줄에서 시작",
   "shell.taskStartedAt": "{time}에 시작",
-  "shell.taskHeadWaiting": "판단 {n}"
+  "shell.taskHeadWaiting": "판단 {n}",
+  "shell.tryLabel": "Eris에게 해 볼 말",
+  "shell.tryLead": "말해 보세요",
+  "shell.tryAbilities": "뭐 할 수 있어?",
+  "shell.tryScreenshot": "스크린샷 찍어",
+  "shell.tryQuieter": "소리 줄여",
+  "shell.tryClose": "해 볼 말 그만 보기"
 }

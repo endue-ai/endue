@@ -54,6 +54,7 @@ describe("the talk line", () => {
       },
       ticker: { animate: () => Promise.resolve(), now: () => 0 },
       reduced: () => true,
+      wall: () => 0,
       keyOf: () => undefined,
       tr: (key: string) => `${store.get().lang}:${key}`,
     } as unknown as ShellCtx;
