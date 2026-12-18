@@ -73,6 +73,7 @@
   "setup.hey": "이름 부르면 대답하기",
   "setup.login": "컴퓨터를 켜면 같이 켜기",
   "setup.briefing": "아침 {time} 브리핑",
+  "setup.walk": "끝나면 이 컴퓨터 권한 {n}개 같이 켜기",
   "setup.start": "추천대로 시작",
   "setup.startChosen": "이대로 시작",
   "quiet.press": "필요할 때 저를 눌러 주세요.",

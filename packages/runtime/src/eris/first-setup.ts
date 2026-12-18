@@ -11,13 +11,22 @@
  * still talks. What waits for the finish is kept, so a first run quit and resumed keeps it. With her
  * name switched on, `desk.setup.learn` hears one saying of it on the desk's own ear and gives it to
  * the wake engine (ADR 0503), so the first run learns her name from three sayings before it ends
- * (ADR 0810).
+ * (ADR 0810). Kept, "take me through the permissions" starts the walk through the system's
+ * permissions (`desk.eris.setup.guide`) once the first run has closed (ADR 0813).
  */
-import type { BridgeClient, LocalAgentId, Permission, SystemAccessNeed } from "@endue-ai/bridge";
+import type {
+  BridgeClient,
+  LocalAgentId,
+  Permission,
+  SystemAccessNeed,
+  SystemNeed,
+} from "@endue-ai/bridge";
 import { kindKey, timeKey } from "../briefing/settings";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { HEY_SETTING } from "./hey";
+import { GUIDE, guidedQueue } from "./setup-guide";
+import { SETUP_OFFERED_KEY } from "./setup-walk";
 import { recordSaying } from "./wake-learn";
 
 export const SURVEY = "desk.setup.survey";
@@ -30,6 +39,8 @@ export const FIRST_RUN_APP = "endue.onboarding";
 export const PENDING_KEY = "setup-pending";
 /** The shell follows it (ADR 0225); the login policy app declares it where the desk can. */
 export const LOGIN_SETTING = "desk.login.start";
+/** How long after the first run's end the walk through the permissions starts: once it closed. */
+export const GUIDE_AFTER_MS = 2_000;
 /** The microphone as the desk's own ear asks for it: with her name (ADR 0503). */
 export const DESK_MIC: Permission = { permission: "audio:capture", wakeWord: true };
 
@@ -47,6 +58,8 @@ export interface SetupSurvey {
   briefing: { on: boolean; at: string };
   /** The permissions the system holds for the desk; empty where it tells none. */
   access: SystemAccessNeed[];
+  /** The permissions the walk after the first run would go through (ADR 0813). */
+  walk: SystemNeed[];
 }
 
 /** What the person chose: absent is left as it is. */
@@ -54,6 +67,14 @@ export interface SetupChoice {
   hey?: boolean;
   login?: boolean;
   briefing?: boolean;
+  /** Walk through the system's permissions once the first run ends (ADR 0813). */
+  walk?: boolean;
+}
+
+/** What waits for the first run's end. */
+interface Pending {
+  hey?: boolean;
+  walk?: boolean;
 }
 
 type Ctx = Pick<ShellCtx, "bridge" | "runtime" | "store">;
@@ -69,14 +90,18 @@ const flag = (value: unknown): boolean | undefined =>
 export function choiceOf(args: unknown): SetupChoice {
   const given = (args && typeof args === "object" ? args : {}) as Record<string, unknown>;
   const choice: SetupChoice = {};
-  for (const key of ["hey", "login", "briefing"] as const) {
+  for (const key of ["hey", "login", "briefing", "walk"] as const) {
     const value = flag(given[key]);
     if (value !== undefined) choice[key] = value;
   }
   return choice;
 }
 
-export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () => void {
+export function mountFirstSetup(
+  ctx: Ctx,
+  core: Pick<BridgeClient, "call">,
+  options: { guideAfter?: number } = {},
+): () => void {
   const { runtime, bridge } = ctx;
   const settings = runtime.settings;
   const t = (
@@ -108,11 +133,13 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
         at: String(settings.get<unknown>(timeKey("morning"), "07:00")),
       },
       access: access.filter((need) => need.state !== "unsupported"),
+      walk: guidedQueue(access),
     };
   };
 
   const apply = async (choice: SetupChoice): Promise<SetupChoice> => {
     const done: SetupChoice = {};
+    const pending: Pending = {};
     if (choice.hey === true && canHey()) {
       // The person's press answers it: the desk's ear holds the microphone from now on. A grant
       // the core refuses leaves Listening to ask as it always does.
@@ -128,12 +155,17 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
           () => true,
           () => false,
         );
-      await bridge.storage.set(PENDING_KEY, { hey: granted });
+      pending.hey = granted;
       done.hey = granted;
     } else if (choice.hey === false) {
-      await bridge.storage.set(PENDING_KEY, { hey: false });
+      pending.hey = false;
       done.hey = false;
     }
+    if (choice.walk !== undefined) {
+      pending.walk = choice.walk;
+      done.walk = choice.walk;
+    }
+    if (Object.keys(pending).length > 0) await bridge.storage.set(PENDING_KEY, pending);
     if (choice.login !== undefined && canLogin()) {
       settings.set(LOGIN_SETTING, choice.login);
       done.login = choice.login;
@@ -145,12 +177,23 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
     return done;
   };
 
-  const finish = async (): Promise<{ hey: boolean }> => {
-    const pending = await bridge.storage.get<{ hey?: unknown }>(PENDING_KEY);
+  let guiding: ReturnType<typeof setTimeout> | undefined;
+  const finish = async (): Promise<{ hey: boolean; walk: boolean }> => {
+    const pending = await bridge.storage.get<Pending>(PENDING_KEY);
     const hey = pending?.hey === true && canHey();
+    const walk = pending?.walk === true;
+    // The walk replaces her offer of it, which Listening coming on would make (ADR 0644).
+    if (walk) await bridge.storage.set(SETUP_OFFERED_KEY, true);
     if (hey) settings.set(HEY_SETTING, true);
-    if (pending !== undefined) await bridge.storage.set(PENDING_KEY, null);
-    return { hey };
+    if (pending !== undefined && pending !== null) await bridge.storage.set(PENDING_KEY, null);
+    if (walk) {
+      clearTimeout(guiding);
+      guiding = setTimeout(
+        () => void Promise.resolve(runtime.commands?.run(GUIDE)).catch(() => {}),
+        options.guideAfter ?? GUIDE_AFTER_MS,
+      );
+    }
+    return { hey, walk };
   };
 
   /** One saying of her name: how many it is learned from now, or `heard: false` for none. */
@@ -205,6 +248,7 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
     }),
   ];
   return () => {
+    clearTimeout(guiding);
     for (const off of offs) off();
   };
 }

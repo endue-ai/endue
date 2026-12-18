@@ -1,0 +1,166 @@
+// The walk through the system's permissions after the first run (ADR 0813): she opens each one,
+// waits for the system's yes, says what she can do now and goes on by herself; "next" skips, later
+// stops, and a walk the system's "Quit & Reopen" cut goes on after the desk starts again.
+import type { SystemAccessNeed, SystemAccessState, SystemNeed } from "@endue-ai/bridge";
+import { describe, expect, it, vi } from "vitest";
+import type { ShellCtx } from "../shell/context";
+import { emptyState, Store } from "../shell/state";
+import { answerOffer } from "./offer";
+import { GUIDE, GUIDE_KEY, guidedQueue, mountSetupGuide, RESUME_MS } from "./setup-guide";
+
+const settle = (ms = 30) => new Promise((resolve) => setTimeout(resolve, ms));
+
+function desk(
+  states: Partial<Record<SystemNeed, SystemAccessState>>,
+  kept: Record<string, unknown> = {},
+  wait = 60_000,
+) {
+  const access = { ...states };
+  const storage = new Map<string, unknown>(Object.entries(kept));
+  const said: string[] = [];
+  const opened: SystemNeed[] = [];
+  const defined = new Map<string, { run(args: unknown, from: { caller?: string }): unknown }>();
+  let now = 1_000_000;
+  const store = new Store(emptyState("en"));
+  const ctx = {
+    store,
+    wall: () => now,
+    eris: { say: (line: string) => said.push(line) },
+    bridge: {
+      storage: {
+        get: async (key: string) => storage.get(key),
+        set: async (key: string, value: unknown) => void storage.set(key, value),
+      },
+    },
+    runtime: {
+      commands: {
+        define(id: string, spec: { run(args: unknown, from: { caller?: string }): unknown }) {
+          defined.set(id, spec);
+          return () => defined.delete(id);
+        },
+      },
+    },
+  } as unknown as ShellCtx;
+  const call = vi.fn(async (method: string, params?: { need?: SystemNeed }) => {
+    if (method === "system.access")
+      return {
+        needs: Object.entries(access).map(([need, state]) => ({
+          need,
+          state,
+        })) as SystemAccessNeed[],
+      };
+    if (method === "system.accessOpen" && params?.need) {
+      opened.push(params.need);
+      return {};
+    }
+    throw Error(`unexpected ${method}`);
+  });
+  const off = mountSetupGuide(ctx, { call } as never, {
+    ready: Promise.resolve(),
+    speak: () => null,
+    poll: 5,
+    wait,
+  });
+  const start = (from: { caller?: string } = {}) => defined.get(GUIDE)?.run(undefined, from);
+  const tick = (ms: number) => {
+    now += ms;
+  };
+  return { ctx, access, storage, said, opened, off, start, tick };
+}
+
+describe("which permissions the walk goes through", () => {
+  it("is what her everyday work rests on, not yet allowed, in its order", () => {
+    expect(
+      guidedQueue([
+        { need: "calendar", state: "notAsked" },
+        { need: "microphone", state: "denied" },
+        { need: "accessibility", state: "denied" },
+        { need: "screenRecording", state: "granted" },
+        { need: "camera", state: "denied" },
+        { need: "reminders", state: "unsupported" },
+      ]),
+    ).toEqual(["accessibility", "calendar"]);
+  });
+});
+
+describe("the walk", () => {
+  it("opens each one, waits for the system's yes, and goes on by itself", async () => {
+    const d = desk({ accessibility: "denied", calendar: "notAsked" });
+    expect(await d.start()).toEqual({ walking: true, count: 2 });
+    await settle();
+    expect(d.said[0]).toMatch(/2 permissions/);
+    expect(d.opened).toEqual(["accessibility"]);
+    expect(d.storage.get(GUIDE_KEY)).toMatchObject({ queue: ["accessibility", "calendar"] });
+    d.access.accessibility = "granted";
+    await settle();
+    expect(d.said).toContainEqual(expect.stringMatching(/^Accessibility is on\. Now I can /));
+    expect(d.opened).toEqual(["accessibility", "calendar"]);
+    d.access.calendar = "granted";
+    await settle();
+    expect(d.said.at(-1)).toMatch(/^That's the permissions done\./);
+    expect(d.storage.get(GUIDE_KEY)).toBeNull();
+    d.off();
+  });
+
+  it("skips one on “next” and stops on later", async () => {
+    const d = desk({ accessibility: "denied", screenRecording: "denied", calendar: "denied" });
+    await d.start();
+    await settle();
+    expect(await answerOffer(d.ctx, "next")).toBe("Skipping that one.");
+    await settle();
+    expect(d.opened).toEqual(["accessibility", "screenRecording"]);
+    expect(await answerOffer(d.ctx, "later")).toMatch(/Eris setup/);
+    await settle();
+    expect(d.storage.get(GUIDE_KEY)).toBeNull();
+    d.access.screenRecording = "granted";
+    await settle();
+    expect(d.opened).toEqual(["accessibility", "screenRecording"]);
+    d.off();
+  });
+
+  it("leaves the walk when no answer comes in time", async () => {
+    const d = desk({ accessibility: "denied" }, {}, 1_000);
+    await d.start();
+    await settle();
+    d.tick(2_000);
+    await settle();
+    expect(d.said.at(-1)).toMatch(/Eris setup/);
+    expect(d.storage.get(GUIDE_KEY)).toBeNull();
+    d.off();
+  });
+
+  it("starts nothing where every one is allowed, and only for the desk and the person", async () => {
+    const d = desk({ accessibility: "granted" });
+    expect(await d.start()).toEqual({ walking: false });
+    expect(() => d.start({ caller: "endue.mail" })).toThrow(/desk and the person/);
+    expect(await d.start({ caller: "palette" })).toEqual({ walking: false });
+    d.off();
+  });
+});
+
+describe("a walk the system's Quit & Reopen cut", () => {
+  it("goes on after the desk starts again, from what the restart allowed", async () => {
+    const at = 1_000_000 - 60_000;
+    const d = desk(
+      { screenRecording: "granted", calendar: "notAsked" },
+      { [GUIDE_KEY]: { queue: ["screenRecording", "calendar"], at } },
+    );
+    await settle();
+    expect(d.said[0]).toMatch(/^Screen Recording is on\./);
+    expect(d.opened).toEqual(["calendar"]);
+    d.off();
+  });
+
+  it("is let go when it is old", async () => {
+    const at = 1_000_000 - RESUME_MS - 1;
+    const d = desk(
+      { screenRecording: "denied" },
+      { [GUIDE_KEY]: { queue: ["screenRecording"], at } },
+    );
+    await settle();
+    expect(d.said).toEqual([]);
+    expect(d.opened).toEqual([]);
+    expect(d.storage.get(GUIDE_KEY)).toBeNull();
+    d.off();
+  });
+});

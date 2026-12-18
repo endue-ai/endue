@@ -29,6 +29,7 @@ import { mountMarks } from "../eris/marks";
 import { mountOutside } from "../eris/outside-threads";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
+import { mountSetupGuide } from "../eris/setup-guide";
 import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
 import { threadsOf } from "../eris/threads-mount";
@@ -359,6 +360,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountAccessOffer(ctx, options.core),
     // "Eris 설정": a walk through the permissions that are off, offered once (ADR 0644).
     mountSetupWalk(ctx, options.core),
+    // After the first run, the walk through the permissions that goes on by itself (ADR 0813).
+    mountSetupGuide(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
     // The first run's "Start as suggested": what is here, and one press for it (ADR 0809).
     mountFirstSetup(ctx, options.core),
     // Back at the desk: one card of what happened while away, and "continue" (ADR 0812).

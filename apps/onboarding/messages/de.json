@@ -73,6 +73,7 @@
   "setup.hey": "Antworten, wenn Sie meinen Namen sagen",
   "setup.login": "Mit dem Computer starten",
   "setup.briefing": "Morgenbriefing um {time}",
+  "setup.walk": "Danach die Berechtigungen mit mir einschalten ({n})",
   "setup.start": "Wie vorgeschlagen starten",
   "setup.startChosen": "Damit starten",
   "quiet.press": "Wenn Sie mich brauchen, tippen Sie auf mich.",

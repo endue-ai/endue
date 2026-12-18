@@ -73,6 +73,7 @@
   "setup.hey": "叫我名字时回应",
   "setup.login": "电脑启动时一起打开",
   "setup.briefing": "早上 {time} 的简报",
+  "setup.walk": "结束后和我一起打开 {n} 项权限",
   "setup.start": "按推荐开始",
   "setup.startChosen": "按这些开始",
   "quiet.press": "需要我时，点一下我。",

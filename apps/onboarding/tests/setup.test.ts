@@ -53,6 +53,14 @@ describe("the card's rows", () => {
     expect(rows.switches.map((s) => s.id)).toEqual(["briefing"]);
   });
 
+  it("offers the walk through the system's permissions where some are not allowed yet", () => {
+    const rows = rowsOf({ ...FOUND, walk: ["accessibility", "screenRecording", "calendar"] });
+    expect(rows.switches.at(-1)).toEqual({ id: "walk", on: true, n: 3 });
+    const card = setupCard({ ...FOUND, walk: ["accessibility", "screenRecording", "calendar"] });
+    expect(card.element.textContent).toContain("끝나면 이 컴퓨터 권한 3개 같이 켜기");
+    expect(card.choice()).toEqual({ hey: true, login: true, briefing: true, walk: true });
+  });
+
   it("makes a choice of every switch, on or off", () => {
     expect(
       choiceOf([

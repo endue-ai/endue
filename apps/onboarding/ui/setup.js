@@ -1,6 +1,7 @@
 // "Start as suggested" (ADR 0809): while Eris asks for the microphone, a card under her question
 // shows what this computer has (the agent programs and model servers that can take work) and what
-// she would switch on (her name wakes her, the desk opens with the computer, the morning briefing),
+// she would switch on (her name wakes her, the desk opens with the computer, the morning briefing,
+// a walk through the system's permissions once the first run ends, ADR 0813),
 // each on unless the person turns it off. One press says yes to the microphone and to the card; the
 // desk keeps it (`desk.setup.apply`) and turns Listening on at the first run's end
 // (`desk.setup.finish`). A desk that serves no survey (a browser, an older desk) keeps the plain
@@ -47,6 +48,8 @@ export function rowsOf(found) {
   if (found.hey?.can) switches.push({ id: "hey", on: true });
   if (found.login?.can) switches.push({ id: "login", on: true });
   switches.push({ id: "briefing", on: true, at: found.briefing?.at ?? "07:00" });
+  // The system's permissions she would walk through once the first run ends (ADR 0813).
+  if (found.walk?.length) switches.push({ id: "walk", on: true, n: found.walk.length });
   return { found: [...agents, ...servers], agents: agents.length, switches };
 }
 
@@ -100,7 +103,8 @@ export function setupCard(found, onChange = () => {}) {
       s.on = box.checked;
       onChange(switches.every((x) => x.on));
     });
-    const words = s.at ? t(`setup.${s.id}`, { time: s.at }) : t(`setup.${s.id}`);
+    const params = s.at ? { time: s.at } : s.n ? { n: s.n } : undefined;
+    const words = t(`setup.${s.id}`, params);
     row.append(box, element("span", "setup-switch", words));
     on.append(row);
   }

@@ -23,6 +23,8 @@ import {
   SURVEY,
 } from "./first-setup";
 import { HEY_SETTING } from "./hey";
+import { GUIDE } from "./setup-guide";
+import { SETUP_OFFERED_KEY } from "./setup-walk";
 
 const agent = (id: "claude" | "codex", program?: string): LocalAgent => ({
   id,
@@ -59,6 +61,7 @@ function desk(options: Options = {}) {
   });
   const kept = new Map<string, unknown>();
   const commands = new Map<string, (args: unknown, from: { caller?: string }) => unknown>();
+  const ran: string[] = [];
   const call = vi.fn(async (method: string, _params?: unknown) => {
     if (method === "system.access") return { needs: ACCESS };
     if (method === "brain.connections.list")
@@ -91,10 +94,11 @@ function desk(options: Options = {}) {
           commands.set(id, spec.run);
           return () => commands.delete(id);
         },
+        run: async (id: string) => void ran.push(id),
       },
     },
   } as unknown as Pick<ShellCtx, "bridge" | "runtime" | "store">;
-  const off = mountFirstSetup(ctx, { call } as never);
+  const off = mountFirstSetup(ctx, { call } as never, { guideAfter: 0 });
   const run = (
     id: string,
     args?: unknown,
@@ -104,7 +108,7 @@ function desk(options: Options = {}) {
     if (!command) throw Error(`no ${id}`);
     return Promise.resolve().then(() => command(args, from));
   };
-  return { settings, kept, call, off, run, commands };
+  return { settings, kept, call, off, run, commands, ran };
 }
 
 describe("desk.setup.survey", () => {
@@ -118,6 +122,7 @@ describe("desk.setup.survey", () => {
       login: { can: true, on: false },
       briefing: { on: true, at: "07:00" },
       access: ACCESS.filter((need) => need.state !== "unsupported"),
+      walk: ["accessibility"],
     });
   });
 
@@ -158,12 +163,12 @@ describe("desk.setup.apply and desk.setup.finish", () => {
     // Her name does not wake her while the first run still talks.
     expect(d.settings.get(HEY_SETTING)).toBe(false);
     expect(d.kept.get(PENDING_KEY)).toEqual({ hey: true });
-    expect(await d.run(FINISH)).toEqual({ hey: true });
+    expect(await d.run(FINISH)).toEqual({ hey: true, walk: false });
     expect(d.settings.get(HEY_SETTING)).toBe(true);
     expect(d.kept.get(PENDING_KEY)).toBeNull();
     // A second finish switches nothing.
     d.settings.set(HEY_SETTING, false);
-    expect(await d.run(FINISH)).toEqual({ hey: false });
+    expect(await d.run(FINISH)).toEqual({ hey: false, walk: false });
     expect(d.settings.get(HEY_SETTING)).toBe(false);
   });
 
@@ -177,14 +182,14 @@ describe("desk.setup.apply and desk.setup.finish", () => {
     expect(d.call).not.toHaveBeenCalledWith("perm.grant", expect.anything());
     expect(d.settings.get(kindKey("morning"))).toBe(false);
     expect(d.settings.get(LOGIN_SETTING)).toBe(true);
-    expect(await d.run(FINISH)).toEqual({ hey: false });
+    expect(await d.run(FINISH)).toEqual({ hey: false, walk: false });
     expect(d.settings.get(HEY_SETTING)).toBe(false);
   });
 
   it("leaves Listening off when the core refuses the grant", async () => {
     const d = desk({ grant: "refused" });
     expect(await d.run(APPLY, { hey: true, login: true })).toEqual({ hey: false, login: true });
-    expect(await d.run(FINISH)).toEqual({ hey: false });
+    expect(await d.run(FINISH)).toEqual({ hey: false, walk: false });
     expect(d.settings.get(HEY_SETTING)).toBe(false);
   });
 
@@ -254,5 +259,27 @@ describe("desk.setup.learn", () => {
     await expect(desk().run(LEARN, undefined, { caller: "endue.notes" })).rejects.toThrow(
       /first run/,
     );
+  });
+});
+
+describe("the walk through the permissions after the first run (ADR 0813)", () => {
+  it("is kept by the press and starts once the first run has closed, in place of her offer", async () => {
+    const d = desk();
+    expect(await d.run(APPLY, { hey: true, walk: true })).toEqual({ hey: true, walk: true });
+    expect(d.kept.get(PENDING_KEY)).toEqual({ hey: true, walk: true });
+    expect(d.ran).toEqual([]);
+    expect(await d.run(FINISH)).toEqual({ hey: true, walk: true });
+    expect(d.kept.get(SETUP_OFFERED_KEY)).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(d.ran).toEqual([GUIDE]);
+  });
+
+  it("does not start where the person turned it off", async () => {
+    const d = desk();
+    await d.run(APPLY, { hey: true, walk: false });
+    expect(await d.run(FINISH)).toEqual({ hey: true, walk: false });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(d.ran).toEqual([]);
+    expect(d.kept.get(SETUP_OFFERED_KEY)).toBeUndefined();
   });
 });

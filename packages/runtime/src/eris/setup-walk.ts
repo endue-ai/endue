@@ -84,7 +84,8 @@ export function setupIntent(text: string): boolean {
   return ASKED.has(plain(text));
 }
 
-const skips = (line: string) => SKIPS.includes(plain(line));
+/** Whether a line asks to skip the permission in front ("다음", "skip"). */
+export const skips = (line: string) => SKIPS.includes(plain(line));
 
 type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "wall">;
 
