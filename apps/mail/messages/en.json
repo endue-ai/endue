@@ -233,5 +233,10 @@
   "connect.sample.4.from": "Sam Park",
   "connect.sample.4.subject": "Can we move the meeting?",
   "connect.sample.5.from": "Newsletter",
-  "connect.sample.5.subject": "This week in AI"
+  "connect.sample.5.subject": "This week in AI",
+  "connect.endue": "Gmail and Outlook from your endue account",
+  "connect.endueHint": "The mail accounts you connected on endue.ai. Turn on your endue account in Settings › Connections.",
+  "connect.endueButton": "Turn on in Settings",
+  "error.keyRefused": "The endue account's mail cannot be changed from this desk: {why}.",
+  "error.keyNotYet": "The endue account's mail is read only for now."
 }

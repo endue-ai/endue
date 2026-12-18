@@ -322,7 +322,7 @@
       "$ref": "#/$defs/AccountSettings"
     },
     "AccountConnectorPower": {
-      "description": "What the desk's own key may do with the account's connectors: read (always), publish (send) and delete. publish and delete are asked for the first time the person does such a thing.",
+      "description": "What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing.",
       "type": "string",
       "enum": ["read", "publish", "delete"]
     },
@@ -332,7 +332,7 @@
       "enum": ["active", "expired"]
     },
     "AccountConnectorGrant": {
-      "description": "What account.connectors.enable may add to the desk's key: publish (send) or delete.",
+      "description": "What account.connectors.enable may add to the desk's key: publish (send and change) or delete.",
       "type": "string",
       "enum": ["publish", "delete"]
     },

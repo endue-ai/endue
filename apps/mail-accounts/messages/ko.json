@@ -1,0 +1,5 @@
+{
+  "command.mail.send": "메일 보내기",
+  "command.mail.move": "메일 옮기기",
+  "command.mail.flag": "메일 표시하기"
+}

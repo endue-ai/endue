@@ -233,5 +233,10 @@
   "connect.sample.4.from": "Sam Park",
   "connect.sample.4.subject": "Können wir das Meeting verschieben?",
   "connect.sample.5.from": "Newsletter",
-  "connect.sample.5.subject": "Diese Woche in KI"
+  "connect.sample.5.subject": "Diese Woche in KI",
+  "connect.endue": "Gmail und Outlook aus deinem endue-Konto",
+  "connect.endueHint": "Die Mailkonten, die du auf endue.ai verbunden hast. Schalte dein endue-Konto unter Einstellungen › Verbindungen ein.",
+  "connect.endueButton": "In Einstellungen einschalten",
+  "error.keyRefused": "Die Mails des endue-Kontos lassen sich von diesem Desk aus nicht ändern: {why}.",
+  "error.keyNotYet": "Die Mails des endue-Kontos sind vorerst nur lesbar."
 }

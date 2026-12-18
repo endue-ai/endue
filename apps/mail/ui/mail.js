@@ -178,7 +178,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     s.earlier = merged(s.earlier, rest).filter((m) => m.key !== message.key);
     showReader();
     if (message.unread && s.conf.markRead === "open")
-      await sync.setFlags(message, { unread: false }).catch(() => {});
+      await sync.setFlags(message, { unread: false }, true).catch(() => {});
   };
 
   const select = (/** @type {string | null} */ id) => {

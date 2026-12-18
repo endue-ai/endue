@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { StubError } from "../../../packages/bridge/src/index";
 import { MAC_MAIL, refusalOf, waysOf } from "../ui/connect.js";
+import { ENDUE_MAIL } from "../ui/key.js";
 import { ACCOUNT, type Handlers, installed, message, mount } from "./harness";
 import { say, sayIn } from "./say";
 
@@ -22,10 +23,12 @@ describe("the ways to connect", () => {
       },
       { id: "acme.imap", title: "IMAP", resources: [{ kind: "message" }], instances: [{}] },
       { id: "desk.calendar", title: "Calendar", resources: [{ kind: "event" }], instances: [] },
+      { id: ENDUE_MAIL, title: "Mail accounts", resources: [{ kind: "message" }], instances: [] },
     ]);
     expect(ways).toEqual([
-      { id: MAC_MAIL, title: "Mail on this Mac", mac: true },
-      { id: "acme.fastmail", title: "Fastmail", mac: false },
+      { id: MAC_MAIL, title: "Mail on this Mac", mac: true, endue: false },
+      { id: ENDUE_MAIL, title: "Mail accounts", mac: false, endue: true },
+      { id: "acme.fastmail", title: "Fastmail", mac: false, endue: false },
     ]);
   });
 
@@ -67,7 +70,7 @@ describe("the card on an empty desk", () => {
       }),
     });
     expect(view.connects.at(-1)).toEqual({
-      ways: [{ id: MAC_MAIL, title: "Mail on this Mac", mac: true }],
+      ways: [{ id: MAC_MAIL, title: "Mail on this Mac", mac: true, endue: false }],
       busy: null,
       said: "",
     });

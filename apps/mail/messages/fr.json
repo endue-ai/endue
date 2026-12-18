@@ -238,5 +238,10 @@
   "connect.sample.4.from": "Sam Park",
   "connect.sample.4.subject": "Peut-on déplacer la réunion ?",
   "connect.sample.5.from": "Newsletter",
-  "connect.sample.5.subject": "Cette semaine dans l'IA"
+  "connect.sample.5.subject": "Cette semaine dans l'IA",
+  "connect.endue": "Gmail et Outlook de votre compte endue",
+  "connect.endueHint": "Les comptes de messagerie connectés sur endue.ai. Activez votre compte endue dans Réglages › Connexions.",
+  "connect.endueButton": "Activer dans les réglages",
+  "error.keyRefused": "Le courrier du compte endue ne peut pas être modifié depuis ce bureau : {why}.",
+  "error.keyNotYet": "Le courrier du compte endue est en lecture seule pour l’instant."
 }

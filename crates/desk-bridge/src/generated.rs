@@ -4749,7 +4749,7 @@ pub type AccountSettingsGetResult = AccountSettings;
 /// Result of account.settings.update: the settings now.
 pub type AccountSettingsUpdateResult = AccountSettings;
 
-/// What the desk's own key may do with the account's connectors: read (always), publish (send) and delete. publish and delete are asked for the first time the person does such a thing.
+/// What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AccountConnectorPower {
     #[serde(rename = "read")]
@@ -4769,7 +4769,7 @@ pub enum AccountConnectorState {
     Expired,
 }
 
-/// What account.connectors.enable may add to the desk's key: publish (send) or delete.
+/// What account.connectors.enable may add to the desk's key: publish (send and change) or delete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AccountConnectorGrant {
     #[serde(rename = "publish")]

@@ -218,5 +218,10 @@
   "connect.sample.4.from": "박 매니저",
   "connect.sample.4.subject": "미팅 시간 변경 가능할까요?",
   "connect.sample.5.from": "뉴스레터",
-  "connect.sample.5.subject": "이번 주 AI 소식"
+  "connect.sample.5.subject": "이번 주 AI 소식",
+  "connect.endue": "endue 계정의 Gmail·Outlook",
+  "connect.endueHint": "endue.ai에서 연결한 메일 계정을 가져와요. 설정 › 연결에서 endue 계정을 켜면 돼요.",
+  "connect.endueButton": "설정에서 켜기",
+  "error.keyRefused": "이 데스크에서 endue 계정 메일을 바꿀 수 없어요: {why}.",
+  "error.keyNotYet": "endue 계정 메일은 아직 읽기만 할 수 있어요."
 }

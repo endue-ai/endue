@@ -62,6 +62,9 @@ describe("app.json", () => {
       // connector.list: which installed connectors bring messages, for the empty state's words
       // and the connect card; connector.connect: the Mac's Mail from that card (ADR 0818).
       { permission: "connector:manage" },
+      // account.connectors.status/enable: the endue account's mail is changed only once the
+      // desk's key may publish, widened on the person's own send, move or mark (ADR 0819).
+      { permission: "account:manage" },
     ]);
     // The mail app opens no file type and writes no item: the connectors' commands do.
     expect(mail.contributes?.files).toBeUndefined();

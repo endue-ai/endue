@@ -97,20 +97,18 @@ export function createSync({ state, actions, bridge, say, t, changed, counted, b
    * @param {"flag" | "move"} action
    * @param {Record<string, unknown>} args
    * @param {() => string} done the sentence for the status line when it went
+   * @param {boolean} [quiet] the page's own change (read on open): a refusal is not said
    */
-  const change = async (message, after, action, args, done) => {
+  const change = async (message, after, action, args, done, quiet = false) => {
     const before = message.item;
     apply(message, after);
     try {
-      await actions.run(message.source.connector, action, {
-        instance: message.source.instance,
-        id: message.id,
-        ...args,
-      });
+      const target = { instance: message.source.instance, id: message.id, ...args };
+      await actions.run(message.source.connector, action, target, quiet);
       say(done);
     } catch (error) {
       apply(message, before);
-      say(() => wording(t, error));
+      if (!quiet) say(() => wording(t, error));
       throw error;
     }
   };
@@ -120,6 +118,7 @@ export function createSync({ state, actions, bridge, say, t, changed, counted, b
     setFlags: (
       /** @type {Message} */ message,
       /** @type {{ unread?: boolean, flagged?: boolean }} */ flags,
+      quiet = false,
     ) => {
       const { item } = message;
       const raw = {
@@ -131,7 +130,7 @@ export function createSync({ state, actions, bridge, say, t, changed, counted, b
         ...(flags.unread === undefined ? {} : { unread: flags.unread }),
         raw,
       };
-      return change(message, after, "flag", flags, () => "");
+      return change(message, after, "flag", flags, () => "", quiet);
     },
 
     /** Move a message to a mailbox role: archive, trash, inbox, junk. */
