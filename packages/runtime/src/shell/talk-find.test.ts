@@ -193,6 +193,25 @@ describe("what the talk line's list finds", () => {
     expect(finder.found().strong).toEqual([]);
   });
 
+  it("an_app_goes_by_its_window_title_in_the_desks_language_and_its_english_name_finds_it_too", () => {
+    // A desk in Korean: the core's list carries each window's title in it (ADR 0458), and Terminal
+    // has a command that closes its terminal (issue 1692).
+    installed[0] = app("endue.terminal", "Terminal", {
+      manifest: { kind: "ui", name: "Terminal", surfaces: [{ id: "main", title: "터미널" }] },
+    } as Partial<AppInfo>);
+    listed.push(command("endue.terminal.close", "터미널 닫기", { provider: "endue.terminal" }));
+    finder.open();
+    finder.ask("터미널");
+    const { strong } = finder.found();
+    expect(titles(strong)).toEqual(["터미널", "터미널 닫기"]);
+    expect(strong[0]).toMatchObject({ kind: "app", does: "findOpen" });
+    void strong[0]?.run();
+    expect(run).toHaveBeenCalledWith("desk.apps.open", { app: "endue.terminal" });
+    // The English name finds it whole too, after what holds the word in its own title.
+    finder.ask("terminal");
+    expect(titles(finder.found().strong)).toContain("터미널");
+  });
+
   it("a_command_that_needs_args_asks_for_them_on_the_line_which_stays_open", () => {
     finder.ask("rename");
     const rename = finder.found().strong[0];
