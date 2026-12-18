@@ -19,6 +19,7 @@ import { mountAccessOffer } from "../eris/access-offer";
 import { mountAnswers } from "../eris/answers";
 import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
+import { mountFirstSetup } from "../eris/first-setup";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
@@ -354,6 +355,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountAccessOffer(ctx, options.core),
     // "Eris 설정": a walk through the permissions that are off, offered once (ADR 0644).
     mountSetupWalk(ctx, options.core),
+    // The first run's "Start as suggested": what is here, and one press for it (ADR 0809).
+    mountFirstSetup(ctx, options.core),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),

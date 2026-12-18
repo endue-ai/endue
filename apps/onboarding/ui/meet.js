@@ -7,6 +7,7 @@ import { $, element, reduced } from "./director.js";
 import { cleanName } from "./flow.js";
 import { nameFrom } from "./hear.js";
 import { GREETING, greetingWords, MIC, PLAIN, personal, SAY, TIMES } from "./script.js";
+import { APPLY, setupCard } from "./setup.js";
 import { spoken, t } from "./words.js";
 
 /** Scene 2 from `shift`: three lines, her name's letters in gold, the arrival pushing them back. */
@@ -39,6 +40,8 @@ const hearing = (value) => {
  * allows too (issue 161, finding 9: a built-in holds `audio:capture` from its manifest, so the desk's
  * answer alone is nobody's yes). While the question is open she says nothing; if the desk asks the
  * person in turn, she says she waits for that approval. Not now, or a refusal, switches her to typing.
+ * Where the desk told what is here (`d.setup`, setup.js), the card of what she would switch on sits
+ * under her question and the yes is "Start as suggested": one press for both (ADR 0809).
  */
 export function microphone(d, at) {
   const question = d.say(SAY.microphone, at, { stay: true });
@@ -47,18 +50,30 @@ export function microphone(d, at) {
     const open = { question };
     d.asking = open;
     hearing("asking");
+    const card = d.setup ? setupCard(d.setup, (all) => relabel(all)) : null;
+    if (card) $("formslot").replaceChildren(card.element);
     const [yes, no] = d.edge([
-      { label: MIC.allow, pick: () => void allow(d, open) },
+      {
+        label: card ? t("setup.start") : MIC.allow,
+        pick: () => void allow(d, open, card?.choice()),
+      },
       { label: MIC.notNow, pick: () => answered(d, open, false) },
     ]);
+    const relabel = (all) => {
+      yes.textContent = t(all ? "setup.start" : "setup.startChosen");
+    };
     yes.classList.add("primary", "desk-btn-primary");
     no.classList.add("quiet", "desk-btn-quiet");
   });
 }
 
-/** Yes: the desk is asked; an answer that does not come at once is waited for, and said so. */
-async function allow(d, open) {
+/**
+ * Yes: the desk is asked; an answer that does not come at once is waited for, and said so. With the
+ * card, the desk keeps what it says too: her name waking her only once the microphone is allowed.
+ */
+async function allow(d, open, choice) {
   $("edge").replaceChildren();
+  $("formslot").replaceChildren();
   d.timeline.at(d.timeline.time + 300, () => {
     if (d.asking === open) $("edge").replaceChildren(element("p", "note", MIC.waiting));
   });
@@ -72,7 +87,19 @@ async function allow(d, open) {
   } catch {
     granted = false;
   }
+  if (choice && d.asking === open) await keep(d, { ...choice, ...(granted ? {} : { hey: false }) });
   answered(d, open, granted);
+}
+
+/** The card's choice, as the desk kept it: what the end of the first run says depends on it. */
+async function keep(d, choice) {
+  let kept = {};
+  try {
+    kept = (await d.ctx.commands.run(APPLY, choice)) ?? {};
+  } catch {
+    // A desk that keeps nothing still runs the first run; Settings has every switch.
+  }
+  d.state.setup = { hey: kept.hey === true };
 }
 
 function answered(d, open, granted) {
@@ -80,6 +107,7 @@ function answered(d, open, granted) {
   d.asking = null;
   d.voice.cancel();
   $("edge").replaceChildren();
+  $("formslot").replaceChildren();
   const now = d.timeline.time;
   d.drop(open.question, now);
   d.state.listening = granted;
