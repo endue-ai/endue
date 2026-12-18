@@ -18,6 +18,7 @@ import { mountAbilities } from "../eris/abilities";
 import { mountAccessOffer } from "../eris/access-offer";
 import { mountAnswers } from "../eris/answers";
 import { mountAsks } from "../eris/ask-mount";
+import { mountBack } from "../eris/back";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountFirstSetup } from "../eris/first-setup";
 import { mountHalt } from "../eris/halt";
@@ -357,6 +358,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountSetupWalk(ctx, options.core),
     // The first run's "Start as suggested": what is here, and one press for it (ADR 0809).
     mountFirstSetup(ctx, options.core),
+    // Back at the desk: one card of what happened while away, and "continue" (ADR 0812).
+    mountBack(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),

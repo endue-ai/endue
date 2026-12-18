@@ -20,6 +20,8 @@ export interface Offer {
   id: string;
   /** Wall-clock ms after which a yes is no longer its answer. */
   until: number;
+  /** Lines this offer also hears as yes, by how they start ("이어서", "continue"). */
+  words?: readonly string[];
   yes(): Promise<unknown> | unknown;
   no?(): void;
   later?(): void;
@@ -128,6 +130,21 @@ const CJK_NO = /^(いいえ|いや|大丈夫|結構|やめて|不|别|算了|没
 const CJK_YES = /^(はい|うん|ええ|お願い|どうぞ|開いて|好|是的|行|可以|嗯|对|打开)/u;
 const CJK = /[\u3040-\u30ff\u3400-\u9fff]/u;
 
+/** `line` as one of `words` starts, for an offer's own yes: short, without case or punctuation. */
+export function saysOneOf(line: string, words: readonly string[]): boolean {
+  const plain = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[.,!?~…。！？、，"'“”‘’«»]/gu, "")
+      .replace(/\s+/gu, "");
+  const said = plain(line);
+  if (!said || said.length > MAX_CHARS) return false;
+  return words.some((word) => {
+    const start = plain(word);
+    return start.length > 0 && said.startsWith(start);
+  });
+}
+
 /** A short line read as an answer: yes, no or later; anything else is not one. */
 export function answerOf(line: string): Answer | undefined {
   const text = line
@@ -200,7 +217,8 @@ export class Offers {
   take(line: string, now: number): { answer: Answer; offer: Offer } | undefined {
     const offer = this.pending(now);
     if (!offer) return undefined;
-    const answer = answerOf(line);
+    const answer =
+      answerOf(line) ?? (offer.words && saysOneOf(line, offer.words) ? "yes" : undefined);
     if (!answer) return undefined;
     this.#offer = undefined;
     return { answer, offer };
