@@ -26,7 +26,7 @@ use desk_bridge::{
     SystemAccessState,
 };
 use desk_sys::ErrorCode;
-use desk_sys::scripting::{App, Consent, Scripting, Stop};
+use desk_sys::scripting::{App, Consent, Script, Scripting, Stop};
 use serde_json::{Map, Value, json};
 
 use crate::handler::Core;
@@ -68,7 +68,7 @@ impl Core {
         self
     }
 
-    fn scripting_source(&self) -> Option<Arc<dyn Scripting>> {
+    pub(crate) fn scripting_source(&self) -> Option<Arc<dyn Scripting>> {
         lock(&self.scripting.source).clone()
     }
 
@@ -171,6 +171,23 @@ impl Core {
             }
             other => json!({ "answer": other, "from": verb.from }),
         })
+    }
+
+    /// Run one of the desk's scripts for the core's own use (a built-in connector's sync), kept
+    /// with its `Stop` as a verb's run is, so "stop everything" ends it; none starts while halted.
+    pub(crate) fn run_script(&self, script: &Script, params: &Value) -> Result<Value, String> {
+        let source = self
+            .scripting_source()
+            .ok_or("Apps are scripted on macOS only.")?;
+        let stop = Stop::new();
+        let key = self.script_started(&stop);
+        if self.halted() {
+            self.script_ended(key);
+            return Err(HELD.to_owned());
+        }
+        let ran = source.run(script, params, &stop);
+        self.script_ended(key);
+        ran.map_err(|e| e.message)
     }
 
     fn script_started(&self, stop: &Stop) -> u64 {

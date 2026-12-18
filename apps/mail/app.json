@@ -19,7 +19,13 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["*.mail.send", "*.mail.move", "*.mail.flag", "desk.palette.pick"]
+      "ids": [
+        "*.mail.send",
+        "*.mail.move",
+        "*.mail.flag",
+        "desk.palette.pick",
+        "desk.settings.open"
+      ]
     },
     {
       "permission": "ui:notify"

@@ -1,12 +1,13 @@
 // Test page: endue.mail (apps/mail) over the desk.* policies on the browser stub, with the stub's
 // own fixture index and no mail account connected, as the desk is before a connector is set up.
-// Never shipped.
+// `?connect=mac` lists the Mac's Mail instead, with an empty index (mail-connect.ts). Never shipped.
 import type { AppManifest } from "@endue-ai/bridge";
 import mailManifest from "../../../../apps/mail/app.json";
 import "../../src/desk.css";
 import { browserCore } from "../../src/bridge/core";
 import { openApps } from "../../src/frames/testing";
 import { createRuntime, ManualClock } from "../../src/index";
+import { macMailHandlers } from "./mail-connect";
 
 const manifests = import.meta.glob<AppManifest>("../../../../apps/*/app.json", {
   eager: true,
@@ -17,9 +18,11 @@ const policies = Object.values(manifests).filter(
 );
 
 const clock = new ManualClock();
+const mac = new URLSearchParams(location.search).get("connect") === "mac";
 const core = browserCore({
   manifests: [...policies, mailManifest as AppManifest],
   open: () => {},
+  ...(mac ? { handlers: macMailHandlers(() => Date.now()) } : {}),
 });
 const runtime = createRuntime({
   root: document.getElementById("desk") as HTMLElement,
