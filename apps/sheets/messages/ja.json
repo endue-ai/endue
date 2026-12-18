@@ -154,5 +154,8 @@
   "gist.selected": "{range}を選択",
   "gist.found": "{range}で一致",
   "gist.changed": "{range}を変更",
-  "gist.notFound": "見つかりません"
+  "gist.notFound": "見つかりません",
+  "start.recent": "最近のスプレッドシート",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後のスプレッドシートを開いて」と頼むこともできます。"
 }

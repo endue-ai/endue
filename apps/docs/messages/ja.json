@@ -150,5 +150,8 @@
   "reason.looksText": "このファイルは{noun}ではなく、プレーンテキストのようです。",
   "reason.notThis": "このファイルは{noun}ではありません。",
   "gist.read": "{title}を読みました",
-  "gist.readPart": "{title}の一部を読みました"
+  "gist.readPart": "{title}の一部を読みました",
+  "start.recent": "最近の書類",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後の書類を開いて」と頼むこともできます。"
 }

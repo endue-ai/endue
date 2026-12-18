@@ -163,5 +163,9 @@
   "why.damaged": "Die Datei ist beschädigt oder nicht das, was ihr Name sagt: Reader kann sie nicht öffnen.",
   "why.encrypted": "Die Datei ist verschlüsselt oder passwortgeschützt: Ohne Passwort kann Reader sie nicht öffnen.",
   "why.unsupported": "Die Datei nutzt eine Funktion, die Reader nicht unterstützt: Sie lässt sich nicht öffnen.",
-  "why.decoder": "Der Dekoder wurde vor dem Ende angehalten: Öffnen Sie die Datei erneut."
+  "why.decoder": "Der Dekoder wurde vor dem Ende angehalten: Öffnen Sie die Datei erneut.",
+  "start.recent": "Zuletzt gelesen",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Öffne das Buch, das ich gelesen habe.“",
+  "empty.failed": "Die Datei konnte nicht geöffnet werden."
 }

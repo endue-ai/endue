@@ -204,5 +204,8 @@
   "error.revealWildcard": "{name}は表示できません: パスに * または ? が含まれています。",
   "error.revealDenied": "{manager}で{name}を表示する許可がありません。",
   "error.revealGone": "{name}は元の場所にありません。",
-  "error.revealFailed": "{manager}で{name}を表示できませんでした。"
+  "error.revealFailed": "{manager}で{name}を表示できませんでした。",
+  "start.recent": "最近の画像",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後の画像を見せて」と頼むこともできます。"
 }

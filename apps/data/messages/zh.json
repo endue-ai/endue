@@ -312,5 +312,8 @@
   "yaml.sequence": "序列的缩进有误。",
   "yaml.tag": "逐字标签未闭合。",
   "yaml.text": "意外的文本。",
-  "yaml.value": "此处不允许有映射值。"
+  "yaml.value": "此处不允许有映射值。",
+  "start.recent": "最近的数据文件",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“打开我上次的数据文件。”"
 }

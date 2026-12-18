@@ -132,5 +132,8 @@
   "detail.private": "プライベート",
   "detail.yes": "はい",
   "detail.infoHash": "情報ハッシュ",
-  "detail.infoHashV2": "情報ハッシュ (v2)"
+  "detail.infoHashV2": "情報ハッシュ (v2)",
+  "start.recent": "最近のアーカイブ",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後のアーカイブを開いて」と頼むこともできます。"
 }

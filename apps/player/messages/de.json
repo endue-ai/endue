@@ -134,5 +134,8 @@
   "error.reveal.glob": "{name} lässt sich nicht anzeigen: Der Pfad enthält * oder ?.",
   "error.reveal.denied": "Keine Berechtigung, {name} im {manager} anzuzeigen.",
   "error.reveal.gone": "{name} befindet sich nicht mehr an seinem Ort.",
-  "error.reveal.failed": "{name} konnte nicht im {manager} angezeigt werden."
+  "error.reveal.failed": "{name} konnte nicht im {manager} angezeigt werden.",
+  "start.recent": "Zuletzt abgespielt",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Spiel ab, was ich zuletzt gehört habe.“"
 }

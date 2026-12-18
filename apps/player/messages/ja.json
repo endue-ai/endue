@@ -134,5 +134,8 @@
   "error.reveal.glob": "{name}は表示できません。パスに * または ? が含まれています。",
   "error.reveal.denied": "{manager}で{name}を表示する許可がありません。",
   "error.reveal.gone": "{name}は元の場所にありません。",
-  "error.reveal.failed": "{manager}で{name}を表示できませんでした。"
+  "error.reveal.failed": "{manager}で{name}を表示できませんでした。",
+  "start.recent": "最近再生したファイル",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後に再生したものを流して」と頼むこともできます。"
 }

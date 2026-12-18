@@ -150,5 +150,8 @@
   "reason.looksText": "此文件不是{noun}，看起来像是纯文本。",
   "reason.notThis": "此文件不是{noun}。",
   "gist.read": "已读 {title}",
-  "gist.readPart": "已读 {title} 的一部分"
+  "gist.readPart": "已读 {title} 的一部分",
+  "start.recent": "最近的文档",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“打开我上次的文档。”"
 }

@@ -3,5 +3,6 @@
   "policies.keysList": "列出快捷键",
   "policies.keysConflicts": "列出快捷键冲突",
   "policies.startFailed": "endue 未能正常启动。请退出 endue，然后重新打开。",
-  "policies.appsNames": "用桌面语言显示应用名称"
+  "policies.appsNames": "用桌面语言显示应用名称",
+  "policies.filesRecentHere": "此应用的最近文件"
 }

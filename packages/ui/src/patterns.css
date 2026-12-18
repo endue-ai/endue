@@ -98,6 +98,55 @@
   font-weight: 600;
 }
 
+/* An empty window's start (the app SDK's startHere): the files the app opened lately as quiet rows,
+   name over folder, then a line or two on how else to begin. Left-aligned under the centred title. */
+.desk-start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  width: min(100%, 420px);
+  text-align: start;
+}
+.desk-start-title {
+  margin: var(--desk-space-2) 0 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+.desk-start-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-start-file {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  height: auto;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  text-align: start;
+}
+.desk-start-name,
+.desk-start-folder {
+  overflow: hidden;
+  max-width: 100%;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.desk-start-folder {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.desk-start-hint {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-align: center;
+}
+
 .desk-muted {
   color: var(--desk-text-muted);
 }

@@ -121,5 +121,8 @@
   "detail.cfbDirectory": "répertoire du fichier composé endommagé",
   "detail.noMaster": "{name} n’a pas de masque",
   "detail.noPptStream": "flux PowerPoint Document absent",
-  "detail.noDocContainer": "conteneur de document absent"
+  "detail.noDocContainer": "conteneur de document absent",
+  "start.recent": "Présentations récentes",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre ma dernière présentation. »"
 }

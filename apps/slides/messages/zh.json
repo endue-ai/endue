@@ -109,5 +109,8 @@
   "detail.cfbDirectory": "复合文件目录已损坏",
   "detail.noMaster": "{name} 没有母版",
   "detail.noPptStream": "没有 PowerPoint Document 流",
-  "detail.noDocContainer": "没有文档容器"
+  "detail.noDocContainer": "没有文档容器",
+  "start.recent": "最近的演示文稿",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“打开我上次的演示文稿。”"
 }

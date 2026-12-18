@@ -66,7 +66,10 @@ describe("app.json", () => {
     // Any folder may be asked for, and none is held: it asks for a file's folder when it opens one
     // (ADR 0260); links ask for shell:open once.
     expect(slides.permissions).toEqual([
-      { permission: "cmd:invoke", ids: ["desk.files.open", "desk.files.changed"] },
+      {
+        permission: "cmd:invoke",
+        ids: ["desk.files.open", "desk.files.changed", "desk.files.recent-here"],
+      },
       { permission: "fs:read", paths: ["/**"] },
       { permission: "shell:open", schemes: ["http", "https", "mailto"] },
     ]);
