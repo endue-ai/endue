@@ -1,0 +1,7 @@
+{
+  "command.chat.send": "Send a chat message",
+  "command.chat.react": "React to a chat message",
+  "command.chat.read": "Mark a conversation read",
+  "command.chat.edit": "Edit a chat message",
+  "command.chat.delete": "Delete a chat message"
+}

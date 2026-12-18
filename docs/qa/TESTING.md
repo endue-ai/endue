@@ -655,6 +655,7 @@ Notes opens a 4 MiB note and types in it and while Explorer previews a 7.1 MiB i
 | `buffers` | None: a policy, no frame | — | — | — |
 | `calendar` | `.ics` parse, the model (VTIMEZONE expansion), recurrence expansion on every render and each minute, save | Frame: 50 MB parse 295 ms, model 933 ms, one render's occurrences 1.2 s (Node) | Stays for now: a worker parse alone would not help, the model holds closures and every render expands it; follow-up: the model in a worker | 1, 10, 50 MB `.ics` (Node) |
 | `chat` | Messages (≤ 500 a page), markup cached per message | Frame | Stays: a 2 KB message parses in 0.1 ms; an `Intl.DateTimeFormat` per message per render costs 32 ms at 500 (follow-up) | 500 messages (Node) |
+| `chat-accounts` | None: a connector, data only | — | — | — |
 | `chat-digest` | None: a data-only view app | — | — | — |
 | `computer` | Accessibility tree ≤ 300 nodes; screenshots passed on as base64, never decoded | Frame | Stays: bounded | Read, not run |
 | `customize` | None: a policy, no frame (the SDK applies its style and script in each app's own frame) | — | — | — |

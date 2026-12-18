@@ -192,5 +192,7 @@
   "error.noPalette": "{title}: パレットを利用できません。",
   "error.onlyLinks": "メッセージから開けるのは Web とメールのリンクだけです。",
   "error.deniedLinks": "リンクを開くことは許可されていません。",
-  "error.linkFailed": "リンクを開けませんでした: {code}。"
+  "error.linkFailed": "リンクを開けませんでした: {code}。",
+  "error.keyRefused": "このデスクから endue アカウントのチャットを変更できません: {why}。",
+  "error.keyNotYet": "endue アカウントのチャットは今は読むだけです。"
 }

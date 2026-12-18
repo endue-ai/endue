@@ -295,6 +295,7 @@ export function createWriting({
         "read",
         { id: newest?.id },
         quiet ? "" : t("said.markedRead"),
+        quiet,
       );
       return unread.length;
     },

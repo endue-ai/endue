@@ -213,5 +213,7 @@
   "error.noPalette": "{title}: the palette is not available.",
   "error.onlyLinks": "Only web and mail links open from a message.",
   "error.deniedLinks": "Not allowed to open links.",
-  "error.linkFailed": "Could not open the link: {code}."
+  "error.linkFailed": "Could not open the link: {code}.",
+  "error.keyRefused": "The endue account's chat cannot be changed from this desk: {why}.",
+  "error.keyNotYet": "The endue account's chat is read only for now."
 }

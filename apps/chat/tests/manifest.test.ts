@@ -57,6 +57,9 @@ describe("app.json", () => {
       { permission: "shell:open", schemes: ["http", "https", "mailto"] },
       // connector.list: which installed connectors bring messages, for the empty state's words.
       { permission: "connector:manage" },
+      // account.connectors.status/enable: the endue account's chat is changed only once the desk's
+      // key may, widened on the person's own press (ADR 0820).
+      { permission: "account:manage" },
     ]);
     expect(chat.contributes?.files).toBeUndefined();
   });

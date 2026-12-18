@@ -1,0 +1,7 @@
+{
+  "command.chat.send": "チャットメッセージを送信",
+  "command.chat.react": "チャットメッセージにリアクション",
+  "command.chat.read": "会話を既読にする",
+  "command.chat.edit": "チャットメッセージを編集",
+  "command.chat.delete": "チャットメッセージを削除"
+}

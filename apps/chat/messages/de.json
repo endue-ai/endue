@@ -213,5 +213,7 @@
   "error.noPalette": "{title}: Die Palette ist nicht verfügbar.",
   "error.onlyLinks": "Aus einer Nachricht lassen sich nur Web- und Mail-Links öffnen.",
   "error.deniedLinks": "Links dürfen nicht geöffnet werden.",
-  "error.linkFailed": "Der Link konnte nicht geöffnet werden: {code}."
+  "error.linkFailed": "Der Link konnte nicht geöffnet werden: {code}.",
+  "error.keyRefused": "Der Chat des endue-Kontos lässt sich von diesem Desk aus nicht ändern: {why}.",
+  "error.keyNotYet": "Der Chat des endue-Kontos ist vorerst nur lesbar."
 }

@@ -1,0 +1,7 @@
+{
+  "command.chat.send": "채팅 메시지 보내기",
+  "command.chat.react": "채팅 메시지에 반응하기",
+  "command.chat.read": "대화 읽음으로 표시",
+  "command.chat.edit": "채팅 메시지 고치기",
+  "command.chat.delete": "채팅 메시지 지우기"
+}
