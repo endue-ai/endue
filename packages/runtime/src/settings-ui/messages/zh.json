@@ -601,5 +601,10 @@
   "settingsUi.erisIslandsPileHint": "打开窗口时，如果可见的窗口中有三个或更多大部分被其他窗口挡住，桌面可以把它们并排摆放，正在使用的窗口最大。说“恢复刚才的样子”即可还原。",
   "settingsUi.erisIslandsPileOff": "保持不动",
   "settingsUi.erisIslandsPileAsk": "先询问",
-  "settingsUi.erisIslandsPileTidy": "摆放并告知"
+  "settingsUi.erisIslandsPileTidy": "摆放并告知",
+  "settingsUi.edgesGroup": "桌面边缘",
+  "settingsUi.edges": "边缘按钮",
+  "settingsUi.edgesHint": "每样东西只在一处：任务在右侧栏的“任务”里（包括 Eris 的任务和 Fleet），通知在右侧栏，打开应用在代理栏上方，桌面在右上角。选择全部显示时，铃铛、任务按钮、Fleet、运行标签和左下角的应用按钮也会显示。",
+  "settingsUi.edgesOne": "每样只在一处",
+  "settingsUi.edgesAll": "全部显示"
 }

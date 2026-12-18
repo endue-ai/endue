@@ -8,6 +8,7 @@ import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
 import { ISLANDS_SETTINGS } from "../islands/settings";
 import { isSequence } from "../sequences/parse";
+import { EDGE_SETTINGS } from "../shell/edges";
 import { TIDY_SETTINGS } from "../tidy/settings";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -322,6 +323,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   // Whether the windows her work opens gather in islands beside the person's (ADR 0800).
   ...ISLANDS_SETTINGS,
   ...TIDY_SETTINGS,
+  // Each thing in one place on the desk's edges (ADR 0816).
+  ...EDGE_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

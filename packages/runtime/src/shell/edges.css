@@ -1,0 +1,17 @@
+/* Each thing in one place on the desk's edges (ADR 0816, `edges.ts`): with `data-edges="one"` on the
+   shell, the second ways to the same thing step aside. The work is the rail's work tile: Fleet's
+   control on the agent bar (and the rule after it), Eris's task button over the rail and the run
+   chips at the bottom go. The notifications are the rail's tile: the status line's bell goes
+   while the rail shows that tile. Opening an app is the shortcut bar's: the launcher at the bottom
+   left goes. The desktops are the top right's: the map strip keeps its place but not the name. */
+.shell[data-edges="one"] .sidebar .bar-group[data-fleet],
+.shell[data-edges="one"] .sidebar .bar-group[data-fleet] + .bar-divider,
+.shell[data-edges="one"] .task-dock,
+.shell[data-edges="one"] .running,
+.shell[data-edges="one"] .account-bar .launcher-button {
+  display: none;
+}
+.shell[data-edges="one"]:has(.rail:not([hidden]) [data-rail="notify"]) .desk-notify-bell {
+  display: none;
+}
+.shell[data-edges="one"] .map-strip-name { visibility: hidden; }

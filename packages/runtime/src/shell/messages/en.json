@@ -329,5 +329,10 @@
   "shell.tryScreenshot": "Take a screenshot",
   "shell.tryQuieter": "Turn the volume down",
   "shell.tryClose": "Stop showing lines to try",
-  "shell.dayMorning": "Today card: Open it every morning, or not"
+  "shell.dayMorning": "Today card: Open it every morning, or not",
+  "shell.tileWork": "Work",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "{r} at work · {w} waiting",
+  "shell.cardNoWork": "Nothing is running",
+  "shell.cardHerTasks": "Eris's tasks"
 }

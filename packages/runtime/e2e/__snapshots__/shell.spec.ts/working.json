@@ -1426,8 +1426,8 @@
          "text": "작업 · 진행 2 · 대기 1"
         },
         {
-         "tag": "div",
-         "class": "pop-row",
+         "tag": "button",
+         "class": "pop-row menu-item rail-work-row",
          "children": [
           {
            "tag": "span",
@@ -1456,8 +1456,8 @@
          ]
         },
         {
-         "tag": "div",
-         "class": "pop-row",
+         "tag": "button",
+         "class": "pop-row menu-item rail-work-row",
          "children": [
           {
            "tag": "span",
@@ -1486,8 +1486,8 @@
          ]
         },
         {
-         "tag": "div",
-         "class": "pop-row",
+         "tag": "button",
+         "class": "pop-row menu-item rail-work-row",
          "children": [
           {
            "tag": "span",

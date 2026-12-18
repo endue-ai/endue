@@ -81,6 +81,7 @@ import type { ShellCtx } from "./context";
 import { type Lang, t } from "./copy";
 import { defineDeskView } from "./desk-view";
 import { h, listen } from "./dom";
+import { mountEdges } from "./edges";
 import { keepShell, syncProfiles } from "./link";
 import { mountPan } from "./Pan";
 import { paneViews } from "./panes";
@@ -300,8 +301,9 @@ export function mountDesk(options: DeskOptions): Desk {
     mountSurfaces(modeLayer, ctx, options.windowPages),
   );
 
-  // A window that fills the app sends the desk's chrome past its edges (ADR 0221).
-  parts.push(mountAway(root, ctx));
+  // A window that fills the app sends the desk's chrome past its edges (ADR 0221); on them, each
+  // thing keeps one place (ADR 0816).
+  parts.push(mountAway(root, ctx), mountEdges(root, settings));
   // desk.language chosen while the desk runs: the shell's words follow at once.
   // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
   parts.push(

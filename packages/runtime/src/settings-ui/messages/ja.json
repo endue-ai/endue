@@ -601,5 +601,10 @@
   "settingsUi.erisIslandsPileHint": "ウィンドウが開いたとき、見えているウィンドウのうち3つ以上がほかのウィンドウの後ろにほぼ隠れていたら、使っているウィンドウを一番大きくして並べられます。「さっきの通りに」で元に戻ります。",
   "settingsUi.erisIslandsPileOff": "そのままにする",
   "settingsUi.erisIslandsPileAsk": "先に聞く",
-  "settingsUi.erisIslandsPileTidy": "並べて知らせる"
+  "settingsUi.erisIslandsPileTidy": "並べて知らせる",
+  "settingsUi.edgesGroup": "デスクの端",
+  "settingsUi.edges": "端のボタン",
+  "settingsUi.edgesHint": "ひとつずつ一か所に：作業は右のバーの「作業」で（Eris の作業と Fleet も）、通知は右のバーで、アプリはエージェントバーの上から、デスクトップは右上で。すべて表示にすると、ベル、作業ボタン、Fleet、実行チップ、左下のアプリボタンも表示されます。",
+  "settingsUi.edgesOne": "ひとつずつ一か所に",
+  "settingsUi.edgesAll": "すべて表示"
 }

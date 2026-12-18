@@ -7,13 +7,15 @@
  * The list is the core setting `desk.shell.shortcuts`, kept with the person's preferences;
  * `desk.shortcuts.add` and `desk.shortcuts.remove` change it from the palette, an app or an agent.
  * The bar tells its layer how many buttons it has (`--shortcuts-count`): the agent bar keeps clear
- * of it (system.css).
+ * of it (system.css). With each thing in one place on the edges (ADR 0816) the bar opens an app
+ * too: the launcher's button after the shortcuts, unless one of them is the launcher.
  */
 import { CommandError } from "../commands";
 import { runGesture } from "../gesture";
 import { mountBarTip, withTip } from "../shell/bar-tip";
 import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
+import { EDGES, oneEdge } from "../shell/edges";
 import { icon } from "../shell/icons";
 import { deskName, shortcutText } from "./shortcut-copy";
 import { asksForMenu, shortcutMenu } from "./shortcut-menu";
@@ -36,6 +38,9 @@ import {
 
 /** The "+" and the data-key of each shortcut's button. */
 const ADD = "shortcuts-add";
+/** The launcher's button with each thing in one place (ADR 0816), and the command it runs. */
+const APPS = "shortcuts-apps";
+const LAUNCHER = "endue.launcher.open";
 const buttonKey = (shortcut: Shortcut) => `shortcut-${keyOf(shortcut)}`;
 
 /** Whether a command was run with nothing to say what (the palette, a key): it opens the "+". */
@@ -162,8 +167,30 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
     const held = slot.contains(active);
     if (s.popover !== "shortcut-menu") menuFor = null;
     bar.setAttribute("aria-label", tr("bar"));
+    // With each thing in one place (ADR 0816) the bar opens an app, as the launcher's own button
+    // at the bottom left did, unless a shortcut of the person's already does.
+    const apps =
+      oneEdge(settings) &&
+      k.commands.some((c) => c.id === LAUNCHER) &&
+      !items.some((i) => keyOf(i) === `command:${LAUNCHER}` || keyOf(i) === "app:endue.launcher");
     render(bar, () => [
       items.map((shortcut) => button(shortcut, k)),
+      apps
+        ? withTip(
+            h(
+              "button",
+              {
+                class: "icon-button shortcuts-apps",
+                type: "button",
+                "data-key": APPS,
+                "aria-label": tr("launcher"),
+                onClick: () => run({ command: LAUNCHER }),
+              },
+              icon("grid"),
+            ),
+            () => [tr("launcher")],
+          )
+        : null,
       withTip(
         h(
           "button",
@@ -183,7 +210,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
       ),
     ]);
     // The agent bar keeps clear of the bar's buttons (system.css).
-    root.style.setProperty("--shortcuts-count", String(items.length + 1));
+    root.style.setProperty("--shortcuts-count", String(items.length + (apps ? 2 : 1)));
 
     if (s.popover === "shortcuts") {
       if (!picker) {
@@ -247,7 +274,7 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
   draw();
   const offs = [
     ctx.store.watch((s) => [s.popover, s.lang], draw),
-    settings.onChange((keys) => keys.includes(SHORTCUTS) && draw()),
+    settings.onChange((keys) => (keys.includes(SHORTCUTS) || keys.includes(EDGES)) && draw()),
     commands.onChange(draw),
     ctx.runtime.apps?.onListed?.(draw) ?? (() => {}),
   ];

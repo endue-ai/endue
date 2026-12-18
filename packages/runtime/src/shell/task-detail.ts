@@ -8,6 +8,7 @@ import type { Language } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
 import { type Helper, helperLabel } from "../eris/delegation";
 import { type Standing, shownOf, standing } from "../eris/progress";
+import { linesIn } from "../eris/task-lines";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
 import type { CopyKey } from "./copy";
@@ -182,6 +183,21 @@ export function groupOf(t: ErisTask, helpers: readonly Helper[]): Group {
   if (handed.some(asksPerson)) return "waiting";
   if (isOpen(t)) return "running";
   return handed.some(busy) ? "handed" : "ended";
+}
+
+/**
+ * How much of her work waits for the person and how much is at work, as the task panel counts it:
+ * each line of work once (ADR 0779), with the handed work no listed task holds.
+ */
+export function herWork(
+  tasks: readonly ErisTask[],
+  helpers: readonly Helper[],
+): { waiting: number; working: number } {
+  const lines = linesIn(tasks).map((l) => lineGroupOf(l, helpers));
+  const listed = new Set(tasks.flatMap((t) => handedOf(t, helpers)).map((r) => r.id));
+  const loose = helpers.filter((r) => busy(r) && !listed.has(r.id)).length;
+  const count = (g: Group) => lines.filter((at) => at === g).length;
+  return { waiting: count("waiting"), working: count("running") + count("handed") + loose };
 }
 
 /** Where a line of work is listed (ADR 0779): where its most pressing task would be. */
