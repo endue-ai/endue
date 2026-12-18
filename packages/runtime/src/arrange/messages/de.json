@@ -52,5 +52,11 @@
   "arrange.madeRoom": "„{window}“ neben „{under}“ gelegt",
   "arrange.overlap": "„{window}“ und „{under}“ überlappen sich",
   "arrange.putBeside": "Daneben legen",
-  "arrange.undo": "Rückgängig"
+  "arrange.undo": "Rückgängig",
+  "arrange.pile": "Verdeckte Fenster nebeneinander legen",
+  "arrange.pileAsk": "{count} Fenster sind verdeckt. Nebeneinander legen?",
+  "arrange.pileTidy": "Nebeneinander",
+  "arrange.pileLeave": "So lassen",
+  "arrange.pileTidied": "{count} Fenster nebeneinander gelegt",
+  "arrange.pileAlways": "Nächstes Mal nicht fragen"
 }

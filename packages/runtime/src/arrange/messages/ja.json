@@ -52,5 +52,11 @@
   "arrange.madeRoom": "「{window}」を「{under}」の横に置きました",
   "arrange.overlap": "「{window}」と「{under}」が重なっています",
   "arrange.putBeside": "横に置く",
-  "arrange.undo": "元に戻す"
+  "arrange.undo": "元に戻す",
+  "arrange.pile": "隠れたウィンドウを並べる",
+  "arrange.pileAsk": "ウィンドウが{count}個隠れています。並べますか？",
+  "arrange.pileTidy": "並べる",
+  "arrange.pileLeave": "そのまま",
+  "arrange.pileTidied": "ウィンドウ{count}個を並べました",
+  "arrange.pileAlways": "次から聞かずに並べる"
 }

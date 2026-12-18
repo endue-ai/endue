@@ -52,5 +52,11 @@
   "arrange.madeRoom": "‘{window}’ 창을 ‘{under}’ 창 옆에 놓았습니다",
   "arrange.overlap": "‘{window}’ 창과 ‘{under}’ 창이 겹칩니다",
   "arrange.putBeside": "옆에 놓기",
-  "arrange.undo": "되돌리기"
+  "arrange.undo": "되돌리기",
+  "arrange.pile": "가려진 창 나란히 놓기",
+  "arrange.pileAsk": "창 {count}개가 가려져 있어요. 나란히 놓을까요?",
+  "arrange.pileTidy": "나란히",
+  "arrange.pileLeave": "그대로",
+  "arrange.pileTidied": "창 {count}개를 나란히 놓았어요",
+  "arrange.pileAlways": "다음부터 묻지 않고 하기"
 }
