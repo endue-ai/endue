@@ -134,6 +134,32 @@ describe("the turn card", () => {
     expect(q(".turn-count")).toBeNull();
   });
 
+  it("stop_reads_in_the_language_of_the_turn_not_of_the_card_made_before_it_issue_1680", () => {
+    // The card is made while the desk still speaks the computer's language (Korean here), and
+    // desk.language says English before her first turn.
+    let lang: "ko" | "en" = "ko";
+    clock = 0;
+    const c = mountTurnCard(
+      document,
+      () => lang,
+      () => clock,
+      actions,
+    );
+    document.body.append(c.el);
+    lang = "en";
+    c.begin("Tidy up");
+    clock = THINKING_MS + 500;
+    c.tick();
+    expect(c.el.querySelector(".turn-working .turn-stop")?.textContent).toBe("Stop");
+    // What a screen reader hears of the card is in that language too.
+    const labels = [c.el, c.el.querySelector(".turn-rows"), c.el.querySelector(".turn-progress")];
+    expect(labels.map((el) => el?.getAttribute("aria-label"))).toEqual([
+      "Eris at work",
+      "What Eris goes to",
+      "How far along",
+    ]);
+  });
+
   it("the_working_line_shows_only_while_the_turn_runs", () => {
     const { c, q } = card();
     const line = () => q(".turn-working");

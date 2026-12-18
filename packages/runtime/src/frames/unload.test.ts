@@ -212,6 +212,16 @@ describe("windows out of the live set are unloaded and their state kept", () => 
     );
   });
 
+  it("a window put to sleep after desk.language changed says Reload in that language (#1680)", async () => {
+    const d = await desk(["a.one", "b.two"]);
+    d.runtime.settings.set("desk.language", "en");
+    await flush();
+    await d.leaveOut("b.two");
+    expect(d.unloaded("b.two")).toBe(true);
+    const button = d.apps["b.two"]?.section()?.querySelector(".desk-surface-placeholder button");
+    expect(button?.textContent).toBe("Reload");
+  });
+
   it("an app that does not answer, answers unknown_command or more than 64 KiB comes back cold", async () => {
     const ids = ["a.silent", "b.refuse", "c.big"];
     const d = await desk(ids);

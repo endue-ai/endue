@@ -141,7 +141,9 @@ export async function addFiles(model: Attachments, files: readonly File[]): Prom
 export function mountAttachments(
   composer: HTMLElement,
   input: HTMLInputElement,
-  ctx: Pick<ShellCtx, "tr" | "pickFile"> & { runtime: Pick<ShellCtx["runtime"], "commands"> },
+  ctx: Pick<ShellCtx, "tr" | "pickFile" | "store"> & {
+    runtime: Pick<ShellCtx["runtime"], "commands">;
+  },
   model: Attachments,
 ): () => void {
   const pick = () =>
@@ -153,12 +155,13 @@ export function mountAttachments(
     if (path) model.add([fromPath(path)]);
     input.focus();
   };
-  const chips = h("ul", { class: "attach-chips", "aria-label": ctx.tr("attachedLabel") });
+  const chips = h("ul", { class: "attach-chips" });
   chips.hidden = true;
   composer.prepend(chips);
   const draw = () => {
     const items = model.list();
     chips.hidden = items.length === 0;
+    chips.setAttribute("aria-label", ctx.tr("attachedLabel"));
     render(chips, () =>
       items.map((a) =>
         h(
@@ -182,6 +185,8 @@ export function mountAttachments(
   };
   const offs = [
     model.watch(draw),
+    // Their words follow the desk's language, which may come after the line was made (issue 1680).
+    ctx.store.watch((s) => s.lang, draw),
     ctx.runtime.commands.define(ATTACH, {
       title: () => ctx.tr("attach"),
       owner: "desk.shell",

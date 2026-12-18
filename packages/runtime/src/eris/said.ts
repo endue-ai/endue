@@ -13,6 +13,7 @@ import { cardSlot } from "../eris-card/card";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { icon } from "../shell/icons";
+import { labelled } from "../shell/words";
 import { erisText } from "./copy";
 import { prose } from "./prose";
 import type { HandsFreeHeard } from "./talk";
@@ -200,8 +201,6 @@ export function mountSaid(
       class: "icon-button eris-said-close",
       type: "button",
       hidden: true,
-      "aria-label": tr("close"),
-      title: tr("close"),
       onClick: () => closeAll(),
     },
     icon("close", 16),
@@ -219,7 +218,7 @@ export function mountSaid(
   );
   const el = h(
     "section",
-    { class: "popover eris-said", "aria-label": tr("label"), hidden: true },
+    { class: "popover eris-said", hidden: true },
     result,
     heard,
     soul,
@@ -287,6 +286,9 @@ export function mountSaid(
   };
 
   const offs = [
+    // In the desk's language, which may come after the card was made (issue 1680).
+    labelled(ctx, el, () => tr("label")),
+    labelled(ctx, close, () => tr("close"), { title: true }),
     answer.onChange(() => update(showing)),
     listen(el, "keydown", (e) => {
       const k = e as KeyboardEvent;

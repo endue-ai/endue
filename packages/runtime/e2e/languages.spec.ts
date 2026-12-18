@@ -138,3 +138,66 @@ test("a language chosen in Settings changes the open desk at once, an app's wind
     await page.screenshot({ path: info.outputPath(`${lang}.png`) });
   }
 });
+
+/** The shell's own words a part put in the page when it was made (issue 1680): labels, titles, text. */
+const SHELL_WORDS = () =>
+  Object.fromEntries(
+    (
+      [
+        ["send", ".composer-send", "title"],
+        ["grip", ".talk-grip", "title"],
+        ["hint", ".composer-hint", null],
+        ["chips", ".attach-chips", "aria-label"],
+        ["running", ".running", "aria-label"],
+        ["drop", ".drop-zone span", null],
+        ["profiles", "nav.modes", "aria-label"],
+        ["desktops", "nav.desktops", "aria-label"],
+        ["bar", "aside.sidebar", "aria-label"],
+        ["card", ".eris-said", "aria-label"],
+        ["close", ".eris-said-close", "aria-label"],
+      ] as const
+    ).map(([name, selector, attribute]) => {
+      const el = document.querySelector(selector);
+      return [name, attribute ? el?.getAttribute(attribute) : el?.textContent?.trim()];
+    }),
+  );
+
+test("the shell's own words follow a language chosen in Settings (issue 1680)", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en&reduced=1");
+  const english = {
+    send: "Send",
+    grip: "Drag to move · double-click to put back",
+    hint: "Type to Eris, or press her to talk",
+    chips: "Attached to your next line",
+    running: "Happening now",
+    drop: "Hand to Eris",
+    profiles: "Profiles",
+    desktops: "Desktop",
+    bar: "Agents · Spaces",
+    card: "What Eris said",
+    close: "Close",
+  };
+  expect(await page.evaluate(SHELL_WORDS)).toEqual(english);
+  await run(page, "desk.settings.open");
+  const choice = page.locator('.desk-settings [data-key="setting-desk.language"]');
+  await choice.selectOption("ko");
+  await expect
+    .poll(() => page.evaluate(SHELL_WORDS))
+    .toEqual({
+      send: "보내기",
+      grip: "끌어서 옮기기 · 두 번 눌러 제자리로",
+      hint: "Eris에게 글로 쓰거나, Eris를 눌러 말하세요",
+      chips: "다음 말에 첨부됨",
+      running: "지금 벌어지는 일",
+      drop: "Eris에게 건네기",
+      profiles: "프로필",
+      desktops: "데스크톱",
+      bar: "에이전트 · 스페이스",
+      card: "Eris가 한 말",
+      close: "닫기",
+    });
+  await choice.selectOption("en");
+  await expect.poll(() => page.evaluate(SHELL_WORDS)).toEqual(english);
+});
