@@ -1,7 +1,7 @@
 // What Eris offers is answered in words, typed or said (ADR 0625, #1273).
 import { describe, expect, it, vi } from "vitest";
 import { emptyState, Store } from "../shell/state";
-import { answerOf, answerOffer, OFFER_MS, Offers, offersFor } from "./offer";
+import { answerOf, answerOffer, OFFER_MS, Offers, offersFor, saysOneOf } from "./offer";
 
 describe("answers to what she offers", () => {
   it("hears yes, no and later in the desk's languages", () => {
@@ -135,5 +135,21 @@ describe("answers to what she offers", () => {
     offers.follow({ until: 1000, take: () => "x" });
     wall = 2000;
     expect(answerOffer(ctx, "이런 건 말하지 마")).toBeUndefined();
+  });
+});
+
+describe("an offer's own yes", () => {
+  it("hears the words it names, by how a short line starts", async () => {
+    const store = new Store(emptyState("ko"));
+    const yes = vi.fn();
+    offersFor(store).ask({ id: "back", until: 10, words: ["이어서", "계속해"], yes });
+    expect(await answerOffer({ store, wall: () => 0 }, "이어서 해 줘")).toBeDefined();
+    expect(yes).toHaveBeenCalledTimes(1);
+    offersFor(store).ask({ id: "back", until: 10, words: ["이어서"], yes });
+    expect(answerOffer({ store, wall: () => 0 }, "어제 하던 거 이어서 보고서까지 다 써 줘")).toBe(
+      undefined,
+    );
+    expect(saysOneOf("Continue!", ["continue"])).toBe(true);
+    expect(saysOneOf("continue", [])).toBe(false);
   });
 });
