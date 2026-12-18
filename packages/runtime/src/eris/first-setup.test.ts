@@ -15,6 +15,7 @@ import {
   DESK_MIC,
   FINISH,
   FIRST_RUN_APP,
+  LEARN,
   LOGIN_SETTING,
   mountFirstSetup,
   PENDING_KEY,
@@ -42,6 +43,8 @@ const ACCESS: SystemAccessNeed[] = [
 
 interface Options {
   wake?: boolean;
+  /** The desk's ear and wake engine, where a test hears her name. */
+  audio?: { capture: unknown; wake: unknown };
   login?: boolean;
   agents?: LocalAgent[];
   grant?: "ok" | "refused";
@@ -76,7 +79,7 @@ function desk(options: Options = {}) {
         get: async (key: string) => kept.get(key),
         set: async (key: string, value: unknown) => void kept.set(key, value),
       },
-      audio: wake ? { capture: () => null, wake: {} } : { capture: () => null },
+      audio: options.audio ?? (wake ? { capture: () => null, wake: {} } : { capture: () => null }),
       localAgents: {
         list: async () => options.agents ?? [agent("claude"), agent("codex", "/usr/bin/codex")],
       },
@@ -203,8 +206,53 @@ describe("desk.setup.apply and desk.setup.finish", () => {
 
   it("takes its commands away when unmounted", () => {
     const d = desk();
-    expect([...d.commands.keys()].sort()).toEqual([APPLY, FINISH, SURVEY].sort());
+    expect([...d.commands.keys()].sort()).toEqual([APPLY, FINISH, LEARN, SURVEY].sort());
     d.off();
     expect(d.commands.size).toBe(0);
+  });
+});
+
+/** A capture that hears `loud` frames of speech, then quiet: one saying. */
+const saying =
+  (loud = 20) =>
+  async (onFrame: (frame: { samples: Int16Array; rmsDb: number }) => void) => {
+    for (let i = 0; i < 5; i++) onFrame({ samples: new Int16Array(320), rmsDb: -80 });
+    for (let i = 0; i < loud; i++) onFrame({ samples: new Int16Array(320).fill(9000), rmsDb: -20 });
+    for (let i = 0; i < 40; i++) onFrame({ samples: new Int16Array(320), rmsDb: -80 });
+    return { captureId: "c1", stop: async () => {} };
+  };
+
+describe("desk.setup.learn", () => {
+  it("hears one saying of her name on the desk's ear and gives it to the wake engine", async () => {
+    const learn = vi.fn(async (_samples: Int16Array) => 2);
+    const d = desk({ audio: { capture: saying(), wake: { learn, forget: async () => {} } } });
+    expect(await d.run(LEARN)).toEqual({ sayings: 2, heard: true });
+    expect(learn).toHaveBeenCalledTimes(1);
+    // The saying, with a little quiet before it, not the quiet after it.
+    expect(learn.mock.calls[0]?.[0].length).toBeGreaterThan(20 * 320);
+  });
+
+  it("says nothing was heard when the microphone hears no saying, or the engine refuses it", async () => {
+    const none = desk({
+      audio: { capture: async () => null, wake: { learn: async () => 1, forget: async () => {} } },
+    });
+    expect(await none.run(LEARN)).toEqual({ heard: false });
+    const refused = desk({
+      audio: {
+        capture: saying(),
+        wake: {
+          learn: async () => Promise.reject(Error("invalid_params")),
+          forget: async () => {},
+        },
+      },
+    });
+    expect(await refused.run(LEARN)).toEqual({ heard: false });
+  });
+
+  it("is refused where the desk has no wake engine, and to every caller but the first run", async () => {
+    await expect(desk({ wake: false }).run(LEARN)).rejects.toThrow(/wake engine/);
+    await expect(desk().run(LEARN, undefined, { caller: "endue.notes" })).rejects.toThrow(
+      /first run/,
+    );
   });
 });

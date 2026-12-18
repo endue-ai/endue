@@ -359,6 +359,7 @@
   "eris.firstSetup.survey": "First run: look around this computer",
   "eris.firstSetup.apply": "First run: start as suggested",
   "eris.firstSetup.finish": "First run: switch on what waits for its end",
+  "eris.firstSetup.learn": "First run: learn her name from one saying",
   "eris.task.stopped": "Stopped task {n}: {line}",
   "eris.task.notStopped": "Task {n} had already ended: {line}",
   "eris.task.working": "Task {n} is at work: {now}",

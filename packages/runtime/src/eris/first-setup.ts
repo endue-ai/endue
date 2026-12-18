@@ -8,17 +8,22 @@
  * for the desk itself, lasting, so Listening asks nothing more (the press is the person's yes, as
  * a file they open is, ADR 0131), start at login and the morning briefing; and `desk.setup.finish`,
  * at the first run's last line, turns Listening on, so her name never wakes her while the first run
- * still talks. What waits for the finish is kept, so a first run quit and resumed keeps it.
+ * still talks. What waits for the finish is kept, so a first run quit and resumed keeps it. With her
+ * name switched on, `desk.setup.learn` hears one saying of it on the desk's own ear and gives it to
+ * the wake engine (ADR 0503), so the first run learns her name from three sayings before it ends
+ * (ADR 0810).
  */
 import type { BridgeClient, LocalAgentId, Permission, SystemAccessNeed } from "@endue-ai/bridge";
 import { kindKey, timeKey } from "../briefing/settings";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { HEY_SETTING } from "./hey";
+import { recordSaying } from "./wake-learn";
 
 export const SURVEY = "desk.setup.survey";
 export const APPLY = "desk.setup.apply";
 export const FINISH = "desk.setup.finish";
+export const LEARN = "desk.setup.learn";
 /** The only caller the three answer: the first run. */
 export const FIRST_RUN_APP = "endue.onboarding";
 /** What waits for the first run's end, in the desk's own storage. */
@@ -74,8 +79,9 @@ export function choiceOf(args: unknown): SetupChoice {
 export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () => void {
   const { runtime, bridge } = ctx;
   const settings = runtime.settings;
-  const t = (key: "firstSetup.survey" | "firstSetup.apply" | "firstSetup.finish") =>
-    erisText(ctx.store.get().lang, key);
+  const t = (
+    key: "firstSetup.survey" | "firstSetup.apply" | "firstSetup.finish" | "firstSetup.learn",
+  ) => erisText(ctx.store.get().lang, key);
   const canHey = () => Boolean(bridge.audio?.capture && bridge.audio?.wake);
   const canLogin = () => settings.declaration(LOGIN_SETTING) !== undefined;
 
@@ -147,6 +153,21 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
     return { hey };
   };
 
+  /** One saying of her name: how many it is learned from now, or `heard: false` for none. */
+  const learn = async (): Promise<{ sayings?: number; heard: boolean }> => {
+    const capture = bridge.audio?.capture;
+    const word = bridge.audio?.wake;
+    if (!capture || !word) throw Error("This desk has no wake engine");
+    const saying = await recordSaying(capture);
+    if (!saying) return { heard: false };
+    try {
+      return { sayings: await word.learn(saying), heard: true };
+    } catch {
+      // No speech in it, or too long: the engine refuses it and the first run asks again.
+      return { heard: false };
+    }
+  };
+
   const define = runtime.commands?.define.bind(runtime.commands);
   if (!define) return () => {};
   const offs = [
@@ -172,6 +193,14 @@ export function mountFirstSetup(ctx: Ctx, core: Pick<BridgeClient, "call">): () 
       run: (_args, from) => {
         firstRunOnly(from.caller);
         return finish();
+      },
+    }),
+    define(LEARN, {
+      title: () => t("firstSetup.learn"),
+      owner: "desk",
+      run: (_args, from) => {
+        firstRunOnly(from.caller);
+        return learn();
       },
     }),
   ];

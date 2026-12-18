@@ -9,6 +9,7 @@ export const STEPS = ["meet", "account", "desk", "task", "done"];
 export const STEP_OF = {
   microphone: "meet",
   name: "meet",
+  hey: "meet",
   "sign-in": "account",
   desk: "desk",
   agents: "desk",

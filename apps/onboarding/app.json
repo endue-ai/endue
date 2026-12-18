@@ -26,7 +26,8 @@
         "desk.eris.play-recording",
         "desk.setup.survey",
         "desk.setup.apply",
-        "desk.setup.finish"
+        "desk.setup.finish",
+        "desk.setup.learn"
       ]
     }
   ],

@@ -360,6 +360,28 @@ input {
   }
 }
 
+/* Her name, learned (wake.js, ADR 0810): a dot per saying, filled once she has it. */
+.wake-dots {
+  display: flex;
+  gap: var(--desk-space-3);
+  margin: var(--desk-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--desk-text);
+}
+
+.wake-dots .dot {
+  width: var(--desk-space-3);
+  height: var(--desk-space-3);
+  border-radius: var(--desk-radius-full);
+  border: 1px solid currentColor;
+  transition: background-color var(--desk-motion-base) ease;
+}
+
+.wake-dots .dot[data-done] {
+  background: currentColor;
+}
+
 .btn {
   height: 32px;
   padding: 0 12px;

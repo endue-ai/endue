@@ -341,6 +341,7 @@
   "eris.firstSetup.survey": "初回起動: このコンピュータを確認",
   "eris.firstSetup.apply": "初回起動: おすすめで始める",
   "eris.firstSetup.finish": "初回起動: 終わりに入れる設定を入れる",
+  "eris.firstSetup.learn": "初回起動: 名前を一度聞いて覚える",
   "eris.task.stopped": "タスク{n}を止めました: {line}",
   "eris.task.notStopped": "タスク{n}はもう終わっています: {line}",
   "eris.task.working": "タスク{n}は作業中です: {now}",

@@ -341,6 +341,7 @@
   "eris.firstSetup.survey": "首次运行：查看这台电脑",
   "eris.firstSetup.apply": "首次运行：按推荐开始",
   "eris.firstSetup.finish": "首次运行：打开留到结束时的设置",
+  "eris.firstSetup.learn": "首次运行：听一遍名字并记住",
   "eris.task.stopped": "已停止任务{n}：{line}",
   "eris.task.notStopped": "任务{n}已经结束了：{line}",
   "eris.task.working": "任务{n}正在进行：{now}",
