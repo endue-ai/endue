@@ -23,6 +23,8 @@ pub enum Reason {
     Offline,
     OtherBrain,
     Notice,
+    /// endue AI answered a while ago that it serves no decision relay (`UNSERVED`).
+    Unserved,
     /// The desk has no decision client.
     NoClient,
     /// The language has no scored set.

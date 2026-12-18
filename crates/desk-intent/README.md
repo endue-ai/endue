@@ -25,8 +25,10 @@ the choices; endue AI's decision model only picks one and says how sure it is. N
   threshold and the stricter one for any other version; `null` skips the decision model.
 - `score(lang, recorded)`: the thresholds from recorded answers to the examples. desk-platform's
   `score_decisions` example records them against endue AI.
-- `Decide`, the client (desk-platform's `Platform` implements it); `fake::FakeDecisions` for tests.
-- The relay's bodies: `DecisionRequest`, `Decision` (`Decided`, `Undecided`), `ChoiceAnswer`.
+- `Decide`, the client (desk-platform's `Platform`), `fake::FakeDecisions` for tests; `ask_within`
+  waits so long at most while the call runs to its end (`Asked::Came` or `Asked::Late`).
+- The relay's bodies: `DecisionRequest`, `Decision` (`Decided`, `Undecided`; `UNSERVED` is the
+  desk's own reason for a relay endue AI does not serve), `ChoiceAnswer`.
 
 ## Test
 
