@@ -83,6 +83,18 @@ fn the_social_connector_validates_as_an_endue_connector_with_no_code() {
 }
 
 #[test]
+fn the_mail_accounts_connector_validates_as_an_endue_connector_with_no_code() {
+    let dir = repo().join("apps/mail-accounts");
+    let out = desk(&["app", "validate", dir.to_str().unwrap()]);
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(out.status.success(), "{stderr}");
+    assert_eq!(
+        String::from_utf8_lossy(&out.stdout),
+        "ok endue.mail-accounts 0.1.0 (connector app)\n"
+    );
+}
+
+#[test]
 fn with_json_validate_prints_one_json_line_either_way() {
     let dir = repo().join("apps/github");
     let out = desk(&["--json", "app", "validate", dir.to_str().unwrap()]);

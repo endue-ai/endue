@@ -4,6 +4,7 @@
 // provides `acme.imap.mail.send`, `.mail.move` and `.mail.flag`; views, Eris and agents run the same
 // ids. Every failure is a Failure: its message is the English sentence an agent reads, and its code
 // and values let the page word it in the person's language (words.js).
+import { createKey } from "./key.js";
 import { Failure } from "./words.js";
 
 /**
@@ -44,6 +45,7 @@ export const actionId = (/** @type {string} */ connector, /** @type {Action} */ 
  */
 export function createActions({ bridge, commands }, t) {
   let asked = false;
+  const key = createKey(bridge);
 
   /**
    * A read under the data:read scope; a refusal is asked for once per session, then said.
@@ -135,9 +137,12 @@ export function createActions({ bridge, commands }, t) {
      * @param {string} connector
      * @param {Action} action
      * @param {Record<string, unknown>} args
+     * @param {boolean} [quiet] done by the page itself (marked read on open): the key is not widened
      */
-    run: async (connector, action, args) => {
+    run: async (connector, action, args, quiet = false) => {
       const id = actionId(connector, action);
+      if (!(await key.ready(connector, !quiet)))
+        throw new Failure("keyNotYet", {}, "The endue account's mail is read only for now.");
       try {
         return await commands.run(id, args);
       } catch (error) {

@@ -218,5 +218,10 @@
   "connect.sample.4.from": "パク マネージャー",
   "connect.sample.4.subject": "会議の時間を変更できますか？",
   "connect.sample.5.from": "ニュースレター",
-  "connect.sample.5.subject": "今週の AI ニュース"
+  "connect.sample.5.subject": "今週の AI ニュース",
+  "connect.endue": "endue アカウントの Gmail・Outlook",
+  "connect.endueHint": "endue.ai で接続したメールアカウントを取り込みます。設定 › 接続で endue アカウントをオンにしてください。",
+  "connect.endueButton": "設定でオン",
+  "error.keyRefused": "このデスクから endue アカウントのメールを変更できません: {why}。",
+  "error.keyNotYet": "endue アカウントのメールは今は読むだけです。"
 }

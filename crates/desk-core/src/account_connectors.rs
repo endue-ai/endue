@@ -123,15 +123,19 @@ pub(crate) fn no_keychain() -> String {
         .to_owned()
 }
 
-/// What `scopes` let the desk do, as the bridge says it.
+/// What `scopes` let the desk do, as the bridge says it. Publish is sending and changing what is
+/// there (marking a message read, moving it), so a key made before it took both may not publish.
 pub(crate) fn powers(scopes: &[KeyScope]) -> Vec<AccountConnectorPower> {
     let mut out = Vec::new();
-    for (scope, power) in [
-        (KeyScope::Read, AccountConnectorPower::Read),
-        (KeyScope::Send, AccountConnectorPower::Publish),
-        (KeyScope::Delete, AccountConnectorPower::Delete),
+    for (needs, power) in [
+        (&[KeyScope::Read][..], AccountConnectorPower::Read),
+        (
+            &[KeyScope::Send, KeyScope::Write][..],
+            AccountConnectorPower::Publish,
+        ),
+        (&[KeyScope::Delete][..], AccountConnectorPower::Delete),
     ] {
-        if scopes.contains(&scope) {
+        if needs.iter().all(|scope| scopes.contains(scope)) {
             out.push(power);
         }
     }
@@ -143,10 +147,12 @@ pub(crate) fn wanted(allow: &[AccountConnectorGrant], held: &[KeyScope]) -> Vec<
     let mut scopes: BTreeSet<KeyScope> = held.iter().copied().collect();
     scopes.insert(KeyScope::Read);
     for grant in allow {
-        scopes.insert(match grant {
-            AccountConnectorGrant::Publish => KeyScope::Send,
-            AccountConnectorGrant::Delete => KeyScope::Delete,
-        });
+        match grant {
+            AccountConnectorGrant::Publish => scopes.extend([KeyScope::Send, KeyScope::Write]),
+            AccountConnectorGrant::Delete => {
+                scopes.insert(KeyScope::Delete);
+            }
+        }
     }
     scopes.into_iter().collect()
 }
@@ -250,7 +256,15 @@ mod tests {
     fn a_wider_key_keeps_what_the_old_one_had() {
         let held = [KeyScope::Read, KeyScope::Delete];
         let scopes = wanted(&[AccountConnectorGrant::Publish], &held);
-        assert_eq!(scopes, [KeyScope::Read, KeyScope::Send, KeyScope::Delete]);
+        assert_eq!(
+            scopes,
+            [
+                KeyScope::Read,
+                KeyScope::Write,
+                KeyScope::Send,
+                KeyScope::Delete
+            ]
+        );
         assert_eq!(
             powers(&scopes),
             [
@@ -259,6 +273,9 @@ mod tests {
                 AccountConnectorPower::Delete
             ]
         );
+        // A key made when publish was sending alone is widened again before it changes anything.
+        let older = [KeyScope::Read, KeyScope::Send];
+        assert_eq!(powers(&older), [AccountConnectorPower::Read]);
         assert_eq!(key_name(" "), "endue Desk on this computer");
         assert_eq!(key_name(&"m".repeat(100)).chars().count(), 80);
     }

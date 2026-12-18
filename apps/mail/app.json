@@ -32,6 +32,9 @@
     },
     {
       "permission": "connector:manage"
+    },
+    {
+      "permission": "account:manage"
     }
   ],
   "surfaces": [

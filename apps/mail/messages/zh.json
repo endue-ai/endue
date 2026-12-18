@@ -218,5 +218,10 @@
   "connect.sample.4.from": "朴经理",
   "connect.sample.4.subject": "会议时间可以改吗？",
   "connect.sample.5.from": "新闻简报",
-  "connect.sample.5.subject": "本周 AI 动态"
+  "connect.sample.5.subject": "本周 AI 动态",
+  "connect.endue": "endue 账户中的 Gmail 和 Outlook",
+  "connect.endueHint": "导入你在 endue.ai 上连接的邮箱账户。在 设置 › 连接 中开启 endue 账户即可。",
+  "connect.endueButton": "在设置中开启",
+  "error.keyRefused": "无法从这台桌面更改 endue 账户的邮件：{why}。",
+  "error.keyNotYet": "endue 账户的邮件目前只能阅读。"
 }

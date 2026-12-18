@@ -95,13 +95,18 @@ export function createConnectView(doc, on, { t, language }) {
       title.id = "connect-title";
       const list = make("ul", "connect-list");
       for (const way of model.ways) {
+        const [name, hint, button] = way.mac
+          ? [t("connect.mac"), t("connect.macHint"), t("connect.button")]
+          : way.endue
+            ? [t("connect.endue"), t("connect.endueHint"), t("connect.endueButton")]
+            : [way.title, t("connect.otherHint"), t("connect.inSettings")];
         list.append(
           row({
             key: way.id,
-            icon: way.mac ? "monitor" : "mail",
-            name: way.mac ? t("connect.mac") : way.title,
-            hint: way.mac ? t("connect.macHint") : t("connect.otherHint"),
-            button: way.mac ? t("connect.button") : t("connect.inSettings"),
+            icon: way.mac ? "monitor" : way.endue ? "cloud" : "mail",
+            name,
+            hint,
+            button,
             primary: way.mac,
             recommended: way.mac,
             busy: model.busy === way.id,

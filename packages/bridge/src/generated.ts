@@ -2851,13 +2851,13 @@ export type AccountSettingsGetResult = AccountSettings;
 /** Result of account.settings.update: the settings now. */
 export type AccountSettingsUpdateResult = AccountSettings;
 
-/** What the desk's own key may do with the account's connectors: read (always), publish (send) and delete. publish and delete are asked for the first time the person does such a thing. */
+/** What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing. */
 export type AccountConnectorPower = "read" | "publish" | "delete";
 
 /** active: the connector works. expired: it must be reconnected on endue.ai; the desk cannot reconnect it. */
 export type AccountConnectorState = "active" | "expired";
 
-/** What account.connectors.enable may add to the desk's key: publish (send) or delete. */
+/** What account.connectors.enable may add to the desk's key: publish (send and change) or delete. */
 export type AccountConnectorGrant = "publish" | "delete";
 
 /** One of the account's connectors as the desk's key sees it. expired ones must be reconnected on endue.ai: reconnectUrl is that page. */

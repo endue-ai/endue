@@ -29,7 +29,7 @@ asks first when the draft holds text (agents' `endue.mail.discard` does not); da
 | --- | --- |
 | `data:read` (`message`; `person` of `desk.contacts`) | List, search and follow messages in the index, asked once on a refusal; suggest To, Cc and Bcc from the contacts when granted, never asked (ADR 0482) |
 | `cmd:invoke` (`*.mail.send`, `*.mail.move`, `*.mail.flag`, `desk.palette.pick`, `desk.settings.open`) | Act through the connector; ask for search words; open Settings › Connections from the connect card |
-| `ui:notify`; `connector:manage` | Say that new mail arrived, when `endue.mail.notify` is on; with no account connected, show the ways to connect (`connector.list`), the Mac's Mail first, connected in one press (`connector.connect` of the built-in `desk.apple-mail`, ADR 0818) |
+| `ui:notify`; `connector:manage`; `account:manage` | Say that new mail arrived, when `endue.mail.notify` is on; with no account connected, show the ways to connect (`connector.list`), the Mac's Mail first, connected in one press (`connector.connect` of the built-in `desk.apple-mail`, ADR 0818); change the endue account's mail (`endue.mail-accounts`) once the desk's key may publish, widened on the person's own send, move or mark (ADR 0819) |
 
 Eris reads `latest`, `find`, `read` and `draft`. She can `compose` and `edit-draft` for review, or use the approved `send-message` for a new mail, reply or forward. `move { source, id, mailbox }` and the reader both return mail from Archive or Trash to Inbox (ADR 0387). Settings
 `endue.mail.{page,notify,mark-read,signature,addresses}`; the store keeps `view`, `drafts`, `answers`.
