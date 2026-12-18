@@ -3,7 +3,7 @@
 //! app:manage. A view or app bundle lands in the market folder with a record beside it (the
 //! market, the URL, the version, the sha256 and the permissions granted), which apps.lock reads as
 //! `url:` and the next start grants again. Themes and design systems go through theme.import. Code
-//! installs only from the endue index. app.remove takes a `local.` app of the folder too (ADR 0806).
+//! installs only from the endue index. app.remove takes a `local.` app of the folder too (ADR 0807).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -192,7 +192,7 @@ impl Core {
         self.check_market(caller, params.scope)?;
         let id = params.app;
         if self.market_record(&id).is_none() {
-            // One app.save wrote (or a person copied in) goes with its folder (ADR 0806).
+            // One app.save wrote (or a person copied in) goes with its folder (ADR 0807).
             if self.remove_local(&id)? {
                 return answer(AppRemoveResult {});
             }

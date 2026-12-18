@@ -20,7 +20,7 @@ export const KEPT = 24;
  * @returns {Tile[]}
  */
 export function tiles(apps, self = "endue.launcher", language = "en") {
-  // A temporary app (an Eris sketch, ADR 0806) is not one the person keeps.
+  // A temporary app (an Eris sketch, ADR 0807) is not one the person keeps.
   return apps
     .filter((app) => app.id !== self && !app.temporary && opensOnDesk(app))
     .map((app) => {

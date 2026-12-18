@@ -195,7 +195,7 @@ export function appChanged(data: AppChangedData, host: ChangeHost): void {
         const next = { ...info, revision };
         host.mounted.set(app, next);
         for (const key of host.windows(app)) host.reload(key, next);
-        // A new version may carry a new name, as a sketch Eris keeps does (ADR 0806).
+        // A new version may carry a new name, as a sketch Eris keeps does (ADR 0807).
         host.retitle?.();
       } else if (!info && host.unready(app)) {
         // A dev folder filled or fixed while the desk runs: the app turns ready on its update.

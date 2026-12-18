@@ -1,5 +1,5 @@
 /**
- * The words of the app templates (ADR 0806), in each of the desk's languages: a template app speaks
+ * The words of the app templates (ADR 0807), in each of the desk's languages: a template app speaks
  * the language the desk spoke when Eris made it. Pure.
  */
 import type { Lang } from "../shell/copy";

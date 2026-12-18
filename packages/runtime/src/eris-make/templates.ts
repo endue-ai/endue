@@ -1,5 +1,5 @@
 /**
- * The app templates Eris makes an app from without writing code (ADR 0806): a checklist, notes, a
+ * The app templates Eris makes an app from without writing code (ADR 0807): a checklist, notes, a
  * counter, a timer, a table and a chart. Each is a working page on the desk's tokens and kit classes
  * that keeps its data with `desk.load` and `desk.save` (page.ts), filled from the data she gives:
  * the checklist's first items, the table's columns, the chart's entries. Any brain, however small,

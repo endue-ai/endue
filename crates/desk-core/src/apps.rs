@@ -280,7 +280,7 @@ impl AppRegistry {
 }
 
 /// Whether `dir` is one app.save keeps for a while only: a folder of the local apps folder's
-/// `.temporary` (ADR 0806).
+/// `.temporary` (ADR 0807).
 pub(crate) fn temporary(dir: &Path) -> bool {
     dir.parent().and_then(Path::file_name) == Some(std::ffi::OsStr::new(TEMPORARY))
 }

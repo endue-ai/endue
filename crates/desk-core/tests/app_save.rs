@@ -1,4 +1,4 @@
-//! app.save (ADR 0806): a UI app inside local. lands in the local apps folder and installs at once;
+//! app.save (ADR 0807): a UI app inside local. lands in the local apps folder and installs at once;
 //! a temporary one lands in `.temporary`, is marked so in app.list, comes back at the next start
 //! while under a week old and is kept for good by a save without temporary; nothing the desk holds
 //! from elsewhere is replaced; app.remove takes a saved app and its folder.

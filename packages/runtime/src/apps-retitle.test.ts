@@ -1,4 +1,4 @@
-// An update that renames an app, as a sketch Eris keeps under a new name (ADR 0806), retitles its
+// An update that renames an app, as a sketch Eris keeps under a new name (ADR 0807), retitles its
 // open windows: the host takes the app's manifest from the list again.
 import { type AppInfo, BridgeClient, type BridgeEvent, browserStub } from "@endue-ai/bridge";
 import { expect, it, vi } from "vitest";

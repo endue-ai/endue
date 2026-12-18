@@ -1,4 +1,4 @@
-/** The words of Eris's app and sketch tools (ADR 0806): command titles and her notices. */
+/** The words of Eris's app and sketch tools (ADR 0807): command titles and her notices. */
 import { type KeyOf, moduleText } from "../i18n/messages";
 import type { Lang } from "../shell/copy";
 import * as catalogs from "./catalogs";

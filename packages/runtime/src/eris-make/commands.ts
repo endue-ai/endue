@@ -1,5 +1,5 @@
 /**
- * Eris makes apps and sketches with the desk's own tools (ADR 0806), whatever brain answers:
+ * Eris makes apps and sketches with the desk's own tools (ADR 0807), whatever brain answers:
  * `desk.eris.app.make` saves a UI app inside `local.` through app.save, from a template or a page
  * she writes, and opens it; `desk.eris.app.remove` takes one she made away (and is make's Undo,
  * which brings an earlier version back when this session changed one); `desk.eris.sketch` shows a

@@ -361,7 +361,7 @@ export function mountDesk(options: DeskOptions): Desk {
     mountProtocols(ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
-    // Apps and sketches she makes with the desk's own tools, whatever brain answers (ADR 0806).
+    // Apps and sketches she makes with the desk's own tools, whatever brain answers (ADR 0807).
     mountErisMake(ctx, options.core),
     // The threads of her work: one per place each of her tasks goes to (ADR 0760).
     threadsOf(ctx, root),

@@ -1,4 +1,4 @@
-// What Eris's app tools take (ADR 0806): her arguments checked with a reason, the id an app takes,
+// What Eris's app tools take (ADR 0807): her arguments checked with a reason, the id an app takes,
 // and the manifest and page app.save gets, valid by the app spec.
 import { describe, expect, it } from "vitest";
 import app from "../../../../specs/app/v0/app.schema.json";

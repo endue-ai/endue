@@ -1,5 +1,5 @@
 /**
- * The page of an app Eris makes (ADR 0806), as one HTML file. A body she writes is wrapped in the
+ * The page of an app Eris makes (ADR 0807), as one HTML file. A body she writes is wrapped in the
  * desk's page: the design tokens and the base sheet, then a small `desk` object every script of the
  * page can use, which connects the page to the desk with the app SDK. `desk.load(key, fallback)` and
  * `desk.save(key, value)` keep the app's data in its own store (store.get and store.set), so it is

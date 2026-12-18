@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Eris makes apps and sketches with the desk's own tools (ADR 0806): app.save with a valid request,
+// Eris makes apps and sketches with the desk's own tools (ADR 0807): app.save with a valid request,
 // the window opened, the ids she made kept, only hers changed or removed, Undo of a new app and of
 // a change, and a temporary sketch kept for good without its files given again.
 import { describe, expect, it } from "vitest";

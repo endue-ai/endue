@@ -466,7 +466,7 @@ its surfaces when `app.changed` arrives. It needs `app:manage`. `app.changed` ev
 updated, removed, enabled, disabled) go to callers that hold `app:manage`.
 
 **app.save** writes a UI app inside `local.` into the local apps folder and installs it at once,
-without a restart (ADR 0806): `{ manifest, files, temporary?, scope }`, the manifest of kind `ui`
+without a restart (ADR 0807): `{ manifest, files, temporary?, scope }`, the manifest of kind `ui`
 with its entry among `files` (text files by relative path, 2 MiB in all, never `app.json`). The
 folder is checked as a market bundle is before it takes its place; a new id answers `app.changed`
 `installed`, a new version `updated`. An id the desk holds from elsewhere (built in, a market, another

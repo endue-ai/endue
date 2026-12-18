@@ -1,5 +1,5 @@
 /**
- * What Eris's app and sketch tools say they do and take (ADR 0806), as the brain reads them.
+ * What Eris's app and sketch tools say they do and take (ADR 0807), as the brain reads them.
  */
 import type { AgentSpec } from "../commands";
 import { LIMITS, SIZE } from "./model";

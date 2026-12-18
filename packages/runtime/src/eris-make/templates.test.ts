@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// The templates work with no brain at all (ADR 0806): each page, run as the desk runs it with a
+// The templates work with no brain at all (ADR 0807): each page, run as the desk runs it with a
 // `desk` that keeps its data, does what its name says and keeps what the person did.
 import { describe, expect, it } from "vitest";
 import { fill, TEMPLATES, type TemplateName } from "./templates";

@@ -1,5 +1,5 @@
 /**
- * What Eris's app and sketch tools take (ADR 0806), checked with a reason a brain can act on, and
+ * What Eris's app and sketch tools take (ADR 0807), checked with a reason a brain can act on, and
  * the app.save request they become: the manifest of a UI app inside `local.` and its one page.
  * Pure.
  */

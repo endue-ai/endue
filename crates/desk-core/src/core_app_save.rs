@@ -1,4 +1,4 @@
-//! app.save (ADR 0806): a UI app inside `local.` written into the local apps folder (the market
+//! app.save (ADR 0807): a UI app inside `local.` written into the local apps folder (the market
 //! folder, `<data>/apps`) and installed at once, without a restart, so Eris can make an app with a
 //! tool of the desk's own. With `temporary` it lands in the folder's `.temporary` instead: the
 //! launcher leaves it out, each start installs it again while it is under a week old and deletes it
