@@ -38,6 +38,8 @@ defineUiApp({
         show: () => ctx.surface.show(),
         hide: () => ctx.surface.hide(),
         language: () => ctx.messages.language(),
+        // Each app by its window's name in the desk's language (ADR 0808).
+        names: () => ctx.commands.run("desk.apps.names", {}),
         t,
       },
       view,

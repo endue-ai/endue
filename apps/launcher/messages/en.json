@@ -3,11 +3,11 @@
   "command.open": "Launcher: Show all apps",
   "command.close": "Launcher: Close",
   "find.label": "Find an app",
-  "find.example": "Type a name",
+  "find.example": "An app's name",
   "failed.list": "Could not list the apps: {reason}.",
   "failed.retry": "Try again",
   "recent": "Recent",
-  "all": "All",
+  "all": "All apps",
   "none": "No app has that name.",
   "none.all": "Show all apps",
   "hint": "Enter opens, the arrows move, Escape closes.",
@@ -16,5 +16,11 @@
   "notify.title": "{name} did not open",
   "notify.body": "{reason}. Try again from the launcher or the palette.",
   "reason.failed": "failed",
-  "reason.none": "no answer"
+  "reason.none": "no answer",
+  "part.daily": "Every day",
+  "part.make": "View and make",
+  "part.dev": "Development",
+  "part.agents": "Eris and agents",
+  "part.system": "System",
+  "part.other": "More apps"
 }

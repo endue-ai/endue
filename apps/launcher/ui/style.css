@@ -6,6 +6,12 @@ body {
   height: 100%;
 }
 
+/* The desk's talk line lies over the bottom of every overlay: a tile chosen with the arrows stops
+   above it, and the last row can be scrolled clear of it. */
+html {
+  scroll-padding-bottom: 112px;
+}
+
 body {
   margin: 0;
   overflow: auto;
@@ -21,7 +27,7 @@ body {
   gap: var(--desk-space-6);
   max-width: 920px;
   margin: 0 auto;
-  padding: var(--desk-space-16) var(--desk-space-6) var(--desk-space-12);
+  padding: var(--desk-space-16) var(--desk-space-6) calc(var(--desk-space-12) + 112px);
 }
 
 .find {
@@ -52,6 +58,26 @@ body {
   margin: 0;
   color: var(--desk-text-muted);
   font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+/* The grid's parts by what the apps are for, each titled like a list's sub-header. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-5);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+.part h3 {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
   font-weight: 600;
 }
 

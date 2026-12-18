@@ -23,7 +23,9 @@
       ]
     }
   ],
-  "surfaces": [{ "id": "main", "title": "Routines", "placement": "center" }],
+  "surfaces": [
+    { "id": "main", "title": "Routines", "titleMessage": "title", "placement": "center" }
+  ],
   "contributes": {
     "commands": [
       {

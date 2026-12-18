@@ -109,6 +109,23 @@ it("lists installed apps by state and query, including off autoload apps", async
   }
 });
 
+it("names every installed app by its window's title, for the launcher's tiles", async () => {
+  const { runtime } = await desk();
+  try {
+    const { apps } = (await runtime.commands.run("desk.apps.names", {})) as {
+      apps: { id: string; name: string }[];
+    };
+    const named = Object.fromEntries(apps.map(({ id, name }) => [id, name]));
+    // A manifest with a name and no surface goes by its name; one with neither by its id.
+    expect(named[network]).toBe("The Network");
+    expect(named[agents]).toBe("Agents");
+    expect(named[permissions]).toBe(permissions);
+    expect(runtime.commands.readOnly("desk.apps.names")).toBe(false);
+  } finally {
+    runtime.dispose();
+  }
+});
+
 it("leaves an app on when the person keeps a dirty buffer and protects the permission responder", async () => {
   const { core, runtime } = await desk();
   let answer = "cancel";
