@@ -32,6 +32,8 @@ export interface EventRoutes {
   post(key: string, message: unknown): void;
   /** Closes the database sessions of a window that is gone (`apps-db.ts`). */
   bridge: BridgeClient;
+  /** An app list with each app's titles in the desk's language, as the host keeps its own. */
+  titled?(apps: AppInfo[]): Promise<AppInfo[]>;
 }
 
 const IMAGES = "endue.images";
@@ -137,6 +139,23 @@ export function claim(
 }
 
 /**
+ * An app's own app.list in the desk's language (the launcher's): the core answers with the
+ * manifests' English titles, and a window titled 터미널 was listed as Terminal (issue 1692).
+ */
+async function titledList(
+  request: BridgeRequest,
+  response: BridgeResponse,
+  routes: Pick<EventRoutes, "titled">,
+): Promise<BridgeResponse> {
+  if (request.method !== "app.list" || !response.ok || !routes.titled) return response;
+  const { apps } = response.result as { apps: AppInfo[] };
+  return {
+    ...response,
+    result: { ...(response.result as object), apps: await routes.titled(apps) },
+  };
+}
+
+/**
  * Forward the calls one app window sent together. Each is answered as it settles, so a slow one
  * holds up no other, and the events of what it started follow its answer.
  */
@@ -152,7 +171,7 @@ export async function forwardCalls(
       routes.owners.started(request);
       try {
         const sent = search.call(id, named(id, request, routes.mounted));
-        const response = await routes.bridge.forward(...sent);
+        const response = await titledList(request, await routes.bridge.forward(...sent), routes);
         routes.post(id, { type: "desk:results", results: [{ id: request.id, response }] });
         claim(request, response, id, routes);
       } finally {

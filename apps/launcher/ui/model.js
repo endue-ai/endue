@@ -8,13 +8,15 @@ export const RECENT = 6;
 export const KEPT = 24;
 
 /**
- * @typedef {{ id: string, name: string, initial: string, icon?: string, open: boolean,
- *   available: boolean, reason?: string }} Tile
+ * @typedef {{ id: string, name: string, english?: string, initial: string, icon?: string,
+ *   open: boolean, available: boolean, reason?: string }} Tile
  */
 
 /**
- * One tile per UI app that opens on the desk, by name, temporary ones left out. A failed app keeps
- * its tile, unavailable, so people see why it is missing. The launcher itself has none.
+ * One tile per UI app that opens on the desk, temporary ones left out: by the title its window has
+ * in the desk's language (the desk answers app.list in it), with the manifest's English name besides
+ * when that differs. A failed app keeps its tile, unavailable, so people see why it is missing. The
+ * launcher itself has none.
  * @param {import("@endue-ai/bridge").AppInfo[]} apps
  * @param {string} [self] the launcher's own id
  * @returns {Tile[]}
@@ -24,11 +26,13 @@ export function tiles(apps, self = "endue.launcher", language = "en") {
   return apps
     .filter((app) => app.id !== self && !app.temporary && opensOnDesk(app))
     .map((app) => {
-      const name = app.manifest?.name || app.id;
+      const english = app.manifest?.name;
+      const name = app.manifest?.surfaces?.[0]?.title || english || app.id;
       const ready = app.status === "ready";
       return {
         id: app.id,
         name,
+        ...(english && english !== name ? { english } : {}),
         initial: initialsOf(name),
         // The icon the app names (its manifest's `icon`), as written: the view knows the desk's set.
         ...(app.manifest?.icon ? { icon: app.manifest.icon } : {}),
@@ -62,8 +66,8 @@ function opensOnDesk(app) {
 }
 
 /**
- * The tiles whose name or id holds what was typed: names that start with it first, then names
- * that hold it, then ids. Nothing typed keeps them all, in order.
+ * The tiles whose name, English name or id holds what was typed: names that start with it first,
+ * then names that hold it, then English names, then ids. Nothing typed keeps them all, in order.
  * @param {Tile[]} all
  * @param {string} typed
  */
@@ -74,9 +78,10 @@ export function matching(all, typed) {
     const name = t.name.toLowerCase();
     if (name.startsWith(q)) return 0;
     if (name.includes(q)) return 1;
-    return t.id.toLowerCase().includes(q) ? 2 : 3;
+    if (t.english?.toLowerCase().includes(q)) return 2;
+    return t.id.toLowerCase().includes(q) ? 3 : 4;
   };
-  return all.filter((t) => rank(t) < 3).sort((a, b) => rank(a) - rank(b));
+  return all.filter((t) => rank(t) < 4).sort((a, b) => rank(a) - rank(b));
 }
 
 /**

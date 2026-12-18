@@ -80,6 +80,30 @@ describe("the launcher's tiles", () => {
     expect(german.map((t) => t.name)).toEqual(["Ödla", "Zebra"]);
   });
 
+  it("go by their window's title in the desk's language, found by it and by the English name (issue 1692)", () => {
+    // The desk answers the launcher's app.list with each window's title in its language.
+    const korean = (id: string, name: string, title: string) => {
+      const info = ui(id, name, "center");
+      return {
+        ...info,
+        manifest: { ...info.manifest, surfaces: [{ id: "main", title }] },
+      } as AppInfo;
+    };
+    const ko = tiles(
+      [korean("endue.terminal", "Terminal", "터미널"), korean("endue.notes", "Notes", "메모")],
+      "endue.launcher",
+      "ko",
+    );
+    expect(ko.map((t) => [t.name, t.english, t.initial])).toEqual([
+      ["메모", "Notes", "메"],
+      ["터미널", "Terminal", "터"],
+    ]);
+    expect(matching(ko, "터미널").map((t) => t.id)).toEqual(["endue.terminal"]);
+    expect(matching(ko, "term").map((t) => t.id)).toEqual(["endue.terminal"]);
+    // In English the title is the name: nothing besides it.
+    expect(all.find((t) => t.id === "endue.terminal")).not.toHaveProperty("english");
+  });
+
   it("are filtered by what is typed: names that start with it, then hold it, then ids", () => {
     expect(matching(all, "").map((t) => t.name)).toEqual(all.map((t) => t.name));
     expect(matching(all, " NO ").map((t) => t.name)).toEqual(["Notes"]);

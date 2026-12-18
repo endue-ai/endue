@@ -75,6 +75,7 @@ export class AppHost {
       mounted: this.#mounted,
       post: (key, message) => this.#post(key, message),
       bridge: deps.bridge,
+      titled: async (apps) => this.#titleMessages(apps),
     };
     this.#changes = {
       mounted: this.#mounted,

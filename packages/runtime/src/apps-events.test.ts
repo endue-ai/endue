@@ -83,3 +83,39 @@ it("keeps no event for later once the calls are answered", async () => {
   await call(spawn);
   expect(posted).toHaveLength(1);
 });
+
+it("answers a window's app.list with the titles in the desk's language (issue 1692)", async () => {
+  // The launcher lists the apps: the core answers with the manifests' English titles.
+  const english = {
+    id: TERMINAL,
+    manifest: { name: "Terminal", surfaces: [{ id: "main", title: "Terminal" }] },
+  } as AppInfo;
+  const instances = new AppInstances();
+  instances.add("endue.launcher");
+  const mounted = new Map([["endue.launcher", { id: "endue.launcher" } as AppInfo]]);
+  const posted: { results?: { response: { ok: boolean; result?: unknown } }[] }[] = [];
+  const routes: EventRoutes = {
+    bridge: new BridgeClient(browserStub({ "app.list": () => ({ apps: [english] }) })),
+    owners: new Owners(),
+    instances,
+    commands: { observe() {} } as unknown as EventRoutes["commands"],
+    mounted,
+    post: (_key, message) => void posted.push(message as (typeof posted)[number]),
+    titled: async (apps) =>
+      apps.map((app) => ({
+        ...app,
+        manifest: { ...app.manifest, surfaces: [{ id: "main", title: "터미널" }] },
+      })) as AppInfo[],
+  };
+  const list: BridgeRequest = {
+    id: 3,
+    method: "app.list",
+    params: { scope: { permission: "app:manage" } },
+  };
+  await forwardCalls("endue.launcher", [list], routes, new WindowSearch(instances, mounted));
+  const answer = posted[0]?.results?.[0]?.response;
+  expect(answer?.ok).toBe(true);
+  expect(answer?.result).toMatchObject({
+    apps: [{ id: TERMINAL, manifest: { name: "Terminal", surfaces: [{ title: "터미널" }] } }],
+  });
+});
