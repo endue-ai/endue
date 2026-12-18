@@ -328,5 +328,6 @@
   "shell.tryAbilities": "뭐 할 수 있어?",
   "shell.tryScreenshot": "스크린샷 찍어",
   "shell.tryQuieter": "소리 줄여",
-  "shell.tryClose": "해 볼 말 그만 보기"
+  "shell.tryClose": "해 볼 말 그만 보기",
+  "shell.dayMorning": "오늘 카드: 매일 아침 열지 정하기"
 }

@@ -328,5 +328,6 @@
   "shell.tryAbilities": "何ができる？",
   "shell.tryScreenshot": "スクリーンショットを撮って",
   "shell.tryQuieter": "音量を下げて",
-  "shell.tryClose": "試せる言葉を表示しない"
+  "shell.tryClose": "試せる言葉を表示しない",
+  "shell.dayMorning": "今日のカード: 毎朝開くかどうか"
 }

@@ -328,5 +328,6 @@
   "shell.tryAbilities": "What can you do?",
   "shell.tryScreenshot": "Take a screenshot",
   "shell.tryQuieter": "Turn the volume down",
-  "shell.tryClose": "Stop showing lines to try"
+  "shell.tryClose": "Stop showing lines to try",
+  "shell.dayMorning": "Today card: Open it every morning, or not"
 }

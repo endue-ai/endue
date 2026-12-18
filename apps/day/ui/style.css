@@ -1,0 +1,100 @@
+/* endue.day: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css) over
+   the base sheet (/_desk/base.css), so the theme in force restyles the card. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  overflow: auto;
+}
+
+.desk-header {
+  padding: var(--desk-space-5) var(--desk-space-5) 0;
+}
+
+.day-date {
+  font-size: var(--desk-text-xl);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--desk-space-5);
+  padding: var(--desk-space-4) var(--desk-space-5);
+}
+
+/* The parts sit closer than separate lists do. */
+.desk-list + .desk-list {
+  margin-top: 0;
+}
+
+.day-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.day-row {
+  padding: var(--desk-space-2) 0;
+}
+
+/* The time leads an event's row, in one column for every row. */
+.day-time {
+  min-width: calc(var(--desk-space-8) * 3);
+}
+
+.day-row .desk-list-title {
+  font-weight: 400;
+}
+
+/* A message's sender goes under its subject. */
+.day-row .desk-list-title,
+.day-row .desk-list-desc {
+  display: block;
+}
+
+.day-note .desk-btn {
+  flex: none;
+}
+
+.day-note-text {
+  flex: 1;
+  white-space: normal;
+}
+
+/* Whether today's events overlap, at the end of their heading: a sentence, then its dot. */
+.day-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  margin-left: auto;
+  font-weight: 400;
+}
+
+.day-check[hidden] {
+  display: none;
+}
+
+.day-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3) var(--desk-space-5);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+}
+
+.day-morning {
+  flex: 1;
+  margin: 0;
+}
+
+.day-status {
+  margin: 0;
+  padding: 0 var(--desk-space-5);
+}
+
+.day-status:empty {
+  display: none;
+}

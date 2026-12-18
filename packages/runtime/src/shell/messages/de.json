@@ -328,5 +328,6 @@
   "shell.tryAbilities": "Was kannst du?",
   "shell.tryScreenshot": "Mach einen Screenshot",
   "shell.tryQuieter": "Leiser",
-  "shell.tryClose": "Keine Sätze zum Ausprobieren mehr zeigen"
+  "shell.tryClose": "Keine Sätze zum Ausprobieren mehr zeigen",
+  "shell.dayMorning": "Tageskarte: Jeden Morgen öffnen oder nicht"
 }
