@@ -376,6 +376,16 @@
   "eris.guide.step": "Opening {need}: I use it to {features}. Turn on endue there, or say “next”.",
   "eris.guide.granted": "{need} is on. Now I can {features}.",
   "eris.guide.point": "Turn this on",
+  "eris.guide.day.none": "Tomorrow your calendar is clear.",
+  "eris.guide.day.first": {
+    "one": "Tomorrow you have {count} event: {title} at {time}.",
+    "other": "Tomorrow you have {count} events, starting with {title} at {time}."
+  },
+  "eris.guide.day.count": {
+    "one": "Tomorrow you have {count} event.",
+    "other": "Tomorrow you have {count} events."
+  },
+  "eris.guide.day.overlap": "At {time}, {first} and {second} overlap.",
   "eris.guide.skipped": "Skipping that one.",
   "eris.guide.done": "That's the permissions done.",
   "eris.guide.back": "Back again. Let's go on with the permissions.",

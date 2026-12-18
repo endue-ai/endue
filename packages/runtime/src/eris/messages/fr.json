@@ -382,6 +382,18 @@
   "eris.guide.step": "J'ouvre {need} : je m'en sers pour {features}. Activez-y endue, ou dites « suivant ».",
   "eris.guide.granted": "{need} est activé. Je peux maintenant {features}.",
   "eris.guide.point": "Activez ceci",
+  "eris.guide.day.none": "Demain, votre agenda est libre.",
+  "eris.guide.day.first": {
+    "one": "Demain, vous avez {count} événement : {title} à {time}.",
+    "many": "Demain, vous avez {count} événements, à commencer par {title} à {time}.",
+    "other": "Demain, vous avez {count} événements, à commencer par {title} à {time}."
+  },
+  "eris.guide.day.count": {
+    "one": "Demain, vous avez {count} événement.",
+    "many": "Demain, vous avez {count} événements.",
+    "other": "Demain, vous avez {count} événements."
+  },
+  "eris.guide.day.overlap": "À {time}, {first} et {second} se chevauchent.",
   "eris.guide.skipped": "Je passe celle-ci.",
   "eris.guide.done": "Les autorisations, c'est fait.",
   "eris.guide.back": "Me revoilà. Reprenons les autorisations.",

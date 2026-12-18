@@ -22,6 +22,8 @@ function desk(
   states: Partial<Record<SystemNeed, SystemAccessState>>,
   kept: Record<string, unknown> = {},
   wait = 60_000,
+  /** The calendar's events, where its source answers (ADR 0816). */
+  events?: object[],
 ) {
   const access = { ...states };
   const storage = new Map<string, unknown>(Object.entries(kept));
@@ -64,6 +66,11 @@ function desk(
       return {};
     }
     if (method === "computer.ax.find") return { pid: 7, elements: [...shown] };
+    if (events && method === "connector.list") return { connectors: [] };
+    if (events && (method === "connector.connect" || method === "connector.sync")) return {};
+    if (events && method === "perm.query") return { grants: [] };
+    if (events && method === "perm.grant") return {};
+    if (events && method === "data.query") return { items: events };
     if (method === "computer.point") {
       rung.push(params);
       return { seconds: 15 };
@@ -243,5 +250,33 @@ describe("the desk's row in the system's settings (ADR 0815)", () => {
     await settle();
     expect(prompt.call).not.toHaveBeenCalledWith("computer.ax.find", expect.anything());
     prompt.off();
+  });
+});
+
+describe("the calendar, once on (ADR 0816)", () => {
+  it("becomes the desk's source and she says tomorrow from it, before she goes on", async () => {
+    const start = (hour: number) => new Date(1970, 0, 2, hour).toISOString();
+    const events = [
+      { id: "a", kind: "event", title: "Stand-up", start: start(9), end: start(10) },
+      { id: "b", kind: "event", title: "Lunch", start: start(12), end: start(13) },
+    ];
+    const d = desk({ calendar: "notAsked", reminders: "notAsked" }, {}, 60_000, events);
+    await d.start();
+    await settle();
+    d.access.calendar = "granted";
+    await settle();
+    const on = d.said.findIndex((line) => line.startsWith("Calendar is on"));
+    expect(on).toBeGreaterThan(0);
+    expect(d.said[on + 1]).toMatch(/^Tomorrow you have 2 events, starting with Stand-up at /);
+    expect(d.said[on + 2]).toMatch(/Reminders/);
+    expect(d.call).toHaveBeenCalledWith(
+      "connector.connect",
+      expect.objectContaining({ connector: "desk.calendar" }),
+    );
+    expect(d.call).toHaveBeenCalledWith(
+      "perm.grant",
+      expect.objectContaining({ caller: "desk", duration: "always" }),
+    );
+    d.off();
   });
 });
