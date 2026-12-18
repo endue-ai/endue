@@ -259,6 +259,8 @@ const setupAnswers: Record<string, (args: unknown) => unknown> = {
     login: { can: true, on: false },
     briefing: { on: true, at: "07:00" },
     access: [],
+    // The permissions the walk after the first run would go through (ADR 0813).
+    walk: setup === "found" ? ["accessibility", "screenRecording", "calendar"] : [],
   }),
   "desk.setup.apply": (args) => {
     asked.push(["apply", args]);

@@ -73,6 +73,7 @@
   "setup.hey": "Répondre quand vous dites mon nom",
   "setup.login": "S'ouvrir au démarrage de l'ordinateur",
   "setup.briefing": "Point du matin à {time}",
+  "setup.walk": "Ensuite, activer les autorisations avec moi ({n})",
   "setup.start": "Démarrer comme suggéré",
   "setup.startChosen": "Démarrer avec ces choix",
   "quiet.press": "Quand vous avez besoin de moi, appuyez sur moi.",

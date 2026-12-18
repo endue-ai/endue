@@ -24,6 +24,7 @@ test.describe("first run, start as suggested", () => {
       "Answer when you say my name",
       "Open when the computer starts",
       "Morning briefing at 07:00",
+      "Afterwards, set up permissions with me (3)",
     ]) {
       await expect(card.getByRole("checkbox", { name: words })).toBeChecked();
     }
@@ -36,7 +37,9 @@ test.describe("first run, start as suggested", () => {
     await expect(frame.locator("html")).toHaveAttribute("data-microphone", "on");
     await untilSaid(page, frame, "Thanks. I'm listening.");
     await expect(card).toHaveCount(0);
-    expect(await asked(page)).toEqual([["apply", { hey: true, login: false, briefing: true }]]);
+    expect(await asked(page)).toEqual([
+      ["apply", { hey: true, login: false, briefing: true, walk: true }],
+    ]);
     await untilScene(page, frame, "name");
     expect(await stored(page, "first-run")).toMatchObject({ setup: { hey: true }, micAsked: true });
   });

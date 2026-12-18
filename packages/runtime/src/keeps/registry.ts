@@ -125,6 +125,8 @@ export const DESK_OWN: Readonly<Record<string, string>> = {
   "eris-access-offered":
     "The day Eris last offered to open each missing permission, so she offers it once a day.",
   "eris-setup-offered": "Whether Eris already offered, once, to walk through the permissions.",
+  "eris-setup-guide":
+    "Where her walk through the permissions is, so it goes on after a restart (ADR 0813).",
 };
 
 /** Bridge methods that erase something that is not what Eris keeps about the person, and why. */
