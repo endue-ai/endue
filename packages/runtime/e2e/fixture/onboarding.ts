@@ -12,6 +12,8 @@
 //                                                  first run asks of it is kept in window.__deskSetup
 //   ?kept=hey | quiet                               with ?resume: the first run kept the card, with
 //                                                  her name waking her or without
+//   ?learn=heard (default) | once | miss | wait     how the desk hears each saying of her name
+//                                                  (wait: it never answers, as before a saying)
 // The account follows the account.changed events the tests emit, as the core's would. Every line said
 // is kept in the current conversation, and its echo once it completes, as the core keeps them
 // (brain.conversations.*, ADR 0506).
@@ -266,16 +268,26 @@ const setupAnswers: Record<string, (args: unknown) => unknown> = {
     asked.push(["finish", undefined]);
     return { hey: true };
   },
+  "desk.setup.learn": () => {
+    asked.push(["learn", undefined]);
+    if (query.get("learn") === "miss") return { heard: false };
+    if (query.get("learn") === "wait") return new Promise(() => {});
+    if (query.get("learn") === "once" && sayings > 0) return { heard: false };
+    sayings = Math.min(3, sayings + 1);
+    return { heard: true, sayings };
+  },
 };
+let sayings = 0;
 let invocations = 0;
 const setupHandlers: StubHandlers = {
   "cmd.invoke": ({ id, args }, caller) => {
     const answer = setupAnswers[id];
     if (!answer) throw Object.assign(new Error(`no command ${id}`), { code: "not_found" });
     const invocationId = `setup-${++invocations}`;
-    const result = answer(args);
-    const data = { invocationId, id, caller: caller ?? "desk", ok: true, result };
-    queueMicrotask(() => stub.emit({ event: "cmd.answered", data } as BridgeEvent));
+    void Promise.resolve(answer(args)).then((result) => {
+      const data = { invocationId, id, caller: caller ?? "desk", ok: true, result };
+      stub.emit({ event: "cmd.answered", data } as BridgeEvent);
+    });
     return { invocationId };
   },
 };

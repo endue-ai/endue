@@ -12,10 +12,11 @@ import { RESUMABLE, standing } from "./flow.js";
 import { greeting, microphone, name, showSkip } from "./meet.js";
 import { AGENTS, SAY, TIMES } from "./script.js";
 import { survey } from "./setup.js";
+import { hey } from "./wake.js";
 import { setWords, t } from "./words.js";
 import { layout, outro, task } from "./work.js";
 
-const SCENES = { microphone, name, "sign-in": signIn, desk, agents, task, layout, outro };
+const SCENES = { microphone, name, hey, "sign-in": signIn, desk, agents, task, layout, outro };
 
 function firstRun(d) {
   d.scene("arrival");

@@ -365,6 +365,7 @@
   "eris.firstSetup.survey": "Premier lancement : faire le tour de cet ordinateur",
   "eris.firstSetup.apply": "Premier lancement : démarrer comme suggéré",
   "eris.firstSetup.finish": "Premier lancement : activer ce qui attend la fin",
+  "eris.firstSetup.learn": "Premier lancement : apprendre son nom d'une prononciation",
   "eris.task.stopped": "Tâche {n} arrêtée : {line}",
   "eris.task.notStopped": "La tâche {n} était déjà terminée : {line}",
   "eris.task.working": "La tâche {n} est en cours : {now}",

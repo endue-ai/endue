@@ -341,6 +341,7 @@
   "eris.firstSetup.survey": "첫 실행: 이 컴퓨터 둘러보기",
   "eris.firstSetup.apply": "첫 실행: 추천대로 시작",
   "eris.firstSetup.finish": "첫 실행: 끝나면 켜기로 한 것 켜기",
+  "eris.firstSetup.learn": "첫 실행: 이름 한 번 듣고 익히기",
   "eris.task.stopped": "{n}번 작업을 멈췄어요: {line}",
   "eris.task.notStopped": "{n}번 작업은 이미 끝났어요: {line}",
   "eris.task.working": "{n}번 작업을 하고 있어요: {now}",

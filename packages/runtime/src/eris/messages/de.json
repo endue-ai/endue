@@ -359,6 +359,7 @@
   "eris.firstSetup.survey": "Erster Start: diesen Computer ansehen",
   "eris.firstSetup.apply": "Erster Start: wie vorgeschlagen beginnen",
   "eris.firstSetup.finish": "Erster Start: einschalten, was auf das Ende wartet",
+  "eris.firstSetup.learn": "Erster Start: ihren Namen aus einer Aussprache lernen",
   "eris.task.stopped": "Aufgabe {n} angehalten: {line}",
   "eris.task.notStopped": "Aufgabe {n} war schon fertig: {line}",
   "eris.task.working": "Aufgabe {n} läuft: {now}",

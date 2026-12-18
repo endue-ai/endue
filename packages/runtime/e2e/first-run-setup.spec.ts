@@ -65,4 +65,50 @@ test.describe("first run, start as suggested", () => {
     for (let i = 0; i < 40 && (await asked(page)).length === 0; i++) await run(page, 500);
     expect(await asked(page)).toEqual([["finish", undefined]]);
   });
+
+  test("her name, said three times, is learned before the first run goes on", async ({ page }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, "?resume=hey&name=Ada&setup=found&kept=hey");
+    await untilScene(page, frame, "hey");
+    await untilSaid(page, frame, "Now say my name, “Eris”, three times.");
+    await untilSaid(page, frame, "Got it. Call my name and I'll answer.");
+    expect(await asked(page)).toEqual([
+      ["learn", undefined],
+      ["learn", undefined],
+      ["learn", undefined],
+    ]);
+    await untilScene(page, frame, "sign-in");
+    expect(await stored(page, "first-run")).toMatchObject({ heyLearned: true, scene: "sign-in" });
+  });
+
+  test("two sayings not heard leave her name for when the first run is done", async ({ page }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, "?resume=hey&name=Ada&setup=found&kept=hey&learn=miss");
+    await untilSaid(page, frame, "I'll ask for it again when we're done.");
+    expect((await asked(page)).length).toBe(2);
+    await untilScene(page, frame, "sign-in");
+    expect(await stored(page, "first-run")).toMatchObject({ heyLearned: false });
+  });
+
+  test("one saying heard and two missed go on with the one", async ({ page }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, "?resume=hey&name=Ada&setup=found&kept=hey&learn=once");
+    await untilSaid(page, frame, "I'll answer to what I heard.");
+    expect((await asked(page)).length).toBe(3);
+    await untilScene(page, frame, "sign-in");
+    expect(await stored(page, "first-run")).toMatchObject({ heyLearned: false });
+  });
+
+  test("Later leaves her name for when the first run is done", async ({ page }) => {
+    test.setTimeout(60_000);
+    const frame = await open(page, "?resume=hey&name=Ada&setup=found&kept=hey&learn=wait");
+    const later = frame.getByRole("button", { name: "Later" });
+    await until(page, later);
+    await expect(frame.getByRole("list", { name: "Times I heard my name" })).toBeVisible();
+    await expect(frame.getByText("Say “Eris” when you're ready.")).toBeVisible();
+    await later.click();
+    await untilSaid(page, frame, "I'll ask for it again when we're done.");
+    await untilScene(page, frame, "sign-in");
+    expect(await stored(page, "first-run")).toMatchObject({ heyLearned: false });
+  });
 });
