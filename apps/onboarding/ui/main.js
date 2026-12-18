@@ -11,6 +11,7 @@ import { connectFile } from "./find.js";
 import { RESUMABLE, standing } from "./flow.js";
 import { greeting, microphone, name, showSkip } from "./meet.js";
 import { AGENTS, SAY, TIMES } from "./script.js";
+import { survey } from "./setup.js";
 import { setWords, t } from "./words.js";
 import { layout, outro, task } from "./work.js";
 
@@ -62,8 +63,14 @@ defineUiApp({
     if (skip) skip.textContent = t("skip.intro");
     const d = new Director(ctx, SCENES);
     const saved = await d.load(FIRST_RUN);
-    if (saved?.done) welcomeBack(d, saved);
-    else if (RESUMABLE.includes(saved?.scene)) resume(d, saved);
+    if (saved?.done) return welcomeBack(d, saved);
+    // What is here is read while she arrives: the microphone question shows it (ADR 0809).
+    if (!saved?.micAsked) {
+      void survey(ctx.commands).then((found) => {
+        d.setup = found;
+      });
+    }
+    if (RESUMABLE.includes(saved?.scene)) resume(d, saved);
     else firstRun(d);
   },
 });

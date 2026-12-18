@@ -309,6 +309,57 @@ input {
   color: var(--desk-text);
 }
 
+/* "Start as suggested" (setup.js, ADR 0809): what is here and what she switches on, two hairline
+   lists side by side under her question, one above the other in a narrow window. */
+.setup-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--desk-space-8);
+  width: min(560px, calc(100vw - 2 * var(--desk-space-6)));
+  margin-top: var(--desk-space-4);
+  text-align: start;
+}
+
+/* Each list keeps to its own rows: the taller one does not spread the other's apart, and the
+   card's gap, not a list's margin, keeps the two apart. */
+.setup-col {
+  align-content: start;
+}
+
+.setup-card .desk-list + .desk-list {
+  margin-top: 0;
+}
+
+.setup-card label.desk-list-row {
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+.setup-card .desk-list-row {
+  padding: var(--desk-space-2) 0;
+}
+
+.setup-card .desk-list-title {
+  flex: 1;
+}
+
+.setup-switch {
+  font-size: var(--desk-text-sm);
+  color: var(--desk-text);
+}
+
+#formslot p.setup-none {
+  padding-top: var(--desk-space-2);
+  border-top: 1px solid var(--desk-border);
+}
+
+@media (max-width: 640px) {
+  .setup-card {
+    grid-template-columns: 1fr;
+    gap: var(--desk-space-4);
+  }
+}
+
 .btn {
   height: 32px;
   padding: 0 12px;

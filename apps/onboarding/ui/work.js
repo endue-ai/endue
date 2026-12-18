@@ -8,6 +8,7 @@ import { examplesFor, layoutName, matchExample } from "./flow.js";
 import { answer, folder, row, tomorrow, week } from "./panels.js";
 import { moveAfter } from "./samples.js";
 import { EXAMPLES, PLAIN, SAY } from "./script.js";
+import { FINISH } from "./setup.js";
 import { t } from "./words.js";
 
 const CONVERSE = { permission: "brain:converse" };
@@ -273,8 +274,12 @@ export function outro(d, at) {
   });
   d.timeline.at(at + 1800, () => slot.classList.add("filled"));
   const heyAt = first.out + 300;
-  const hey = d.say(SAY.hey, heyAt, { stay: true });
-  const leave = heyAt + SAY.hey.length * 55 + 2000;
+  // "Say my name" only where her name will wake her: with "Start as suggested" kept without it,
+  // she says how to reach her instead (ADR 0809). Not yet recorded: her caption alone says it.
+  const quiet = d.state.setup && !d.state.setup.hey;
+  const last = quiet ? t("quiet.press") : SAY.hey;
+  const hey = d.say(last, heyAt, { stay: true, ...(quiet ? { speak: false } : {}) });
+  const leave = heyAt + last.length * 55 + 2000;
   d.timeline.at(leave, () => {
     const line = hey.element;
     if (!line) return;
@@ -295,6 +300,8 @@ export function outro(d, at) {
   });
   d.timeline.at(leave + 800, async () => {
     await d.store(FIRST_RUN, { done: true, ...d.state });
+    // What the person chose to switch on at the end: her name wakes her from now on.
+    if (d.state.setup) await d.ctx.commands.run(FINISH).catch(() => {});
     d.finish();
   });
 }
