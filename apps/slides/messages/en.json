@@ -118,5 +118,8 @@
   "detail.cfbDirectory": "damaged compound file directory",
   "detail.noMaster": "{name} has no master",
   "detail.noPptStream": "no PowerPoint Document stream",
-  "detail.noDocContainer": "no document container"
+  "detail.noDocContainer": "no document container",
+  "start.recent": "Recent presentations",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open my last presentation.”"
 }

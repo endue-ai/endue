@@ -150,5 +150,8 @@
   "reason.looksText": "이 파일은 {noun} 형식이 아니라 일반 텍스트인 것 같습니다.",
   "reason.notThis": "이 파일은 {noun} 형식이 아닙니다.",
   "gist.read": "{title} 읽음",
-  "gist.readPart": "{title} 일부 읽음"
+  "gist.readPart": "{title} 일부 읽음",
+  "start.recent": "최근 문서",
+  "start.drop": "파일을 데스크에 끌어다 놓아도 열려요.",
+  "start.eris": "Eris에게 “마지막 문서 열어 줘”라고 말해도 돼요."
 }

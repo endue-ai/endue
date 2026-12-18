@@ -4,7 +4,7 @@
 import { byteSource, defineUiApp, keepFiles, readBytes, startWorker } from "@endue-ai/app-sdk";
 import "@endue-ai/ui";
 import { scopeOf } from "./access.js";
-import { offerFile } from "./empty.js";
+import { offerFile, offerRecent } from "./empty.js";
 import { createPlayer } from "./player.js";
 import { createView } from "./view.js";
 import { bindWords } from "./words.js";
@@ -33,6 +33,7 @@ defineUiApp({
       audioContext: Live ? () => new Live() : undefined,
     });
     offerFile(document, ctx, view.status);
+    offerRecent(document, ctx, view.status);
     app = /** @type {Record<string, (...args: unknown[]) => unknown>} */ (
       /** @type {unknown} */ (
         createPlayer(ctx, view, {

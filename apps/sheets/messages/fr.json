@@ -166,5 +166,8 @@
   "gist.selected": "{range} sélectionné",
   "gist.found": "Trouvé en {range}",
   "gist.changed": "{range} modifié",
-  "gist.notFound": "Introuvable"
+  "gist.notFound": "Introuvable",
+  "start.recent": "Classeurs récents",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre mon dernier classeur. »"
 }

@@ -163,5 +163,9 @@
   "why.damaged": "The file is damaged or not what its name says: the reader cannot open it.",
   "why.encrypted": "The file is encrypted or password-protected: the reader cannot open it without its password.",
   "why.unsupported": "The file uses a feature the reader does not support: it cannot open it.",
-  "why.decoder": "The decoder stopped before it finished: try opening the file again."
+  "why.decoder": "The decoder stopped before it finished: try opening the file again.",
+  "start.recent": "Recently read",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open the book I was reading.”",
+  "empty.failed": "Could not open the file."
 }

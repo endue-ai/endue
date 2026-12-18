@@ -165,5 +165,9 @@
   "why.damaged": "Le fichier est endommagé ou n’est pas ce que son nom indique : le lecteur ne peut pas l’ouvrir.",
   "why.encrypted": "Le fichier est chiffré ou protégé par mot de passe : le lecteur ne peut pas l’ouvrir sans le mot de passe.",
   "why.unsupported": "Le fichier utilise une fonction que le lecteur ne prend pas en charge : il ne peut pas l’ouvrir.",
-  "why.decoder": "Le décodeur s’est arrêté avant la fin : essayez de rouvrir le fichier."
+  "why.decoder": "Le décodeur s’est arrêté avant la fin : essayez de rouvrir le fichier.",
+  "start.recent": "Lus récemment",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre le livre que je lisais. »",
+  "empty.failed": "Impossible d’ouvrir le fichier."
 }

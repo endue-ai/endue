@@ -153,5 +153,8 @@
   "detail.private": "Private",
   "detail.yes": "Yes",
   "detail.infoHash": "Info hash",
-  "detail.infoHashV2": "Info hash (v2)"
+  "detail.infoHashV2": "Info hash (v2)",
+  "start.recent": "Recent archives",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open my last archive.”"
 }

@@ -344,5 +344,8 @@
   "yaml.sequence": "Indentation incorrecte dans une séquence.",
   "yaml.tag": "Une étiquette littérale n’est pas fermée.",
   "yaml.text": "Texte inattendu.",
-  "yaml.value": "Une valeur de mappage n’est pas autorisée ici."
+  "yaml.value": "Une valeur de mappage n’est pas autorisée ici.",
+  "start.recent": "Fichiers de données récents",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre mon dernier fichier de données. »"
 }

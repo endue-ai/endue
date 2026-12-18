@@ -163,5 +163,8 @@
   "gist.selected": "Selected {range}",
   "gist.found": "Found at {range}",
   "gist.changed": "Changed {range}",
-  "gist.notFound": "Not found"
+  "gist.notFound": "Not found",
+  "start.recent": "Recent spreadsheets",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open my last spreadsheet.”"
 }

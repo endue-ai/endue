@@ -118,5 +118,8 @@
   "detail.cfbDirectory": "Verzeichnis der Verbunddatei beschädigt",
   "detail.noMaster": "{name} hat keinen Master",
   "detail.noPptStream": "kein PowerPoint-Document-Stream",
-  "detail.noDocContainer": "kein Dokumentcontainer"
+  "detail.noDocContainer": "kein Dokumentcontainer",
+  "start.recent": "Zuletzt geöffnete Präsentationen",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Öffne meine letzte Präsentation.“"
 }

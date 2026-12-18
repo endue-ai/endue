@@ -336,5 +336,8 @@
   "yaml.sequence": "Falsche Einrückung in einer Sequenz.",
   "yaml.tag": "Ein wörtliches Tag ist nicht geschlossen.",
   "yaml.text": "Unerwarteter Text.",
-  "yaml.value": "Ein Mapping-Wert ist hier nicht erlaubt."
+  "yaml.value": "Ein Mapping-Wert ist hier nicht erlaubt.",
+  "start.recent": "Zuletzt geöffnete Datendateien",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Öffne meine letzte Datendatei.“"
 }

@@ -162,5 +162,8 @@
   "reason.looksText": "Ce fichier n’est pas {noun} : il ressemble à du texte brut.",
   "reason.notThis": "Ce fichier n’est pas {noun}.",
   "gist.read": "{title} lu",
-  "gist.readPart": "Une partie de {title} lue"
+  "gist.readPart": "Une partie de {title} lue",
+  "start.recent": "Documents récents",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre mon dernier document. »"
 }

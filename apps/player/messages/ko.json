@@ -134,5 +134,8 @@
   "error.reveal.glob": "{name} 파일을 표시할 수 없습니다. 경로에 * 또는 ?가 있습니다.",
   "error.reveal.denied": "{manager}에서 {name} 파일을 표시할 권한이 없습니다.",
   "error.reveal.gone": "{name} 파일이 더 이상 원래 위치에 없습니다.",
-  "error.reveal.failed": "{manager}에서 {name} 파일을 표시하지 못했습니다."
+  "error.reveal.failed": "{manager}에서 {name} 파일을 표시하지 못했습니다.",
+  "start.recent": "최근 재생한 파일",
+  "start.drop": "파일을 데스크에 끌어다 놓아도 열려요.",
+  "start.eris": "Eris에게 “마지막에 듣던 거 틀어 줘”라고 말해도 돼요."
 }

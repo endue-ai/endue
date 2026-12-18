@@ -204,5 +204,8 @@
   "error.revealWildcard": "{name} kann nicht angezeigt werden: Der Pfad enthält * oder ?.",
   "error.revealDenied": "Keine Berechtigung, {name} in {manager} anzuzeigen.",
   "error.revealGone": "{name} befindet sich nicht mehr am ursprünglichen Ort.",
-  "error.revealFailed": "{name} konnte nicht in {manager} angezeigt werden."
+  "error.revealFailed": "{name} konnte nicht in {manager} angezeigt werden.",
+  "start.recent": "Zuletzt geöffnete Bilder",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Zeig mir mein letztes Bild.“"
 }
