@@ -2,6 +2,7 @@
 // commands. It uses only the public SDK and bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
 import "@endue-ai/ui";
+import { createConnectView } from "./connect-view.js";
 import { createMail } from "./mail.js";
 import { offerRecipients, recipients } from "./recipients.js";
 import { createView } from "./view.js";
@@ -37,7 +38,16 @@ defineUiApp({
       { t, language },
     );
     label(document, t);
-    app = createMail(ctx, view);
+    // No account yet: the ways to connect one (connect.js), in place of the columns.
+    const connect = createConnectView(
+      document,
+      {
+        connect: (id) => void app?.connect.connect(id),
+        settings: () => void app?.connect.settings(),
+      },
+      { t, language },
+    );
+    app = createMail(ctx, Object.assign(view, { connect: connect.show }));
     window.addEventListener("pagehide", () => void app?.flush());
     // Addresses from the contacts, when the person lets Mail read them; otherwise none.
     const composer = /** @type {HTMLElement} */ (document.getElementById("composer"));

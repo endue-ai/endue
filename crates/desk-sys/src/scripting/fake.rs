@@ -3,7 +3,9 @@
 //! answer set with [`FakeScripting::answering_ask`], as the person would. A run is recorded with its
 //! params and answers what was set for its script, or `{}`; a run of a script it [`holds`] waits
 //! until its stop is raised, as a slow one would. Like osascript, a run reaches the app only once
-//! macOS lets it: a script of an app not granted fails `permission_denied`.
+//! macOS lets it: a script of an app not granted fails `permission_denied`. Opening an app that is
+//! not running makes macOS's answer for it the one set with [`FakeScripting::answering_launch`]
+//! (not asked unless set), as a person who never allowed it would have.
 //!
 //! [`holds`]: FakeScripting::holds
 
@@ -31,7 +33,9 @@ pub struct Run {
 struct Inner {
     consent: BTreeMap<App, Consent>,
     on_ask: BTreeMap<App, Consent>,
+    on_launch: BTreeMap<App, Consent>,
     asked: usize,
+    launched: Vec<App>,
     answers: BTreeMap<&'static str, Result<Value, Error>>,
     held: BTreeSet<&'static str>,
     running: usize,
@@ -66,10 +70,27 @@ impl FakeScripting {
         self
     }
 
+    /// macOS's answer for `app` once it is opened while it was not running (not asked unless set);
+    /// `NotRunning` leaves it closed, as an app that does not open.
+    pub fn answering_launch(self, app: App, consent: Consent) -> Self {
+        self.lock().on_launch.insert(app, consent);
+        self
+    }
+
+    /// The apps opened so far, in order.
+    pub fn launched(&self) -> Vec<App> {
+        self.lock().launched.clone()
+    }
+
     /// `script` answers `answer` from now on.
     pub fn answering(self, script: &Script, answer: Value) -> Self {
         self.lock().answers.insert(script.id, Ok(answer));
         self
+    }
+
+    /// `script` answers `answer` from now on, as the app's contents change.
+    pub fn set_answer(&self, script: &Script, answer: Value) {
+        self.lock().answers.insert(script.id, Ok(answer));
     }
 
     /// `script` fails with `error` from now on.
@@ -120,6 +141,21 @@ impl Scripting for FakeScripting {
         let answer = inner.on_ask.get(&app).copied().unwrap_or(Consent::Granted);
         inner.consent.insert(app, answer);
         Ok(answer)
+    }
+
+    fn launch(&self, app: App) -> Result<(), Error> {
+        let mut inner = self.lock();
+        inner.launched.push(app);
+        let now = inner.consent.get(&app).copied().unwrap_or(Consent::Granted);
+        if now == Consent::NotRunning {
+            let opened = inner
+                .on_launch
+                .get(&app)
+                .copied()
+                .unwrap_or(Consent::NotAsked);
+            inner.consent.insert(app, opened);
+        }
+        Ok(())
     }
 
     fn run(&self, script: &Script, params: &Value, stop: &Stop) -> Result<Value, Error> {

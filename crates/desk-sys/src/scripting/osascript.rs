@@ -70,4 +70,25 @@ impl Scripting for Osascript {
         }
         answer_of(&ended.stdout)
     }
+
+    fn launch(&self, app: App) -> Result<(), Error> {
+        #[cfg(target_os = "macos")]
+        {
+            // macOS's own opener, by the app's bundle id, in the background (-g).
+            let opened = std::process::Command::new("/usr/bin/open")
+                .args(["-g", "-b", app.bundle()])
+                .status()
+                .map_err(|e| Error::new(ErrorCode::IoError, format!("/usr/bin/open: {e}")))?;
+            if opened.success() {
+                return Ok(());
+            }
+            let why = format!("macOS could not open {}", app.name());
+            Err(Error::new(ErrorCode::NotFound, why))
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            let why = format!("{} is on macOS only", app.name());
+            Err(Error::new(ErrorCode::Unsupported, why))
+        }
+    }
 }

@@ -1,0 +1,162 @@
+/* The connect card (#1720, connect-view.js): while no account is connected it takes the place of
+   the three columns, the ways to connect on the left and a faint list of how the mailbox will
+   look on the right. Colours, type and radii are the desk's tokens. */
+body[data-connect] #nav,
+body[data-connect] #messages,
+body[data-connect] #pane {
+  display: none;
+}
+
+#connect {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(320px, 1.2fr) minmax(240px, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+
+#connect[hidden] {
+  display: none;
+}
+
+.connect-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+  padding: var(--desk-space-6) var(--desk-space-5);
+}
+
+.connect-ways h2 {
+  font-size: var(--desk-text-xl);
+}
+
+.connect-lead {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+.connect-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One way: an icon in its square, its name and line, its button at the end. */
+.connect-way {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+}
+
+/* The one recommended: the primary's soft tint and border. */
+.connect-way[data-recommended] {
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-soft);
+}
+
+.connect-way-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-hover);
+}
+
+.connect-way-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.connect-way-text strong {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-base);
+}
+
+.connect-way-hint {
+  color: var(--desk-text-muted);
+}
+
+.connect-way .desk-btn {
+  flex: none;
+}
+
+.connect-said {
+  margin: 0;
+}
+
+.connect-said[hidden] {
+  display: none;
+}
+
+.connect-today {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  margin: 0;
+  color: var(--desk-primary-text);
+}
+
+/* How the mailbox will look: sample rows, faint, never read. */
+.connect-preview {
+  padding: var(--desk-space-6) var(--desk-space-5);
+  border-left: 1px solid var(--desk-border);
+  opacity: 0.55;
+}
+
+.connect-preview-title {
+  margin: 0 0 var(--desk-space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.connect-preview-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.connect-preview-row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.connect-preview-row span {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.connect-preview-row time {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A narrow window: the ways alone. */
+@media (max-width: 720px) {
+  #connect {
+    grid-template-columns: 1fr;
+  }
+
+  .connect-preview {
+    display: none;
+  }
+}

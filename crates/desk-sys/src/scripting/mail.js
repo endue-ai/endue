@@ -29,3 +29,10 @@ function whereabouts(box, params) {
     account: maybe(() => box.account().name(), null),
   };
 }
+
+/** Each recipient as `Name <address>`, or the address alone. */
+function people(recipients) {
+  const addresses = maybe(() => recipients.address(), []);
+  const names = maybe(() => recipients.name(), []);
+  return addresses.map((address, i) => (names[i] ? `${names[i]} <${address}>` : address));
+}

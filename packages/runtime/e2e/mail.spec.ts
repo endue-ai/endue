@@ -168,3 +168,49 @@ test.describe("endue.mail at the first sizes", () => {
     await expect(drafts).toHaveText("Drafts1");
   });
 });
+
+test.describe("endue.mail with no account, on a Mac (#1720)", () => {
+  /** The mail page whose desk lists the Mac's Mail, not connected, with no message anywhere. */
+  async function openMac(page: Page, size: { width: number; height: number }) {
+    await page.goto("/mail.html?connect=mac");
+    await page.waitForFunction(() => window.__desk !== undefined);
+    await page.evaluate(() => window.__desk.runtime.apps?.ready);
+    await page.evaluate(() =>
+      window.__desk.runtime.commands.run("desk.apps.open", { app: "endue.mail" }),
+    );
+    const iframe = page.locator(`${SURFACE} iframe`);
+    await expect(iframe).toBeVisible();
+    await iframe.evaluate((el, { width, height }) => {
+      el.style.cssText += `;width:${width}px!important;height:${height}px!important`;
+    }, size);
+    const frame = await (await iframe.elementHandle())?.contentFrame();
+    if (!frame) throw new Error("no endue.mail frame");
+    return frame;
+  }
+
+  test("the card offers the Mac's Mail first, and one press shows its inbox", async ({ page }) => {
+    const frame = await openMac(page, LARGE);
+    const card = frame.locator("#connect");
+    await expect(card).toBeVisible();
+    await expect(frame.locator("#messages")).toBeHidden();
+    const ways = card.locator(".connect-way");
+    await expect(ways.first()).toHaveAttribute("data-way", "desk.apple-mail");
+    await expect(ways.first().locator(".desk-badge")).toHaveText("Recommended");
+    await expect(card.locator('[data-way="acme.fastmail"]')).toBeVisible();
+    expect(await inside(frame, '[data-way="desk.apple-mail"] button', "#connect")).toBe(true);
+
+    await ways.first().locator("button").click();
+    await expect(card).toBeHidden();
+    await expect(frame.locator("#messages")).toBeVisible();
+    await expect(frame.locator("#list [role=option]")).toHaveCount(4);
+    await expect(frame.locator("#list [role=option]").first()).toContainText(
+      "Contract draft for Monday",
+    );
+  });
+
+  test("at the first size the card is one column and its button is in view", async ({ page }) => {
+    const frame = await openMac(page, SIZES.cascade);
+    await expect(frame.locator("#connect")).toBeVisible();
+    expect(await inside(frame, '[data-way="desk.apple-mail"] button', "#connect")).toBe(true);
+  });
+});

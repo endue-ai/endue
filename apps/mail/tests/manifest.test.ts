@@ -53,9 +53,14 @@ describe("app.json", () => {
       { permission: "data:read", kinds: ["message"] },
       // Recipients from the contacts (ADR 0482), only when the person grants it.
       { permission: "data:read", kinds: ["person"], sources: ["desk.contacts"] },
-      { permission: "cmd:invoke", ids: [...ACTION_PATTERNS, "desk.palette.pick"] },
+      // Settings › Connections, where a connector's account is connected (connect.js).
+      {
+        permission: "cmd:invoke",
+        ids: [...ACTION_PATTERNS, "desk.palette.pick", "desk.settings.open"],
+      },
       { permission: "ui:notify" },
-      // connector.list: which installed connectors bring messages, for the empty state's words.
+      // connector.list: which installed connectors bring messages, for the empty state's words
+      // and the connect card; connector.connect: the Mac's Mail from that card (ADR 0818).
       { permission: "connector:manage" },
     ]);
     // The mail app opens no file type and writes no item: the connectors' commands do.
