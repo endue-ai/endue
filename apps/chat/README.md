@@ -29,7 +29,7 @@ edits your last message. Chords reach the desk. `Mod+Shift+J` opens it; the pale
 | --- | --- |
 | `data:read` (`message`) | List, search and follow chat messages in the index; asked once on a refusal |
 | `cmd:invoke` (`*.chat.*` actions, `desk.palette.pick`, `desk.connectors.open`) | Act through each connector; pick and confirm; lead to connecting an account |
-| `ui:notify` · `shell:open` (http, https, mailto) · `connector:manage` | New DMs and mentions (`notify`); a message's links; the installed message connectors an empty desk names (`connector.list`) |
+| `ui:notify` · `shell:open` (http, https, mailto) · `connector:manage` · `account:manage` | New DMs and mentions (`notify`); a message's links; the installed message connectors an empty desk names (`connector.list`); acting through the endue account's chat (`endue.chat-accounts`) once the desk's key may, widened on the person's own press (ADR 0820) |
 
 Settings: `endue.chat.page`, `.notify`, `.mark-read`, `.enter-sends`, `.density`, `.quick-reactions`. Eris reads `current`, `conversations`, `messages` and `find-messages { text?, saved? }` and prepares `draft { source, channel, thread?, text }` for review. Send, react, edit and delete wait for core approval (ADR 0387).
 The store keeps the layout, filter, service, conversation and columns (`view`), `drafts` and `saved`.

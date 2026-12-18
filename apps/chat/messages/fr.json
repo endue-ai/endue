@@ -220,5 +220,7 @@
   "error.noPalette": "{title} : la palette n’est pas disponible.",
   "error.onlyLinks": "Seuls les liens web et de courrier s’ouvrent depuis un message.",
   "error.deniedLinks": "Ouverture des liens non autorisée.",
-  "error.linkFailed": "Impossible d’ouvrir le lien : {code}."
+  "error.linkFailed": "Impossible d’ouvrir le lien : {code}.",
+  "error.keyRefused": "La discussion du compte endue ne peut pas être modifiée depuis ce bureau : {why}.",
+  "error.keyNotYet": "La discussion du compte endue est en lecture seule pour l’instant."
 }

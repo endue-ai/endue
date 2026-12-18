@@ -192,5 +192,7 @@
   "error.noPalette": "{title}: 팔레트를 사용할 수 없습니다.",
   "error.onlyLinks": "메시지에서는 웹과 메일 링크만 열 수 있습니다.",
   "error.deniedLinks": "링크를 열 권한이 없습니다.",
-  "error.linkFailed": "링크를 열지 못했습니다: {code}."
+  "error.linkFailed": "링크를 열지 못했습니다: {code}.",
+  "error.keyRefused": "이 데스크에서 endue 계정 채팅을 바꿀 수 없습니다: {why}.",
+  "error.keyNotYet": "endue 계정 채팅은 아직 읽기만 할 수 있습니다."
 }
