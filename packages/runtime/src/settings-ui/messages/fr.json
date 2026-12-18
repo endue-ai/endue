@@ -600,5 +600,10 @@
   "settingsUi.erisIslandsRoomOff": "Ne rien faire",
   "settingsUi.erisIslandsRoomAsk": "Demander d’abord",
   "settingsUi.erisIslandsRoomTell": "Déplacer et le dire",
-  "settingsUi.erisIslandsRoomQuiet": "Déplacer sans rien dire"
+  "settingsUi.erisIslandsRoomQuiet": "Déplacer sans rien dire",
+  "settingsUi.erisIslandsPile": "Quand les fenêtres s'empilent",
+  "settingsUi.erisIslandsPileHint": "Quand une fenêtre s'ouvre et que trois fenêtres visibles ou plus sont presque cachées derrière d'autres, le bureau peut les mettre côte à côte, la fenêtre utilisée en plus grand. « Comme avant » les remet en place.",
+  "settingsUi.erisIslandsPileOff": "Les laisser",
+  "settingsUi.erisIslandsPileAsk": "Demander d'abord",
+  "settingsUi.erisIslandsPileTidy": "Les disposer et le dire"
 }

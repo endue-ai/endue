@@ -596,5 +596,10 @@
   "settingsUi.erisIslandsRoomOff": "그대로 두기",
   "settingsUi.erisIslandsRoomAsk": "묻고 하기",
   "settingsUi.erisIslandsRoomTell": "알리고 하기",
-  "settingsUi.erisIslandsRoomQuiet": "조용히 하기"
+  "settingsUi.erisIslandsRoomQuiet": "조용히 하기",
+  "settingsUi.erisIslandsPile": "창이 쌓였을 때",
+  "settingsUi.erisIslandsPileHint": "창이 열릴 때 보이는 창 중 세 개 이상이 다른 창 뒤에 거의 가려져 있으면, 쓰는 창을 가장 크게 해서 나란히 놓을 수 있어요. “아까대로”라고 하면 되돌려요.",
+  "settingsUi.erisIslandsPileOff": "그대로 두기",
+  "settingsUi.erisIslandsPileAsk": "먼저 묻기",
+  "settingsUi.erisIslandsPileTidy": "나란히 놓고 알려 주기"
 }

@@ -596,5 +596,10 @@
   "settingsUi.erisIslandsRoomOff": "保持不动",
   "settingsUi.erisIslandsRoomAsk": "先询问",
   "settingsUi.erisIslandsRoomTell": "移动并告知",
-  "settingsUi.erisIslandsRoomQuiet": "安静地移动"
+  "settingsUi.erisIslandsRoomQuiet": "安静地移动",
+  "settingsUi.erisIslandsPile": "窗口堆叠时",
+  "settingsUi.erisIslandsPileHint": "打开窗口时，如果可见的窗口中有三个或更多大部分被其他窗口挡住，桌面可以把它们并排摆放，正在使用的窗口最大。说“恢复刚才的样子”即可还原。",
+  "settingsUi.erisIslandsPileOff": "保持不动",
+  "settingsUi.erisIslandsPileAsk": "先询问",
+  "settingsUi.erisIslandsPileTidy": "摆放并告知"
 }

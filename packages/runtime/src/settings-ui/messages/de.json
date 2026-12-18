@@ -596,5 +596,10 @@
   "settingsUi.erisIslandsRoomOff": "So lassen",
   "settingsUi.erisIslandsRoomAsk": "Erst fragen",
   "settingsUi.erisIslandsRoomTell": "Verschieben und Bescheid sagen",
-  "settingsUi.erisIslandsRoomQuiet": "Still verschieben"
+  "settingsUi.erisIslandsRoomQuiet": "Still verschieben",
+  "settingsUi.erisIslandsPile": "Wenn sich Fenster stapeln",
+  "settingsUi.erisIslandsPileHint": "Wenn sich ein Fenster öffnet und drei oder mehr sichtbare Fenster fast ganz hinter anderen liegen, kann der Desk sie nebeneinander legen, das benutzte Fenster am größten. „Wie vorhin“ stellt sie zurück.",
+  "settingsUi.erisIslandsPileOff": "So lassen",
+  "settingsUi.erisIslandsPileAsk": "Zuerst fragen",
+  "settingsUi.erisIslandsPileTidy": "Nebeneinander legen und Bescheid sagen"
 }

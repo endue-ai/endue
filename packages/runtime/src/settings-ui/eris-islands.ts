@@ -2,7 +2,7 @@
  * Settings › Eris voice › Work islands and tidying: whether the windows her work opens gather in
  * an island beside the person's own (ADR 0800), how she closes the ones her work is done with:
  * after asking, saying so, or quietly (ADR 0802), and what the desk does when a new window covers
- * the one in use (ADR 0803). The keys are the desk's own (`islands/settings.ts`,
+ * the one in use (ADR 0803), and when the windows pile up (ADR 0814). The keys are the desk's own (`islands/settings.ts`,
  * `tidy/settings.ts`); only the person changes them, and a change is in force for the next window.
  */
 
@@ -22,6 +22,10 @@ import {
   MAKING_ROOMS,
   type MakingRoom,
   makingRoomOf,
+  PILING,
+  PILINGS,
+  type Piling,
+  pilingOf,
   touchesMakingRoom,
 } from "../tidy/settings";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
@@ -71,12 +75,28 @@ export function mountIslandSettings(
     },
     MAKING_ROOMS.map((m) => h("option", { value: m }, tr(ROOMS[m]))),
   );
+  const PILES: Record<Piling, SettingsCopy> = {
+    off: "erisIslandsPileOff",
+    ask: "erisIslandsPileAsk",
+    tidy: "erisIslandsPileTidy",
+  };
+  const pile = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("erisIslandsPile"),
+      "data-key": "eris-islands-pile",
+      onChange: () => settings.set(PILING, pile.value),
+    },
+    PILINGS.map((m) => h("option", { value: m }, tr(PILES[m]))),
+  );
   const show = () => {
     on.checked = islandsOn(settings);
     closing.value = closingOf(settings);
     // With no islands she has no window of her work to close.
     closing.disabled = !on.checked;
     room.value = makingRoomOf(settings);
+    pile.value = pilingOf(settings);
   };
   show();
   const off = settings.onChange((keys) => {
@@ -121,6 +141,17 @@ export function mountIslandSettings(
           h("p", {}, tr("erisIslandsRoomHint")),
         ),
         room,
+      ),
+      h(
+        "div",
+        { class: "settings-row", "data-setting": PILING },
+        h(
+          "div",
+          { class: "settings-row-label" },
+          h("span", {}, tr("erisIslandsPile")),
+          h("p", {}, tr("erisIslandsPileHint")),
+        ),
+        pile,
       ),
     ),
   );

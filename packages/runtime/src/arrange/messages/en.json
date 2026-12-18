@@ -52,5 +52,11 @@
   "arrange.madeRoom": "Put “{window}” beside “{under}”",
   "arrange.overlap": "“{window}” and “{under}” overlap",
   "arrange.putBeside": "Put beside",
-  "arrange.undo": "Undo"
+  "arrange.undo": "Undo",
+  "arrange.pile": "Put the hidden windows side by side",
+  "arrange.pileAsk": "{count} windows are hidden. Put them side by side?",
+  "arrange.pileTidy": "Side by side",
+  "arrange.pileLeave": "Leave them",
+  "arrange.pileTidied": "Put {count} windows side by side",
+  "arrange.pileAlways": "Don't ask next time"
 }
