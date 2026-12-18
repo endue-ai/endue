@@ -52,7 +52,9 @@ for (const app of VIEWERS)
         await expect.poll(() => html.evaluate(() => innerWidth)).toBe(w - 2);
         // All of it is in the page, at the size of a window made small too.
         await expect(button).toBeInViewport({ ratio: 1 });
-        await expect(frame(page, app).locator("#empty p")).toBeInViewport({ ratio: 1 });
+        await expect(frame(page, app).locator("#empty .desk-empty-title")).toBeInViewport({
+          ratio: 1,
+        });
         await iframe(page, app).screenshot({
           path: info.outputPath(`${app}-${scheme}-${w}.png`),
         });
