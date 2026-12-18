@@ -165,3 +165,32 @@ test("nothing says she listens until the microphone is allowed", async ({ page }
   await expect(eris).not.toHaveAttribute("data-state", "listening");
   await expect(rail).toHaveAttribute("aria-label", "Listening · off");
 });
+
+test("the open talk line's results are drawn over her card, the chosen row first (#1681)", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en");
+  await tell(page, PROMPT);
+  expect(await card(page)).toMatchObject({ text: REPLY });
+  // The person opens the line again and types: its list rises over where her answer is kept.
+  await page.locator("#composer-input").focus();
+  await page.keyboard.type("e");
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await step(page, 300);
+  const rows = await page.evaluate(() => {
+    const said = document.querySelector(".eris-said")?.getBoundingClientRect();
+    if (!said) return [];
+    return [...document.querySelectorAll<HTMLElement>(".composer [role=option]")].map((row) => {
+      const r = row.getBoundingClientRect();
+      const [x, y] = [r.left + r.width / 2, r.top + r.height / 2];
+      return {
+        chosen: row.getAttribute("aria-selected") === "true",
+        under: x >= said.left && x <= said.right && y >= said.top && y <= said.bottom,
+        hit: row.contains(document.elementFromPoint(x, y)),
+      };
+    });
+  });
+  // Her card is still there, where some of the rows are; a press on each reaches the row.
+  expect(rows.some((row) => row.under)).toBe(true);
+  expect(rows.filter((row) => row.under || row.chosen).every((row) => row.hit)).toBe(true);
+});
