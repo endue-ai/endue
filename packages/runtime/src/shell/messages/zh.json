@@ -328,5 +328,6 @@
   "shell.tryAbilities": "你能做什么？",
   "shell.tryScreenshot": "截个图",
   "shell.tryQuieter": "调低音量",
-  "shell.tryClose": "不再显示可说的话"
+  "shell.tryClose": "不再显示可说的话",
+  "shell.dayMorning": "今日卡片：是否每天早上打开"
 }

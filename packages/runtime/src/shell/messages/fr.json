@@ -328,5 +328,6 @@
   "shell.tryAbilities": "Que peux-tu faire ?",
   "shell.tryScreenshot": "Fais une capture d’écran",
   "shell.tryQuieter": "Baisse le son",
-  "shell.tryClose": "Ne plus montrer les phrases à essayer"
+  "shell.tryClose": "Ne plus montrer les phrases à essayer",
+  "shell.dayMorning": "Carte du jour : l'ouvrir chaque matin ou non"
 }

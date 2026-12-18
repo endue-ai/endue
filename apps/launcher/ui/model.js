@@ -24,6 +24,7 @@ export const KINDS = /** @type {const} */ (["daily", "make", "dev", "agents", "s
  */
 const KIND = {
   "endue.browser": "daily",
+  "endue.day": "daily",
   "endue.mail": "daily",
   "endue.chat": "daily",
   "endue.calendar": "daily",

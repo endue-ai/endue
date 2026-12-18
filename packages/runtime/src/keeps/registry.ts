@@ -133,6 +133,8 @@ export const DESK_OWN: Readonly<Record<string, string>> = {
     "When the desk was last seen running and its version, for her card when it is back (ADR 0812).",
   "eris.back.told":
     "Which of her stopped tasks her card already told, so it tells each once (ADR 0812).",
+  "day-card":
+    "The day the Today card last opened by itself, and whether the person turned that off (ADR 0813).",
 };
 
 /** Bridge methods that erase something that is not what Eris keeps about the person, and why. */
