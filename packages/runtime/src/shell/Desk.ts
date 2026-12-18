@@ -14,6 +14,7 @@ import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountDayMorning } from "../day/morning";
 import { mountAbilities } from "../eris/abilities";
 import { mountAccessOffer } from "../eris/access-offer";
 import { mountAnswers } from "../eris/answers";
@@ -334,6 +335,8 @@ export function mountDesk(options: DeskOptions): Desk {
     }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // Each morning the Today card comes first, read from the person's own sources (ADR 0813).
+    mountDayMorning(ctx),
     // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.

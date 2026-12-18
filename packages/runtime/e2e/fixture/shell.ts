@@ -21,8 +21,10 @@
 // that opens files. ?hang=1 adds test.hang, a window whose frame stops answering the desk on command
 // and whose net.fetch the core never answers (#39); ?hang=late wedges it once mounted and
 // ?hang=stopped stops it once late (for screenshots). ?astronomy=1 adds endue.astronomy, whose titles
-// are in the desk's languages. Never shipped.
-import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
+// are in the desk's languages. ?day=1 adds endue.day, the Today card, over a sample day of
+// today's hours (fixture/day-items.ts) in place of the stub's sample items; ?day=empty, over none.
+// Never shipped.
+import { type AppManifest, fixtureItems, resolveLanguage } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { proposeTheme } from "../../../../examples/brain-echo/theme.mjs";
@@ -39,6 +41,7 @@ import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
 import { sampleState } from "../../src/shell/state";
 import testTheme from "../themes/test-theme/app.json";
+import { dayItems } from "./day-items";
 import { fileHandlers, files as fixtureFiles, grantFileApps } from "./file-viewers";
 import { heavyHandlers } from "./heavy-files";
 import { withHey } from "./hey";
@@ -151,6 +154,7 @@ const core = browserCore({
     ...(params.has("astronomy")
       ? Object.values(manifests).filter((m) => m.id === "endue.astronomy")
       : []),
+    ...(params.has("day") ? Object.values(manifests).filter((m) => m.id === "endue.day") : []),
     ...(params.has("imageStudio")
       ? Object.values(manifests).filter((m) => m.id === "endue.image-studio")
       : []),
@@ -192,6 +196,12 @@ const core = browserCore({
 });
 // ?on=<app>: an autoload app the last start turned on for a file, which desk-core keeps on.
 for (const app of core.apps) if (params.get("on") === app.id) app.enabled = true;
+if (params.has("day")) {
+  for (const item of fixtureItems()) core.remove(item.source, item.id);
+  if (params.get("day") !== "empty") for (const item of dayItems()) core.upsert(item);
+  // Built in, it holds what its manifest declares, as the core grants it at install.
+  await grantFileApps(core, ["endue.day"]);
+}
 if (params.has("files")) {
   const more = [
     ...(params.has("heavy") ? ["endue.notes"] : []),
