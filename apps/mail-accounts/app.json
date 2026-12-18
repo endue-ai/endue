@@ -201,9 +201,6 @@
             },
             "cursor": {
               "page": true
-            },
-            "since": {
-              "since": true
             }
           },
           "items": "/items",
@@ -225,9 +222,6 @@
             },
             "cursor": {
               "page": true
-            },
-            "since": {
-              "since": true
             }
           },
           "items": "/items",

@@ -202,9 +202,6 @@
             },
             "cursor": {
               "page": true
-            },
-            "since": {
-              "since": true
             }
           },
           "items": "/items",

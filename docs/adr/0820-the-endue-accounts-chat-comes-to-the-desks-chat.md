@@ -64,3 +64,4 @@ conversations with `since` and a cursor; `channels`; `thread`; `profile`), `__ch
 `apps/chat-accounts/app.json`, `apps/chat/ui/key.js`, `actions.js`, `sync.js`, `writing.js`.
 Tests: `crates/desk-core/tests/endue_chat.rs`, `apps/chat/tests/key.test.ts`,
 `crates/desk-cli/tests/validate.rs`. endue AI side: the connector service's chat tools. Issue 1724.
+Reading `since` the last sync was replaced by a whole read: ADR 0821.
