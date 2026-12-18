@@ -52,5 +52,11 @@
   "arrange.madeRoom": "已把“{window}”放到“{under}”旁边",
   "arrange.overlap": "“{window}”和“{under}”重叠了",
   "arrange.putBeside": "放到旁边",
-  "arrange.undo": "撤销"
+  "arrange.undo": "撤销",
+  "arrange.pile": "把被遮住的窗口并排摆放",
+  "arrange.pileAsk": "有 {count} 个窗口被遮住了。要并排摆放吗？",
+  "arrange.pileTidy": "并排",
+  "arrange.pileLeave": "保持不动",
+  "arrange.pileTidied": "已将 {count} 个窗口并排摆放",
+  "arrange.pileAlways": "下次直接摆放"
 }

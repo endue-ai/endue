@@ -188,8 +188,10 @@ const core = browserCore({
         ? { "desk.theme.motion": "reduce" }
         : { "desk.theme.motion": "full" }),
       ...(market ? { "desk.theme.markets": [`${MARKET}index.json`] } : {}),
-      // Windows stay where they open, as every spec but the tidying's own expects (ADR 0803).
+      // Windows stay where they open, and a pile of them is left so, as every spec but the
+      // tidying's own expects (ADR 0803, ADR 0814).
       "desk.windows.making-room": "off",
+      "desk.windows.piling": "off",
       ...JSON.parse(params.get("init") ?? "{}"),
     },
   },

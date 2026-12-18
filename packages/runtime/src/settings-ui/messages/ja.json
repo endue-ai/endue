@@ -596,5 +596,10 @@
   "settingsUi.erisIslandsRoomOff": "そのままにする",
   "settingsUi.erisIslandsRoomAsk": "先に尋ねる",
   "settingsUi.erisIslandsRoomTell": "動かして知らせる",
-  "settingsUi.erisIslandsRoomQuiet": "静かに動かす"
+  "settingsUi.erisIslandsRoomQuiet": "静かに動かす",
+  "settingsUi.erisIslandsPile": "ウィンドウが重なったとき",
+  "settingsUi.erisIslandsPileHint": "ウィンドウが開いたとき、見えているウィンドウのうち3つ以上がほかのウィンドウの後ろにほぼ隠れていたら、使っているウィンドウを一番大きくして並べられます。「さっきの通りに」で元に戻ります。",
+  "settingsUi.erisIslandsPileOff": "そのままにする",
+  "settingsUi.erisIslandsPileAsk": "先に聞く",
+  "settingsUi.erisIslandsPileTidy": "並べて知らせる"
 }
