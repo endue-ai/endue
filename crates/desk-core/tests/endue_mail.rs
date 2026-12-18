@@ -9,8 +9,8 @@ mod layer;
 
 use desk_platform::fake::FakePlatform;
 use endue_fixture::{connector, desk_with, queue, turn_on};
-use layer::Desk;
 use layer::fixtures::state;
+use layer::{Desk, connector_manage};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
@@ -147,6 +147,41 @@ fn each_mail_account_is_an_instance_and_its_inbox_and_sent_mail_are_messages() {
     let other = items(&desk, &outlook);
     assert_eq!(other.len(), 1);
     assert_eq!(other[0]["raw"]["network"], "outlook");
+}
+
+/// Sync one instance now, as Settings › Connections does.
+fn sync(desk: &Desk, instance: &str) {
+    desk.grant("desk", connector_manage());
+    let params = json!({ "connector": MAIL, "instance": instance, "scope": connector_manage() });
+    desk.ok("desk", "connector.sync", params);
+}
+
+#[test]
+fn every_sync_reads_the_inbox_whole_so_mail_moved_or_read_elsewhere_follows() {
+    let fake = FakePlatform::start();
+    let (gmail, _) = accounts(&fake);
+    let desk = desk("endue-mail-whole", &fake);
+    turn_on(&desk);
+    desk.tick();
+    assert_eq!(items(&desk, &gmail).len(), 4);
+
+    // Since then g1 was read on the phone and g2 left the inbox (archived, or moved from here).
+    let mut read = mail("g1", "Contract", 9, "inbox");
+    read["unread"] = json!(false);
+    let answers = vec![
+        ok(json!({ "items": [read, mail("g3", "Agenda", 7, "inbox")] })),
+        ok(json!({ "items": [mail("g9", "Re: Contract", 10, "sent")] })),
+    ];
+    queue(&fake, &gmail, "gmail__mail_read", answers);
+    sync(&desk, &gmail);
+
+    let calls = seen(&fake, &gmail, "gmail__mail_read");
+    assert_eq!(calls.len(), 5, "{calls:?}");
+    assert!(calls.iter().all(|c| c.get("since").is_none()), "{calls:?}");
+    let found = items(&desk, &gmail);
+    let ids: Vec<&str> = found.iter().map(|i| i["id"].as_str().unwrap()).collect();
+    assert_eq!(ids, ["g1", "g3", "g9"]);
+    assert_eq!(found[0]["unread"], false);
 }
 
 /// cmd.invoke as the person; the cmd.answered it ends with.

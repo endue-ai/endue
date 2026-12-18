@@ -2,13 +2,14 @@
 
 `endue.mail-accounts`, the mail accounts connected to your endue account (Gmail, Outlook), for the
 desk's Mail: a `connector` app with no code. Its `endue` block (`specs/connector/v0`, ADR 0409,
-ADR 0819) is what the core runs every 5 minutes, with the desk's own key (ADR 0407), over every
-account connector that offers the three mail tools (`<type>__mail_read`, `__mail_update`,
-`__mail_send`). Each such connector is one instance; connect, reconnect and remove them on endue.ai.
+ADR 0819, ADR 0821) is what the core runs every 5 minutes, with the desk's own key (ADR 0407),
+over every account connector that offers the three mail tools (`<type>__mail_read`,
+`__mail_update`, `__mail_send`). Each such connector is one instance; connect, reconnect and
+remove them on endue.ai.
 
 | Request (`mail_read`, `messages`) | Brings in |
 | --- | --- |
-| `folder: inbox`, 25 a page, up to 4 pages | the inbox, newest first, since the last sync, as `message` items |
+| `folder: inbox`, 25 a page, up to 4 pages | the newest of the inbox, read whole each time, as `message` items |
 | `folder: sent`, 25 a page, up to 2 pages | sent mail, the same way |
 
 A message is the item the desk's Mail reads from any connector: `title` the subject (empty when it
@@ -26,6 +27,7 @@ has none), `from`, `to`, `receivedAt`, `unread`, `snippet`, `body` (plain text, 
 Sending is `irreversible`, so an agent's call waits for the person (ADR 0078); moving and marking
 can be undone, and a message moved to the trash can be moved back. Every call carries one
 `Idempotency-Key`. These accounts send plain text only: an invitation's answer is not sent here.
+Outlook answers a send with no id, and a moved message gets a new id; the next sync follows.
 
 It asks for no permission: the core makes every call. Sending, moving and marking need the key to
 publish (`connectors:send` and `connectors:write`); the Mail app asks to widen it the first time

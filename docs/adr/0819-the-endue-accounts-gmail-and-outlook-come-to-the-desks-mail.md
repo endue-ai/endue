@@ -70,3 +70,4 @@ write, not a delete, and the family has no delete.
 `connect-view.js`; `crates/desk-core/src/account_connectors.rs` (`wanted`, `powers`). Tests:
 `crates/desk-core/tests/endue_mail.rs`, `apps/mail/tests/key.test.ts`, `connect.test.ts`,
 `crates/desk-cli/tests/validate.rs`. endue AI side: the connector service's mail tools. Issue 1722.
+Reading `since` the last sync was replaced by a whole read: ADR 0821.

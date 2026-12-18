@@ -9,7 +9,7 @@ mod layer;
 
 use desk_platform::fake::FakePlatform;
 use endue_fixture::{connector, desk_with, queue, turn_on};
-use layer::Desk;
+use layer::{Desk, connector_manage};
 use serde_json::{Value, json};
 use std::fs;
 use std::path::PathBuf;
@@ -145,6 +145,33 @@ fn invoke(desk: &Desk, id: &str, args: Value) -> Value {
     }
 }
 
+#[test]
+fn every_sync_reads_the_recent_messages_whole_so_read_and_deleted_ones_follow() {
+    let fake = FakePlatform::start();
+    let (slack, _) = accounts(&fake);
+    let desk = desk("endue-chat-whole", &fake);
+    assert_eq!(items(&desk, &slack).len(), 3);
+
+    // Since then the channel was read in Slack and the DM's message was deleted there.
+    let mut read = said("C1:1.0", "C1", "channel", "Release today?\nAt 5?", 1);
+    read["unread"] = json!(false);
+    queue(
+        &fake,
+        &slack,
+        "slack__chat_read",
+        vec![ok(json!({ "items": [read] }))],
+    );
+    desk.grant("desk", connector_manage());
+    let params = json!({ "connector": CHAT, "instance": slack, "scope": connector_manage() });
+    desk.ok("desk", "connector.sync", params);
+
+    let calls = seen(&fake, &slack, "slack__chat_read");
+    assert_eq!(calls.len(), 3, "{calls:?}");
+    assert!(calls.iter().all(|c| c.get("since").is_none()), "{calls:?}");
+    let found = items(&desk, &slack);
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["unread"], false);
+}
 #[test]
 fn the_five_commands_call_the_chat_tools_and_all_but_read_wait_for_the_person() {
     let fake = FakePlatform::start();
