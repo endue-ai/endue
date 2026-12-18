@@ -6,9 +6,10 @@
  * colour only when it needs the person (`rail-tiles.ts`). Nothing moves on its own: a value changes
  * in place. A press opens the tile's card beside it (`rail-cards.ts`), except the notifications,
  * which open the notification centre, and listening, which stops what listens or starts Hey Eris
- * (`mic.ts`, ADR 0245); the wheel on the sound tile turns the volume. Arrange's actions show as soon
- * as the pointer is on it (ADR 0220), stay while the pointer is on them, and go once it has left
- * both; a press keeps them open, as the other cards are.
+ * (`mic.ts`, ADR 0245); the wheel on the sound tile turns the volume. With each thing in one place
+ * on the edges (ADR 0816), the work tile holds Eris's work and Fleet's too, and always shows.
+ * Arrange's actions show as soon as the pointer is on it (ADR 0220), stay while the pointer is on
+ * them, and go once it has left both; a press keeps them open, as the other cards are.
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import { arrangeText } from "../arrange/copy";
@@ -21,12 +22,14 @@ import { layoutOf } from "./actions";
 import { mountBarTip, withTip } from "./bar-tip";
 import type { ShellCtx } from "./context";
 import { h, listen, render } from "./dom";
+import { EDGES, oneEdge } from "./edges";
 import { icon } from "./icons";
 import { micLabel, stopEveryCapture, watchMic } from "./mic";
 import { cardOf } from "./rail-cards";
 import { watchRail } from "./rail-sources";
 import { GROUP_STARTS, type Tile, tilesOf } from "./rail-tiles";
 import type { RailId } from "./state";
+import { herWork } from "./task-detail";
 
 /** How long the pointer may be off both the Arrange button and its actions before they go: the
  * time to cross the gap between the rail and its popover, where the pointer is over a window. */
@@ -168,6 +171,10 @@ export function mountRail(
     el.hidden = !visible;
     pop.hidden = !visible;
     const captures = mic.captures();
+    // With each thing in one place, the work tile holds hers and Fleet's too (ADR 0816).
+    const one = oneEdge(ctx.runtime.settings)
+      ? { ...herWork(s.erisTasks, s.helpers), fleet: s.fleet.on ? s.fleet.total : 0 }
+      : undefined;
     const tiles = tilesOf(
       {
         ...sources.facts(),
@@ -175,6 +182,7 @@ export function mountRail(
         runs: s.localRuns,
         captures,
         listening: s.listening,
+        ...(one ? { one } : {}),
       },
       s.lang,
       ctx.tr,
@@ -285,9 +293,14 @@ export function mountRail(
         s.lang,
         layoutOf(s).rail,
         arrangeWatch(s),
+        s.erisTasks,
+        s.helpers,
+        s.fleet,
       ],
       draw,
     ),
+    // A test's desk may have no settings: the edges are then each in one place.
+    ctx.runtime.settings?.onChange?.((keys) => keys.includes(EDGES) && draw()) ?? (() => {}),
     ctx.runtime.keymap.onChange(draw),
     // Boundary events from a redraw can briefly hit the rail at the same pointer position.
     listen(el, "pointermove", (e) => {

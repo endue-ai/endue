@@ -189,9 +189,11 @@ const core = browserCore({
         : { "desk.theme.motion": "full" }),
       ...(market ? { "desk.theme.markets": [`${MARKET}index.json`] } : {}),
       // Windows stay where they open, and a pile of them is left so, as every spec but the
-      // tidying's own expects (ADR 0803, ADR 0814).
+      // tidying's own expects (ADR 0803, ADR 0814); the edges show every way there, as every spec
+      // but their own expects (ADR 0816).
       "desk.windows.making-room": "off",
       "desk.windows.piling": "off",
+      "desk.shell.edges": "all",
       ...JSON.parse(params.get("init") ?? "{}"),
     },
   },

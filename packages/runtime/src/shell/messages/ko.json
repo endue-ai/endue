@@ -329,5 +329,10 @@
   "shell.tryScreenshot": "스크린샷 찍어",
   "shell.tryQuieter": "소리 줄여",
   "shell.tryClose": "해 볼 말 그만 보기",
-  "shell.dayMorning": "오늘 카드: 매일 아침 열지 정하기"
+  "shell.dayMorning": "오늘 카드: 매일 아침 열지 정하기",
+  "shell.tileWork": "작업",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "진행 {r} · 대기 {w}",
+  "shell.cardNoWork": "진행 중인 작업이 없어요",
+  "shell.cardHerTasks": "Eris 작업 보기"
 }

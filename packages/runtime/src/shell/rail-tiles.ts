@@ -55,6 +55,12 @@ export interface RailFacts {
   runs: readonly LocalAgentRun[];
   captures: readonly CaptureInForce[];
   listening: boolean;
+  /**
+   * With each thing in one place on the edges (ADR 0816), the work tile holds Eris's work too, how
+   * many of her tasks wait for the person and how many are at work, and the runs Fleet says need
+   * the person; and it shows while nothing runs, as the way to her task panel and Fleet.
+   */
+  one?: { waiting: number; working: number; fleet: number };
 }
 
 type Tr = (key: CopyKey, vars?: Record<string, string | number>) => string;
@@ -124,12 +130,18 @@ function timer(f: RailFacts, tr: Tr): Tile | null {
 
 function progress(f: RailFacts, tr: Tr): Tile | null {
   const running = f.runs.filter((r) => r.state === "running");
-  const n = f.tasks.length + running.length;
-  if (n === 0) return null;
+  const her = f.one ?? { waiting: 0, working: 0, fleet: 0 };
+  const n = f.tasks.length + running.length + her.waiting + her.working + her.fleet;
+  if (n === 0) {
+    const word = tr("tileWork");
+    return f.one ? { id: "progress", value: "", glyph: "tasks", word, label: word } : null;
+  }
   // Waiting for the person: the tile's word and colour. Running, as the label has always counted:
   // the tasks at work and the runs; the rest wait (submitted, or for the person).
-  const waiting = f.tasks.filter((t) => t.status === "input_required").length;
-  const working = f.tasks.filter((t) => t.status === "working").length + running.length;
+  const waiting =
+    f.tasks.filter((t) => t.status === "input_required").length + her.waiting + her.fleet;
+  const working =
+    f.tasks.filter((t) => t.status === "working").length + running.length + her.working;
   const known = f.tasks.flatMap((t) => (t.progress === undefined ? [] : [t.progress]));
   const amount = known.length ? known.reduce((a, b) => a + b, 0) / known.length : undefined;
   const one = n === 1 && amount !== undefined;

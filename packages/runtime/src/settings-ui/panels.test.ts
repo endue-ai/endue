@@ -61,3 +61,20 @@ it("offers static and live wallpaper choices in Appearance and saves a selection
   select.dispatchEvent(new Event("change"));
   expect(settings.get("desk.wallpaper.scene")).toBe("pond");
 });
+
+it("offers how the desk's edges show what they hold in Appearance (ADR 0816)", () => {
+  const settings = new Settings();
+  settings.setDefaults(CORE_SETTINGS);
+  const el = settingsPanel("appearance", settings, "ko", () => {});
+  const select = el.querySelector<HTMLSelectElement>('[data-key="desk.shell.edges"]');
+  if (!select) throw new Error("Edges chooser is missing");
+  expect(select.value).toBe("one");
+  expect([...select.options].map((option) => option.textContent)).toEqual([
+    "한 곳에 하나씩",
+    "모두 보이기",
+  ]);
+  select.value = "all";
+  select.dispatchEvent(new Event("change"));
+  expect(settings.get("desk.shell.edges")).toBe("all");
+  expect(findSections("가장자리")).toContain("appearance");
+});

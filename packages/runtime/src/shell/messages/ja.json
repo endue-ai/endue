@@ -329,5 +329,10 @@
   "shell.tryScreenshot": "スクリーンショットを撮って",
   "shell.tryQuieter": "音量を下げて",
   "shell.tryClose": "試せる言葉を表示しない",
-  "shell.dayMorning": "今日のカード: 毎朝開くかどうか"
+  "shell.dayMorning": "今日のカード: 毎朝開くかどうか",
+  "shell.tileWork": "作業",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "進行 {r} · 待ち {w}",
+  "shell.cardNoWork": "進行中の作業はありません",
+  "shell.cardHerTasks": "Eris の作業を見る"
 }

@@ -25,7 +25,7 @@ import type { ShellCtx } from "./context";
 import { type Child, h, listen, render } from "./dom";
 import { icon } from "./icons";
 import type { DeskState } from "./state";
-import { type Group, groupOf, handedOf, lineGroupOf } from "./task-detail";
+import { type Group, groupOf, handedOf, herWork, lineGroupOf } from "./task-detail";
 import { handedRow } from "./task-handed";
 import { ticking } from "./task-marks";
 import { type RowParts, taskRow } from "./task-row";
@@ -150,8 +150,7 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
     // has rows of its own.
     const listed = new Set(tasks.flatMap((t) => handedOf(t, s.helpers)).map((r) => r.id));
     const loose = helpers.filter((r) => !listed.has(r.id));
-    const waiting = by("waiting").length;
-    const working = by("running").length + by("handed").length + loose.length;
+    const { waiting, working } = herWork(tasks, s.helpers);
     root.dataset.taskPanel = open ? "open" : "closed";
     // The button sits over the rail, in its column; a hidden rail hides it too.
     const rail = root.querySelector<HTMLElement>(":scope > .rail");

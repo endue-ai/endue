@@ -3,6 +3,7 @@
 import type { SystemState } from "@endue-ai/bridge";
 import { vi } from "vitest";
 import type { ShellCtx } from "./context";
+import { EDGES } from "./edges";
 import { mountRail } from "./Rail";
 import { type DeskState, emptyState, Store } from "./state";
 
@@ -46,6 +47,8 @@ export function mount(
     call?: (method: string, params: unknown) => unknown;
     /** The desk's start, when a test holds it (`ShellCtx.started`). */
     started?: Promise<void>;
+    /** How the edges show what they hold (ADR 0816): every way there unless a test says. */
+    edges?: "one" | "all";
   } = {},
 ): Rig {
   const store = new Store(options.state ?? emptyState("en"));
@@ -99,6 +102,10 @@ export function mount(
               },
             },
       ready: Promise.resolve(),
+      settings: {
+        get: (key: string) => (key === EDGES ? (options.edges ?? "all") : undefined),
+        onChange: () => () => {},
+      },
     },
     keyOf,
     wall: () => NOW,

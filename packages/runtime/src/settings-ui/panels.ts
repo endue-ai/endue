@@ -1,6 +1,7 @@
 import { LANGUAGES } from "@endue-ai/bridge";
 import type { Settings } from "../settings";
 import { append, type Child, h } from "../shell/dom";
+import { EDGES } from "../shell/edges";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { settingsIcon } from "./icons";
 import { settingsLink } from "./link";
@@ -35,7 +36,7 @@ const TERMS: Record<SettingsSection, string> = {
   phone:
     "phone mobile iphone android qr code pair pairing wi-fi wifi local network remote talk 폰 휴대폰 핸드폰 스마트폰 모바일 페어링 와이파이 로컬 네트워크 원격",
   appearance:
-    "appearance theme light dark system dark mode wallpaper live pond aurora 화면 테마 라이트 다크 자동 배경화면 라이브 연못 오로라",
+    "appearance theme light dark system dark mode wallpaper live pond aurora edges buttons 화면 테마 라이트 다크 자동 배경화면 라이브 연못 오로라 가장자리 버튼",
   keyboard: "keyboard keys shortcuts bindings 키보드 단축키 키바인딩",
   hands:
     "hands hand gestures gesture camera motion pinch palm swipe 손 제스처 동작 모션 카메라 집기 손바닥",
@@ -83,6 +84,11 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "wallpaperGrid",
     "wallpaperPond",
     "wallpaperAurora",
+    "edgesGroup",
+    "edges",
+    "edgesHint",
+    "edgesOne",
+    "edgesAll",
   ],
   keyboard: [
     "keyboard",
@@ -324,6 +330,18 @@ export function settingsPanel(
             ["grid", "wallpaperGrid"],
             ["pond", "wallpaperPond"],
             ["aurora", "wallpaperAurora"],
+          ]),
+        ),
+      ),
+      // Each thing in one place on the desk's edges (ADR 0816).
+      group(
+        "edgesGroup",
+        row(
+          "edges",
+          "edgesHint",
+          select(EDGES, "edges", [
+            ["one", "edgesOne"],
+            ["all", "edgesAll"],
           ]),
         ),
       ),

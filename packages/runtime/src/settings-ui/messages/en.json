@@ -601,5 +601,10 @@
   "settingsUi.erisIslandsPileHint": "When a window opens and three or more of the windows in sight are mostly hidden behind others, the desk can lay them out side by side, the window you use largest. “As before” puts them back.",
   "settingsUi.erisIslandsPileOff": "Leave them",
   "settingsUi.erisIslandsPileAsk": "Ask first",
-  "settingsUi.erisIslandsPileTidy": "Lay them out and say so"
+  "settingsUi.erisIslandsPileTidy": "Lay them out and say so",
+  "settingsUi.edgesGroup": "Desk edges",
+  "settingsUi.edges": "Buttons on the edges",
+  "settingsUi.edgesHint": "One place each: the work in the rail's Work tile, Eris's tasks and Fleet included; notifications in the rail; opening an app above the agent bar; desktops at the top right. Every way there also shows the bell, the task button, Fleet, the run chips and the launcher at the bottom left.",
+  "settingsUi.edgesOne": "One place each",
+  "settingsUi.edgesAll": "Every way there"
 }
