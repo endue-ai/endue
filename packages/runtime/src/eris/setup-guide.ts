@@ -5,10 +5,12 @@
  * the system's own prompt, for one never asked), then waits, reading the system's answer every
  * moment, and says what she can do now as soon as it is on, and goes on by herself. "다음" or no
  * skips one; later stops. Once accessibility is on, she finds the desk's row on the page and rings
- * it (ADR 0815). Where is kept on this computer (`eris-setup-guide`), so a walk the
- * system ends with "Quit & Reopen" (Screen Recording) goes on after the desk starts again. She
- * never clicks the system's switches: the person does (the system ignores input that is not
- * theirs). "Eris 설정" (ADR 0644) stays the walk anyone can ask for, step by step.
+ * it (ADR 0815). The calendar or reminders, once on, become the desk's sources, and for the
+ * calendar she says tomorrow from it (setup-day.ts, ADR 0816). Where is kept on this computer
+ * (`eris-setup-guide`), so a walk the system ends with "Quit & Reopen" (Screen Recording) goes on
+ * after the desk starts again. She never clicks the system's switches: the person does (the system
+ * ignores input that is not theirs). "Eris 설정" (ADR 0644) stays the walk anyone can ask for, step
+ * by step.
  */
 import type {
   BridgeClient,
@@ -24,6 +26,7 @@ import { herVoice } from "./her-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOf, offersFor } from "./offer";
+import { payoff } from "./setup-day";
 import { skips } from "./setup-walk";
 
 export const GUIDE = "desk.eris.setup.guide";
@@ -117,6 +120,13 @@ export function mountSetupGuide(
     await storage.set(GUIDE_KEY, null).catch(() => {});
   };
 
+  /** `need` is on: she says what it gives, and what it brought at once (its source, tomorrow). */
+  const granted = async (need: SystemNeed) => {
+    say(t("guide.granted", words(need)));
+    const more = await payoff(core, need, lang(), ctx.wall()).catch(() => undefined);
+    if (more && !gone) say(more);
+  };
+
   const end = async () => {
     await stop();
     const needs = await read().catch(() => []);
@@ -164,8 +174,8 @@ export function mountSetupGuide(
       if (rings && ctx.wall() - rung >= RING_EVERY_MS && (await ring())) rung = ctx.wall();
       if ((await stateOf(need)) === "granted") {
         if (mine !== walking) return;
-        say(t("guide.granted", words(need)));
-        return step(rest);
+        await granted(need);
+        return mine === walking ? step(rest) : undefined;
       }
       if (ctx.wall() >= until) {
         await stop();
@@ -212,7 +222,7 @@ export function mountSetupGuide(
     if (ctx.wall() - kept.at > RESUME_MS) return void storage.set(GUIDE_KEY, null).catch(() => {});
     const [need, ...rest] = kept.queue;
     if (need && (await stateOf(need)) === "granted") {
-      say(t("guide.granted", words(need)));
+      await granted(need);
       return step(rest);
     }
     say(t("guide.back"));
