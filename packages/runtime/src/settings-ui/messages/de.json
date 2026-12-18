@@ -606,5 +606,10 @@
   "settingsUi.edges": "Knöpfe an den Rändern",
   "settingsUi.edgesHint": "Alles an einem Ort: die Arbeit in der Kachel Arbeit der rechten Leiste, mit den Aufgaben von Eris und Fleet; Mitteilungen in der Leiste; Apps öffnen über der Agentenleiste; Desktops oben rechts. Alles zeigen zeigt auch die Glocke, den Aufgabenknopf, Fleet, die laufenden Chips und den Starter unten links.",
   "settingsUi.edgesOne": "Alles an einem Ort",
-  "settingsUi.edgesAll": "Alles zeigen"
+  "settingsUi.edgesAll": "Alles zeigen",
+  "settingsUi.names": "Namen der Schaltflächen",
+  "settingsUi.namesHint": "Ein Wort unter jeder Schaltfläche der linken Leisten und unter Ordnen, damit man die Symbole auf einen Blick lernt. Die Tooltips nennen sie ohnehin.",
+  "settingsUi.namesWeek": "Erste Woche",
+  "settingsUi.namesAlways": "Immer",
+  "settingsUi.namesOff": "Aus"
 }

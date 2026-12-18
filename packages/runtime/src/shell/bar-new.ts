@@ -20,7 +20,14 @@ import { openView } from "./windows";
 export function barWord(lang: Lang, key: BarWord): string {
   return shellText(lang, `bar.${key}`);
 }
-type BarWord = "newAgent" | "newAgentLabel" | "newSpace" | "newSpaceLabel";
+type BarWord =
+  | "newAgent"
+  | "newAgentLabel"
+  | "newSpace"
+  | "newSpaceLabel"
+  | "agentWord"
+  | "spaceWord"
+  | "browseWord";
 
 /** The Agents app, and its command that opens its New agent page. */
 export { AGENTS, NEW_AGENT } from "../system/endue-studio";

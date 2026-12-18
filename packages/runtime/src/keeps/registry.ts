@@ -135,6 +135,8 @@ export const DESK_OWN: Readonly<Record<string, string>> = {
     "Which of her stopped tasks her card already told, so it tells each once (ADR 0812).",
   "day-card":
     "The day the Today card last opened by itself, and whether the person turned that off (ADR 0813).",
+  "edge-names":
+    "When a new desk's first week began, for the words under the edges' buttons (ADR 0817).",
 };
 
 /** Bridge methods that erase something that is not what Eris keeps about the person, and why. */

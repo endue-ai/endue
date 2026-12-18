@@ -1,6 +1,8 @@
 {
   "system.account.controls": "사용자 메뉴",
   "system.account.launcher": "앱 열기",
+  "system.account.appsWord": "앱",
+  "system.account.meWord": "나",
   "system.account.inbox": "인박스",
   "system.account.settings": "설정 열기",
   "system.account.account": "사용자 정보",
@@ -41,6 +43,7 @@
   "system.account.failed": "로그인하지 못했어요. 다시 시도해 주세요.",
   "system.shortcuts.bar": "바로가기",
   "system.shortcuts.add": "바로가기 추가",
+  "system.shortcuts.addWord": "추가",
   "system.shortcuts.edit": "바로가기 추가하거나 빼기",
   "system.shortcuts.removeOne": "바로가기 빼기",
   "system.shortcuts.find": "앱이나 명령 찾기",

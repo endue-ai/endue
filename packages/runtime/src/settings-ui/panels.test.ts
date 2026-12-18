@@ -78,3 +78,21 @@ it("offers how the desk's edges show what they hold in Appearance (ADR 0816)", (
   expect(settings.get("desk.shell.edges")).toBe("all");
   expect(findSections("가장자리")).toContain("appearance");
 });
+
+it("offers the edges' button names for the first week, always or never (ADR 0817)", () => {
+  const settings = new Settings();
+  settings.setDefaults(CORE_SETTINGS);
+  const el = settingsPanel("appearance", settings, "ko", () => {});
+  const select = el.querySelector<HTMLSelectElement>('[data-key="desk.shell.names"]');
+  if (!select) throw new Error("Names chooser is missing");
+  expect(select.value).toBe("week");
+  expect([...select.options].map((option) => option.textContent)).toEqual([
+    "처음 7일",
+    "항상",
+    "끄기",
+  ]);
+  select.value = "off";
+  select.dispatchEvent(new Event("change"));
+  expect(settings.get("desk.shell.names")).toBe("off");
+  expect(findSections("이름표")).toContain("appearance");
+});

@@ -37,8 +37,9 @@
    295, kept, then 20: 116) and the account bar, never on them (issue 159), and keeps clear of 200
    px from the bottom, the room the account bar took with four buttons (with its two it is 16 + 92).
    The shortcut bar hangs at its top (shortcuts.css, ADR 0274), no taller than half the column. Its
-   height is its buttons' (it says how many: --shortcuts-count) and a bar's padding and border, the
-   bar's width less a button's (shell.css); 100vh, not 100%, as a translate's 100% is its own box's
+   height is its buttons' (it says how many: --shortcuts-count), with a word's line under each in a
+   new desk's first week (--bar-name-room, names.css), and a bar's padding and border, the bar's width
+   less a button's (shell.css); 100vh, not 100%, as a translate's 100% is its own box's
    (the shell is fixed over the whole viewport). The agent bar starts 12 under it. */
 .layer-system {
   --left-top: 116px;
@@ -47,7 +48,8 @@
   --shortcuts-height: min(
     var(--shortcuts-most),
     calc(
-      var(--shortcuts-count) * (var(--bar-button) + var(--space-1)) - var(--space-1) +
+      var(--shortcuts-count) * (var(--bar-button) + var(--bar-name-room, 0px) + var(--space-1)) -
+        var(--space-1) +
         var(--bar-width) - var(--bar-button)
     )
   );

@@ -17,6 +17,7 @@ import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
 import { EDGES, oneEdge } from "../shell/edges";
 import { icon } from "../shell/icons";
+import { withName } from "../shell/names";
 import { deskName, shortcutText } from "./shortcut-copy";
 import { asksForMenu, shortcutMenu } from "./shortcut-menu";
 import { glyphOf, type Picker, shortcutPicker } from "./shortcut-picker";
@@ -174,39 +175,47 @@ export function mountShortcutBar(root: HTMLElement, ctx: ShellCtx): () => void {
       k.commands.some((c) => c.id === LAUNCHER) &&
       !items.some((i) => keyOf(i) === `command:${LAUNCHER}` || keyOf(i) === "app:endue.launcher");
     render(bar, () => [
-      items.map((shortcut) => button(shortcut, k)),
+      items.map((shortcut) => withName(button(shortcut, k), labelOf(shortcut, k).name)),
       apps
-        ? withTip(
-            h(
-              "button",
-              {
-                class: "icon-button shortcuts-apps",
-                type: "button",
-                "data-key": APPS,
-                "aria-label": tr("launcher"),
-                onClick: () => run({ command: LAUNCHER }),
-              },
-              icon("grid"),
+        ? withName(
+            withTip(
+              h(
+                "button",
+                {
+                  class: "icon-button shortcuts-apps",
+                  type: "button",
+                  "data-key": APPS,
+                  "aria-label": tr("launcher"),
+                  onClick: () => run({ command: LAUNCHER }),
+                },
+                icon("grid"),
+              ),
+              () => [tr("launcher")],
             ),
-            () => [tr("launcher")],
+            tr("apps"),
           )
         : null,
-      withTip(
-        h(
-          "button",
-          {
-            class: "icon-button shortcuts-add",
-            type: "button",
-            "data-key": ADD,
-            "aria-label": tr("add"),
-            "aria-haspopup": "dialog",
-            "aria-expanded": String(s.popover === "shortcuts"),
-            onClick: () =>
-              s.popover === "shortcuts" ? ctx.store.set({ popover: null }) : open("shortcuts", ADD),
-          },
-          icon("plus"),
+      withName(
+        withTip(
+          h(
+            "button",
+            {
+              class: "icon-button shortcuts-add",
+              type: "button",
+              "data-key": ADD,
+              "aria-label": tr("add"),
+              "aria-haspopup": "dialog",
+              "aria-expanded": String(s.popover === "shortcuts"),
+              onClick: () =>
+                s.popover === "shortcuts"
+                  ? ctx.store.set({ popover: null })
+                  : open("shortcuts", ADD),
+            },
+            icon("plus"),
+          ),
+          () => (ctx.store.get().popover === "shortcuts" ? [] : [tr("add")]),
         ),
-        () => (ctx.store.get().popover === "shortcuts" ? [] : [tr("add")]),
+        tr("addWord"),
       ),
     ]);
     // The agent bar keeps clear of the bar's buttons (system.css).

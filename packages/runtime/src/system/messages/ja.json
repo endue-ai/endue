@@ -1,6 +1,8 @@
 {
   "system.account.controls": "ユーザーメニュー",
   "system.account.launcher": "アプリを開く",
+  "system.account.appsWord": "アプリ",
+  "system.account.meWord": "自分",
   "system.account.inbox": "受信トレイ",
   "system.account.settings": "設定を開く",
   "system.account.account": "ユーザー情報",
@@ -41,6 +43,7 @@
   "system.account.failed": "サインインに失敗しました。もう一度お試しください。",
   "system.shortcuts.bar": "ショートカット",
   "system.shortcuts.add": "ショートカットを追加",
+  "system.shortcuts.addWord": "追加",
   "system.shortcuts.edit": "ショートカットを追加・削除",
   "system.shortcuts.removeOne": "ショートカットを削除",
   "system.shortcuts.find": "アプリやコマンドを検索",

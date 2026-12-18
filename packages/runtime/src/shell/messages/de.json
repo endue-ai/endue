@@ -334,5 +334,8 @@
   "shell.cardHerWork": "Eris",
   "shell.cardHerCount": "{r} laufen · {w} warten",
   "shell.cardNoWork": "Nichts läuft gerade",
-  "shell.cardHerTasks": "Aufgaben von Eris"
+  "shell.cardHerTasks": "Aufgaben von Eris",
+  "shell.bar.agentWord": "Agent",
+  "shell.bar.spaceWord": "Space",
+  "shell.bar.browseWord": "Finden"
 }

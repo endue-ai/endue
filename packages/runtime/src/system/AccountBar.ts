@@ -10,6 +10,7 @@ import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
 import { icon } from "../shell/icons";
 import { micLabel, stopEveryCapture, watchMic } from "../shell/mic";
+import { withName } from "../shell/names";
 import { initial } from "../shell/state";
 import { accountText } from "./account-copy";
 import { type AccountView, accountPopover, viewOf, walkButtons } from "./account-menu";
@@ -90,37 +91,44 @@ export function mountAccountBar(root: HTMLElement, ctx: ShellCtx): () => void {
     render(bar, () => [
       // The launcher's grid of every app (endue.launcher, ADR 0217): the one place on screen
       // that opens an app, since the desk has no dock.
-      h(
-        "button",
-        {
-          class: "icon-button launcher-button",
-          type: "button",
-          "data-key": "launcher",
-          "aria-label": tr("launcher"),
-          title: tr("launcher"),
-          onClick: () => {
-            ctx.store.set({ popover: null });
-            run(LAUNCHER);
+      withName(
+        h(
+          "button",
+          {
+            class: "icon-button launcher-button",
+            type: "button",
+            "data-key": "launcher",
+            "aria-label": tr("launcher"),
+            title: tr("launcher"),
+            onClick: () => {
+              ctx.store.set({ popover: null });
+              run(LAUNCHER);
+            },
           },
-        },
-        icon("grid"),
+          icon("grid"),
+        ),
+        tr("appsWord"),
       ),
       // The person. While the inbox holds something, or the microphone is on, the avatar shows a
       // dot, its own ::after on [data-attention] (system.css), and its name says why.
-      h(
-        "button",
-        {
-          class: `icon-button account-profile${view ? " is-open" : ""}`,
-          type: "button",
-          "data-key": "account-profile",
-          "data-attention": count || (listening ? "mic" : undefined),
-          "data-mic": listening ? "on" : undefined,
-          "aria-label": listening ? `${said} · ${listening}` : said,
-          "aria-expanded": String(view !== null),
-          title: `${tr("account")} · ${userName}`,
-          onClick: () => run("desk.account.open"),
-        },
-        avatar(shownName),
+      withName(
+        h(
+          "button",
+          {
+            class: `icon-button account-profile${view ? " is-open" : ""}`,
+            type: "button",
+            "data-key": "account-profile",
+            "data-attention": count || (listening ? "mic" : undefined),
+            "data-mic": listening ? "on" : undefined,
+            "aria-label": listening ? `${said} · ${listening}` : said,
+            "aria-expanded": String(view !== null),
+            title: `${tr("account")} · ${userName}`,
+            onClick: () => run("desk.account.open"),
+          },
+          avatar(shownName),
+        ),
+        // Under the avatar, the person's name, or "Me" for a local user with none.
+        shownName || tr("meWord"),
       ),
     ]);
     render(slot, () =>

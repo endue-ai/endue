@@ -334,5 +334,8 @@
   "shell.cardHerWork": "Eris",
   "shell.cardHerCount": "{r} en cours · {w} en attente",
   "shell.cardNoWork": "Rien en cours",
-  "shell.cardHerTasks": "Tâches d’Eris"
+  "shell.cardHerTasks": "Tâches d’Eris",
+  "shell.bar.agentWord": "Agent",
+  "shell.bar.spaceWord": "Espace",
+  "shell.bar.browseWord": "Voir"
 }

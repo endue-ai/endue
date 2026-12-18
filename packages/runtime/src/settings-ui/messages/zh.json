@@ -606,5 +606,10 @@
   "settingsUi.edges": "边缘按钮",
   "settingsUi.edgesHint": "每样东西只在一处：任务在右侧栏的“任务”里（包括 Eris 的任务和 Fleet），通知在右侧栏，打开应用在代理栏上方，桌面在右上角。选择全部显示时，铃铛、任务按钮、Fleet、运行标签和左下角的应用按钮也会显示。",
   "settingsUi.edgesOne": "每样只在一处",
-  "settingsUi.edgesAll": "全部显示"
+  "settingsUi.edgesAll": "全部显示",
+  "settingsUi.names": "按钮名称",
+  "settingsUi.namesHint": "在左侧栏的按钮和整理下方写上名称，方便看图标就记住。工具提示中也始终显示名称。",
+  "settingsUi.namesWeek": "前 7 天",
+  "settingsUi.namesAlways": "始终",
+  "settingsUi.namesOff": "关闭"
 }

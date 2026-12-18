@@ -610,5 +610,10 @@
   "settingsUi.edges": "Boutons des bords",
   "settingsUi.edgesHint": "Chaque chose à un seul endroit : le travail dans la tuile Travail de la barre de droite, tâches d’Eris et Fleet compris ; les notifications dans la barre ; ouvrir une app au-dessus de la barre des agents ; les bureaux en haut à droite. Tout afficher montre aussi la cloche, le bouton des tâches, Fleet, les puces en cours et le lanceur en bas à gauche.",
   "settingsUi.edgesOne": "Un seul endroit",
-  "settingsUi.edgesAll": "Tout afficher"
+  "settingsUi.edgesAll": "Tout afficher",
+  "settingsUi.names": "Noms des boutons",
+  "settingsUi.namesHint": "Un mot sous chaque bouton des barres de gauche et sous Ranger, pour apprendre les icônes de vue. Les infobulles les nomment de toute façon.",
+  "settingsUi.namesWeek": "Première semaine",
+  "settingsUi.namesAlways": "Toujours",
+  "settingsUi.namesOff": "Désactivé"
 }

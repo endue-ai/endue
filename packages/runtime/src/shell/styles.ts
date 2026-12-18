@@ -31,6 +31,7 @@ import "../arrange/arrange.css";
 import "../sweep/sweep.css";
 import "./away.css";
 import "./edges.css";
+import "./names.css";
 import "../theme-studio/studio.css";
 import "../theme-studio/editor.css";
 import "../design-studio/studio.css";
