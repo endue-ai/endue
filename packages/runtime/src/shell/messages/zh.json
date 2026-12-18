@@ -334,5 +334,8 @@
   "shell.cardHerWork": "Eris",
   "shell.cardHerCount": "进行 {r} · 等待 {w}",
   "shell.cardNoWork": "没有进行中的任务",
-  "shell.cardHerTasks": "查看 Eris 的任务"
+  "shell.cardHerTasks": "查看 Eris 的任务",
+  "shell.bar.agentWord": "代理",
+  "shell.bar.spaceWord": "空间",
+  "shell.bar.browseWord": "浏览"
 }

@@ -13,7 +13,8 @@
  * agent opens its window and calls it up: its profile floats beside the bar and the talk line goes
  * to it (agent-floats.ts, ADR 0460). An agent called up is on while its profile floats: the bar
  * marks it with a dot (bar-avatar.ts, issue 1220). Fleet comes first, with how many runs need the
- * person (bar-fleet.ts, ADR 0542), while it is on.
+ * person (bar-fleet.ts, ADR 0542), while it is on. In a new desk's first week a word stands under
+ * each control, the agent's or the space's name (names.ts, ADR 0817).
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
@@ -24,12 +25,13 @@ import { pressAgent } from "./agent-floats";
 import { saidUnread, unreadViews } from "./agent-said-marks";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { fleetControl, watchFleet } from "./bar-fleet";
-import { newAgentControl, newSpaceControl } from "./bar-new";
+import { barWord, newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
 import { type Child, h, render } from "./dom";
 import { icon } from "./icons";
 import { localMark } from "./marks";
+import { withName } from "./names";
 import { type BarGroups, endueGroups } from "./SideBarEndue";
 import { type DeskState, initial } from "./state";
 
@@ -155,7 +157,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
           "aria-label": ctx.tr("agents"),
           "aria-busy": String(s.directory === "loading"),
         },
-        shown.map((a) => barControl(agent(a, s))),
+        shown.map((a) => withName(barControl(agent(a, s)), a.name)),
         hidden.length ? barControl(rest) : null,
         s.directory === "offline"
           ? h(
@@ -169,14 +171,14 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
               icon("link", 16),
             )
           : null,
-        newAgentControl(ctx, s.lang),
+        withName(newAgentControl(ctx, s.lang), barWord(s.lang, "agentWord")),
       ),
       h("div", { class: "bar-divider", role: "separator" }),
       h(
         "div",
         { class: "bar-group", role: "group", "aria-label": ctx.tr("spaces") },
-        s.spaces.map((sp) => barControl(space(sp, s))),
-        newSpaceControl(ctx, s.lang),
+        s.spaces.map((sp) => withName(barControl(space(sp, s)), sp.name)),
+        withName(newSpaceControl(ctx, s.lang), barWord(s.lang, "spaceWord")),
       ),
     ];
     const more =
@@ -209,7 +211,11 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     render(el, () => [
       s.fleet.on
         ? [
-            h("div", { class: "bar-group", role: "group", "data-fleet": "" }, fleetControl(ctx, s)),
+            h(
+              "div",
+              { class: "bar-group", role: "group", "data-fleet": "" },
+              withName(fleetControl(ctx, s), ctx.tr("fleet")),
+            ),
             h("div", { class: "bar-divider", role: "separator" }),
           ]
         : null,
@@ -223,7 +229,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
                 "aria-label": localText(s.lang, "groupLabel"),
                 "data-local-agents": "",
               },
-              s.localAgents.map((a) => barControl(local(a, s))),
+              s.localAgents.map((a) => withName(barControl(local(a, s)), a.name)),
             ),
             h("div", { class: "bar-divider", role: "separator" }),
           ]

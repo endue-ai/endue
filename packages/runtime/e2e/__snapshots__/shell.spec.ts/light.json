@@ -436,6 +436,15 @@
        ]
       },
       {
+       "tag": "span",
+       "class": "bar-name",
+       "style": {
+        "display": "none",
+        "color": "rgb(24, 23, 26)"
+       },
+       "text": "검색"
+      },
+      {
        "tag": "button",
        "class": "icon-button shortcuts-add",
        "aria-label": "바로가기 추가",
@@ -455,6 +464,15 @@
          "icon": "plus"
         }
        ]
+      },
+      {
+       "tag": "span",
+       "class": "bar-name",
+       "style": {
+        "display": "none",
+        "color": "rgb(24, 23, 26)"
+       },
+       "text": "추가"
       }
      ]
     },
@@ -516,6 +534,15 @@
            "icon": "tasks"
           }
          ]
+        },
+        {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Fleet"
         }
        ]
       },
@@ -559,6 +586,15 @@
          ]
         },
         {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Mira"
+        },
+        {
          "tag": "button",
          "class": "icon-button avatar",
          "aria-label": "Theo",
@@ -581,6 +617,15 @@
            "text": "T"
           }
          ]
+        },
+        {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Theo"
         },
         {
          "tag": "button",
@@ -607,6 +652,15 @@
          ]
         },
         {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Juno"
+        },
+        {
          "tag": "button",
          "class": "icon-button bar-new bar-new-agent",
          "aria-label": "새 에이전트 만들기",
@@ -625,6 +679,15 @@
            "icon": "plus"
           }
          ]
+        },
+        {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "추가"
         }
        ]
       },
@@ -668,6 +731,15 @@
          ]
         },
         {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Home"
+        },
+        {
          "tag": "button",
          "class": "icon-button space",
          "aria-label": "Studio",
@@ -692,6 +764,15 @@
          ]
         },
         {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "Studio"
+        },
+        {
          "tag": "button",
          "class": "icon-button bar-new bar-new-space",
          "aria-label": "새 스페이스 만들기",
@@ -710,6 +791,15 @@
            "icon": "plus"
           }
          ]
+        },
+        {
+         "tag": "span",
+         "class": "bar-name",
+         "style": {
+          "display": "none",
+          "color": "rgb(24, 23, 26)"
+         },
+         "text": "추가"
         }
        ]
       }
@@ -769,6 +859,15 @@
        ]
       },
       {
+       "tag": "span",
+       "class": "bar-name",
+       "style": {
+        "display": "none",
+        "color": "rgb(24, 23, 26)"
+       },
+       "text": "앱"
+      },
+      {
        "tag": "button",
        "class": "icon-button account-profile",
        "aria-label": "사용자 정보 · 인박스 · 2",
@@ -797,6 +896,15 @@
          ]
         }
        ]
+      },
+      {
+       "tag": "span",
+       "class": "bar-name",
+       "style": {
+        "display": "none",
+        "color": "rgb(24, 23, 26)"
+       },
+       "text": "나"
       }
      ]
     },
@@ -1381,6 +1489,15 @@
          "icon": "arrange-tile"
         }
        ]
+      },
+      {
+       "tag": "span",
+       "class": "bar-name",
+       "style": {
+        "display": "none",
+        "color": "rgb(24, 23, 26)"
+       },
+       "text": "정리"
       }
      ]
     },

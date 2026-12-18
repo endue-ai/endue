@@ -606,5 +606,10 @@
   "settingsUi.edges": "端のボタン",
   "settingsUi.edgesHint": "ひとつずつ一か所に：作業は右のバーの「作業」で（Eris の作業と Fleet も）、通知は右のバーで、アプリはエージェントバーの上から、デスクトップは右上で。すべて表示にすると、ベル、作業ボタン、Fleet、実行チップ、左下のアプリボタンも表示されます。",
   "settingsUi.edgesOne": "ひとつずつ一か所に",
-  "settingsUi.edgesAll": "すべて表示"
+  "settingsUi.edgesAll": "すべて表示",
+  "settingsUi.names": "ボタンの名前",
+  "settingsUi.namesHint": "左のバーのボタンと整列の下に名前を書き、アイコンを見て覚えられるようにします。名前はツールチップにも常に出ます。",
+  "settingsUi.namesWeek": "最初の7日間",
+  "settingsUi.namesAlways": "常に",
+  "settingsUi.namesOff": "オフ"
 }

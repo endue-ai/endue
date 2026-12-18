@@ -25,6 +25,7 @@ import { h, listen, render } from "./dom";
 import { EDGES, oneEdge } from "./edges";
 import { icon } from "./icons";
 import { micLabel, stopEveryCapture, watchMic } from "./mic";
+import { withName } from "./names";
 import { cardOf } from "./rail-cards";
 import { watchRail } from "./rail-sources";
 import { GROUP_STARTS, type Tile, tilesOf } from "./rail-tiles";
@@ -229,7 +230,7 @@ export function mountRail(
     render(el, () => [
       ...tiles.map((tile) => [GROUP_STARTS.includes(tile.id) ? rule() : null, button(tile)]),
       rule(),
-      arrange,
+      withName(arrange, arrangeText(s.lang, "word")),
     ]);
     const open =
       s.popover && (s.popover === "arrange" || tiles.some((t) => t.id === s.popover))

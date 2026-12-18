@@ -1,6 +1,8 @@
 {
   "system.account.controls": "Benutzermenü",
   "system.account.launcher": "App öffnen",
+  "system.account.appsWord": "Apps",
+  "system.account.meWord": "Ich",
   "system.account.inbox": "Posteingang",
   "system.account.settings": "Einstellungen öffnen",
   "system.account.account": "Benutzerinfo",
@@ -41,6 +43,7 @@
   "system.account.failed": "Anmeldung fehlgeschlagen. Bitte versuchen Sie es erneut.",
   "system.shortcuts.bar": "Favoriten",
   "system.shortcuts.add": "Favorit hinzufügen",
+  "system.shortcuts.addWord": "Hinzufügen",
   "system.shortcuts.edit": "Favoriten bearbeiten",
   "system.shortcuts.removeOne": "Favorit entfernen",
   "system.shortcuts.find": "App oder Befehl suchen",

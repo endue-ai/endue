@@ -1,6 +1,8 @@
 {
   "system.account.controls": "用户菜单",
   "system.account.launcher": "打开应用",
+  "system.account.appsWord": "应用",
+  "system.account.meWord": "我",
   "system.account.inbox": "收件箱",
   "system.account.settings": "打开设置",
   "system.account.account": "用户信息",
@@ -41,6 +43,7 @@
   "system.account.failed": "登录失败，请重试。",
   "system.shortcuts.bar": "快捷方式",
   "system.shortcuts.add": "添加快捷方式",
+  "system.shortcuts.addWord": "添加",
   "system.shortcuts.edit": "添加或移除快捷方式",
   "system.shortcuts.removeOne": "移除快捷方式",
   "system.shortcuts.find": "查找应用或命令",

@@ -117,7 +117,7 @@ export function mount(
 }
 
 export const parts = (root: HTMLElement) =>
-  [...root.querySelectorAll<HTMLElement>(".rail > *")].map(
+  [...root.querySelectorAll<HTMLElement>(".rail > :not(.bar-name)")].map(
     (part) => part.dataset.rail ?? part.getAttribute("role"),
   );
 export const tileOf = (root: HTMLElement, id: string) =>

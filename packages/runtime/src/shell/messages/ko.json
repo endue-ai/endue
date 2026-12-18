@@ -334,5 +334,8 @@
   "shell.cardHerWork": "Eris",
   "shell.cardHerCount": "진행 {r} · 대기 {w}",
   "shell.cardNoWork": "진행 중인 작업이 없어요",
-  "shell.cardHerTasks": "Eris 작업 보기"
+  "shell.cardHerTasks": "Eris 작업 보기",
+  "shell.bar.agentWord": "추가",
+  "shell.bar.spaceWord": "추가",
+  "shell.bar.browseWord": "탐색"
 }

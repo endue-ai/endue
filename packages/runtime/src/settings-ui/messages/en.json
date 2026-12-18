@@ -606,5 +606,10 @@
   "settingsUi.edges": "Buttons on the edges",
   "settingsUi.edgesHint": "One place each: the work in the rail's Work tile, Eris's tasks and Fleet included; notifications in the rail; opening an app above the agent bar; desktops at the top right. Every way there also shows the bell, the task button, Fleet, the run chips and the launcher at the bottom left.",
   "settingsUi.edgesOne": "One place each",
-  "settingsUi.edgesAll": "Every way there"
+  "settingsUi.edgesAll": "Every way there",
+  "settingsUi.names": "Button names",
+  "settingsUi.namesHint": "A word under each button on the left bars and under Arrange, so the icons are learnt by sight. The tooltips name them either way.",
+  "settingsUi.namesWeek": "First week",
+  "settingsUi.namesAlways": "Always",
+  "settingsUi.namesOff": "Off"
 }

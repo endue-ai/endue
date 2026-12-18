@@ -334,5 +334,8 @@
   "shell.cardHerWork": "Eris",
   "shell.cardHerCount": "{r} at work · {w} waiting",
   "shell.cardNoWork": "Nothing is running",
-  "shell.cardHerTasks": "Eris's tasks"
+  "shell.cardHerTasks": "Eris's tasks",
+  "shell.bar.agentWord": "Agent",
+  "shell.bar.spaceWord": "Space",
+  "shell.bar.browseWord": "Browse"
 }

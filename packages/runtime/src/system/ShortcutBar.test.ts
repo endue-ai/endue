@@ -114,6 +114,20 @@ describe("the shortcut bar (ADR 0274)", () => {
     expect(root.querySelector(".shortcuts")).toBeNull();
   });
 
+  it("names each button with a word under it, for a new desk's first week (ADR 0817)", () => {
+    const { root } = setup();
+    // Each word follows its button; names.css shows them only while the shell says so.
+    const words = [...root.querySelectorAll<HTMLElement>(".shortcuts > .bar-name")].map((w) => [
+      (w.previousElementSibling as HTMLElement).dataset.key,
+      w.textContent,
+    ]);
+    expect(words).toEqual([
+      ["shortcut-command:desk.palette.open", "Search"],
+      ["shortcuts-apps", "Apps"],
+      ["shortcuts-add", "Add"],
+    ]);
+  });
+
   it("a press runs its command, or opens its app, and closes what was open", async () => {
     const { settings, store, ran, button } = setup();
     // The apps as the desk lists them: Notes names its icon in its manifest.
