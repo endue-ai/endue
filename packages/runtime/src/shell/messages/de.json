@@ -322,5 +322,11 @@
   "shell.taskSplitText": "In {count} Teile aufgeteilt, gleichzeitig · {ended} fertig",
   "shell.taskSumQueuedText": "Beginnt, wenn alle Teile fertig sind",
   "shell.taskStartedAt": "Begonnen um {time}",
-  "shell.taskHeadWaiting": "{n} zu entscheiden"
+  "shell.taskHeadWaiting": "{n} zu entscheiden",
+  "shell.tryLabel": "Sätze zum Ausprobieren mit Eris",
+  "shell.tryLead": "Sagen Sie doch",
+  "shell.tryAbilities": "Was kannst du?",
+  "shell.tryScreenshot": "Mach einen Screenshot",
+  "shell.tryQuieter": "Leiser",
+  "shell.tryClose": "Keine Sätze zum Ausprobieren mehr zeigen"
 }

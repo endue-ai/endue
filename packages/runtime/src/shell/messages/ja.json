@@ -322,5 +322,11 @@
   "shell.taskSplitText": "{count}つに分けて同時に · {ended}つ完了",
   "shell.taskSumQueuedText": "すべての分担が終わったら始まります",
   "shell.taskStartedAt": "{time} に開始",
-  "shell.taskHeadWaiting": "判断待ち {n}"
+  "shell.taskHeadWaiting": "判断待ち {n}",
+  "shell.tryLabel": "Eris に試せる言葉",
+  "shell.tryLead": "言ってみて",
+  "shell.tryAbilities": "何ができる？",
+  "shell.tryScreenshot": "スクリーンショットを撮って",
+  "shell.tryQuieter": "音量を下げて",
+  "shell.tryClose": "試せる言葉を表示しない"
 }

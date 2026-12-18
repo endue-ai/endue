@@ -1500,6 +1500,75 @@
           },
           {
            "tag": "div",
+           "class": "talk-try",
+           "role": "group",
+           "aria-label": "Eris에게 해 볼 말",
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-try-lead",
+             "style": {
+              "color": "rgb(106, 102, 104)"
+             },
+             "text": "말해 보세요",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "mic"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(255, 255, 255)",
+              "color": "rgb(106, 102, 104)"
+             },
+             "text": "“뭐 할 수 있어?”"
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(255, 255, 255)",
+              "color": "rgb(106, 102, 104)"
+             },
+             "text": "“스크린샷 찍어”"
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(255, 255, 255)",
+              "color": "rgb(106, 102, 104)"
+             },
+             "text": "“소리 줄여”"
+            },
+            {
+             "tag": "button",
+             "class": "talk-try-close icon-button",
+             "aria-label": "해 볼 말 그만 보기",
+             "box": [
+              915,
+              784,
+              32,
+              32
+             ],
+             "style": {
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "tag": "div",
            "class": "talk-tray",
            "style": {
             "border": "solid rgba(0, 0, 0, 0)"

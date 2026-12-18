@@ -322,5 +322,11 @@
   "shell.taskSplitText": "拆成 {count} 路同时进行 · 已完成 {ended} 路",
   "shell.taskSumQueuedText": "所有分路结束后开始",
   "shell.taskStartedAt": "{time} 开始",
-  "shell.taskHeadWaiting": "待你决定 {n}"
+  "shell.taskHeadWaiting": "待你决定 {n}",
+  "shell.tryLabel": "可以对 Eris 说的话",
+  "shell.tryLead": "试着说",
+  "shell.tryAbilities": "你能做什么？",
+  "shell.tryScreenshot": "截个图",
+  "shell.tryQuieter": "调低音量",
+  "shell.tryClose": "不再显示可说的话"
 }
