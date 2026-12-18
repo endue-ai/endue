@@ -144,6 +144,9 @@ impl Core {
     fn foresee(&self, key: &str, text: &str, apps: &[String], decide: &Arc<dyn Decide>) {
         let request = foresight(self.quick.catalogue(), text, apps);
         let decision = decide.decide(&request).ok();
+        if let Some(decision) = &decision {
+            self.heard(decision);
+        }
         let decided = decision.filter(|d| matches!(d, Decision::Decided(_)));
         let likely = decided.as_ref().and_then(finished);
         let told = decided.is_some();

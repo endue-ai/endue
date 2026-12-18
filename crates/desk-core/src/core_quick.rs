@@ -17,8 +17,8 @@ use std::time::{Duration, Instant};
 
 use desk_bridge::{BrainName, LogLevel};
 use desk_intent::{
-    Catalogue, Decide, Decision, Facts, Hint, Pick, Reason, Thresholds, Way, hint, language_of,
-    questions, read, rules,
+    Asked, Catalogue, Decide, Decision, Facts, Hint, Pick, Reason, Thresholds, UNSERVED, Way,
+    ask_within, hint, language_of, questions, read, rules,
 };
 use desk_spoken::{App, Command, Context, Lang, Parsed, SystemOp, WindowOp, parse};
 use serde_json::{Map, Value, json};
@@ -30,6 +30,10 @@ use crate::handler::Core;
 /// How long the decision model may take before the line goes to the brain (ADR 0798): the relay
 /// gives the model 500 ms, and the way there and back fits in the rest.
 pub(crate) const DEADLINE: Duration = Duration::from_millis(600);
+
+/// How long an endue AI that answered it serves no decision relay is left alone (#1679): lines go
+/// straight to the brain meanwhile, and once the relay is served it is asked again on its own.
+const UNSERVED_FOR: Duration = Duration::from_secs(600);
 
 /// The desk's settings (owner `desk`) that let the decision model be asked while another brain
 /// answers (ADR 0805), and that keep every turn on this computer, which wins.
@@ -48,6 +52,8 @@ pub(crate) struct Quick {
     beside: bool,
     /// endue AI answered `notice`: the account has not acknowledged it, until the desk restarts.
     unnoticed: AtomicBool,
+    /// When endue AI last answered it serves no relay (`UNSERVED`).
+    unserved: Mutex<Option<Instant>>,
     catalogue: OnceLock<Catalogue>,
     thresholds: OnceLock<Thresholds>,
     /// What the decision model said of each turn's line that it picked nothing for (ADR 0730).
@@ -215,6 +221,14 @@ impl Core {
         if let Some(reason) = rules(line, self.facts()) {
             return Err(reason);
         }
+        let unserved = *self
+            .quick
+            .unserved
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
+        if unserved.is_some_and(|at| at.elapsed() < UNSERVED_FOR) {
+            return Err(Reason::Unserved);
+        }
         let decide = self.decide().ok_or(Reason::NoClient)?;
         if self.quick.thresholds().of(lang).is_none() {
             return Err(Reason::Unscored);
@@ -237,14 +251,14 @@ impl Core {
                 (decision, named)
             }
             Taken::Late => return Way::Brain(Reason::Late),
-            Taken::Not => match decide.decide(&questions(catalogue, line, apps)) {
-                Ok(decision) => (decision, apps.to_vec()),
-                Err(_) => return Way::Brain(Reason::Failed),
+            // Waited for only until the deadline; the call goes on so its connection stays warm.
+            Taken::Not => match ask_within(&decide, questions(catalogue, line, apps), DEADLINE) {
+                Asked::Came(Ok(decision)) => (decision, apps.to_vec()),
+                Asked::Came(Err(_)) => return Way::Brain(Reason::Failed),
+                Asked::Late => return Way::Brain(Reason::Late),
             },
         };
-        if matches!(&decision, Decision::Undecided(no) if no.reason == "notice") {
-            self.quick.unnoticed.store(true, Ordering::SeqCst);
-        }
+        self.heard(&decision);
         // Whatever it picks, what it says of the line shapes the brain's turn if one follows.
         if let Some(hint) = hint(&decision, catalogue) {
             self.quick.keep(turn, hint);
@@ -258,6 +272,26 @@ impl Core {
             start.elapsed(),
             DEADLINE,
         )
+    }
+
+    /// What an undecided answer says of the account or the relay: `notice` holds until the desk
+    /// restarts, `UNSERVED` for `UNSERVED_FOR`.
+    pub(crate) fn heard(&self, decision: &Decision) {
+        let Decision::Undecided(no) = decision else {
+            return;
+        };
+        match no.reason.as_str() {
+            "notice" => self.quick.unnoticed.store(true, Ordering::SeqCst),
+            UNSERVED => {
+                let mut at = self
+                    .quick
+                    .unserved
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner());
+                *at = Some(Instant::now());
+            }
+            _ => {}
+        }
     }
 
     /// What the desk knows now, for step two (desk-intent's rules).

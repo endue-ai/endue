@@ -70,7 +70,7 @@ pub use conditions::{
     AgentModels, ApprovalLevel, Conditions, ConversationState, Environment, MAX_MODELS,
 };
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
-pub use decisions::DECISION_WAIT;
+pub use decisions::{DECISION_HOLD, DECISION_WAIT};
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
 pub use find::{FIND_MAX, FIND_MIN, Found, FoundMessage, PinnedMessage};
 pub use goals::{

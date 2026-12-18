@@ -42,7 +42,11 @@ pub struct Decided {
     pub ms: u64,
 }
 
-/// `reason`: timeout, error, unconfigured or notice.
+/// The desk's own reason, never the relay's: this endue AI serves no decision relay (a 404).
+pub const UNSERVED: &str = "unserved";
+
+/// `reason`: timeout, error, unconfigured or notice; [`UNSERVED`] when the desk's client found no
+/// relay.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Undecided {
     /// Always false.

@@ -156,3 +156,23 @@ fn a_desk_without_a_decision_client_asks_the_brain() {
     let turn = say(&core, &deliveries, "lock screen", None);
     assert_eq!(turn.invoked, vec![(format!("{SYSTEM}.lock"), json!({}))]);
 }
+
+#[test]
+fn an_endue_ai_without_the_relay_is_left_alone_for_a_while() {
+    // #1679: endue AI answered that it serves no relay (a 404 read as `unserved`): the next lines
+    // go straight to the brain, with no wait for a model.
+    let echo = Echo::start();
+    let decisions = Arc::new(FakeDecisions::answering(Decision::undecided(
+        desk_intent::UNSERVED,
+    )));
+    let (core, deliveries) = desk("quick-unserved", &echo, Some(Arc::clone(&decisions)));
+    went_to_brain(&say(&core, &deliveries, "lock it up", None), "lock it up");
+    assert_eq!(decisions.asked().len(), 1);
+    // Even a sure answer now would not be asked for.
+    decisions.set(Decision::picked(MODEL, &[("action", "system.lock", 0.99)]));
+    went_to_brain(&say(&core, &deliveries, "lock it up", None), "lock it up");
+    assert_eq!(decisions.asked().len(), 1, "not asked again");
+    // The grammar is the desk's own and still runs.
+    let turn = say(&core, &deliveries, "lock screen", None);
+    assert_eq!(turn.invoked, vec![(format!("{SYSTEM}.lock"), json!({}))]);
+}

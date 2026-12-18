@@ -5,7 +5,8 @@
 //! a [`Pick`] to run, or a [`Reason`] the line goes to the brain. [`met_request`] asks whether a
 //! turn did all its line asked, before the brain is asked to check (ADR 0801).
 //! [`rules`] sends a line to the brain before any model is asked. [`score`] makes the thresholds from
-//! recorded answers to the examples. No network here: [`Decide`] is the client, [`fake`] its fake.
+//! recorded answers to the examples. No network here: [`Decide`] is the client, [`fake`] its fake,
+//! and [`ask_within`] waits for it only so long while the call runs to its end.
 
 mod catalogue;
 pub mod fake;
@@ -17,6 +18,7 @@ mod read;
 mod rules;
 mod score;
 mod wire;
+mod within;
 
 pub use catalogue::{Catalogue, Example, Need, Row};
 pub use foresee::{DONE, FINISHED, FINISHED_SURE, MORE, finished, foresight, line_key};
@@ -28,7 +30,10 @@ pub use questions::{
 pub use read::{Pick, Reason, Scored, Thresholds, Way, language_of, number_in, read};
 pub use rules::{Facts, MOST_CHARS, rules};
 pub use score::{MAX_FALSE_ACTS, Recorded, score};
-pub use wire::{ChoiceAnswer, ChoiceQuestion, Decided, Decision, DecisionRequest, Undecided};
+pub use wire::{
+    ChoiceAnswer, ChoiceQuestion, Decided, Decision, DecisionRequest, UNSERVED, Undecided,
+};
+pub use within::{Asked, ask_within};
 
 /// Asks the decision model; endue AI's relay in the app, [`fake::FakeDecisions`] in tests. An
 /// error is a turn of the brain, as an undecided answer is.

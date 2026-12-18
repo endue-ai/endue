@@ -179,13 +179,16 @@ impl Platform {
         fetch_at_most(request, max).map_err(|e| {
             use desk_sys::ErrorCode as Code;
             match e.code {
-                Code::Timeout => PlatformError::new(
-                    ErrorKind::Offline,
-                    format!(
-                        "endue AI did not answer within {} s",
-                        request.timeout.unwrap_or_default().as_secs()
-                    ),
-                ),
+                Code::Timeout => {
+                    let wait = request.timeout.unwrap_or_default();
+                    let wait = if wait < Duration::from_secs(1) {
+                        format!("{} ms", wait.as_millis())
+                    } else {
+                        format!("{} s", wait.as_secs())
+                    };
+                    let said = format!("endue AI did not answer within {wait}");
+                    PlatformError::new(ErrorKind::Offline, said)
+                }
                 Code::IoError | Code::NotFound => PlatformError::new(
                     ErrorKind::Offline,
                     format!("endue AI could not be reached: {}", e.message),
