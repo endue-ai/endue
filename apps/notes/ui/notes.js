@@ -6,6 +6,7 @@
 // or its page loaded again) opens again from what the sleep kept (keep.js), or from disk.
 
 import { agentCommands, asArgs } from "./agent.js";
+import { followChanges } from "./changes.js";
 import { createDialogs } from "./dialogs.js";
 import { createDrops } from "./drops.js";
 import { createGrants } from "./grants.js";
@@ -15,13 +16,12 @@ import { createSearch } from "./search.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
- * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
  * @typedef {import("./keep.js").Place} Place
  * @typedef {import("./keep.js").KeptPlace} KeptPlace
  * @typedef {import("./keep.js").KeepSdk} KeepSdk
  * @typedef {{ buffer: string, path: string, name: string, text: string, modified: boolean }} NoteModel
  * @typedef {{ note(model: NoteModel | null): void, status(text: string, act?: { label: string, run(): void }): void, focus(): void, where(): Place, place(at: Place): void, marks?: import("./shown.js").Marks } & import("./drops.js").DropView} View
- * @typedef {NoteModel & { reported: boolean, saved?: string, watchId?: string }} Note
+ * @typedef {NoteModel & { reported: boolean, saved?: string, writing?: string, watchId?: string }} Note
  * @typedef {Pick<AppContext, "bridge" | "commands" | "messages"> & { surface: Pick<AppContext["surface"], "onUnload" | "restored">, dnd?: AppContext["dnd"] }} NotesContext
  */
 
@@ -192,11 +192,19 @@ export function createNotes({ bridge, commands, surface, dnd, messages }, view, 
     const note = await holding(buffer);
     const path = asked ?? note.path;
     const content = note.text;
-    await grants.write(path, content, { ask, exact: !path.startsWith(`${ROOT}/`) });
+    // The watch hears this write too, maybe before it is answered: writing, then saved, says it.
+    note.writing = content;
+    await grants
+      .write(path, content, { ask, exact: !path.startsWith(`${ROOT}/`) })
+      .catch((error) => {
+        note.writing = undefined;
+        throw error;
+      });
     // desk.files clears the list's mark after a save; text typed while it was written stays unsaved,
     // and the desk hears so once this answer has reached it.
     note.reported = false;
     if (path === note.path) note.saved = content;
+    note.writing = undefined;
     note.modified = note.text !== content;
     if (shown === buffer) render();
     if (note.modified) setTimeout(() => report(note), 0);
@@ -284,13 +292,10 @@ export function createNotes({ bridge, commands, surface, dnd, messages }, view, 
     library.find(args, new Set(published().map((note) => note.path))),
   );
 
-  bridge.onEvent((/** @type {BridgeEvent} */ event) => {
-    if (event.event !== "fs.changed") return;
-    const buffer = watches.get(event.data.watchId);
-    const note = buffer === undefined ? undefined : notes.get(buffer);
-    if (!note) return;
-    // Every change, the one a save causes included: desk.files.on-change decides what happens.
-    commands.run("desk.files.changed", { path: note.path }).catch(() => {});
+  // Every change but a note's own save: desk.files.on-change decides what happens.
+  followChanges({ bridge, commands, quietly }, (watchId) => {
+    const buffer = watches.get(watchId);
+    return buffer === undefined ? undefined : notes.get(buffer);
   });
 
   render();
