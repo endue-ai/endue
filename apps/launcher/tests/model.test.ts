@@ -53,6 +53,13 @@ describe("the launcher's tiles", () => {
     });
   });
 
+  it("leave out a temporary app (an Eris sketch) and keep the app it becomes once kept", () => {
+    const sketch = ui("local.sketch-rain", "Rain", "center", { builtIn: false, temporary: true });
+    expect(tiles([sketch]).map((t) => t.id)).toEqual([]);
+    const kept = { ...sketch, temporary: undefined };
+    expect(tiles([kept]).map((t) => t.id)).toEqual(["local.sketch-rain"]);
+  });
+
   it("carry the icon their app names, as it is written", () => {
     const sheets = ui("example.sheets", "Sheets", "center");
     if (sheets.manifest) sheets.manifest.icon = "table";

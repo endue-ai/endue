@@ -178,6 +178,8 @@ export interface ChangeHost {
   reload(key: string, info: AppInfo): void;
   /** Open the surface of an app that started asleep. */
   rise(app: string): void;
+  /** Take every app's manifest and window title from the list again: an update may rename one. */
+  retitle?(): void;
 }
 
 /** An app was updated, turned on or off, installed or removed: its windows follow. */
@@ -193,6 +195,8 @@ export function appChanged(data: AppChangedData, host: ChangeHost): void {
         const next = { ...info, revision };
         host.mounted.set(app, next);
         for (const key of host.windows(app)) host.reload(key, next);
+        // A new version may carry a new name, as a sketch Eris keeps does (ADR 0806).
+        host.retitle?.();
       } else if (!info && host.unready(app)) {
         // A dev folder filled or fixed while the desk runs: the app turns ready on its update.
         // One the person or the app put away stays away; mount takes only a ready, enabled UI app.

@@ -30,6 +30,7 @@ fn app(id: &str) -> AppInfo {
         folder: None,
         held_off: None,
         auto_start: None,
+        temporary: None,
     }
 }
 

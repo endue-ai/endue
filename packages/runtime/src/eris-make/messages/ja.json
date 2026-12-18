@@ -1,0 +1,11 @@
+{
+  "erisMake.cmdMake": "Eris · アプリを作る",
+  "erisMake.cmdRemove": "Eris · 作ったアプリを削除",
+  "erisMake.cmdSketch": "Eris · スケッチを見せる",
+  "erisMake.cmdKeep": "Eris · スケッチをアプリとして残す",
+  "erisMake.made": "Eris がアプリ {name} を作りました。ランチャーにあります。",
+  "erisMake.changed": "Eris がアプリ {name} を変更しました。",
+  "erisMake.kept": "Eris が {name} をアプリとして残しました。ランチャーにあります。",
+  "erisMake.removed": "Eris が {app} を削除しました。",
+  "erisMake.undo": "元に戻す"
+}

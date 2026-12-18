@@ -1,0 +1,11 @@
+{
+  "erisMake.cmdMake": "Eris · App erstellen",
+  "erisMake.cmdRemove": "Eris · Von ihr erstellte App entfernen",
+  "erisMake.cmdSketch": "Eris · Skizze zeigen",
+  "erisMake.cmdKeep": "Eris · Skizze als App behalten",
+  "erisMake.made": "Eris hat die App {name} erstellt. Sie ist im Starter.",
+  "erisMake.changed": "Eris hat die App {name} geändert.",
+  "erisMake.kept": "Eris hat {name} als App behalten. Sie ist im Starter.",
+  "erisMake.removed": "Eris hat {app} entfernt.",
+  "erisMake.undo": "Rückgängig"
+}

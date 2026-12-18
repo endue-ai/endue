@@ -73,6 +73,7 @@ mod app_landing;
 mod apps;
 mod core_acts;
 mod core_acts_undo;
+mod core_app_save;
 mod core_app_views;
 mod core_apps;
 mod core_ask;
