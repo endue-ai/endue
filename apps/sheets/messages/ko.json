@@ -154,5 +154,8 @@
   "gist.selected": "{range} 선택함",
   "gist.found": "{range}에서 찾음",
   "gist.changed": "{range} 고침",
-  "gist.notFound": "찾지 못함"
+  "gist.notFound": "찾지 못함",
+  "start.recent": "최근 시트",
+  "start.drop": "파일을 데스크에 끌어다 놓아도 열려요.",
+  "start.eris": "Eris에게 “마지막 시트 열어 줘”라고 말해도 돼요."
 }

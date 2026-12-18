@@ -11,7 +11,12 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.open", "desk.files.changed", "desk.files.playlist-entries"]
+      "ids": [
+        "desk.files.open",
+        "desk.files.changed",
+        "desk.files.playlist-entries",
+        "desk.files.recent-here"
+      ]
     },
     { "permission": "shell:open", "paths": ["${home}/**"] },
     { "permission": "fs:read", "paths": ["/**"] },

@@ -172,5 +172,8 @@
   "detail.private": "Privé",
   "detail.yes": "Oui",
   "detail.infoHash": "Hash d’information",
-  "detail.infoHashV2": "Hash d’information (v2)"
+  "detail.infoHashV2": "Hash d’information (v2)",
+  "start.recent": "Archives récentes",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Ouvre ma dernière archive. »"
 }

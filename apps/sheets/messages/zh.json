@@ -154,5 +154,8 @@
   "gist.selected": "已选择 {range}",
   "gist.found": "在 {range} 找到",
   "gist.changed": "已更改 {range}",
-  "gist.notFound": "未找到"
+  "gist.notFound": "未找到",
+  "start.recent": "最近的表格",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“打开我上次的表格。”"
 }

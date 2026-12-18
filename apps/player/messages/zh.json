@@ -134,5 +134,8 @@
   "error.reveal.glob": "无法显示 {name}：其路径包含 * 或 ?。",
   "error.reveal.denied": "无权在{manager}中显示 {name}。",
   "error.reveal.gone": "{name} 已不在原来的位置。",
-  "error.reveal.failed": "无法在{manager}中显示 {name}。"
+  "error.reveal.failed": "无法在{manager}中显示 {name}。",
+  "start.recent": "最近播放",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“播放我上次播放的内容。”"
 }

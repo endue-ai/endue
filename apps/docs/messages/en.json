@@ -159,5 +159,8 @@
   "reason.looksText": "This file is not {noun}: it looks like plain text.",
   "reason.notThis": "This file is not {noun}.",
   "gist.read": "Read {title}",
-  "gist.readPart": "Read part of {title}"
+  "gist.readPart": "Read part of {title}",
+  "start.recent": "Recent documents",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open my last document.”"
 }

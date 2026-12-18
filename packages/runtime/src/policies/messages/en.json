@@ -3,5 +3,6 @@
   "policies.keysList": "List key bindings",
   "policies.keysConflicts": "List key binding conflicts",
   "policies.startFailed": "endue did not start properly. Quit endue and open it again.",
-  "policies.appsNames": "Name the apps in the desk's language"
+  "policies.appsNames": "Name the apps in the desk's language",
+  "policies.filesRecentHere": "Recent files of this app"
 }

@@ -204,5 +204,8 @@
   "error.revealWildcard": "无法显示 {name}：其路径包含 * 或 ?。",
   "error.revealDenied": "无权在{manager}中显示 {name}。",
   "error.revealGone": "{name} 已不在原来的位置。",
-  "error.revealFailed": "无法在{manager}中显示 {name}。"
+  "error.revealFailed": "无法在{manager}中显示 {name}。",
+  "start.recent": "最近的图片",
+  "start.drop": "也可以把文件拖到桌面上打开。",
+  "start.eris": "也可以对 Eris 说：“给我看上次的图片。”"
 }

@@ -11,7 +11,7 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.open", "desk.files.changed"]
+      "ids": ["desk.files.open", "desk.files.changed", "desk.files.recent-here"]
     },
     {
       "permission": "fs:read",

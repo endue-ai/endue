@@ -24,7 +24,7 @@ uses a writable native destination folder and asks for write access to an ungran
 It refuses names that leave the destination. Where its grants read
 the folder (beside the archive) an existing file asks once for the run; elsewhere a file of the same
 name is replaced and named, and its history keeps it. "Allow once" writes one file; files over 64 MiB
-are listed, not written. Permissions: `cmd:invoke` (`desk.files.changed`, `desk.palette.pick`); `fs:*` of `/**`, asked per folder.
+are listed, not written. Permissions: `cmd:invoke` (`desk.files.changed`, `desk.palette.pick`, `desk.files.recent-here`); `fs:*` of `/**`, asked per folder.
 
 | File | Purpose |
 | --- | --- |

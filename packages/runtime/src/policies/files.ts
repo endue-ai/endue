@@ -27,6 +27,7 @@ import {
   openers,
   personChose,
 } from "./files-open";
+import { defineRecentHere } from "./files-recent";
 import { fileWindows } from "./files-windows";
 
 export { folderRead, opener, personChose } from "./files-open";
@@ -74,6 +75,13 @@ export function installFiles(
   const choices = installFileChoices(ctx, list);
   offs.add(choices.dispose);
   let recent: RecentFile[] = [];
+  offs.add(
+    defineRecentHere(
+      commands,
+      () => recent,
+      () => ctx.language?.() ?? "en",
+    ),
+  );
   /** When the desk last had each path saved, so the app's own write is not reported as a change. */
   const savedAt = new Map<string, number>();
   /** Autoload apps that were off until the desk turned them on for a file; not the person's. */

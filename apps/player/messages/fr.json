@@ -138,5 +138,8 @@
   "error.reveal.glob": "{name} ne peut pas être affiché : son chemin contient * ou ?.",
   "error.reveal.denied": "Affichage de {name} dans {manager} non autorisé.",
   "error.reveal.gone": "{name} n’est plus à son emplacement.",
-  "error.reveal.failed": "Impossible d’afficher {name} dans {manager}."
+  "error.reveal.failed": "Impossible d’afficher {name} dans {manager}.",
+  "start.recent": "Lus récemment",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Relance ce que j’ai écouté en dernier. »"
 }

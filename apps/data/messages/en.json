@@ -336,5 +336,8 @@
   "yaml.sequence": "Bad indentation in a sequence.",
   "yaml.tag": "A verbatim tag is not closed.",
   "yaml.text": "Unexpected text.",
-  "yaml.value": "A mapping value is not allowed here."
+  "yaml.value": "A mapping value is not allowed here.",
+  "start.recent": "Recent data files",
+  "start.drop": "You can also drop a file on the desk to open it.",
+  "start.eris": "Or ask Eris: “Open my last data file.”"
 }
