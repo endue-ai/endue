@@ -86,6 +86,9 @@ pub(super) fn finish(entry: &mut Entry, code: Option<i32>) {
 
 /// One line of the program's output: its steps, applied to the run and published.
 fn read_line(entry: &mut Entry, line: &[u8]) {
+    if entry.stopping.is_some() {
+        return;
+    }
     let Ok(value) = serde_json::from_slice::<serde_json::Value>(line) else {
         return;
     };
@@ -130,6 +133,7 @@ fn end(entry: &mut Entry, code: Option<i32>) {
     let run = &mut entry.run;
     run.pid = None;
     let kind = if run.state == LocalAgentRunState::Stopped {
+        entry.stopping = None;
         LocalAgentRunKind::Stopped
     } else {
         run.ended_at = Some(rfc3339_now());

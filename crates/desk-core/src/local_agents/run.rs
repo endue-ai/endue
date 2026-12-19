@@ -70,6 +70,8 @@ pub(crate) struct AskPlan {
 
 pub(crate) struct Entry {
     pub(super) run: LocalAgentRun,
+    /// The last running snapshot while a stop receipt is pending process exit.
+    pub(super) stopping: Option<Box<LocalAgentRun>>,
     /// The program, until it ended.
     pub(super) program: Option<Program>,
     /// Where its steps are published: the core's, or none for a joined run.
@@ -88,6 +90,17 @@ pub(crate) struct Entry {
 }
 
 impl Entry {
+    // A poll can follow a stop before the follower's next pass. Use the same process identity
+    // check as rejoin. Without a start time only the follower can confirm exit.
+    fn listed(&self) -> &LocalAgentRun {
+        if let Some(running) = &self.stopping
+            && self.program.is_some_and(|p| p.start.is_none() || p.alive())
+        {
+            return running;
+        }
+        &self.run
+    }
+
     pub(super) fn seen(&self, seen: Seen<'_>) {
         if let Some(watch) = &self.watch {
             watch(&self.run, seen);
@@ -112,7 +125,7 @@ impl Runs {
 
     /// Every run kept, the newest first.
     pub(crate) fn all(&self) -> impl Iterator<Item = &LocalAgentRun> {
-        self.entries.iter().rev().map(|e| &e.run)
+        self.entries.iter().rev().map(Entry::listed)
     }
 
     pub(super) fn entry(&mut self, id: &str) -> Option<&mut Entry> {
@@ -173,9 +186,9 @@ pub(crate) fn start(
         && plan.agent == LocalAgentId::Codex
         && let Some(id) = &plan.session_id
         && table.entries.iter().any(|e| {
-            e.program.is_some()
-                && e.run.agent == plan.agent
+            e.run.agent == plan.agent
                 && e.run.session_id.as_ref() == Some(id)
+                && e.listed().state == LocalAgentRunState::Running
         })
     {
         return Err(desk_sys::Error::new(
@@ -255,6 +268,7 @@ pub(crate) fn start(
         confined: held.as_ref().map(Held::kept),
     });
     table.entries.push_back(Entry {
+        stopping: None,
         run: run.clone(),
         program: Some(program),
         events: events.clone(),
@@ -310,6 +324,7 @@ pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunL
             Tail::new(table.folder.err(&id)),
         );
         let mut entry = Entry {
+            stopping: None,
             limit: limit(run.agent),
             run,
             program: Some(record.program),
@@ -343,15 +358,16 @@ pub(crate) fn stop(runs: &Arc<Mutex<Runs>>, id: &str) -> Option<LocalAgentRun> {
     if entry.run.state != LocalAgentRunState::Running {
         return None;
     }
+    // Return and persist the stop receipt immediately. A poll must not release a replacement
+    // while this program still holds its session, even when it takes the full grace to exit.
+    entry.stopping = Some(Box::new(entry.run.clone()));
     entry.run.state = LocalAgentRunState::Stopped;
     entry.run.ended_at = Some(rfc3339_now());
-    // Its program may take the grace to end, but the run is over.
     entry.run.pid = None;
+    let run = entry.run.clone();
     if let Some(program) = &entry.program {
         program.signal(Signal::Term);
     }
-    entry.seen(Seen::Ended);
-    let run = entry.run.clone();
     // A desk that starts again before the program ended ends it.
     if let Some(program) = entry.program {
         let record = Record {
