@@ -36,11 +36,18 @@ const settle = async () => {
 
 type Place = { x: number; y: number } | null;
 
-/** Eris on a live ticker beside a talk pill (unless `pill` is false); the layout's `eris` is `place`. */
-function mount(options: { place?: Place; pill?: boolean; reduced?: boolean } = {}) {
+/**
+ * Eris on a live ticker beside a talk pill (unless `pill` is false); the layout's `eris` is `place`.
+ * With `later`, the window manager publishes the desk an edit made only on `publish()`, as the
+ * compositor's does, a frame or more after the edit.
+ */
+function mount(
+  options: { place?: Place; pill?: boolean; reduced?: boolean; later?: boolean } = {},
+) {
   const clock = new ManualClock();
   const ticker = new Ticker(clock);
   const edits: unknown[] = [];
+  const unpublished: (() => void)[] = [];
   let place: Place = options.place ?? null;
   const ctx = {
     store: new Store(emptyState("en")),
@@ -50,8 +57,20 @@ function mount(options: { place?: Place; pill?: boolean; reduced?: boolean } = {
     wm: {
       edit: (batch: { op: string; at: Place }[]) => {
         edits.push(...batch);
-        for (const e of batch) if (e.op === "move-eris") place = e.at;
-        return Promise.resolve([]);
+        const apply = () => {
+          for (const e of batch) if (e.op === "move-eris") place = e.at;
+        };
+        if (!options.later) {
+          apply();
+          return Promise.resolve([]);
+        }
+        return new Promise((answer) =>
+          unpublished.push(() => {
+            apply();
+            ctx.store.set({});
+            answer([]);
+          }),
+        );
       },
     },
     bridge: {
@@ -90,8 +109,25 @@ function mount(options: { place?: Place; pill?: boolean; reduced?: boolean } = {
     // The layout is the store's: any change to it is a store change.
     ctx.store.set({});
   };
-  return { ctx, clock, eris, el, edits, frame, setPlace, dispose: () => ticker.dispose() };
+  const publish = () => {
+    for (const desk of unpublished.splice(0)) desk();
+  };
+  return { ctx, clock, eris, el, edits, frame, setPlace, publish, dispose: () => ticker.dispose() };
 }
+
+/** A pointer event of the primary pointer on `el` at (`x`, `y`). */
+const fire = (el: HTMLElement, type: string, x: number, y: number) =>
+  el.dispatchEvent(
+    new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      pointerId: 1,
+      isPrimary: true,
+      button: 0,
+      clientX: x,
+      clientY: y,
+    }),
+  );
 
 type Mounted = ReturnType<typeof mount>;
 
@@ -277,22 +313,10 @@ describe("Eris at rest", () => {
     eris.setState("done");
     frame();
     expectOut(el);
-    const fire = (type: string, x: number, y: number) =>
-      el.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          cancelable: true,
-          pointerId: 1,
-          isPrimary: true,
-          button: 0,
-          clientX: x,
-          clientY: y,
-        }),
-      );
-    fire("pointerdown", 500, 600);
-    fire("pointermove", 450, 550);
-    fire("pointermove", 400, 500);
-    fire("pointerup", 400, 500);
+    fire(el, "pointerdown", 500, 600);
+    fire(el, "pointermove", 450, 550);
+    fire(el, "pointermove", 400, 500);
+    fire(el, "pointerup", 400, 500);
     const to = { x: ABOVE.x - 100, y: ABOVE.y - 100 };
     expect(edits).toEqual([{ op: "move-eris", at: to }]);
     eris.setState("idle");
@@ -301,6 +325,28 @@ describe("Eris at rest", () => {
     frame(2000);
     expect(resting(el)).toBe(false);
     expect(el.getAttribute("tabindex")).toBe("0");
+    expect(at(el)).toEqual(px(to));
+  });
+
+  it("let go, she stays where she was dropped while the window manager publishes it", async () => {
+    const from = { x: 300, y: 200 };
+    const { el, edits, frame, publish } = track(mount({ place: from, later: true }));
+    frame();
+    expect(at(el)).toEqual(px(from));
+    fire(el, "pointerdown", 400, 300);
+    fire(el, "pointermove", 450, 330);
+    fire(el, "pointermove", 500, 360);
+    fire(el, "pointerup", 500, 360);
+    const to = { x: 400, y: 260 };
+    expect(edits).toEqual([{ op: "move-eris", at: to }]);
+    // The frames before the desk with her new place is in: she stood at her old place for them.
+    for (let i = 0; i < 3; i++) {
+      frame();
+      expect(at(el)).toEqual(px(to));
+    }
+    publish();
+    await settle();
+    frame();
     expect(at(el)).toEqual(px(to));
   });
 
