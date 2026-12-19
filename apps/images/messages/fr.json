@@ -204,5 +204,8 @@
   "error.revealWildcard": "{name} ne peut pas être affiché : son chemin contient * ou ?.",
   "error.revealDenied": "Affichage de {name} dans {manager} non autorisé.",
   "error.revealGone": "{name} n’est plus là où il était.",
-  "error.revealFailed": "Impossible d’afficher {name} dans {manager}."
+  "error.revealFailed": "Impossible d’afficher {name} dans {manager}.",
+  "start.recent": "Images récentes",
+  "start.drop": "Vous pouvez aussi déposer un fichier sur le bureau pour l’ouvrir.",
+  "start.eris": "Ou demandez à Eris : « Montre-moi ma dernière image. »"
 }

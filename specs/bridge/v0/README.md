@@ -465,6 +465,16 @@ absolute path, so `desk.describe` can name and reveal its app.json). It needs `a
 its surfaces when `app.changed` arrives. It needs `app:manage`. `app.changed` events (installed,
 updated, removed, enabled, disabled) go to callers that hold `app:manage`.
 
+**app.save** writes a UI app inside `local.` into the local apps folder and installs it at once,
+without a restart (ADR 0807): `{ manifest, files, temporary?, scope }`, the manifest of kind `ui`
+with its entry among `files` (text files by relative path, 2 MiB in all, never `app.json`). The
+folder is checked as a market bundle is before it takes its place; a new id answers `app.changed`
+`installed`, a new version `updated`. An id the desk holds from elsewhere (built in, a market, another
+folder) is `already_exists`. Every save takes back the app's grants; its store stays. With `temporary`
+the app lands in the folder's `.temporary`, `app.list` marks it `temporary`, and each start installs
+it again while it is under a week old and deletes it after; a save of the same id without
+`temporary` keeps it for good, and without `files` it keeps the files it has. It needs `app:manage`.
+
 **app.stats** counts the bridge calls each caller made over the last minute (`windowSeconds`): every
 call the core answered, an app's, the runtime's (`desk`) and the CLI's (`cli`), and how many of them
 failed, most calls first. It needs `perm:manage`.
@@ -991,8 +1001,10 @@ line does, the kind that worked there before first, and answers whether a path w
 `confirm` and `code` show one at every call that offers only once or deny.
 **computer.windows.act** acts on another app's window by its id (ADR 0476): its frame (a rectangle,
 or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
-restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
-For an agent, close asks at every call; the rest pass under the app's allowance as any act.
+restore, raise (in front of every other window, its app with it, as a click on it would), full screen
+on and off, close. A window that refuses answers `unsupported` with the reason. For an agent, close
+asks at every call; the rest pass under the app's allowance as any act. `computer.windows` marks the
+desk's own windows `desk: true`, so a list of the person's other windows leaves them out.
 **computer.files.open** opens a document (`file`, an absolute path) in the app named by bundle id, or in
 the default app for its type (ADR 0477, amending ADR 0047). It never starts a program: a folder (an app
 bundle is one), a symbolic link, a file with an execute bit, and executables, scripts, shortcuts, disk
@@ -1088,7 +1100,9 @@ market?, accept }` downloads the entry's bundle (https, its sha256 and size), ch
 of the entry's id, version and kind, lands it in the market folder and grants it the permissions in
 `accept`, which must hold every permission the entry asks (`permission_denied` names the rest). An
 `app` entry installs only from the endue index; themes and design systems go through `theme.import`.
-`app.remove` removes what the market installed: its folder, its record, its grants and its lock line.
+`app.remove` removes what the market installed: its folder, its record, its grants and its lock line;
+it also removes a `local.` app of the local apps folder (one `app.save` wrote, temporary or kept) with
+its folder.
 
 **web.open** opens a web view in the calling window (ADR 0216): an off-screen browser of its own
 that shows a remote page, which the desk draws over the caller's surface. It needs a `web:browse` scope;

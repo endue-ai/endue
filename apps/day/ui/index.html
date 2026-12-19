@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="date" class="desk-header-title day-date"></h1>
+        <p id="sources" class="desk-header-desc day-sources"></p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="all" class="desk-btn desk-btn-quiet" type="button" data-t="all"></button>
+      </div>
+    </header>
+    <main>
+      <section class="desk-list day-part" data-part="events" aria-labelledby="events-title">
+        <h2 class="desk-list-header" id="events-title">
+          <desk-icon name="calendar" size="14" aria-hidden="true"></desk-icon>
+          <span data-t="events.title"></span>
+          <span class="desk-list-count" data-count></span>
+          <span class="day-check" data-check hidden></span>
+        </h2>
+        <ul class="day-rows" data-rows></ul>
+      </section>
+      <section class="desk-list day-part" data-part="tasks" aria-labelledby="tasks-title">
+        <h2 class="desk-list-header" id="tasks-title">
+          <desk-icon name="check" size="14" aria-hidden="true"></desk-icon>
+          <span data-t="tasks.title"></span>
+          <span class="desk-list-count" data-count></span>
+        </h2>
+        <ul class="day-rows" data-rows></ul>
+      </section>
+      <section class="desk-list day-part" data-part="messages" aria-labelledby="messages-title">
+        <h2 class="desk-list-header" id="messages-title">
+          <desk-icon name="mail" size="14" aria-hidden="true"></desk-icon>
+          <span data-t="messages.title"></span>
+          <span class="desk-list-count" data-count></span>
+        </h2>
+        <ul class="day-rows" data-rows></ul>
+      </section>
+    </main>
+    <footer class="day-foot">
+      <desk-icon name="sparkle" size="14" aria-hidden="true"></desk-icon>
+      <p id="morning" class="day-morning"></p>
+      <button id="morning-switch" class="desk-btn desk-btn-quiet" type="button" hidden></button>
+    </footer>
+    <p id="status" class="desk-muted day-status" role="status"></p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

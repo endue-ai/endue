@@ -208,9 +208,10 @@ fn publishing_widens_the_key_by_replacing_it() {
     assert_eq!(wider["may"], json!(["read", "publish"]));
     let made = fake.seen_at("POST", "/api/v1/me/api-keys");
     assert_eq!(made.len(), 2);
+    // Publishing is sending and changing what is there (ADR 0819).
     assert_eq!(
         made[1].body["scopes"],
-        json!(["connectors:read", "connectors:send"])
+        json!(["connectors:read", "connectors:write", "connectors:send"])
     );
     assert_eq!(kept(&keychain).unwrap()["id"], "key_2");
     // The old key went only after the new one was kept.

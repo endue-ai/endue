@@ -169,13 +169,22 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
   });
 
   it("shows the desk's own titles, and its page's cursor reaches the window", async () => {
-    // The launcher: the account bar's button with a title (Settings is in the avatar's menu, #293).
-    const launcher = await middle('[title="Open an app"]');
-    if (!launcher) throw new Error("no launcher button in sight");
-    await arrive(launcher);
-    const shown = await showing("Open an app");
-    expect(shown.surface).toBe("desk");
-    expect((await inputState()).cursor).toContain("Pointer");
+    // The launcher: the account bar's button with a title (Settings is in the avatar's menu, #293),
+    // there while the edges show every way there (ADR 0816).
+    await run("desk.settings.set", { key: "desk.shell.edges", value: "all" });
+    try {
+      await browser.waitUntil(async () => (await middle('[title="Open an app"]')) !== null, {
+        timeoutMsg: "no launcher button in sight",
+      });
+      const launcher = await middle('[title="Open an app"]');
+      if (!launcher) throw new Error("no launcher button in sight");
+      await arrive(launcher);
+      const shown = await showing("Open an app");
+      expect(shown.surface).toBe("desk");
+      expect((await inputState()).cursor).toContain("Pointer");
+    } finally {
+      await run("desk.settings.set", { key: "desk.shell.edges", value: "one" });
+    }
   });
 
   it("labels each control the desk labels itself once: its own tooltip, no title", async () => {
@@ -233,14 +242,15 @@ describe("tooltips: a page's hover title is drawn by the compositor, in the them
     );
     if (!dropped) throw new Error("no input window");
     // Its tools clear of the bars that float over the windows' ends: the rail's column on the
-    // right, with the task panel's button over it, sits where the rail's height puts it.
+    // right, with the task panel's button over it while the edges show every way there (ADR
+    // 0816), sits where the rail's height puts it.
     const column = await browser.execute(() =>
       Math.min(
         innerWidth,
-        ...[".rail", ".task-dock"].map(
-          (selector) =>
-            document.querySelector(selector)?.getBoundingClientRect().left ?? innerWidth,
-        ),
+        ...[".rail", ".task-dock"].map((selector) => {
+          const box = document.querySelector(selector)?.getBoundingClientRect();
+          return box && box.width > 0 ? box.left : innerWidth;
+        }),
       ),
     );
     const x = Math.round(Math.min(300, column - 24 - dropped.w));

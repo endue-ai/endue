@@ -25,7 +25,7 @@ Above 8 MiB decoding uses a worker. A person's read can ask for the folder; comp
 
 | Permission | Why |
 | --- | --- |
-| `cmd:invoke` (`desk.files.changed`, `desk.files.open`, `desk.buffers.close`) | Report changes on disk; walk the folder |
+| `cmd:invoke` (`desk.files.changed`, `desk.files.open`, `desk.buffers.close`, `desk.files.recent-here`) | Report changes on disk; walk the folder; recent images when empty |
 | `shell:open` (`${home}/**`) | Reveal the exact file in the file manager. Away from home, group the question by its immediate folder |
 
 | File | Purpose |

@@ -98,9 +98,12 @@ export function mountTalkChrome(
   el.append(launch, grip, fieldFace, mic, shortcut);
   const list = el.querySelector<HTMLElement>(":scope > .composer-list");
   const files = el.querySelector<HTMLElement>(":scope > .attach-chips");
+  const tries = el.querySelector<HTMLElement>(":scope > .talk-try");
   const send = el.querySelector<HTMLElement>(":scope > .composer-send");
   if (list) tray.prepend(list);
   if (files) carried.append(files);
+  // The first week's lines to try stand over the chips, under her question (talk-try.ts).
+  if (tries) tray.before(tries);
   const field = el.querySelector<HTMLElement>(".composer-field");
   if (field) {
     fieldFace.after(field);
@@ -305,6 +308,7 @@ export function mountTalkChrome(
     // The composer's own parts go back where it put them, and leave with it.
     if (list) el.prepend(list);
     if (files) el.prepend(files);
+    if (tries) el.append(tries);
     if (send) el.append(send);
     for (const part of [over, launch, grip, fieldFace, mic, shortcut]) part.remove();
     el.classList.remove("talk-pill");

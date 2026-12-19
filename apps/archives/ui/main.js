@@ -4,7 +4,7 @@
 import { byteSource, defineUiApp, keepFiles, startWorker } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
 import { createArchives } from "./archives.js";
-import { offerFile } from "./empty.js";
+import { offerFile, offerRecent } from "./empty.js";
 import { createView } from "./view.js";
 import { bindWords } from "./words.js";
 
@@ -28,6 +28,7 @@ defineUiApp({
       stop: () => app?.stop(),
     });
     offerFile(document, ctx, view.status);
+    offerRecent(document, ctx, view.status);
     app = createArchives(ctx, view, { byteSource, startWorker, keepFiles });
   },
 });

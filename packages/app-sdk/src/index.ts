@@ -129,6 +129,15 @@ export {
   type UiApp,
 } from "./sdk";
 export {
+  type FileHere,
+  filesHere,
+  offerStart,
+  type StartHere,
+  type StartKeys,
+  type StartWords,
+  startHere,
+} from "./start";
+export {
   applyTextChange,
   isTextChange,
   type TextChange,

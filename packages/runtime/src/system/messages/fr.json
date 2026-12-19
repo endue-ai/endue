@@ -1,6 +1,8 @@
 {
   "system.account.controls": "Menu utilisateur",
   "system.account.launcher": "Ouvrir une app",
+  "system.account.appsWord": "Apps",
+  "system.account.meWord": "Moi",
   "system.account.inbox": "Boîte de réception",
   "system.account.settings": "Ouvrir les réglages",
   "system.account.account": "Informations utilisateur",
@@ -41,6 +43,7 @@
   "system.account.failed": "Échec de la connexion. Veuillez réessayer.",
   "system.shortcuts.bar": "Raccourcis",
   "system.shortcuts.add": "Ajouter un raccourci",
+  "system.shortcuts.addWord": "Ajouter",
   "system.shortcuts.edit": "Ajouter ou retirer des raccourcis",
   "system.shortcuts.removeOne": "Retirer un raccourci",
   "system.shortcuts.find": "Rechercher une app ou une commande",

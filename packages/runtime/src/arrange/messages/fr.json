@@ -1,5 +1,6 @@
 {
   "arrange.strip": "Disposer les fenêtres",
+  "arrange.word": "Ranger",
   "arrange.tile": "Fenêtres en mosaïque",
   "arrange.cascade": "Fenêtres en cascade",
   "arrange.spread": "Étaler les fenêtres",
@@ -52,5 +53,14 @@
   "arrange.madeRoom": "« {window} » placée à côté de « {under} »",
   "arrange.overlap": "« {window} » et « {under} » se chevauchent",
   "arrange.putBeside": "Placer à côté",
-  "arrange.undo": "Annuler"
+  "arrange.undo": "Annuler",
+  "arrange.pile": "Mettre côte à côte les fenêtres cachées",
+  "arrange.pileAsk": "{count} fenêtres sont cachées. Les mettre côte à côte ?",
+  "arrange.pileTidy": "Côte à côte",
+  "arrange.pileLeave": "Les laisser",
+  "arrange.pileTidied": "{count} fenêtres mises côte à côte",
+  "arrange.pileAlways": "Ne plus demander",
+  "arrange.body": "Où une fenêtre est dessinée",
+  "arrange.notYours": "Une app ne peut demander que la place de ses propres fenêtres",
+  "arrange.bodyOut": "Cette fenêtre est dans une fenêtre système à part : remettez-la d’abord sur le bureau"
 }

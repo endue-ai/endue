@@ -83,18 +83,49 @@ afterEach(() => {
 });
 
 describe("the shortcut bar (ADR 0274)", () => {
-  it("holds Search, then a +, and tells its layer it has two buttons", () => {
-    const { root, keys, button, unmount } = setup();
+  it("holds Search, then All apps and a +, and tells its layer how many buttons it has", async () => {
+    const { root, keys, button, unmount, settings, ran } = setup();
     expect(root.querySelector(".shortcuts")?.getAttribute("aria-label")).toBe("Shortcuts");
-    expect(keys()).toEqual(["shortcut-command:desk.palette.open", "shortcuts-add"]);
+    // Opening an app is the bar's, with each thing in one place on the edges (ADR 0816).
+    expect(keys()).toEqual([
+      "shortcut-command:desk.palette.open",
+      "shortcuts-apps",
+      "shortcuts-add",
+    ]);
     const search = button("shortcut-command:desk.palette.open");
     expect(search.getAttribute("aria-label")).toBe("Search");
     expect(search.querySelector("svg")?.dataset.icon).toBe("search");
+    expect(button("shortcuts-apps").getAttribute("aria-label")).toBe("All apps");
     expect(button("shortcuts-add").getAttribute("aria-expanded")).toBe("false");
+    expect(root.style.getPropertyValue("--shortcuts-count")).toBe("3");
+    button("shortcuts-apps").click();
+    await Promise.resolve();
+    expect(ran.at(-1)?.[0]).toBe("endue.launcher.open");
+    // Every way there: the launcher keeps its own button at the bottom left.
+    settings.set("desk.shell.edges", "all");
+    expect(keys()).toEqual(["shortcut-command:desk.palette.open", "shortcuts-add"]);
     expect(root.style.getPropertyValue("--shortcuts-count")).toBe("2");
+    // A launcher shortcut of the person's own is the one way there.
+    settings.set("desk.shell.edges", "one");
+    settings.set(SHORTCUTS, [{ command: "endue.launcher.open" }]);
+    expect(keys()).toEqual(["shortcut-command:endue.launcher.open", "shortcuts-add"]);
     unmount();
     expect(root.style.getPropertyValue("--shortcuts-count")).toBe("");
     expect(root.querySelector(".shortcuts")).toBeNull();
+  });
+
+  it("names each button with a word under it, for a new desk's first week (ADR 0817)", () => {
+    const { root } = setup();
+    // Each word follows its button; names.css shows them only while the shell says so.
+    const words = [...root.querySelectorAll<HTMLElement>(".shortcuts > .bar-name")].map((w) => [
+      (w.previousElementSibling as HTMLElement).dataset.key,
+      w.textContent,
+    ]);
+    expect(words).toEqual([
+      ["shortcut-command:desk.palette.open", "Search"],
+      ["shortcuts-apps", "Apps"],
+      ["shortcuts-add", "Add"],
+    ]);
   });
 
   it("a press runs its command, or opens its app, and closes what was open", async () => {
@@ -143,7 +174,7 @@ describe("the shortcut bar (ADR 0274)", () => {
     expect(kept()).toEqual([{ command: "desk.palette.open" }]);
     choice("command:desk.palette.open")?.click();
     expect(kept()).toEqual([]);
-    expect(keys()).toEqual(["shortcuts-add"]);
+    expect(keys()).toEqual(["shortcuts-apps", "shortcuts-add"]);
   });
 
   it("typing finds commands too, Enter takes the first, Escape gives the + the focus", () => {

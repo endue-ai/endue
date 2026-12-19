@@ -59,6 +59,7 @@ const apps: Record<string, string> = {
   "endue.data": join(repo, "apps/data"),
   "endue.web": join(repo, "apps/web"),
   "endue.archives": join(repo, "apps/archives"),
+  "endue.day": join(repo, "apps/day"),
   "endue.formats": join(repo, "apps/formats"),
 };
 /** The shell page's ?many=<n> windows (#37): the hello-ui page under test.many-1, test.many-2 … */

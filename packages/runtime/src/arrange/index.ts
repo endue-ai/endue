@@ -6,14 +6,17 @@
  * palette's Windows group (`find.ts`, #304). The window manager tiles, cascades and puts an
  * arrangement back (crates/desk-wm, #83); the compositor draws the spread (#54, ADR 0161). Agents,
  * Eris first, move and resize a window in pixels, fill or snap it (`frame.ts`) and do the rest its
- * window menu, the drawer and the desktops do with it (`control.ts`, ADR 0269). The desk tidies
+ * window menu, the drawer and the desktops do with it (`control.ts`, ADR 0269). An app asks where
+ * its window is drawn, to lay an OS window over it (`body.ts`, ADR 0823). The desk tidies
  * the windows the person sees on a word, and makes room for a new window by itself (`tidy/`,
- * ADR 0803).
+ * ADR 0803); when the windows pile up it offers to lay them out (ADR 0814).
  */
 import type { ShellCtx } from "../shell/context";
 import { mountMakingRoom } from "../tidy/auto";
 import { defineTidyCommands } from "../tidy/commands";
+import { mountPileAsk } from "../tidy/pile-ask";
 import { defineAwayCommand } from "./away";
+import { defineBodyCommand } from "./body";
 import { defineArrangeCommands } from "./commands";
 import { defineControlCommands } from "./control";
 import { defineFindWindows } from "./find";
@@ -38,9 +41,11 @@ export function mountArrange(root: HTMLElement, ctx: ShellCtx): () => void {
     defineAwayCommand(ctx),
     defineFindWindows(ctx),
     defineFrameCommands(ctx),
+    defineBodyCommand(root, ctx),
     defineControlCommands(ctx),
     defineTidyCommands(ctx),
     mountMakingRoom(ctx),
+    mountPileAsk(ctx),
   ];
   return () => {
     for (const off of offs) off();

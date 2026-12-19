@@ -1,0 +1,5 @@
+{
+  "command.mail.send": "Envoyer un message",
+  "command.mail.move": "Déplacer un message",
+  "command.mail.flag": "Marquer un message"
+}

@@ -8,8 +8,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use desk_intent::{Catalogue, Decision, questions};
-use desk_platform::{DECISION_WAIT, Platform, Tokens};
+use desk_intent::{Catalogue, Decide, Decision, UNSERVED, questions};
+use desk_platform::{DECISION_HOLD, DECISION_WAIT, Platform, Tokens};
 use serde_json::{Value, json};
 
 struct Account;
@@ -26,6 +26,16 @@ impl Tokens for Account {
 
 /// Serve one request after `delay` with `reply`; give back what was asked (line, body).
 fn serve(reply: Value, delay: Duration, call: impl FnOnce(&Platform)) -> (String, Value) {
+    serve_as("200 OK", reply, delay, call)
+}
+
+/// As `serve`, answering with `status`.
+fn serve_as(
+    status: &str,
+    reply: Value,
+    delay: Duration,
+    call: impl FnOnce(&Platform),
+) -> (String, Value) {
     let socket = TcpListener::bind("127.0.0.1:0").unwrap();
     let base = format!("http://{}", socket.local_addr().unwrap());
     let platform = Platform::new(&base, Arc::new(Account)).unwrap();
@@ -53,7 +63,7 @@ fn serve(reply: Value, delay: Duration, call: impl FnOnce(&Platform)) -> (String
             thread::sleep(delay);
             let reply = reply.to_string();
             let head = format!(
-                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
                 reply.len()
             );
             let _ = stream.write_all(format!("{head}{reply}").as_bytes());
@@ -120,19 +130,42 @@ fn an_undecided_answer_is_a_success() {
 }
 
 #[test]
-fn a_slow_relay_is_given_up_on_at_the_deadline() {
+fn a_slow_relay_is_given_up_on_at_the_calls_wait() {
     let request = questions(&Catalogue::builtin(), "too loud", &[]);
     let late =
         json!({ "success": true, "data": { "decided": false, "reason": "timeout", "ms": 0 } });
     let mut took = Duration::ZERO;
-    let mut failed = false;
+    let mut failed = None;
     serve(late, DECISION_WAIT * 3, |platform| {
         let start = Instant::now();
-        failed = platform.decide(&request).is_err();
+        failed = platform.decide_within(&request, DECISION_WAIT).err();
         took = start.elapsed();
     });
-    assert!(failed, "no answer in time is an error");
+    let failed = failed.expect("no answer in time is an error");
+    assert_eq!(failed.message, "endue AI did not answer within 600 ms");
     assert!(took < DECISION_WAIT * 2, "took {took:?}");
+}
+
+#[test]
+fn a_call_runs_past_the_desks_wait_so_a_late_answer_lands() {
+    // #1679: the desk stops waiting at DECISION_WAIT, the call goes on to DECISION_HOLD, and the
+    // connection it opened is not dropped mid-answer.
+    assert!(DECISION_HOLD >= DECISION_WAIT * 4, "{DECISION_HOLD:?}");
+    let request = questions(&Catalogue::builtin(), "too loud", &[]);
+    let late =
+        json!({ "success": true, "data": { "decided": false, "reason": "timeout", "ms": 900 } });
+    let mut answer = None;
+    serve(
+        late,
+        DECISION_WAIT + Duration::from_millis(300),
+        |platform| {
+            answer = Some(platform.decide(&request));
+        },
+    );
+    assert!(
+        matches!(answer, Some(Ok(Decision::Undecided(_)))),
+        "{answer:?}"
+    );
 }
 
 #[test]
@@ -182,4 +215,21 @@ fn a_line_alone_sends_no_context() {
 #[test]
 fn the_desk_waits_at_most_six_tenths_of_a_second() {
     assert_eq!(DECISION_WAIT, Duration::from_millis(600));
+}
+
+#[test]
+fn an_endue_ai_without_the_relay_answers_unserved() {
+    // A 404: this endue AI serves no decision relay yet (ADR 0462); the desk is told so, as an
+    // undecided answer it can act on, not a failure.
+    let request = questions(&Catalogue::builtin(), "too loud", &[]);
+    let missing = json!({ "success": false,
+        "error": { "code": "NOT_FOUND", "message": "Not found" } });
+    let mut answer = None;
+    serve_as("404 Not Found", missing, Duration::ZERO, |platform| {
+        answer = Some(Decide::decide(platform, &request));
+    });
+    let Some(Ok(Decision::Undecided(undecided))) = answer else {
+        panic!("undecided: {answer:?}")
+    };
+    assert_eq!(undecided.reason, UNSERVED);
 }

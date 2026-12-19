@@ -1,6 +1,8 @@
 {
   "system.account.controls": "User menu",
   "system.account.launcher": "Open an app",
+  "system.account.appsWord": "Apps",
+  "system.account.meWord": "Me",
   "system.account.inbox": "Inbox",
   "system.account.settings": "Open settings",
   "system.account.account": "User information",
@@ -41,6 +43,7 @@
   "system.account.failed": "Sign-in failed. Please try again.",
   "system.shortcuts.bar": "Shortcuts",
   "system.shortcuts.add": "Add a shortcut",
+  "system.shortcuts.addWord": "Add",
   "system.shortcuts.edit": "Add or remove shortcuts",
   "system.shortcuts.removeOne": "Remove a shortcut",
   "system.shortcuts.find": "Find an app or a command",

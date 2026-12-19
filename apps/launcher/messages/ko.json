@@ -3,11 +3,11 @@
   "command.open": "런처: 모든 앱 보기",
   "command.close": "런처: 닫기",
   "find.label": "앱 찾기",
-  "find.example": "이름 입력",
+  "find.example": "앱 이름 (한국어나 영어)",
   "failed.list": "앱 목록을 불러오지 못했습니다: {reason}.",
   "failed.retry": "다시 시도",
   "recent": "최근",
-  "all": "전체",
+  "all": "모든 앱",
   "none": "그런 이름의 앱이 없습니다.",
   "none.all": "모든 앱 보기",
   "hint": "Enter로 열고, 화살표로 이동하고, Esc로 닫습니다.",
@@ -16,5 +16,11 @@
   "notify.title": "{name} 앱을 열지 못했습니다",
   "notify.body": "{reason}. 런처나 팔레트에서 다시 시도하세요.",
   "reason.failed": "실패",
-  "reason.none": "응답 없음"
+  "reason.none": "응답 없음",
+  "part.daily": "매일 쓰는 앱",
+  "part.make": "보기와 만들기",
+  "part.dev": "개발",
+  "part.agents": "Eris와 에이전트",
+  "part.system": "시스템",
+  "part.other": "그 밖의 앱"
 }

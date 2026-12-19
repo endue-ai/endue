@@ -28,7 +28,7 @@ the desk's notice: `Not allowed to read ~/Documents/x.md.` The palette's group n
 
 | File | Purpose |
 | --- | --- |
-| `ui/notes.js`, `ui/grants.js` | The desk's requests, fs calls with one ask on refusal, watches, the unsaved mark |
+| `ui/notes.js`, `ui/grants.js`, `ui/changes.js` | The desk's requests, fs calls with one ask on refusal, watches (a change that is Notes' own save is no news), the unsaved mark |
 | `ui/library.js`, `ui/search.js` | `~/Notes` on disk: new names, the palette's Notes group; open notes in search |
 | `ui/view.js` | The DOM: the file name, path and unsaved mark, the text area, a status live region |
 | `ui/counter.js` | Word and character counts in a worker (`ui/count-worker.js`), never on the frame's thread (#38) |

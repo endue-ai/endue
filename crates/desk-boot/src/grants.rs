@@ -4,16 +4,19 @@ use std::path::Path;
 
 use desk_bridge::{
     AccountManagePermission, AgentsManagePermission, AppManagePermission, BrainAskPermission,
-    BrainConversePermission, CmdInvokePermission, ConnectorManagePermission, DataReadPermission,
-    FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission, MemoryWritePermission,
-    PermManagePermission, Permission, SearchReadPermission, SearchSystemPermission,
-    ShellOpenPermission, ShellScheme, StudioManagePermission, SystemReadPermission,
-    ThemeManagePermission, UiSurfacePermission, UpdateManagePermission, ViewManagePermission,
+    BrainConversePermission, CmdInvokePermission, ComputerSeePermission, ConnectorManagePermission,
+    DataReadPermission, FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission,
+    MemoryWritePermission, PermManagePermission, Permission, SearchReadPermission,
+    SearchSystemPermission, ShellOpenPermission, ShellScheme, StudioManagePermission,
+    SystemReadPermission, ThemeManagePermission, UiSurfacePermission, UpdateManagePermission,
+    ViewManagePermission,
 };
 use desk_core::Core;
 
 /// The caller id of the web runtime itself. Apps call under their own ids.
 pub const RUNTIME_CALLER: &str = "desk";
+/// The system's settings on macOS, the one app the runtime may read (ADR 0815).
+pub const SYSTEM_SETTINGS: &str = "com.apple.systempreferences";
 
 /// Grant the runtime what it needs, `data` being the app's data folder and `home` the person's.
 pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
@@ -107,6 +110,15 @@ pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
                 // A sweep's snapshots (ADR 0296).
                 "~/.desk/snapshots/**".to_owned(),
             ],
+        }),
+    );
+    // Her walk through the permissions finds the desk's row in the system's settings and rings it
+    // (ADR 0815): reading that app's interface only, never another's.
+    core.grant(
+        RUNTIME_CALLER,
+        Permission::ComputerSee(ComputerSeePermission {
+            permission: Default::default(),
+            apps: Some(vec![SYSTEM_SETTINGS.to_owned()]),
         }),
     );
     // The runtime shows the update and restarts into it when the person asks (ADR 0054).

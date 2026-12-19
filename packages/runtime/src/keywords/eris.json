@@ -39,6 +39,38 @@
     "fr": ["garde-la", "enregistre cette carte", "garde-la comme vue"],
     "de": ["behalte sie", "Karte speichern", "als Ansicht behalten"]
   },
+  "desk.eris.app.make": {
+    "en": ["make me an app", "build an app", "make a tracker", "an app to keep"],
+    "ko": ["앱 만들어 줘", "앱 하나 만들어", "관리하는 앱", "기록하는 앱", "세는 앱"],
+    "ja": ["アプリを作って", "アプリを作成", "記録するアプリ", "管理アプリ"],
+    "zh": ["做一个应用", "帮我做个应用", "记录的应用", "管理应用"],
+    "fr": ["fais-moi une appli", "crée une application", "une appli pour suivre"],
+    "de": ["bau mir eine App", "erstelle eine App", "eine App zum Erfassen"]
+  },
+  "desk.eris.app.remove": {
+    "en": ["delete the app you made", "remove that app"],
+    "ko": ["만든 앱 지워 줘", "그 앱 삭제해", "앱 지워"],
+    "ja": ["作ったアプリを消して", "そのアプリを削除"],
+    "zh": ["删掉你做的应用", "删除那个应用"],
+    "fr": ["supprime l'appli que tu as faite", "enlève cette appli"],
+    "de": ["lösch die App, die du gemacht hast", "entferne diese App"]
+  },
+  "desk.eris.sketch": {
+    "en": ["draw it", "visualize", "show me a diagram", "draw a chart"],
+    "ko": ["그려서 보여 줘", "시각화해 줘", "다이어그램으로", "도표로 그려"],
+    "ja": ["描いて見せて", "可視化して", "図にして"],
+    "zh": ["画出来给我看", "可视化一下", "画个图"],
+    "fr": ["dessine-le", "visualise", "montre un schéma"],
+    "de": ["zeichne es", "visualisiere", "zeig ein Schaubild"]
+  },
+  "desk.eris.sketch.keep": {
+    "en": ["keep that as an app", "save the sketch", "keep the drawing"],
+    "ko": ["앱으로 남겨 줘", "그림 남겨", "스케치 저장"],
+    "ja": ["アプリとして残して", "スケッチを保存"],
+    "zh": ["存成应用", "保存这张草图"],
+    "fr": ["garde-la comme appli", "enregistre le croquis"],
+    "de": ["als App behalten", "Skizze speichern"]
+  },
   "desk.brain.list": {
     "en": ["my brains", "connections", "which brain"],
     "ko": ["두뇌 목록", "연결 목록", "어떤 두뇌"],

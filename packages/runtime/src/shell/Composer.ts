@@ -36,6 +36,7 @@ import { addressName } from "./talk-chip";
 import { sendControl, whoLead } from "./talk-choices";
 import { mountTalkList, type OwnChoice } from "./talk-list";
 import { sendToAgent } from "./talk-send";
+import { mountTalkTry } from "./talk-try";
 import { inLanguage, labelled } from "./words";
 
 /** The sent line fades where it stands. */
@@ -167,6 +168,8 @@ export function mountComposer(
   };
   const say = (text: string) => void send(text);
   const rows = mountTalkList(ctx, { el, list, input, attached, core, own, say, close, clear });
+  // A person's first week: three lines to try, over the folded line (talk-try.ts, ADR 0811).
+  const offTry = mountTalkTry(el, ctx, core, say);
   const drawList = () => {
     const s = ctx.store.get().composer;
     sendButton.hidden = !s.open || !s.text.trim();
@@ -377,6 +380,7 @@ export function mountComposer(
   return () => {
     for (const off of offs) off();
     offAttachments();
+    offTry();
     rows.dispose();
     errands.dispose();
     el.remove();

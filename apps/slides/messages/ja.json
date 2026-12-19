@@ -109,5 +109,8 @@
   "detail.cfbDirectory": "複合ファイルのディレクトリが壊れています",
   "detail.noMaster": "{name} にマスターがありません",
   "detail.noPptStream": "PowerPoint Document ストリームがありません",
-  "detail.noDocContainer": "文書コンテナがありません"
+  "detail.noDocContainer": "文書コンテナがありません",
+  "start.recent": "最近のプレゼンテーション",
+  "start.drop": "ファイルをデスクにドロップしても開けます。",
+  "start.eris": "Eris に「最後のプレゼンテーションを開いて」と頼むこともできます。"
 }

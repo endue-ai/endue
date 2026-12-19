@@ -159,5 +159,8 @@
   "reason.looksText": "Diese Datei ist nicht {noun}, sondern sieht aus wie reiner Text.",
   "reason.notThis": "Diese Datei ist nicht {noun}.",
   "gist.read": "{title} gelesen",
-  "gist.readPart": "Teil von {title} gelesen"
+  "gist.readPart": "Teil von {title} gelesen",
+  "start.recent": "Zuletzt geöffnete Dokumente",
+  "start.drop": "Sie können eine Datei auch auf den Desk ziehen, um sie zu öffnen.",
+  "start.eris": "Oder sagen Sie Eris: „Öffne mein letztes Dokument.“"
 }

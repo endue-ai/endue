@@ -28,7 +28,7 @@ focus, the others when shown. A small window keeps the picture first (`ui/small.
 
 | Permission | Why |
 | --- | --- |
-| `cmd:invoke` (`desk.files.changed`) | Tell the desk a file changed on disk (`fs.watch`) |
+| `cmd:invoke` (`desk.files.changed`, `desk.files.recent-here`) | Tell the desk a file changed on disk (`fs.watch`); recent files when empty |
 | `shell:open` (`${home}/**`) | Reveal the exact file in the file manager. Away from home, group the question by its immediate folder |
 
 Files: `ui/player.js`, `playing.js`, `keep.js`, `load.js`, `model.js`, `access.js` (requests,

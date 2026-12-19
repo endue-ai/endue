@@ -120,6 +120,24 @@ pub(super) fn launch(launch: &Launch) -> Result<App, Error> {
     }
 }
 
+/// Bring the app of `pid` to the front with only the window it raised in front, unlike
+/// `AppOp::Activate`, which brings every window of it.
+pub(super) fn bring(pid: i32) -> Result<(), Error> {
+    let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
+        .filter(|app| !app.isTerminated())
+        .ok_or_else(|| not_found(format!("no app runs with pid {pid}")))?;
+    app.unhide();
+    #[allow(deprecated)]
+    let sent = app.activateWithOptions(NSApplicationActivationOptions::ActivateIgnoringOtherApps);
+    if !sent {
+        return Err(Error::new(
+            ErrorCode::IoError,
+            format!("macOS refused to bring the app of pid {pid} to the front"),
+        ));
+    }
+    Ok(())
+}
+
 pub(super) fn act(pid: i32, op: AppOp) -> Result<App, Error> {
     let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)
         .filter(|app| !app.isTerminated())

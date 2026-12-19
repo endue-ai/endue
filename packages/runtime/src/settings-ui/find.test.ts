@@ -31,7 +31,21 @@ afterEach(() => {
 
 describe("desk.settings.find", () => {
   it("lists the sections and the rows apps declare", () => {
+    // Appearance's own words hold a week too: its button names show for a new desk's first one.
     expect(settingsResults("week", { hub, language: "en" })).toEqual([
+      {
+        id: "settings:appearance",
+        title: "Appearance",
+        detail: "Settings",
+        kind: "setting",
+        actions: [
+          {
+            command: "desk.settings.open",
+            title: "Open in Settings",
+            args: { section: "appearance" },
+          },
+        ],
+      },
       {
         id: "setting:endue.calendar.week-start",
         title: "Week start",

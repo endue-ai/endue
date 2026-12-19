@@ -1,0 +1,41 @@
+/* Names on the desk's edges for a new desk's first week (ADR 0817, `names.ts`): each bar's button
+   has its word after it (`.bar-name`), hidden until the shell says the names show
+   (`data-names="on"`). Then the word stands under its button, as small as the rail's tiles' words,
+   in the bar's own width, cut short with an ellipsis; a bar grows by a line for each, which the
+   shortcut bar tells the agent bar under it (`--bar-name-room`, system.css). */
+.bar-name {
+  display: none;
+}
+.shell[data-names="on"] {
+  --bar-name: 12px;
+  /* What a word adds under a button in a bar: the bar's gap it rises into, all but 2px, then its
+     line. */
+  --bar-name-room: calc(var(--bar-name) + 2px);
+}
+.shell[data-names="on"] .bar-name {
+  display: block;
+  flex: none;
+  width: 100%;
+  margin-top: calc(2px - var(--space-1));
+  padding-inline: 1px;
+  overflow: hidden;
+  font-size: var(--text-2xs);
+  line-height: var(--bar-name);
+  color: var(--desk-text-muted);
+  text-align: center;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+/* In a group of the agent bar, under its wider gap; the group takes the bar's whole width, so its
+   words have it too (its avatars stay centred). */
+.shell[data-names="on"] .bar-group {
+  align-self: stretch;
+}
+.shell[data-names="on"] .bar-group > .bar-name {
+  margin-top: calc(2px - var(--space-2));
+}
+/* A button that steps aside (edges.css) takes its word with it. */
+.shell[data-edges="one"] .account-bar .launcher-button + .bar-name {
+  display: none;
+}

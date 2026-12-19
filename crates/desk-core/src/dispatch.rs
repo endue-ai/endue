@@ -45,6 +45,7 @@ impl Core {
             R::PermPending(r) => (r.id, self.perm_pending(caller, r.params)),
             R::AppList(r) => (r.id, self.app_list(caller, r.params)),
             R::AppSetEnabled(r) => (r.id, self.app_set_enabled(caller, r.params)),
+            R::AppSave(r) => (r.id, self.app_save(caller, r.params)),
             R::MarketList(r) => (r.id, self.market_list(caller, r.params)),
             R::AppInstall(r) => (r.id, self.app_install(caller, r.params)),
             R::AppRemove(r) => (r.id, self.app_remove(caller, r.params)),

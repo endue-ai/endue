@@ -192,5 +192,7 @@
   "error.noPalette": "{title}：命令面板不可用。",
   "error.onlyLinks": "消息中只能打开网页和邮件链接。",
   "error.deniedLinks": "无权打开链接。",
-  "error.linkFailed": "无法打开链接：{code}。"
+  "error.linkFailed": "无法打开链接：{code}。",
+  "error.keyRefused": "无法从这台桌面更改 endue 账户的聊天：{why}。",
+  "error.keyNotYet": "endue 账户的聊天目前只能阅读。"
 }

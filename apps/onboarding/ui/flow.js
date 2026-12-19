@@ -5,6 +5,7 @@
 export const RESUMABLE = [
   "microphone",
   "name",
+  "hey",
   "sign-in",
   "desk",
   "agents",
@@ -19,18 +20,24 @@ export const RESUME_AT = { layout: "task" };
 /**
  * The scenes after the greeting, in order. Skip intro moves the microphone and the name to the first
  * conversation, just before the first task. Outside the service region, and on a desk that stayed
- * local instead of signing in to endue ID, endue's agents do not join.
+ * local instead of signing in to endue ID, endue's agents do not join. Her name is learned right
+ * after the person's only where "Start as suggested" kept it on (ADR 0810).
+ * @param {{ skipped?: boolean, region?: boolean, local?: boolean, setup?: { hey?: boolean } }} [state]
  */
-export function order({ skipped = false, region = true, local = false } = {}) {
+export function order({ skipped = false, region = true, local = false, setup } = {}) {
   const scenes = skipped
-    ? ["sign-in", "desk", "agents", "microphone", "name", "task", "layout", "outro"]
-    : ["microphone", "name", "sign-in", "desk", "agents", "task", "layout", "outro"];
-  return region && !local ? scenes : scenes.filter((scene) => scene !== "agents");
+    ? ["sign-in", "desk", "agents", "microphone", "name", "hey", "task", "layout", "outro"]
+    : ["microphone", "name", "hey", "sign-in", "desk", "agents", "task", "layout", "outro"];
+  const agents = region && !local;
+  const hey = setup?.hey === true;
+  return scenes.filter((scene) => (scene !== "agents" || agents) && (scene !== "hey" || hey));
 }
 
-/** The microphone and the name are asked once: Skip intro can come after either. */
+/** The microphone, the name and hers are asked once: Skip intro can come after any. */
 const done = (scene, state) =>
-  (scene === "microphone" && Boolean(state.micAsked)) || (scene === "name" && Boolean(state.name));
+  (scene === "microphone" && Boolean(state.micAsked)) ||
+  (scene === "name" && Boolean(state.name)) ||
+  (scene === "hey" && state.heyLearned !== undefined);
 
 /** The scene that follows `scene`, or null after the last one. */
 export function nextScene(scene, state) {

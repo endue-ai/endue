@@ -3,7 +3,6 @@ import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
 import { openTalk } from "../system/endue-open";
 import { erisText } from "./copy";
-import { tellCutTurn } from "./cut-turn";
 import { defineDelegation, HELPERS, type Helper, helperRows, helperStateLabel } from "./delegation";
 import { CLEAR, RUN_AGAIN } from "./delegation-store";
 import { helperNote } from "./turn-helpers";
@@ -118,7 +117,6 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
     draw();
   };
   const off = defineDelegation(ctx, show);
-  void tellCutTurn(ctx);
   const unwatch = ctx.store.watch(
     (s) => (dialog.open ? [s.helpers, s.localRuns, s.erisRuns, s.lang] : null),
     draw,

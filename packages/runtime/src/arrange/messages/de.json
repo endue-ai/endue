@@ -1,5 +1,6 @@
 {
   "arrange.strip": "Fenster anordnen",
+  "arrange.word": "Ordnen",
   "arrange.tile": "Fenster kacheln",
   "arrange.cascade": "Fenster überlappen",
   "arrange.spread": "Fenster ausbreiten",
@@ -52,5 +53,14 @@
   "arrange.madeRoom": "„{window}“ neben „{under}“ gelegt",
   "arrange.overlap": "„{window}“ und „{under}“ überlappen sich",
   "arrange.putBeside": "Daneben legen",
-  "arrange.undo": "Rückgängig"
+  "arrange.undo": "Rückgängig",
+  "arrange.pile": "Verdeckte Fenster nebeneinander legen",
+  "arrange.pileAsk": "{count} Fenster sind verdeckt. Nebeneinander legen?",
+  "arrange.pileTidy": "Nebeneinander",
+  "arrange.pileLeave": "So lassen",
+  "arrange.pileTidied": "{count} Fenster nebeneinander gelegt",
+  "arrange.pileAlways": "Nächstes Mal nicht fragen",
+  "arrange.body": "Wo ein Fenster gezeichnet ist",
+  "arrange.notYours": "Eine App kann nur nach ihren eigenen Fenstern fragen",
+  "arrange.bodyOut": "Dieses Fenster ist in einem eigenen Systemfenster: Holen Sie es zuerst auf den Desk zurück"
 }

@@ -322,5 +322,20 @@
   "shell.taskSplitText": "{count}つに分けて同時に · {ended}つ完了",
   "shell.taskSumQueuedText": "すべての分担が終わったら始まります",
   "shell.taskStartedAt": "{time} に開始",
-  "shell.taskHeadWaiting": "判断待ち {n}"
+  "shell.taskHeadWaiting": "判断待ち {n}",
+  "shell.tryLabel": "Eris に試せる言葉",
+  "shell.tryLead": "言ってみて",
+  "shell.tryAbilities": "何ができる？",
+  "shell.tryScreenshot": "スクリーンショットを撮って",
+  "shell.tryQuieter": "音量を下げて",
+  "shell.tryClose": "試せる言葉を表示しない",
+  "shell.dayMorning": "今日のカード: 毎朝開くかどうか",
+  "shell.tileWork": "作業",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "進行 {r} · 待ち {w}",
+  "shell.cardNoWork": "進行中の作業はありません",
+  "shell.cardHerTasks": "Eris の作業を見る",
+  "shell.bar.agentWord": "追加",
+  "shell.bar.spaceWord": "追加",
+  "shell.bar.browseWord": "一覧"
 }

@@ -153,6 +153,17 @@ pub const MAIL_READ: Script = Script {
     body: include_str!("scripting/mail_read.js"),
 };
 
+/// Mail's inbox for the built-in connector `desk.apple-mail` (ADR 0818): the newest messages of
+/// every account's inbox, the newest of them with their text. Reads only.
+pub const MAIL_INBOX: Script = Script {
+    id: "mail.inbox",
+    app: App::Mail,
+    limit: Duration::from_secs(60),
+    writes: false,
+    helpers: MAIL,
+    body: include_str!("scripting/mail_inbox.js"),
+};
+
 /// A new message opened in Mail for the person to send; never sent here.
 pub const MAIL_DRAFT: Script = Script {
     id: "mail.draft",
@@ -199,6 +210,7 @@ pub const SCRIPTS: &[Script] = &[
     SAFARI_READ,
     MAIL_FIND,
     MAIL_READ,
+    MAIL_INBOX,
     MAIL_DRAFT,
     NOTES_FIND,
     NOTES_READ,
@@ -215,6 +227,12 @@ pub trait Scripting: Send + Sync {
     fn consent(&self, app: App, ask: bool) -> Result<Consent, Error>;
     /// Run `script` with `params` until it answers, its limit passes or `stop` is raised.
     fn run(&self, script: &Script, params: &Value, stop: &Stop) -> Result<Value, Error>;
+    /// Open `app` behind the windows the person is using, for a step they asked for (connecting
+    /// Mail, ADR 0818); a read never opens one. Answers once macOS was asked to open it.
+    fn launch(&self, app: App) -> Result<(), Error> {
+        let why = format!("{} cannot be opened here", app.name());
+        Err(Error::new(ErrorCode::Unsupported, why))
+    }
 }
 
 /// macOS's apps; none on any other platform.

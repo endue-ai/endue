@@ -109,5 +109,8 @@
   "detail.cfbDirectory": "복합 파일 디렉터리가 손상됨",
   "detail.noMaster": "{name}에 마스터가 없음",
   "detail.noPptStream": "PowerPoint Document 스트림이 없음",
-  "detail.noDocContainer": "문서 컨테이너가 없음"
+  "detail.noDocContainer": "문서 컨테이너가 없음",
+  "start.recent": "최근 발표 자료",
+  "start.drop": "파일을 데스크에 끌어다 놓아도 열려요.",
+  "start.eris": "Eris에게 “마지막 발표 자료 열어 줘”라고 말해도 돼요."
 }

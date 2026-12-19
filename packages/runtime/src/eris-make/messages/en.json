@@ -1,0 +1,11 @@
+{
+  "erisMake.cmdMake": "Eris · Make an app",
+  "erisMake.cmdRemove": "Eris · Remove an app she made",
+  "erisMake.cmdSketch": "Eris · Show a sketch",
+  "erisMake.cmdKeep": "Eris · Keep a sketch as an app",
+  "erisMake.made": "Eris made the app {name}. It is in the launcher.",
+  "erisMake.changed": "Eris changed the app {name}.",
+  "erisMake.kept": "Eris kept {name} as an app. It is in the launcher.",
+  "erisMake.removed": "Eris removed {app}.",
+  "erisMake.undo": "Undo"
+}

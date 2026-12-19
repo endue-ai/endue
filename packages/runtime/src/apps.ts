@@ -89,6 +89,7 @@ export class AppHost {
         if (!this.#sleepers.dozing(key)) this.#reload(key, src);
       },
       rise: (id) => this.quiet.delete(id) || this.#sleepers.rise(id),
+      retitle: late,
     };
     deps.onLanguage?.(late);
     this.#dnd = installDnd(deps, () => this.#instances.keys(), this.#mounted);

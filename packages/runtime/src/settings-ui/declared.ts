@@ -17,6 +17,8 @@ import { ISLANDS_SETTINGS } from "../islands/settings";
 import { LANGUAGE_SETTING } from "../policies/language";
 import { schemaFits } from "../settings";
 import { h } from "../shell/dom";
+import { EDGES } from "../shell/edges";
+import { NAMES } from "../shell/names";
 import { TIDY_SETTINGS } from "../tidy/settings";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { jumpHeading, jumpIndex } from "./jump";
@@ -42,6 +44,9 @@ const DRAWN = new Set([
   "desk.theme.motion",
   "desk.notify.dnd",
   "desk.wallpaper.scene",
+  // Settings › Appearance's Desk edges (panels.ts, ADR 0816, ADR 0817).
+  EDGES,
+  NAMES,
   "desk.eris.approvals",
   "desk.eris.send-pause",
   // Settings › Eris voice (eris-voice.ts).

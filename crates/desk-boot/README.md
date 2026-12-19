@@ -14,7 +14,8 @@ as the Tauri shell did until Stage 1 of #32 ended.
 - `ready::ready(status, …)`, `start::relaunch`, `Crash::record`/`take_last`, `Tracing::runtime`: what
   the runtime's own commands (`desk_ready`, `desk_relaunch`, `desk_crash`, `take_last_crash`,
   `desk_trace`) do.
-- `grants::RUNTIME_CALLER` (`desk`) and `grants::grant_runtime`.
+- `grants::RUNTIME_CALLER` (`desk`) and `grants::grant_runtime`; `grants::SYSTEM_SETTINGS`, the one
+  app whose interface the runtime may read, to ring the desk's row there (ADR 0815).
 - `brains::brains(data, home, account, keychain)`: Eris's brains; `brain_connections::OpenAiConnections`
   makes the person's connections `LocalBrain`s on `OpenAiCompatible`, keys read per request (ADR 0712).
 - `report::Channel::{Boot, Shell, Compositor, WebHost}`, each with `info`, `warn` and `error`: a line

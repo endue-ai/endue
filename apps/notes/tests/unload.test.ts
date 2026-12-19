@@ -82,6 +82,7 @@ describe("put to sleep while hidden, and back", () => {
     expect(first.params("fs.watch")).toHaveLength(2);
 
     const second = await mount({ handlers: disk(files), restored: state });
+    files[B.path] = "b, edited in another program\n";
     second.host.emit({
       event: "fs.changed",
       data: { watchId: "w2", path: B.path, change: "modified" },

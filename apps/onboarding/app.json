@@ -22,7 +22,13 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.eris.play-recording"]
+      "ids": [
+        "desk.eris.play-recording",
+        "desk.setup.survey",
+        "desk.setup.apply",
+        "desk.setup.finish",
+        "desk.setup.learn"
+      ]
     }
   ],
   "surfaces": [

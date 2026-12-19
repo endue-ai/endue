@@ -125,6 +125,18 @@ export const DESK_OWN: Readonly<Record<string, string>> = {
   "eris-access-offered":
     "The day Eris last offered to open each missing permission, so she offers it once a day.",
   "eris-setup-offered": "Whether Eris already offered, once, to walk through the permissions.",
+  "eris-setup-guide":
+    "Where her walk through the permissions is, so it goes on after a restart (ADR 0813).",
+  "setup-pending":
+    "What the first run's Start as suggested switches on at its end, cleared then (ADR 0809).",
+  "eris.back":
+    "When the desk was last seen running and its version, for her card when it is back (ADR 0812).",
+  "eris.back.told":
+    "Which of her stopped tasks her card already told, so it tells each once (ADR 0812).",
+  "day-card":
+    "The day the Today card last opened by itself, and whether the person turned that off (ADR 0813).",
+  "edge-names":
+    "When a new desk's first week began, for the words under the edges' buttons (ADR 0817).",
 };
 
 /** Bridge methods that erase something that is not what Eris keeps about the person, and why. */

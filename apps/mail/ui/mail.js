@@ -7,6 +7,7 @@
 import { createActions } from "./actions.js";
 import { answerAgents } from "./agent.js";
 import { registerCommands } from "./commands.js";
+import { createConnect } from "./connect.js";
 import { createLater } from "./later.js";
 import { latestOf, latestQuery } from "./latest.js";
 import {
@@ -45,6 +46,7 @@ import { createWriting } from "./writing.js";
  *   status(text: string): void,
  *   focus(where: "list" | "reader" | "composer"): void,
  *   speak(redraw: () => void): void,
+ *   connect?(model: import("./connect.js").ConnectModel | null): void,
  * } & import("./shown.js").Measures} View
  */
 
@@ -58,6 +60,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
   const now = options.now ?? (() => Date.now());
   const s = initialState(now());
   const actions = createActions({ bridge, commands }, t);
+  const connect = createConnect({ bridge, commands, t, view, connected: () => refresh() });
   let said = "";
   /** What the status line says, worded again when the language changes. @type {string | (() => string)} */
   let saying = "";
@@ -94,6 +97,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
       failed: s.failed,
       empty: emptyText(s, t),
     });
+    void connect.update(s);
   };
   const showReader = () => view.reader(readerOf(s, now, t, language()));
 
@@ -174,7 +178,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     s.earlier = merged(s.earlier, rest).filter((m) => m.key !== message.key);
     showReader();
     if (message.unread && s.conf.markRead === "open")
-      await sync.setFlags(message, { unread: false }).catch(() => {});
+      await sync.setFlags(message, { unread: false }, true).catch(() => {});
   };
 
   const select = (/** @type {string | null} */ id) => {
@@ -386,6 +390,7 @@ export function createMail({ bridge, commands, settings, surface, messages }, vi
     refresh,
     show,
     writing,
+    connect,
     /** Save the place now: the page goes. */
     flush: place.flush,
     /** The message the reader shows, for tests. */

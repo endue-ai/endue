@@ -3,7 +3,7 @@
 import { defineUiApp, keepFiles, readBytes, startWorker } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
 import { createData } from "./data.js";
-import { offerFile } from "./empty.js";
+import { offerFile, offerRecent } from "./empty.js";
 import { createView } from "./view.js";
 import { useMessages } from "./words.js";
 
@@ -22,6 +22,7 @@ defineUiApp({
     });
     ctx.messages.onChange(() => view.relang());
     offerFile(document, ctx, view.status);
+    offerRecent(document, ctx, view.status);
     app = createData(ctx, view, { readBytes, startWorker, keepFiles });
   },
 });

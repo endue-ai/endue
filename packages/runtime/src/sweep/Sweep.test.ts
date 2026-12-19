@@ -216,6 +216,35 @@ describe("a plain drag on the empty desk", () => {
     expect(picked(store)).toEqual({ selected: [], floats: [] });
   });
 
+  it("takes the focus off a bar's button pressed last, so Enter on the desk is the talk line's (#1682)", () => {
+    // The sweep cancels the press's default (no native selection), which would have done this.
+    const { root } = setup();
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    const press = root.dispatchEvent(pointer("pointerdown", 50, 50, {}));
+    window.dispatchEvent(pointer("pointerup", 50, 50, {}));
+    expect(press).toBe(false);
+    expect(document.activeElement).not.toBe(button);
+  });
+
+  it("leaves a field its focus, and a press on a window leaves the focus where it is (#1682)", () => {
+    const { root } = setup();
+    const field = document.createElement("input");
+    document.body.append(field);
+    field.focus();
+    root.dispatchEvent(pointer("pointerdown", 50, 50, {}));
+    window.dispatchEvent(pointer("pointerup", 50, 50, {}));
+    expect(document.activeElement).toBe(field);
+    const button = document.createElement("button");
+    document.body.append(button);
+    button.focus();
+    // Window one is drawn at 100,100: the press is its page's, not the sweep's.
+    root.dispatchEvent(pointer("pointerdown", 150, 110, {}));
+    window.dispatchEvent(pointer("pointerup", 150, 110, {}));
+    expect(document.activeElement).toBe(button);
+  });
+
   it("keeps Cmd+drag's modes: Cmd + Shift adds in Select", async () => {
     const { root, store } = setup();
     sweep(root, [50, 50], [500, 400], { metaKey: true });

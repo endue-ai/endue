@@ -1,0 +1,7 @@
+{
+  "command.chat.send": "Chatnachricht senden",
+  "command.chat.react": "Auf eine Chatnachricht reagieren",
+  "command.chat.read": "Unterhaltung als gelesen markieren",
+  "command.chat.edit": "Chatnachricht bearbeiten",
+  "command.chat.delete": "Chatnachricht löschen"
+}

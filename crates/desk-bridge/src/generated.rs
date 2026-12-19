@@ -4749,7 +4749,7 @@ pub type AccountSettingsGetResult = AccountSettings;
 /// Result of account.settings.update: the settings now.
 pub type AccountSettingsUpdateResult = AccountSettings;
 
-/// What the desk's own key may do with the account's connectors: read (always), publish (send) and delete. publish and delete are asked for the first time the person does such a thing.
+/// What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AccountConnectorPower {
     #[serde(rename = "read")]
@@ -4769,7 +4769,7 @@ pub enum AccountConnectorState {
     Expired,
 }
 
-/// What account.connectors.enable may add to the desk's key: publish (send) or delete.
+/// What account.connectors.enable may add to the desk's key: publish (send and change) or delete.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AccountConnectorGrant {
     #[serde(rename = "publish")]
@@ -6091,6 +6091,9 @@ pub struct AppInfo {
     /// True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically.
     #[serde(rename = "autoStart", default, skip_serializing_if = "Option::is_none")]
     pub auto_start: Option<bool>,
+    /// True for an app app.save kept for a while only (temporary): the launcher leaves it out, and the core deletes it once it is a week old.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary: Option<bool>,
 }
 
 /// Why an app is off for this run only, whatever its remembered choice says: init (init.yaml's apps.disabled), safe-mode (ADR 0061) or quarantine (its version stopped an earlier start, ADR 0061). Absent when nothing holds it. app.setEnabled ends the hold; desk app sync leaves a held app as it is.
@@ -6111,6 +6114,47 @@ pub enum AppStatus {
     Ready,
     #[serde(rename = "failed")]
     Failed,
+}
+
+/// Write a UI app inside local. into the local apps folder and install it at once, no restart: a new app, or a new version of one app.save wrote there before. temporary keeps it in a folder of its own for a week only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveRequest {
+    pub id: RequestId,
+    pub method: AppSaveRequestMethod,
+    pub params: AppSaveParams,
+}
+
+/// Parameters of app.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveParams {
+    /// The app's app.json: kind ui, an id inside local. (for example local.todo-list), and an entry among files. An id the desk holds from elsewhere (built in, a market, a dev folder) is already_exists.
+    pub manifest: AppManifest,
+    /// The folder's files besides app.json, each path once; 2 MiB of text in all. Left out only to keep a temporary app for good as it is, with this manifest.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub files: Option<Vec<AppSaveFile>>,
+    /// Keep the app for a week only, apart from the apps the person keeps: app.list marks it temporary, and an app.save of the same id without temporary keeps it for good.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temporary: Option<bool>,
+    pub scope: AppManagePermission,
+}
+
+/// One text file of the app, by its path inside the folder.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveFile {
+    /// A relative path with forward slashes, without .. segments; not app.json.
+    pub path: String,
+    /// The file's text (UTF-8).
+    pub text: String,
+}
+
+/// Result of app.save: the app as installed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppSaveResult {
+    pub app: AppInfo,
 }
 
 /// Turn an app on or off. By default the choice is remembered as a manual choice.
@@ -8425,6 +8469,7 @@ pub enum BridgeRequest {
     PermPending(PermPendingRequest),
     AppList(AppListRequest),
     AppSetEnabled(AppSetEnabledRequest),
+    AppSave(AppSaveRequest),
     AppStats(AppStatsRequest),
     AppProcesses(AppProcessesRequest),
     MarketList(MarketListRequest),
@@ -9637,7 +9682,7 @@ pub struct ComputerDisplay {
     pub builtin: bool,
 }
 
-/// One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows.
+/// One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerWindow {
@@ -9652,6 +9697,8 @@ pub struct ComputerWindow {
     pub layer: i64,
     #[serde(rename = "onScreen")]
     pub on_screen: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub desk: Option<bool>,
 }
 
 /// One running application. active is the frontmost one, which receives keyboard input; regular is an ordinary app with a Dock icon and a menu bar.
@@ -10497,7 +10544,7 @@ pub struct ComputerDoResult {
     pub run_id: Option<String>,
 }
 
-/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
+/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerWindowsActRequest {
@@ -10506,7 +10553,7 @@ pub struct ComputerWindowsActRequest {
     pub params: ComputerWindowsActParams,
 }
 
-/// What to do to a window.
+/// What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ComputerWindowAct {
     #[serde(rename = "frame")]
@@ -10515,6 +10562,8 @@ pub enum ComputerWindowAct {
     Minimize,
     #[serde(rename = "restore")]
     Restore,
+    #[serde(rename = "raise")]
+    Raise,
     #[serde(rename = "full-screen")]
     FullScreen,
     #[serde(rename = "exit-full-screen")]
@@ -12983,7 +13032,7 @@ pub struct AppInstallResult {
     pub app: AppInfo,
 }
 
-/// Remove an app a market installed: its folder, its grants and its lock line.
+/// Remove an app a market installed, or one inside local. in the local apps folder (app.save's, temporary or kept, or one copied there): its folder, its grants and its lock line.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppRemoveRequest {
@@ -24773,6 +24822,14 @@ pub enum AppListRequestMethod {
     #[default]
     #[serde(rename = "app.list")]
     AppList,
+}
+
+/// The `method` of [`AppSaveRequest`]: always `"app.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AppSaveRequestMethod {
+    #[default]
+    #[serde(rename = "app.save")]
+    AppSave,
 }
 
 /// The `method` of [`AppSetEnabledRequest`]: always `"app.setEnabled"`.

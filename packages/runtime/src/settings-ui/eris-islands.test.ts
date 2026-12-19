@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
 import { closingOf, ISLANDS_CLOSING, ISLANDS_ON, islandsOn } from "../islands/settings";
 import { Settings } from "../settings";
-import { MAKING_ROOM, makingRoomOf } from "../tidy/settings";
+import { MAKING_ROOM, makingRoomOf, PILING, pilingOf } from "../tidy/settings";
 import { mountErisVoiceSettings } from "./eris-voice";
 
 function mount(language: "en" | "ko" = "en") {
@@ -81,6 +81,28 @@ describe("Settings › Eris voice › Work islands", () => {
     on.checked = false;
     on.dispatchEvent(new Event("change"));
     expect(room.disabled).toBe(false);
+    pane.dispose();
+  });
+
+  it("says what the desk does when the windows pile up (ADR 0814)", () => {
+    const { settings, pane, on } = mount("ko");
+    const pile = pane.el.querySelector<HTMLSelectElement>('[data-key="eris-islands-pile"]');
+    if (!pile) throw new Error("no piling choice");
+    expect(pile.value).toBe("ask");
+    expect([...pile.options].map((o) => o.textContent)).toEqual([
+      "그대로 두기",
+      "먼저 묻기",
+      "나란히 놓고 알려 주기",
+    ]);
+    pile.value = "tidy";
+    pile.dispatchEvent(new Event("change"));
+    expect(settings.get(PILING)).toBe("tidy");
+    expect(pilingOf(settings)).toBe("tidy");
+    settings.set(PILING, "off");
+    expect(pile.value).toBe("off");
+    on.checked = false;
+    on.dispatchEvent(new Event("change"));
+    expect(pile.disabled).toBe(false);
     pane.dispose();
   });
 

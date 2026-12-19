@@ -64,6 +64,7 @@ export class Director {
     this.waiting = 0; // the question that waits for an answer
     this.lines = new Map(); // the last line said into each container
     this.asking = null; // the microphone question while it waits for the person (meet.js)
+    this.setup = null; // what the desk found here, for "Start as suggested" (setup.js)
     this.ear = null; // the line being listened for, while a question waits (hear.js)
     this.mark = progressRail($("progress"));
     watchFit(this);

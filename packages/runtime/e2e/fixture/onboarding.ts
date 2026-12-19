@@ -7,6 +7,13 @@
 //   ?brain=echo (default) | offline                how brain.say answers: like brain-echo, or offline
 //   ?account=signed-out (default) | signed-in | none   the desk's endue ID; none serves no account.*
 //   ?lang=en (default), ko, ja…                     the OS's language (desk.language's `system`, ADR 0250)
+//   ?setup=found | none                             the desk serves "Start as suggested" (ADR 0809):
+//                                                  Codex found, or nothing that takes work; what the
+//                                                  first run asks of it is kept in window.__deskSetup
+//   ?kept=hey | quiet                               with ?resume: the first run kept the card, with
+//                                                  her name waking her or without
+//   ?learn=heard (default) | once | miss | wait     how the desk hears each saying of her name
+//                                                  (wait: it never answers, as before a saying)
 // The account follows the account.changed events the tests emit, as the core's would. Every line said
 // is kept in the current conversation, and its echo once it completes, as the core keeps them
 // (brain.conversations.*, ADR 0506).
@@ -58,6 +65,10 @@ const onboarding = app({
     { permission: "audio:capture" },
     { permission: "brain:converse" },
     { permission: "account:manage" },
+    {
+      permission: "cmd:invoke",
+      ids: ["desk.setup.survey", "desk.setup.apply", "desk.setup.finish"],
+    },
   ],
   surfaces: [{ id: "main", title: "Welcome", placement: "overlay" }],
 });
@@ -77,6 +88,7 @@ if (resume) {
     connections: query.get("connect")?.split(",") ?? [],
     skipped: false,
     region: true,
+    ...(query.get("kept") ? { setup: { hey: query.get("kept") === "hey" } } : {}),
   };
 } else if (name) store["first-run"] = { done: true, name };
 window.__deskStore = store;
@@ -235,8 +247,57 @@ const accountHandlers: StubHandlers = {
   "account.signOut": () => changed({ state: "signed-out" }),
 };
 
+// "Start as suggested" (ADR 0809), as the desk's shell serves it: what it found, and each ask, kept
+// in window.__deskSetup. The three commands answer at once, as the core relays the desk's answer.
+const setup = query.get("setup");
+const asked: [string, unknown][] = [];
+const setupAnswers: Record<string, (args: unknown) => unknown> = {
+  "desk.setup.survey": () => ({
+    agents: setup === "found" ? ["codex"] : [],
+    servers: [],
+    hey: { can: true, on: false },
+    login: { can: true, on: false },
+    briefing: { on: true, at: "07:00" },
+    access: [],
+    // The permissions the walk after the first run would go through (ADR 0813).
+    walk: setup === "found" ? ["accessibility", "screenRecording", "calendar"] : [],
+  }),
+  "desk.setup.apply": (args) => {
+    asked.push(["apply", args]);
+    return args;
+  },
+  "desk.setup.finish": () => {
+    asked.push(["finish", undefined]);
+    return { hey: true };
+  },
+  "desk.setup.learn": () => {
+    asked.push(["learn", undefined]);
+    if (query.get("learn") === "miss") return { heard: false };
+    if (query.get("learn") === "wait") return new Promise(() => {});
+    if (query.get("learn") === "once" && sayings > 0) return { heard: false };
+    sayings = Math.min(3, sayings + 1);
+    return { heard: true, sayings };
+  },
+};
+let sayings = 0;
+let invocations = 0;
+const setupHandlers: StubHandlers = {
+  "cmd.invoke": ({ id, args }, caller) => {
+    const answer = setupAnswers[id];
+    if (!answer) throw Object.assign(new Error(`no command ${id}`), { code: "not_found" });
+    const invocationId = `setup-${++invocations}`;
+    void Promise.resolve(answer(args)).then((result) => {
+      const data = { invocationId, id, caller: caller ?? "desk", ok: true, result };
+      stub.emit({ event: "cmd.answered", data } as BridgeEvent);
+    });
+    return { invocationId };
+  },
+};
+if (setup) window.__deskSetup = asked;
+
 const clock = new ManualClock();
 const stub = browserStub({
+  ...(setup ? setupHandlers : {}),
   ...(query.get("account") === "none" ? {} : accountHandlers),
   ...conversationHandlers,
   "perm.query": () => ({ grants: [] }),
@@ -268,4 +329,5 @@ const runtime = createRuntime({
 });
 
 window.__desk = { clock, runtime, stub, commands: [] };
+
 void openApps(runtime);

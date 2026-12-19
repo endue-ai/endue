@@ -1,5 +1,6 @@
 // What the window shows with no file open: the button that opens one. It has the focus while the
 // window has the keys.
+import { offerStart } from "@endue-ai/app-sdk";
 
 import { Said } from "./words.js";
 
@@ -36,4 +37,15 @@ export function offerFile(doc, ctx, say) {
   doc.getElementById("open-file")?.addEventListener("click", () => {
     ctx.commands.run("desk.files.open").catch(() => say(new Said("say.noOpen")));
   });
+}
+
+/**
+ * Under the button, the files this app opened lately and how else to begin (ADR 0809).
+ * @param {Document} doc
+ * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands" | "messages">} ctx
+ * @param {(words: string | Said) => void} say
+ */
+export function offerRecent(doc, ctx, say) {
+  const keys = { recent: "start.recent", hints: ["start.drop", "start.eris"] };
+  offerStart(doc.getElementById("empty"), ctx, keys, () => say(new Said("say.noOpen")));
 }

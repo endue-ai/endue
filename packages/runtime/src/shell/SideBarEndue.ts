@@ -25,11 +25,12 @@ import {
 import { pressAgent } from "./agent-floats";
 import { saidUnread } from "./agent-said-marks";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
-import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
+import { barWord, browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
 import { type Child, h } from "./dom";
 import { icon } from "./icons";
+import { withName } from "./names";
 import type { DeskState } from "./state";
 
 const VISIBLE = 6;
@@ -167,10 +168,12 @@ export function endueGroups(ctx: ShellCtx, s: DeskState): BarGroups {
         "aria-busy": String(s.endue.state === "loading"),
         "data-endue-agents": "",
       },
-      shown.map(({ agent, presence }) => barControl(agentEntry(ctx, s, agent, presence))),
+      shown.map(({ agent, presence }) =>
+        withName(barControl(agentEntry(ctx, s, agent, presence)), agent.name || agent.slug),
+      ),
       hidden.length ? barControl(rest) : null,
       status,
-      newAgentControl(ctx, s.lang),
+      withName(newAgentControl(ctx, s.lang), barWord(s.lang, "agentWord")),
     ),
     h("div", { class: "bar-divider", role: "separator" }),
     h(
@@ -181,9 +184,9 @@ export function endueGroups(ctx: ShellCtx, s: DeskState): BarGroups {
         "aria-label": ctx.tr("spaces"),
         "data-endue-spaces": "",
       },
-      s.endue.spaces.map((sp) => barControl(spaceEntry(ctx, s, sp))),
-      browseSpacesControl(ctx, s.lang),
-      newSpaceControl(ctx, s.lang),
+      s.endue.spaces.map((sp) => withName(barControl(spaceEntry(ctx, s, sp)), sp.name || sp.key)),
+      withName(browseSpacesControl(ctx, s.lang), barWord(s.lang, "browseWord")),
+      withName(newSpaceControl(ctx, s.lang), barWord(s.lang, "spaceWord")),
     ),
   ];
   const more =

@@ -6,26 +6,26 @@
 //! only on connect; a refusal leaves the instance in `error` until a sync finds access.
 
 use std::collections::BTreeMap;
-use std::time::{Duration, SystemTime};
+use std::time::SystemTime;
 
 use desk_app_host::rfc3339;
 use desk_bridge::{
     ConnectorConnectParams, ConnectorConnectResult, ConnectorInfo, ConnectorInstance,
-    ConnectorResource, ConnectorState, ConnectorStatus, ErrorCode, ItemKind, ItemQuery,
+    ConnectorResource, ConnectorState, ConnectorStatus, ErrorCode, ItemQuery,
 };
 use desk_index::DataReadScope;
 use desk_sys::calendar::Authorization;
 use serde_json::{Value, json};
 
+pub(crate) use crate::builtin_kinds::refused;
+use crate::builtin_kinds::{interval, kind_of, title_of};
 use crate::calendar_items::{self, CALENDAR, INSTANCE, REMINDERS, comparable, seconds};
 use crate::core_connectors::{INSTANCES, status};
 use crate::core_contacts::{CONTACTS, missing};
-use crate::core_sessions::{SESSIONS, SESSIONS_INTERVAL};
+use crate::core_sessions::SESSIONS;
 use crate::handler::{Answer, Core, error, json as answer};
+use crate::mail_items::APPLE_MAIL;
 use crate::time::parse_rfc3339;
-
-/// Between syncs, as the connector default; past two of them an instance loads `stale`.
-const INTERVAL: Duration = Duration::from_secs(900);
 
 /// One built-in connector's instance.
 pub(crate) struct BuiltIn {
@@ -58,6 +58,9 @@ impl Core {
         }
         if self.contacts.is_some() {
             ids.push(CONTACTS);
+        }
+        if self.has_apple_mail() {
+            ids.push(APPLE_MAIL);
         }
         ids
     }
@@ -147,6 +150,8 @@ impl Core {
             None
         } else if id == CONTACTS {
             self.contacts_access()?
+        } else if id == APPLE_MAIL {
+            self.apple_mail_access()?
         } else {
             let calendar = self.calendar.clone().ok_or_else(|| missing(id))?;
             let mut access = calendar.authorization();
@@ -273,22 +278,13 @@ impl Core {
         self.report(id, INSTANCE, ended);
     }
 
-    /// Read the OS calendar or contacts and write what changed since the index's copy.
+    /// Read the OS calendar, contacts or Mail and write what changed since the index's copy.
     fn run_builtin(&self, id: &str) -> Result<(), String> {
         if id == SESSIONS {
             return self.run_sessions();
         }
         let index = self.index().map_err(|e| e.message)?.clone();
         let now = self.clock.now();
-        let fresh = if id == CONTACTS {
-            self.contacts_fresh()?
-        } else {
-            let calendar = self.calendar.clone().ok_or_else(|| missing(id).message)?;
-            if !calendar.authorization().can_read() {
-                return Err(refused(id));
-            }
-            calendar_items::fetch(calendar.as_ref(), id, now)?
-        };
         let source = calendar_items::source(id);
         let mut existing = BTreeMap::new();
         let mut cursor: Option<String> = None;
@@ -308,6 +304,17 @@ impl Core {
                 break;
             }
         }
+        let fresh = if id == CONTACTS {
+            self.contacts_fresh()?
+        } else if id == APPLE_MAIL {
+            self.apple_mail_fresh(&existing)?
+        } else {
+            let calendar = self.calendar.clone().ok_or_else(|| missing(id).message)?;
+            if !calendar.authorization().can_read() {
+                return Err(refused(id));
+            }
+            calendar_items::fetch(calendar.as_ref(), id, now)?
+        };
         let (upserted, removed) = calendar_items::changes(&existing, fresh, &rfc3339(now))?;
         if !upserted.is_empty() {
             index.upsert(&upserted).map_err(|e| e.message)?;
@@ -354,47 +361,4 @@ impl Core {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-}
-
-/// How long a built-in waits between syncs.
-fn interval(id: &str) -> Duration {
-    if id == SESSIONS {
-        SESSIONS_INTERVAL
-    } else {
-        INTERVAL
-    }
-}
-
-/// What a built-in is called where connectors are listed.
-fn title_of(id: &str) -> &'static str {
-    match id {
-        CALENDAR => "Calendar",
-        REMINDERS => "Reminders",
-        CONTACTS => "Contacts",
-        _ => "Agent sessions",
-    }
-}
-
-/// The item kind a built-in brings in.
-fn kind_of(id: &str) -> ItemKind {
-    match id {
-        CALENDAR => ItemKind::Event,
-        REMINDERS => ItemKind::Task,
-        CONTACTS => ItemKind::Person,
-        _ => ItemKind::Record,
-    }
-}
-
-/// Why a built-in cannot read, and where the person changes it.
-pub(crate) fn refused(id: &str) -> String {
-    let what = match id {
-        CALENDAR => "Calendars",
-        CONTACTS => "Contacts",
-        _ => "Reminders",
-    };
-    format!(
-        "macOS does not let endue read {}: allow it in System Settings, Privacy & Security, {what}, \
-         then sync again",
-        what.to_lowercase()
-    )
 }

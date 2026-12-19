@@ -259,6 +259,7 @@ pub fn boot(input: BootInput) -> Booted {
             core.install_app(&dir, false);
         }
         core.install_market_apps();
+        core.install_temporary_apps();
     });
     // Hot reload leaves user themes to the themes watch, so each change is announced once.
     let apps = core.watch_apps().ok();

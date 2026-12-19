@@ -1,5 +1,6 @@
 {
   "arrange.strip": "Arrange windows",
+  "arrange.word": "Arrange",
   "arrange.tile": "Tile windows",
   "arrange.cascade": "Cascade windows",
   "arrange.spread": "Spread windows out",
@@ -52,5 +53,14 @@
   "arrange.madeRoom": "Put “{window}” beside “{under}”",
   "arrange.overlap": "“{window}” and “{under}” overlap",
   "arrange.putBeside": "Put beside",
-  "arrange.undo": "Undo"
+  "arrange.undo": "Undo",
+  "arrange.pile": "Put the hidden windows side by side",
+  "arrange.pileAsk": "{count} windows are hidden. Put them side by side?",
+  "arrange.pileTidy": "Side by side",
+  "arrange.pileLeave": "Leave them",
+  "arrange.pileTidied": "Put {count} windows side by side",
+  "arrange.pileAlways": "Don't ask next time",
+  "arrange.body": "Where a window is drawn",
+  "arrange.notYours": "An app can ask only where its own windows are",
+  "arrange.bodyOut": "That window is in an OS window of its own: put it back on the desk first"
 }

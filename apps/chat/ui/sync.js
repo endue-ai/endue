@@ -105,25 +105,23 @@ export function createSync({ state: s, actions, load, surface, say, render }) {
    * @param {Action} action
    * @param {Record<string, unknown>} args
    * @param {string} done the sentence for the status line when it went
+   * @param {boolean} [quiet] the page's own change (read on open): a refusal is not said
    */
-  const change = async (messages, after, action, args, done) => {
+  const change = async (messages, after, action, args, done, quiet = false) => {
     const [first] = messages;
     if (!first) return;
     if (after.length === 0) for (const m of messages) dropped(m.source, m.id);
     for (const item of after) apply(item);
     show();
     try {
-      const result = await actions.run(first.source.connector, action, {
-        instance: first.source.instance,
-        channel: first.channel,
-        ...args,
-      });
+      const target = { instance: first.source.instance, channel: first.channel, ...args };
+      const result = await actions.run(first.source.connector, action, target, quiet);
       say(done);
       return result;
     } catch (error) {
       for (const m of messages) apply(m.item);
       show();
-      say(wording(error));
+      if (!quiet) say(wording(error));
       throw error;
     }
   };

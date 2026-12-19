@@ -1,0 +1,360 @@
+{
+  "id": "endue.chat-accounts",
+  "name": "Chat accounts",
+  "version": "0.1.0",
+  "kind": "connector",
+  "messages": "messages",
+  "description": "Chat from the Slack, Telegram and Mattermost accounts connected to your endue account, for the desk's Chat: the recent messages of their conversations, and sending, reacting, marking read, editing and deleting through them.",
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.chat-accounts.chat.send",
+        "title": "Send a chat message",
+        "titleMessage": "command.chat.send",
+        "description": "Post a message in one conversation of a chat account, or a reply in a thread.",
+        "keywords": ["chat", "send", "post", "reply"],
+        "irreversible": true,
+        "risk": "send",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "channel", "text"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "channel": {
+              "type": "string",
+              "description": "The conversation, by its id in raw.channel."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            },
+            "thread": {
+              "type": "string",
+              "description": "The thread's root message, to reply in it."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.chat-accounts.chat.react",
+        "title": "React to a chat message",
+        "titleMessage": "command.chat.react",
+        "description": "Add or take back an emoji reaction on a message; others see it.",
+        "keywords": ["chat", "react", "emoji"],
+        "irreversible": true,
+        "risk": "send",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "channel", "id", "emoji", "on"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "channel": {
+              "type": "string",
+              "description": "The conversation, by its id in raw.channel."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message, by its item id."
+            },
+            "emoji": {
+              "type": "string",
+              "minLength": 1
+            },
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.chat-accounts.chat.read",
+        "title": "Mark a conversation read",
+        "titleMessage": "command.chat.read",
+        "description": "Mark a conversation read up to a message.",
+        "keywords": ["chat", "read", "unread"],
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "channel", "id"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "channel": {
+              "type": "string",
+              "description": "The conversation, by its id in raw.channel."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message, by its item id."
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.chat-accounts.chat.edit",
+        "title": "Edit a chat message",
+        "titleMessage": "command.chat.edit",
+        "description": "Change the text of one of your own messages; others see the change.",
+        "keywords": ["chat", "edit"],
+        "irreversible": true,
+        "risk": "send",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "channel", "id", "text"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "channel": {
+              "type": "string",
+              "description": "The conversation, by its id in raw.channel."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message, by its item id."
+            },
+            "text": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.chat-accounts.chat.delete",
+        "title": "Delete a chat message",
+        "titleMessage": "command.chat.delete",
+        "description": "Delete one of your own messages for everyone.",
+        "keywords": ["chat", "delete"],
+        "irreversible": true,
+        "risk": "destructive",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "channel", "id"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "channel": {
+              "type": "string",
+              "description": "The conversation, by its id in raw.channel."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message, by its item id."
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "connector": {
+    "binding": "endue",
+    "auth": {
+      "kind": "endue"
+    },
+    "resources": [
+      {
+        "kind": "message",
+        "actions": [
+          "endue.chat-accounts.chat.send",
+          "endue.chat-accounts.chat.react",
+          "endue.chat-accounts.chat.read",
+          "endue.chat-accounts.chat.edit",
+          "endue.chat-accounts.chat.delete"
+        ]
+      }
+    ],
+    "sync": {
+      "mode": "pull",
+      "intervalSeconds": 120
+    },
+    "endue": {
+      "tools": ["chat_read", "chat_send", "chat_update", "chat_delete"],
+      "requests": [
+        {
+          "tool": "chat_read",
+          "arguments": {
+            "operation": {
+              "const": "recent"
+            },
+            "limit": {
+              "const": 50
+            },
+            "cursor": {
+              "page": true
+            }
+          },
+          "items": "/items",
+          "next": "/next_cursor",
+          "maxPages": 4,
+          "map": "message"
+        }
+      ],
+      "maps": {
+        "message": {
+          "kind": "message",
+          "fields": {
+            "id": "/id",
+            "title": {
+              "pointer": "/text",
+              "before": "\n",
+              "default": ""
+            },
+            "body": "/text",
+            "from": {
+              "object": {
+                "name": "/author/name"
+              }
+            },
+            "receivedAt": "/created_at",
+            "updatedAt": {
+              "first": ["/edited_at", "/created_at"]
+            },
+            "unread": {
+              "pointer": "/unread",
+              "default": false
+            },
+            "thread": "/thread_id",
+            "deepLink": "/url",
+            "raw": {
+              "object": {
+                "channel": "/channel/id",
+                "channelName": "/channel/name",
+                "channelKind": "/channel/kind",
+                "platform": {
+                  "instance": "type"
+                },
+                "account": {
+                  "instance": "title"
+                },
+                "workspace": "/workspace",
+                "topic": "/channel/topic",
+                "self": "/self",
+                "mentioned": "/mentioned",
+                "replyCount": "/reply_count",
+                "broadcast": "/broadcast",
+                "reactions": "/reactions",
+                "attachments": "/attachments",
+                "editedAt": "/edited_at",
+                "pinned": "/pinned",
+                "bot": "/author/bot",
+                "handle": "/author/handle",
+                "cut": "/text_truncated"
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "endue.chat-accounts.chat.send": {
+          "tool": "chat_send",
+          "risk": "send",
+          "arguments": {
+            "operation": {
+              "const": "post"
+            },
+            "channel": {
+              "arg": "channel"
+            },
+            "text": {
+              "arg": "text"
+            },
+            "thread_id": {
+              "arg": "thread"
+            }
+          }
+        },
+        "endue.chat-accounts.chat.react": {
+          "tool": "chat_send",
+          "risk": "send",
+          "arguments": {
+            "operation": {
+              "const": "react"
+            },
+            "channel": {
+              "arg": "channel"
+            },
+            "id": {
+              "arg": "id"
+            },
+            "emoji": {
+              "arg": "emoji"
+            },
+            "on": {
+              "arg": "on"
+            }
+          }
+        },
+        "endue.chat-accounts.chat.read": {
+          "tool": "chat_update",
+          "risk": "write",
+          "arguments": {
+            "operation": {
+              "const": "read"
+            },
+            "channel": {
+              "arg": "channel"
+            },
+            "id": {
+              "arg": "id"
+            }
+          }
+        },
+        "endue.chat-accounts.chat.edit": {
+          "tool": "chat_send",
+          "risk": "send",
+          "arguments": {
+            "operation": {
+              "const": "edit"
+            },
+            "channel": {
+              "arg": "channel"
+            },
+            "id": {
+              "arg": "id"
+            },
+            "text": {
+              "arg": "text"
+            }
+          }
+        },
+        "endue.chat-accounts.chat.delete": {
+          "tool": "chat_delete",
+          "risk": "destructive",
+          "arguments": {
+            "operation": {
+              "const": "delete"
+            },
+            "channel": {
+              "arg": "channel"
+            },
+            "id": {
+              "arg": "id"
+            }
+          }
+        }
+      },
+      "budget": 8
+    }
+  }
+}

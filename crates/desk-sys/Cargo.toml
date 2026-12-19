@@ -511,6 +511,10 @@ name = "scripting_apps"
 required-features = ["scripting"]
 
 [[test]]
+name = "scripting_mail_inbox"
+required-features = ["scripting"]
+
+[[test]]
 name = "documents"
 required-features = ["documents"]
 

@@ -10,10 +10,11 @@
 use std::time::Instant;
 
 use desk_bridge::{LogLevel, MemoryStep};
-use desk_intent::{MET_SURE, language_of, met, met_request};
+use desk_intent::{Asked, MET_SURE, ask_within, language_of, met, met_request};
 use serde_json::{Map, json};
 
 use crate::core_attention::RUNTIME;
+use crate::core_quick::DEADLINE;
 use crate::handler::Core;
 
 impl Core {
@@ -33,10 +34,16 @@ impl Core {
         };
         let ran: Vec<(&str, bool)> = steps.iter().map(|s| (s.command.as_str(), s.ok)).collect();
         let started = Instant::now();
-        let likely = decide
-            .decide(&met_request(line, &ran, answer))
-            .ok()
-            .and_then(|decision| met(&decision));
+        // Her words wait at most the quick path's deadline; the call goes on past it.
+        let asked = ask_within(&decide, met_request(line, &ran, answer), DEADLINE);
+        let decision = match asked {
+            Asked::Came(Ok(decision)) => Some(decision),
+            Asked::Came(Err(_)) | Asked::Late => None,
+        };
+        if let Some(decision) = &decision {
+            self.heard(decision);
+        }
+        let likely = decision.and_then(|decision| met(&decision));
         let sure = likely.is_some_and(|likely| likely >= MET_SURE);
         let mut fields = Map::new();
         fields.insert("quickTurn".to_owned(), json!(turn));

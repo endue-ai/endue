@@ -596,5 +596,20 @@
   "settingsUi.erisIslandsRoomOff": "그대로 두기",
   "settingsUi.erisIslandsRoomAsk": "묻고 하기",
   "settingsUi.erisIslandsRoomTell": "알리고 하기",
-  "settingsUi.erisIslandsRoomQuiet": "조용히 하기"
+  "settingsUi.erisIslandsRoomQuiet": "조용히 하기",
+  "settingsUi.erisIslandsPile": "창이 쌓였을 때",
+  "settingsUi.erisIslandsPileHint": "창이 열릴 때 보이는 창 중 세 개 이상이 다른 창 뒤에 거의 가려져 있으면, 쓰는 창을 가장 크게 해서 나란히 놓을 수 있어요. “아까대로”라고 하면 되돌려요.",
+  "settingsUi.erisIslandsPileOff": "그대로 두기",
+  "settingsUi.erisIslandsPileAsk": "먼저 묻기",
+  "settingsUi.erisIslandsPileTidy": "나란히 놓고 알려 주기",
+  "settingsUi.edgesGroup": "데스크 가장자리",
+  "settingsUi.edges": "가장자리 버튼",
+  "settingsUi.edgesHint": "한 곳에 하나씩: 작업은 오른쪽 줄의 ‘작업’에서(Eris 작업과 Fleet 포함), 알림은 오른쪽 줄에서, 앱 열기는 에이전트 바 위에서, 데스크톱은 오른쪽 위에서 봐요. 모두 보이기를 고르면 종, 작업 버튼, Fleet, 진행 칩, 왼쪽 아래 앱 버튼도 함께 보여요.",
+  "settingsUi.edgesOne": "한 곳에 하나씩",
+  "settingsUi.edgesAll": "모두 보이기",
+  "settingsUi.names": "버튼 이름",
+  "settingsUi.namesHint": "왼쪽 바의 버튼과 창 정리 아래에 이름을 적어 아이콘을 눈으로 익히게 해요. 이름은 툴팁에도 늘 나와요.",
+  "settingsUi.namesWeek": "처음 7일",
+  "settingsUi.namesAlways": "항상",
+  "settingsUi.namesOff": "끄기"
 }

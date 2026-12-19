@@ -1,7 +1,8 @@
 /**
  * What opens beside a rail tile (ADR 0710): the same thing, larger, with its controls. The clock:
  * today's events and a timer to start; a timer: each one with Cancel; the work in progress: each
- * task and run; the sound: quieter, louder, mute and the tracks; the battery and Wi-Fi: the
+ * task (a press opens its agent) and run, and with each thing in one place (ADR 0816) Eris's work
+ * and Fleet's, with the ways to her task panel and Fleet; the sound: quieter, louder, mute and the tracks; the battery and Wi-Fi: the
  * battery's time left, Wi-Fi, Bluetooth, light or dark, and the System app. A control shows only
  * where its command is there to run; a command that fails says so in a notice (gesture.ts).
  */
@@ -9,14 +10,17 @@ import { arrangeIcon } from "../arrange/icons";
 import { arrangeActions, runArrange } from "../arrange/menu";
 import { runGesture } from "../gesture";
 import { ADD as ADD_PROMISE, CANCEL as CANCEL_PROMISE } from "../promise/commands";
-import { agentName, isOpen } from "../system/agents";
+import { agentName, isOpen, selectAgent } from "../system/agents";
 import type { ShellCtx } from "./context";
 import type { CopyKey } from "./copy";
 import { type Child, h } from "./dom";
+import { oneEdge } from "./edges";
 import { icon } from "./icons";
 import type { RailSources } from "./rail-sources";
 import { leftOf, timeOf } from "./rail-tiles";
 import type { DeskState, RailId } from "./state";
+import { herWork } from "./task-detail";
+import { TASKS_COMMAND } from "./task-panel";
 
 /** The timers the clock's card offers, in minutes. */
 export const TIMER_MINUTES = [5, 25, 50] as const;
@@ -116,22 +120,33 @@ function timerCard(deps: CardDeps): Child[] {
 
 function progressCard(deps: CardDeps, s: DeskState): Child[] {
   const { tr, has, run, button, actions } = card(deps);
+  const { ctx } = deps;
   const now = deps.sources.facts().now;
-  const tasks = s.tasks
-    .filter(isOpen)
-    .map((t) =>
-      row(
-        h("span", { class: `dot ${t.status === "working" ? "dot-active" : "dot-idle"}` }),
-        text(t.goal ?? agentName(s, t.targetAgentId)),
-        muted(
-          t.status === "working"
-            ? t.progress === undefined
-              ? tr("statusWorking")
-              : `${Math.round(t.progress * 100)}%`
-            : tr(t.status === "input_required" ? "statusInputRequired" : "statusSubmitted"),
-        ),
+  // With each thing in one place (ADR 0816), her work and Fleet's are here too.
+  const one = oneEdge(ctx.runtime.settings);
+  const tasks = s.tasks.filter(isOpen).map((t) =>
+    h(
+      "button",
+      {
+        class: "pop-row menu-item rail-work-row",
+        type: "button",
+        "data-key": `rail-work-${t.id}`,
+        onClick: () => {
+          ctx.store.set({ popover: null });
+          selectAgent(ctx, t.targetAgentId);
+        },
+      },
+      h("span", { class: `dot ${t.status === "working" ? "dot-active" : "dot-idle"}` }),
+      text(t.goal ?? agentName(s, t.targetAgentId)),
+      muted(
+        t.status === "working"
+          ? t.progress === undefined
+            ? tr("statusWorking")
+            : `${Math.round(t.progress * 100)}%`
+          : tr(t.status === "input_required" ? "statusInputRequired" : "statusSubmitted"),
       ),
-    );
+    ),
+  );
   const runs = s.localRuns
     .filter((r) => r.state === "running")
     .map((r) =>
@@ -143,12 +158,40 @@ function progressCard(deps: CardDeps, s: DeskState): Child[] {
         muted(leftOf(now - Date.parse(r.startedAt))),
       ),
     );
+  const her = one ? herWork(s.erisTasks, s.helpers) : { waiting: 0, working: 0 };
+  const fleet = one && s.fleet.on ? s.fleet.total : 0;
+  const hers =
+    her.waiting || her.working
+      ? row(
+          h("span", { class: `dot ${her.waiting ? "dot-warning" : "dot-active"}` }),
+          text(tr("cardHerWork")),
+          muted(tr("cardHerCount", { r: her.working, w: her.waiting })),
+        )
+      : null;
+  const needs = fleet
+    ? row(h("span", { class: "dot dot-warning" }), text(tr("fleetNeeds", { n: fleet })))
+    : null;
+  const empty =
+    one && !tasks.length && !runs.length && !hers && !needs
+      ? row(h("span", { class: "pop-muted rail-empty" }, tr("cardNoWork")))
+      : null;
   return [
+    hers,
     ...tasks,
     ...runs,
-    has("desk.fleet.open")
-      ? actions(button("rail-fleet", tr("cardFleet"), () => run("desk.fleet.open")))
-      : null,
+    needs,
+    empty,
+    actions(
+      one && has(TASKS_COMMAND)
+        ? button("rail-her-tasks", tr("cardHerTasks"), () => {
+            ctx.store.set({ popover: null });
+            run(TASKS_COMMAND);
+          })
+        : null,
+      has("desk.fleet.open")
+        ? button("rail-fleet", tr("cardFleet"), () => run("desk.fleet.open"))
+        : null,
+    ),
   ];
 }
 

@@ -116,7 +116,7 @@
       "additionalProperties": false
     },
     "AppRemoveRequest": {
-      "description": "Remove an app a market installed: its folder, its grants and its lock line.",
+      "description": "Remove an app a market installed, or one inside local. in the local apps folder (app.save's, temporary or kept, or one copied there): its folder, its grants and its lock line.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },

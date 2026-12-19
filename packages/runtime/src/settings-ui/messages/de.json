@@ -596,5 +596,20 @@
   "settingsUi.erisIslandsRoomOff": "So lassen",
   "settingsUi.erisIslandsRoomAsk": "Erst fragen",
   "settingsUi.erisIslandsRoomTell": "Verschieben und Bescheid sagen",
-  "settingsUi.erisIslandsRoomQuiet": "Still verschieben"
+  "settingsUi.erisIslandsRoomQuiet": "Still verschieben",
+  "settingsUi.erisIslandsPile": "Wenn sich Fenster stapeln",
+  "settingsUi.erisIslandsPileHint": "Wenn sich ein Fenster öffnet und drei oder mehr sichtbare Fenster fast ganz hinter anderen liegen, kann der Desk sie nebeneinander legen, das benutzte Fenster am größten. „Wie vorhin“ stellt sie zurück.",
+  "settingsUi.erisIslandsPileOff": "So lassen",
+  "settingsUi.erisIslandsPileAsk": "Zuerst fragen",
+  "settingsUi.erisIslandsPileTidy": "Nebeneinander legen und Bescheid sagen",
+  "settingsUi.edgesGroup": "Ränder des Desks",
+  "settingsUi.edges": "Knöpfe an den Rändern",
+  "settingsUi.edgesHint": "Alles an einem Ort: die Arbeit in der Kachel Arbeit der rechten Leiste, mit den Aufgaben von Eris und Fleet; Mitteilungen in der Leiste; Apps öffnen über der Agentenleiste; Desktops oben rechts. Alles zeigen zeigt auch die Glocke, den Aufgabenknopf, Fleet, die laufenden Chips und den Starter unten links.",
+  "settingsUi.edgesOne": "Alles an einem Ort",
+  "settingsUi.edgesAll": "Alles zeigen",
+  "settingsUi.names": "Namen der Schaltflächen",
+  "settingsUi.namesHint": "Ein Wort unter jeder Schaltfläche der linken Leisten und unter Ordnen, damit man die Symbole auf einen Blick lernt. Die Tooltips nennen sie ohnehin.",
+  "settingsUi.namesWeek": "Erste Woche",
+  "settingsUi.namesAlways": "Immer",
+  "settingsUi.namesOff": "Aus"
 }

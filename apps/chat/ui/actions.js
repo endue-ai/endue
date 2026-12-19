@@ -4,6 +4,7 @@
 // provides `acme.slack.chat.send`, `.chat.react`, `.chat.read`, `.chat.edit` and `.chat.delete`;
 // views, Eris and agents run the same ids. Every failure is an Error whose message is the
 // sentence the person reads.
+import { createKey } from "./key.js";
 import { safeHref } from "./markup.js";
 import { englishOr, Said, t } from "./say.js";
 import { NO_CONNECTOR } from "./state.js";
@@ -73,6 +74,7 @@ export const actionId = (/** @type {string} */ connector, /** @type {Action} */ 
 
 /** @param {Pick<AppContext, "bridge" | "commands" | "data">} ctx */
 export function createActions({ bridge, commands, data }) {
+  const key = createKey(bridge);
   let asked = false;
 
   /** The installed connectors that bring messages, by name, connected or not; none when unknown. */
@@ -193,9 +195,12 @@ export function createActions({ bridge, commands, data }) {
      * @param {string} connector
      * @param {Action} action
      * @param {Record<string, unknown>} args
+     * @param {boolean} [quiet] done by the page itself (read on open): the key is not widened
      */
-    run: async (connector, action, args) => {
+    run: async (connector, action, args, quiet = false) => {
       const id = actionId(connector, action);
+      if (!(await key.ready(connector, action, !quiet)))
+        throw new Said("keyNotYet", {}, "The endue account's chat is read only for now.");
       try {
         return await commands.run(id, args);
       } catch (error) {

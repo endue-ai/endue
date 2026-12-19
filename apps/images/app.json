@@ -11,7 +11,12 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.changed", "desk.files.open", "desk.buffers.close"]
+      "ids": [
+        "desk.files.changed",
+        "desk.files.open",
+        "desk.buffers.close",
+        "desk.files.recent-here"
+      ]
     },
     {
       "permission": "shell:open",

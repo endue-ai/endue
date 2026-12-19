@@ -322,5 +322,20 @@
   "shell.taskSplitText": "In {count} Teile aufgeteilt, gleichzeitig · {ended} fertig",
   "shell.taskSumQueuedText": "Beginnt, wenn alle Teile fertig sind",
   "shell.taskStartedAt": "Begonnen um {time}",
-  "shell.taskHeadWaiting": "{n} zu entscheiden"
+  "shell.taskHeadWaiting": "{n} zu entscheiden",
+  "shell.tryLabel": "Sätze zum Ausprobieren mit Eris",
+  "shell.tryLead": "Sagen Sie doch",
+  "shell.tryAbilities": "Was kannst du?",
+  "shell.tryScreenshot": "Mach einen Screenshot",
+  "shell.tryQuieter": "Leiser",
+  "shell.tryClose": "Keine Sätze zum Ausprobieren mehr zeigen",
+  "shell.dayMorning": "Tageskarte: Jeden Morgen öffnen oder nicht",
+  "shell.tileWork": "Arbeit",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "{r} laufen · {w} warten",
+  "shell.cardNoWork": "Nichts läuft gerade",
+  "shell.cardHerTasks": "Aufgaben von Eris",
+  "shell.bar.agentWord": "Agent",
+  "shell.bar.spaceWord": "Space",
+  "shell.bar.browseWord": "Finden"
 }

@@ -12,7 +12,7 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.apps.open"]
+      "ids": ["desk.apps.open", "desk.apps.names"]
     },
     {
       "permission": "ui:notify"

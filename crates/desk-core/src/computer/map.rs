@@ -43,7 +43,9 @@ pub(crate) fn app(app: App) -> ComputerApp {
     }
 }
 
+/// A window in the bridge's shape; the desk's own (the core runs in the desk's process) say so.
 pub(crate) fn window(window: Window) -> ComputerWindow {
+    let desk = (window.pid == crate::eris_front::desk_pid()).then_some(true);
     ComputerWindow {
         id: u64::from(window.id),
         pid: i64::from(window.pid),
@@ -53,6 +55,7 @@ pub(crate) fn window(window: Window) -> ComputerWindow {
         bounds: rect(window.bounds),
         layer: i64::from(window.layer),
         on_screen: window.on_screen,
+        desk,
     }
 }
 

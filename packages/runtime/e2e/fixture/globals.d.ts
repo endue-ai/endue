@@ -26,6 +26,8 @@ declare global {
     __deskStore: Record<string, unknown>;
     /** The onboarding fixture's open microphone question (?mic=ask): the person's answer to it. */
     __deskMic?: (granted: boolean) => void;
+    /** What the first run asked of "Start as suggested" (onboarding.ts, ?setup), in order. */
+    __deskSetup?: [string, unknown][];
     /** The shell fixture's handle (shell.html). */
     __shell: {
       desk: Desk;

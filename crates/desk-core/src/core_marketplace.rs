@@ -3,7 +3,7 @@
 //! app:manage. A view or app bundle lands in the market folder with a record beside it (the
 //! market, the URL, the version, the sha256 and the permissions granted), which apps.lock reads as
 //! `url:` and the next start grants again. Themes and design systems go through theme.import. Code
-//! installs only from the endue index.
+//! installs only from the endue index. app.remove takes a `local.` app of the folder too (ADR 0807).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -192,6 +192,10 @@ impl Core {
         self.check_market(caller, params.scope)?;
         let id = params.app;
         if self.market_record(&id).is_none() {
+            // One app.save wrote (or a person copied in) goes with its folder (ADR 0807).
+            if self.remove_local(&id)? {
+                return answer(AppRemoveResult {});
+            }
             if self.app(&id).is_some() {
                 let why = format!("{id} was not installed from a market");
                 return Err(error(ErrorCode::InvalidParams, why));
@@ -354,7 +358,7 @@ impl Core {
         urls
     }
 
-    fn market_record(&self, id: &str) -> Option<Record> {
+    pub(crate) fn market_record(&self, id: &str) -> Option<Record> {
         let dir = self.market.dir.as_ref()?;
         let text = fs::read(self.record_file(dir, id)).ok()?;
         serde_json::from_slice(&text).ok()
@@ -372,7 +376,7 @@ impl Core {
         dir.join(RECORDS).join(format!("{id}.json"))
     }
 
-    fn market_dir(&self) -> Result<PathBuf, BridgeError> {
+    pub(crate) fn market_dir(&self) -> Result<PathBuf, BridgeError> {
         let dir = self.market.dir.clone();
         dir.ok_or_else(|| {
             error(

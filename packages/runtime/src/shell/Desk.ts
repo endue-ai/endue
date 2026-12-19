@@ -14,11 +14,14 @@ import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountDayMorning } from "../day/morning";
 import { mountAbilities } from "../eris/abilities";
 import { mountAccessOffer } from "../eris/access-offer";
 import { mountAnswers } from "../eris/answers";
 import { mountAsks } from "../eris/ask-mount";
+import { mountBack } from "../eris/back";
 import { type ErisHandle, mountEris } from "../eris/Eris";
+import { mountFirstSetup } from "../eris/first-setup";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
@@ -26,11 +29,13 @@ import { mountMarks } from "../eris/marks";
 import { mountOutside } from "../eris/outside-threads";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
+import { mountSetupGuide } from "../eris/setup-guide";
 import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
 import { threadsOf } from "../eris/threads-mount";
 import { mountUndo } from "../eris/undo";
 import { mountErisCard } from "../eris-card/commands";
+import { mountErisMake } from "../eris-make/commands";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
@@ -76,7 +81,9 @@ import type { ShellCtx } from "./context";
 import { type Lang, t } from "./copy";
 import { defineDeskView } from "./desk-view";
 import { h, listen } from "./dom";
+import { mountEdges } from "./edges";
 import { keepShell, syncProfiles } from "./link";
+import { mountNames } from "./names";
 import { mountPan } from "./Pan";
 import { paneViews } from "./panes";
 import { mountRail } from "./Rail";
@@ -295,8 +302,9 @@ export function mountDesk(options: DeskOptions): Desk {
     mountSurfaces(modeLayer, ctx, options.windowPages),
   );
 
-  // A window that fills the app sends the desk's chrome past its edges (ADR 0221).
-  parts.push(mountAway(root, ctx));
+  // A window that fills the app sends the desk's chrome past its edges (ADR 0221); on them, each
+  // thing keeps one place (ADR 0816), and a new desk's first week names their buttons (ADR 0817).
+  parts.push(mountAway(root, ctx), mountEdges(root, settings), mountNames(root, ctx, options.core));
   // desk.language chosen while the desk runs: the shell's words follow at once.
   // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
   parts.push(
@@ -331,6 +339,8 @@ export function mountDesk(options: DeskOptions): Desk {
     }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // Each morning the Today card comes first, read from the person's own sources (ADR 0813).
+    mountDayMorning(ctx),
     // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
@@ -353,6 +363,12 @@ export function mountDesk(options: DeskOptions): Desk {
     mountAccessOffer(ctx, options.core),
     // "Eris 설정": a walk through the permissions that are off, offered once (ADR 0644).
     mountSetupWalk(ctx, options.core),
+    // After the first run, the walk through the permissions that goes on by itself (ADR 0813).
+    mountSetupGuide(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
+    // The first run's "Start as suggested": what is here, and one press for it (ADR 0809).
+    mountFirstSetup(ctx, options.core),
+    // Back at the desk: one card of what happened while away, and "continue" (ADR 0812).
+    mountBack(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),
@@ -360,6 +376,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountProtocols(ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
+    // Apps and sketches she makes with the desk's own tools, whatever brain answers (ADR 0807).
+    mountErisMake(ctx, options.core),
     // The threads of her work: one per place each of her tasks goes to (ADR 0760).
     threadsOf(ctx, root),
     // Those that leave the desk, which the shell draws on over other apps (ADR 0790).

@@ -322,5 +322,20 @@
   "shell.taskSplitText": "拆成 {count} 路同时进行 · 已完成 {ended} 路",
   "shell.taskSumQueuedText": "所有分路结束后开始",
   "shell.taskStartedAt": "{time} 开始",
-  "shell.taskHeadWaiting": "待你决定 {n}"
+  "shell.taskHeadWaiting": "待你决定 {n}",
+  "shell.tryLabel": "可以对 Eris 说的话",
+  "shell.tryLead": "试着说",
+  "shell.tryAbilities": "你能做什么？",
+  "shell.tryScreenshot": "截个图",
+  "shell.tryQuieter": "调低音量",
+  "shell.tryClose": "不再显示可说的话",
+  "shell.dayMorning": "今日卡片：是否每天早上打开",
+  "shell.tileWork": "任务",
+  "shell.cardHerWork": "Eris",
+  "shell.cardHerCount": "进行 {r} · 等待 {w}",
+  "shell.cardNoWork": "没有进行中的任务",
+  "shell.cardHerTasks": "查看 Eris 的任务",
+  "shell.bar.agentWord": "代理",
+  "shell.bar.spaceWord": "空间",
+  "shell.bar.browseWord": "浏览"
 }

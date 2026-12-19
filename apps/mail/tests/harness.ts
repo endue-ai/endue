@@ -29,6 +29,7 @@ const manifest: AppManifest = JSON.parse(
 export { CONNECTOR, INVITE, ME, message, SOURCE, sample } from "./mail-fixtures";
 
 import type { Draft } from "../ui/compose.js";
+import type { ConnectModel } from "../ui/connect.js";
 import { createMail } from "../ui/mail.js";
 import type { Nav, ReaderModel, Row } from "../ui/present.js";
 import type { Measures } from "../ui/shown.js";
@@ -49,6 +50,8 @@ export interface RecordingView {
   composers: Array<{ draft: Draft | null; problems: Error[] }>;
   statuses: string[];
   focused: string[];
+  /** The connect card each time it was drawn; null while the mailbox shows (connect.js). */
+  connects: Array<ConnectModel | null>;
   nav(nav: Nav): void;
   list(rows: Row[], selected: string | null, state: ListState): void;
   reader(model: ReaderModel | null): void;
@@ -56,6 +59,7 @@ export interface RecordingView {
   status(text: string): void;
   focus(where: "list" | "reader" | "composer"): void;
   speak(redraw: () => void): void;
+  connect(model: ConnectModel | null): void;
   /** The latest list, one line per row: `title|people|unread|count`, `*` when flagged. */
   shown(): string[];
   selected(): string | null;
@@ -82,6 +86,7 @@ export function recordingView(): RecordingView {
     composers: [],
     statuses: [],
     focused: [],
+    connects: [],
     nav: (nav) => view.navs.push(nav),
     list: (rows, selected, state) => view.lists.push({ rows, selected, state }),
     reader: (model) => view.readers.push(model),
@@ -89,6 +94,7 @@ export function recordingView(): RecordingView {
     status: (text) => view.statuses.push(text),
     focus: (where) => view.focused.push(where),
     speak: (redraw) => redraw(),
+    connect: (model) => view.connects.push(model),
     shown: () =>
       (view.lists.at(-1)?.rows ?? []).map(
         (row) => `${row.title}|${row.people}|${row.unread}|${row.count}${row.flagged ? "*" : ""}`,

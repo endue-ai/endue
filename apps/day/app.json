@@ -1,0 +1,55 @@
+{
+  "id": "endue.day",
+  "name": "Today",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "description": "A small card of the person's day, read from the desk's index: today's events and whether any overlap, what is due by tonight, and the unread messages with the newest on top. A source not connected yet offers its connection. It opens by itself once each morning (ADR 0813); the desk's full Today view is one press away.",
+  "icon": "sun",
+  "permissions": [
+    {
+      "permission": "data:read",
+      "kinds": ["event", "task", "message"]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.day.morning", "desk.today.open", "desk.connectors.open"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Today",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 560, "height": 620 } }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.day.open",
+        "title": "Today: Open the day card",
+        "titleMessage": "command.open",
+        "keywords": [
+          "today",
+          "day",
+          "morning",
+          "schedule",
+          "agenda",
+          "오늘",
+          "일정",
+          "아침",
+          "할 일"
+        ],
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.day"
+          }
+        }
+      }
+    ]
+  }
+}

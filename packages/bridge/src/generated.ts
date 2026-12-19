@@ -2851,13 +2851,13 @@ export type AccountSettingsGetResult = AccountSettings;
 /** Result of account.settings.update: the settings now. */
 export type AccountSettingsUpdateResult = AccountSettings;
 
-/** What the desk's own key may do with the account's connectors: read (always), publish (send) and delete. publish and delete are asked for the first time the person does such a thing. */
+/** What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing. */
 export type AccountConnectorPower = "read" | "publish" | "delete";
 
 /** active: the connector works. expired: it must be reconnected on endue.ai; the desk cannot reconnect it. */
 export type AccountConnectorState = "active" | "expired";
 
-/** What account.connectors.enable may add to the desk's key: publish (send) or delete. */
+/** What account.connectors.enable may add to the desk's key: publish (send and change) or delete. */
 export type AccountConnectorGrant = "publish" | "delete";
 
 /** One of the account's connectors as the desk's key sees it. expired ones must be reconnected on endue.ai: reconnectUrl is that page. */
@@ -3691,6 +3691,8 @@ export interface AppInfo {
   heldOff?: AppHold;
   /** True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically. */
   autoStart?: boolean;
+  /** True for an app app.save kept for a while only (temporary): the launcher leaves it out, and the core deletes it once it is a week old. */
+  temporary?: boolean;
 }
 
 /** Why an app is off for this run only, whatever its remembered choice says: init (init.yaml's apps.disabled), safe-mode (ADR 0061) or quarantine (its version stopped an earlier start, ADR 0061). Absent when nothing holds it. app.setEnabled ends the hold; desk app sync leaves a held app as it is. */
@@ -3698,6 +3700,37 @@ export type AppHold = "init" | "safe-mode" | "quarantine";
 
 /** ready: the manifest is valid and the entry exists; failed: it cannot run. */
 export type AppStatus = "ready" | "failed";
+
+/** Write a UI app inside local. into the local apps folder and install it at once, no restart: a new app, or a new version of one app.save wrote there before. temporary keeps it in a folder of its own for a week only. */
+export interface AppSaveRequest {
+  id: RequestId;
+  method: "app.save";
+  params: AppSaveParams;
+}
+
+/** Parameters of app.save. */
+export interface AppSaveParams {
+  /** The app's app.json: kind ui, an id inside local. (for example local.todo-list), and an entry among files. An id the desk holds from elsewhere (built in, a market, a dev folder) is already_exists. */
+  manifest: AppManifest;
+  /** The folder's files besides app.json, each path once; 2 MiB of text in all. Left out only to keep a temporary app for good as it is, with this manifest. */
+  files?: AppSaveFile[];
+  /** Keep the app for a week only, apart from the apps the person keeps: app.list marks it temporary, and an app.save of the same id without temporary keeps it for good. */
+  temporary?: boolean;
+  scope: AppManagePermission;
+}
+
+/** One text file of the app, by its path inside the folder. */
+export interface AppSaveFile {
+  /** A relative path with forward slashes, without .. segments; not app.json. */
+  path: string;
+  /** The file's text (UTF-8). */
+  text: string;
+}
+
+/** Result of app.save: the app as installed. */
+export interface AppSaveResult {
+  app: AppInfo;
+}
 
 /** Turn an app on or off. By default the choice is remembered as a manual choice. */
 export interface AppSetEnabledRequest {
@@ -5250,6 +5283,7 @@ export type BridgeRequest =
   | PermPendingRequest
   | AppListRequest
   | AppSetEnabledRequest
+  | AppSaveRequest
   | AppStatsRequest
   | AppProcessesRequest
   | MarketListRequest
@@ -6169,7 +6203,7 @@ export interface ComputerDisplay {
   builtin: boolean;
 }
 
-/** One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. */
+/** One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's. */
 export interface ComputerWindow {
   id: number;
   pid: number;
@@ -6179,6 +6213,7 @@ export interface ComputerWindow {
   bounds: ComputerRect;
   layer: number;
   onScreen: boolean;
+  desk?: boolean;
 }
 
 /** One running application. active is the frontmost one, which receives keyboard input; regular is an ordinary app with a Dock icon and a menu bar. */
@@ -6722,18 +6757,19 @@ export interface ComputerDoResult {
   runId?: string;
 }
 
-/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
 export interface ComputerWindowsActRequest {
   id: RequestId;
   method: "computer.windows.act";
   params: ComputerWindowsActParams;
 }
 
-/** What to do to a window. */
+/** What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first. */
 export type ComputerWindowAct =
   | "frame"
   | "minimize"
   | "restore"
+  | "raise"
   | "full-screen"
   | "exit-full-screen"
   | "close";
@@ -8335,7 +8371,7 @@ export interface AppInstallResult {
   app: AppInfo;
 }
 
-/** Remove an app a market installed: its folder, its grants and its lock line. */
+/** Remove an app a market installed, or one inside local. in the local apps folder (app.save's, temporary or kept, or one copied there): its folder, its grants and its lock line. */
 export interface AppRemoveRequest {
   id: RequestId;
   method: "app.remove";
@@ -15421,6 +15457,7 @@ export interface BridgeMethodMap {
   "perm.pending": { params: PermPendingParams; result: PermPendingResult };
   "app.list": { params: AppListParams; result: AppListResult };
   "app.setEnabled": { params: AppSetEnabledParams; result: AppSetEnabledResult };
+  "app.save": { params: AppSaveParams; result: AppSaveResult };
   "app.stats": { params: AppStatsParams; result: AppStatsResult };
   "app.processes": { params: AppProcessesParams; result: AppProcessesResult };
   "market.list": { params: MarketListParams; result: MarketListResult };
@@ -15998,6 +16035,7 @@ export const BRIDGE_METHODS = [
   "perm.pending",
   "app.list",
   "app.setEnabled",
+  "app.save",
   "app.stats",
   "app.processes",
   "market.list",
