@@ -288,6 +288,15 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     },
     stopRun: (/** @type {string} */ id) => app.runs.stop(id),
     stopAll: () => app.runs.stopAll(),
+    // Agents, the pair's other app, opened as the launcher opens it: turned on when it is off.
+    openPair: async () => {
+      try {
+        await commands.run("desk.apps.open", { app: "endue.agents" });
+      } catch (error) {
+        const why = explain(error);
+        throw new Failure("pairFailed", `Could not open Agents: ${why}`, { why });
+      }
+    },
   };
   return Object.fromEntries(Object.entries(actions).map(([name, fn]) => [name, guard(fn)]));
 }

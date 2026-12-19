@@ -27,7 +27,7 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.palette.pick"]
+      "ids": ["desk.palette.pick", "desk.apps.open"]
     }
   ],
   "surfaces": [

@@ -69,6 +69,8 @@ export function createView(doc, act) {
   // A row picked with the pointer changes what the line acts on.
   doc.querySelector("main")?.addEventListener("click", redraw);
   keysBtn.addEventListener("click", () => showKeys(keysEl.hidden));
+  // Agents, the pair's other app, from the header's quiet button.
+  byId("open-pair").addEventListener("click", () => void act("openPair"));
 
   /** A tab's hover title: its name, then the key that opens it. @type {Record<string, string>} */
   const named = {};
