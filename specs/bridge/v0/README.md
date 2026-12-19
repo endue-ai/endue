@@ -1356,3 +1356,23 @@ then (from the last two minutes). A noted moment holds her next time as `asked`:
 front and its signals holding. **attention.notes** lists the notes, newest first (at most 200), and
 **attention.forget** forgets them all and answers how many went. Notes stay on this computer. Only
 the runtime calls them; every other caller is `forbidden`.
+
+**seen.status** (ADR 0834) says whether the desk keeps what is on screen (`on`, the desk setting
+`eris.seen`, off until the person turns it on), how many moments it holds (`kept`, from `oldest` to
+`newest`), its size on disk (`bytes`) and how many `days` a moment stays after it was last on screen
+(7). While it is on, the desk reads the text of the window in front over accessibility (never a
+picture) once it has been in front for a moment, at most once every 5 s and the same window again
+only after the person's input, and keeps it with its app, window, page and time on this computer.
+Password managers, banking apps, private browser windows, the desk itself, the apps in
+`eris.seen-skip` or `eris.context-skip`, secure fields, and the whole window while a password field
+has the focus are never read; card numbers are kept as dots. **seen.search** finds moments by their
+`words` (any of them, inside longer words too, Korean included), within `since` and `until` and one
+`app`, the ones holding the most words first, then the latest: each `hit` names when (`at`, `until`),
+the `app`, the `window`, the `page` without its query, the `words` found, the `snippet` around them
+and the `amount` of money nearest to them, and `cheapest` names the hit with the lowest amount when
+places show different ones. **seen.forget** forgets what was on screen in the last `minutes`, or
+`all`, and answers how many moments went; nothing older than 7 days is ever answered, and it is
+deleted within the hour. **seen.show** takes the person back to a moment: its window brought forward,
+else its page opened again (http and https only), else a window of its app with its title, else its
+app (`shown`); `not_found` when the moment is gone, `unsupported` on a desk without computer use. Only
+the runtime calls them; every other caller is `forbidden`.

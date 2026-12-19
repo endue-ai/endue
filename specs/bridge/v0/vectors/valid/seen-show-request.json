@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "take me there",
+  "instance": { "id": 5, "method": "seen.show", "params": { "id": 57 } }
+}

@@ -413,7 +413,11 @@
         { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" },
         { "$ref": "attention.schema.json#/$defs/AttentionNoteRequest" },
         { "$ref": "attention.schema.json#/$defs/AttentionNotesRequest" },
-        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" }
+        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" },
+        { "$ref": "seen.schema.json#/$defs/SeenStatusRequest" },
+        { "$ref": "seen.schema.json#/$defs/SeenSearchRequest" },
+        { "$ref": "seen.schema.json#/$defs/SeenForgetRequest" },
+        { "$ref": "seen.schema.json#/$defs/SeenShowRequest" }
       ]
     },
     "BridgeResponse": {

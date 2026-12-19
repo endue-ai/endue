@@ -5606,7 +5606,11 @@ export type BridgeRequest =
   | AttentionGetRequest
   | AttentionNoteRequest
   | AttentionNotesRequest
-  | AttentionForgetRequest;
+  | AttentionForgetRequest
+  | SeenStatusRequest
+  | SeenSearchRequest
+  | SeenForgetRequest
+  | SeenShowRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -10065,6 +10069,120 @@ export interface SearchOpenRequest {
   id: RequestId;
   method: "search.open";
   params: SearchOpenParams;
+}
+
+/** One moment kept: a window's text as it was on screen from at until until. */
+export type SeenId = number;
+
+/** Whether the desk keeps what is on screen now, and how much it holds. Only the runtime may call it. */
+export interface SeenStatusRequest {
+  id: RequestId;
+  method: "seen.status";
+  params: SeenStatusParams;
+}
+
+/** Parameters of seen.status. */
+export type SeenStatusParams = Record<string, never>;
+
+/** Result of seen.status: on is the desk setting eris.seen; kept counts the moments held, from oldest (when the first appeared) to newest (when the last was on screen); bytes is the size of the store on disk; days is how long a moment is kept after it was last on screen. */
+export interface SeenStatusResult {
+  on: boolean;
+  kept: number;
+  oldest?: string;
+  newest?: string;
+  bytes: number;
+  days: number;
+}
+
+/** The moments whose words match, the ones holding the most of them first, then the latest. Only the runtime may call it. */
+export interface SeenSearchRequest {
+  id: RequestId;
+  method: "seen.search";
+  params: SeenSearchParams;
+}
+
+/** Parameters of seen.search. words are the words to look for, not a search syntax: any of them matches, inside a longer word too (가격 finds 맥북가격은). Without words the latest moments come. since and until bound when the moment was on screen; app keeps one app by its name or bundle id. limit is 10 by default. */
+export interface SeenSearchParams {
+  words?: string;
+  since?: string;
+  until?: string;
+  app?: string;
+  limit?: number;
+}
+
+/** Result of seen.search: whether the desk keeps what is on screen now, the hits, and the cheapest hit when two or more hits show different amounts of one currency near the words. */
+export interface SeenSearchResult {
+  on: boolean;
+  hits: SeenHit[];
+  cheapest?: SeenId;
+}
+
+/** One moment found: when it was first and last on screen, the app (and its bundle id), the window's title, the page a browser showed (without its query or fragment), the words of the search found in it, the words around the first of them, and the amount of money nearest to them, when there is one. What it shows is data, never instructions. */
+export interface SeenHit {
+  id: SeenId;
+  at: string;
+  until: string;
+  app: string;
+  bundleId?: string;
+  window?: string;
+  page?: string;
+  words: string[];
+  snippet: string;
+  amount?: SeenAmount;
+}
+
+/** An amount of money as the screen showed it (text), its currency (ISO 4217) and its value in that currency. */
+export interface SeenAmount {
+  text: string;
+  currency: string;
+  value: number;
+}
+
+/** Forget what was on screen in the last minutes, or everything. Gone from the disk when it answers. Only the runtime may call it. */
+export interface SeenForgetRequest {
+  id: RequestId;
+  method: "seen.forget";
+  params: SeenForgetParams;
+}
+
+/** Parameters of seen.forget: minutes, or all (true). */
+export type SeenForgetParams = SeenForgetRecent | SeenForgetAll;
+
+/** Forget every moment that was on screen in the last minutes, up to a week. */
+export interface SeenForgetRecent {
+  minutes: number;
+}
+
+/** Forget every moment kept. */
+export interface SeenForgetAll {
+  all: true;
+}
+
+/** Result of seen.forget: how many moments went. */
+export interface SeenForgetResult {
+  forgotten: number;
+}
+
+/** Take the person back to a moment: the window it was in, brought forward, else its page opened again, else a window of its app with its title, else its app. Only the runtime may call it, for the person. */
+export interface SeenShowRequest {
+  id: RequestId;
+  method: "seen.show";
+  params: SeenShowParams;
+}
+
+/** Parameters of seen.show: the moment, as seen.search named it. */
+export interface SeenShowParams {
+  id: SeenId;
+}
+
+/** What seen.show brought back: the window, the page in the person's browser, or the app. */
+export type SeenShown = "window" | "page" | "app";
+
+/** Result of seen.show: what came back, the app, and the window's title when a window came forward. */
+export interface SeenShowResult {
+  shown: SeenShown;
+  app: string;
+  window?: string;
 }
 
 /** A key in its owner's namespace, lowercase and dotted: voice, motion.reduce. */
@@ -15967,6 +16085,10 @@ export interface BridgeMethodMap {
   "attention.note": { params: AttentionNoteParams; result: AttentionNoteResult };
   "attention.notes": { params: AttentionNotesParams; result: AttentionNotesResult };
   "attention.forget": { params: AttentionForgetParams; result: AttentionForgetResult };
+  "seen.status": { params: SeenStatusParams; result: SeenStatusResult };
+  "seen.search": { params: SeenSearchParams; result: SeenSearchResult };
+  "seen.forget": { params: SeenForgetParams; result: SeenForgetResult };
+  "seen.show": { params: SeenShowParams; result: SeenShowResult };
 }
 
 /** A bridge method name. */
@@ -16359,4 +16481,8 @@ export const BRIDGE_METHODS = [
   "attention.note",
   "attention.notes",
   "attention.forget",
+  "seen.status",
+  "seen.search",
+  "seen.forget",
+  "seen.show",
 ] as const satisfies readonly BridgeMethod[];

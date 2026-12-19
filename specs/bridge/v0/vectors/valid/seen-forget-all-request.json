@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "forget everything that was on screen",
+  "instance": { "id": 4, "method": "seen.forget", "params": { "all": true } }
+}

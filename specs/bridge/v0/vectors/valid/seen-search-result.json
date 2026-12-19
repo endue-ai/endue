@@ -1,0 +1,34 @@
+{
+  "target": "SeenSearchResult",
+  "description": "one laptop in two shops at two prices, the second cheaper",
+  "instance": {
+    "on": true,
+    "hits": [
+      {
+        "id": 41,
+        "at": "2026-12-19T01:14:02.000Z",
+        "until": "2026-12-19T01:16:40.000Z",
+        "app": "Safari",
+        "bundleId": "com.apple.Safari",
+        "window": "MacBook Air 13 - Shop A",
+        "page": "https://shop-a.example/item/123",
+        "words": ["맥북", "가격"],
+        "snippet": "맥북 에어 13 판매가격 1,390,000원 무료배송",
+        "amount": { "text": "1,390,000원", "currency": "KRW", "value": 1390000 }
+      },
+      {
+        "id": 57,
+        "at": "2026-12-19T02:03:10.000Z",
+        "until": "2026-12-19T02:05:00.000Z",
+        "app": "Google Chrome",
+        "bundleId": "com.google.Chrome",
+        "window": "MacBook Air 13 | Shop B",
+        "page": "https://shop-b.example/p/macbook-air",
+        "words": ["맥북", "가격"],
+        "snippet": "맥북에어 13형 할인가격 ₩1,290,000",
+        "amount": { "text": "₩1,290,000", "currency": "KRW", "value": 1290000 }
+      }
+    ],
+    "cheapest": 57
+  }
+}

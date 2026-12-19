@@ -1,0 +1,12 @@
+{
+  "target": "SeenStatusResult",
+  "description": "on, with two days of moments kept",
+  "instance": {
+    "on": true,
+    "kept": 214,
+    "oldest": "2026-12-17T09:02:11.000Z",
+    "newest": "2026-12-19T10:40:03.000Z",
+    "bytes": 1835008,
+    "days": 7
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "target": "SeenShowResult",
+  "description": "the window was gone, so its page opened again",
+  "instance": { "shown": "page", "app": "Google Chrome" }
+}

@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "forget the last ten minutes",
+  "instance": { "id": 3, "method": "seen.forget", "params": { "minutes": 10 } }
+}

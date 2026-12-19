@@ -1,0 +1,5 @@
+{
+  "target": "SeenAmount",
+  "description": "a currency is its ISO 4217 code",
+  "instance": { "text": "1,290,000원", "currency": "won", "value": 1290000 }
+}
