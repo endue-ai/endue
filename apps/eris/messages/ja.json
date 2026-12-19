@@ -79,6 +79,7 @@
   "hud.due": "お知らせの時間",
   "hud.timers": "動いているタイマー",
   "hud.progress": "進み具合",
+  "hud.behind.picture": "Eris が作業している後ろのウィンドウ",
   "hud.marks": "画面の印",
   "hud.marksCount": "画面に印が {count} 個",
   "hud.unmark": "消す"

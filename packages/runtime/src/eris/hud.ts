@@ -10,7 +10,8 @@
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
  * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
  * with Clear (ADR 0787), as her promises do. When she answers on the screen only (ADR 0788) her
- * line stays as long as it takes to read, `READING_MS` a character (under 10 s). The shell draws it, keeps it out
+ * line stays as long as it takes to read, `READING_MS` a character (under 10 s). While she works in an app behind
+ * the person's, it says so, with a picture of that window while it is covered (ADR 0826). The shell draws it, keeps it out
  * of the desk's way (hidden while the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
@@ -42,7 +43,8 @@ export interface HudTimerView {
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
  * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
- * percentage when known; `marks`, how many of her teaching marks stay on the screen.
+ * percentage when known; `marks`, how many of her teaching marks stay on the screen; `behind`, while
+ * she thinks and works in an app behind the person's, its line and a picture of its window.
  */
 export interface HudView {
   ring: HudRing;
@@ -52,6 +54,7 @@ export interface HudView {
   choices: string[];
   lang: string;
   progress?: { text: string; percent?: number };
+  behind?: { text: string; picture?: string };
   timers?: HudTimerView[];
   marks?: number;
 }
@@ -95,6 +98,8 @@ export interface HudDeps {
   unmark?(): void;
   /** She answers on the screen only: her line stays long enough to read (ADR 0788). */
   reading?(): boolean;
+  /** Her work in an app behind the person's, in words, with its window's picture (ADR 0826). */
+  behind?(): { text: string; picture?: string } | undefined;
 }
 
 const ACTIVE = new Set<TalkPhase>(["thinking", "speaking"]);
@@ -285,6 +290,8 @@ export class Hud {
           ? "listening"
           : (this.#mark ?? (this.#choices.length > 0 ? "asking" : "done"));
     const progress = phase === "thinking" ? this.#progress : undefined;
+    const seen = phase === "thinking" ? this.#deps.behind?.() : undefined;
+    const behind = seen && { ...seen, text: oneLine(seen.text) };
     return {
       ring,
       heard: this.#heard,
@@ -293,6 +300,7 @@ export class Hud {
       choices: [...this.#choices],
       lang: lang(),
       ...(progress ? { progress } : {}),
+      ...(behind ? { behind } : {}),
     };
   }
 

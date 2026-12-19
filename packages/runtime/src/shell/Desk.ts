@@ -25,6 +25,7 @@ import { mountFirstSetup } from "../eris/first-setup";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
+import { mountBehind } from "../eris/behind";
 import { mountMarks } from "../eris/marks";
 import { mountOutside } from "../eris/outside-threads";
 import { followRoutineRuns } from "../eris/progress-mount";
@@ -349,6 +350,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountUndo(ctx, options.core),
     // Her teaching marks that stay on the screen, counted and cleared on "지워" (ADR 0787).
     mountMarks(ctx, options.core),
+    // Her work in an app behind the person's, for her HUD and her answer's pause (ADR 0826).
+    mountBehind(ctx.store, options.core, ctx.ticker),
     // Her answers on the screen only, when the person chose text (ADR 0788).
     mountAnswers(ctx),
     // The routine runs the person started get progress lines too (ADR 0670).

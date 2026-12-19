@@ -92,6 +92,7 @@
   "eris.keep.title": "Eris: Keep listening on or off",
   "eris.keep.on": "I'll keep listening. Press me again, or say “stop”, to end it.",
   "eris.hud.reset": "Eris: Put the HUD back at the top",
+  "eris.behind.working": "Working behind in {app} · your mouse and keyboard stay yours",
   "eris.stop.none": "Eris is not working on anything.",
   "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me.",
   "eris.helpers.show": "Show Eris’s agents",

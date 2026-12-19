@@ -92,6 +92,7 @@
   "eris.keep.title": "Eris : activer ou désactiver l’écoute continue",
   "eris.keep.on": "Je continue d’écouter. Appuyez de nouveau sur moi, ou dites « stop », pour arrêter.",
   "eris.hud.reset": "Eris : remettre le HUD en haut au centre",
+  "eris.behind.working": "Je travaille derrière, dans {app} · souris et clavier restent à vous",
   "eris.stop.none": "Eris n’a rien en cours.",
   "eris.talk.speechRefused": "macOS n’a pas autorisé la reconnaissance vocale. Activez-la pour endue dans Réglages Système, sous Confidentialité et sécurité, Reconnaissance vocale, ou écrivez-moi.",
   "eris.helpers.show": "Afficher les agents d’Eris",

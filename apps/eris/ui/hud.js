@@ -3,8 +3,9 @@
 // problem), the words heard so far, the result line with the number to say set apart, the choices
 // of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
 // window's time running out, her promises' timers counted down each second with the card of
-// one told while her voice was held (ADR 0650), and how many of her teaching marks stay on the
-// screen with Clear (ADR 0787). The desk hands it what to show
+// one told while her voice was held (ADR 0650), how many of her teaching marks stay on the
+// screen with Clear (ADR 0787), and her work in an app behind the person's with a picture of its
+// window while it is covered (ADR 0826). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.
@@ -12,7 +13,8 @@
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[], marks?: number }} View
+ * @typedef {{ text: string, picture?: string }} Behind
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -96,6 +98,9 @@ export function mountHud(doc, send, words, options = {}) {
   const progress = pick("hud-progress");
   const progressText = pick("hud-progress-text");
   const bar = /** @type {HTMLProgressElement} */ (pick("hud-progress-bar"));
+  const behind = pick("hud-behind");
+  const behindText = pick("hud-behind-text");
+  const picture = /** @type {HTMLImageElement} */ (pick("hud-behind-picture"));
   const timers = pick("hud-timers");
   const marks = pick("hud-marks");
   const unmark = pick("hud-unmark");
@@ -183,6 +188,14 @@ export function mountHud(doc, send, words, options = {}) {
     bar.hidden = typeof far?.percent !== "number";
     if (typeof far?.percent === "number") bar.value = far.percent;
     bar.setAttribute("aria-label", words.t("hud.progress"));
+    const back = view.behind;
+    behind.hidden = !back?.text;
+    behindText.textContent = back?.text ?? "";
+    picture.hidden = !back?.picture;
+    // A new picture only: the same one set again would flash.
+    if (back?.picture && picture.getAttribute("src") !== back.picture) picture.src = back.picture;
+    if (!back?.picture) picture.removeAttribute("src");
+    picture.alt = words.t("hud.behind.picture");
     choices.replaceChildren(
       ...view.choices.map((choice, i) => {
         const button = doc.createElement("button");

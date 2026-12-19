@@ -107,6 +107,30 @@ body {
   width: 100%;
 }
 
+/* Her work in an app behind the person's (ADR 0826): its line, and the window's picture while it is
+   covered, on the HUD's own surface with a hairline. */
+#hud-behind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-behind[hidden],
+#hud-behind-picture[hidden] {
+  display: none;
+}
+
+#hud-behind-picture {
+  display: block;
+  width: 100%;
+  max-height: calc(var(--desk-space-4) * 12);
+  object-fit: contain;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+}
+
 #hud-line .code {
   padding: 0 var(--desk-space-1);
   color: var(--desk-warning-text);
