@@ -22,7 +22,7 @@ use desk_computer::{Action, Computer};
 
 use crate::agents::agent_of;
 use crate::computer::map::{self, invalid};
-use crate::computer::{Act, Reach};
+use crate::computer::{Act, Reach, told};
 use crate::handler::{Answer, Core, error, json, sys_error};
 use crate::paths::glob_match;
 use crate::perm::Target;
@@ -59,15 +59,7 @@ impl Core {
         flag.raise();
         if !was {
             self.clear_computer_approvals();
-            self.activity(
-                ComputerActivityState::Stopped,
-                CORE,
-                None,
-                None,
-                None,
-                None,
-                false,
-            );
+            self.activity(told(ComputerActivityState::Stopped, CORE));
         }
         !was
     }
@@ -77,15 +69,7 @@ impl Core {
         let flag = self.computer.stop_flag();
         if flag.is_raised() {
             flag.clear();
-            self.activity(
-                ComputerActivityState::Resumed,
-                CORE,
-                None,
-                None,
-                None,
-                None,
-                false,
-            );
+            self.activity(told(ComputerActivityState::Resumed, CORE));
         }
     }
 
@@ -368,28 +352,12 @@ impl Core {
             }
             if flag.is_raised() {
                 flag.clear();
-                self.activity(
-                    ComputerActivityState::Resumed,
-                    caller,
-                    None,
-                    None,
-                    None,
-                    None,
-                    false,
-                );
+                self.activity(told(ComputerActivityState::Resumed, caller));
             }
         } else if !flag.is_raised() {
             flag.raise();
             self.clear_computer_approvals();
-            self.activity(
-                ComputerActivityState::Stopped,
-                caller,
-                None,
-                None,
-                None,
-                None,
-                false,
-            );
+            self.activity(told(ComputerActivityState::Stopped, caller));
         }
         json(ComputerStopResult {
             stopped: flag.is_raised(),

@@ -8,8 +8,8 @@
 use std::sync::Arc;
 
 use desk_bridge::{
-    ApprovalAction, BridgeError, ComputerActivityState, ComputerControlPermission, ComputerDone,
-    ErrorCode, Permission, RunState,
+    ApprovalAction, BridgeError, ComputerActivityData, ComputerActivityState,
+    ComputerControlPermission, ComputerDone, ErrorCode, Permission, RunState,
 };
 use desk_computer::apps::AppOp;
 use desk_computer::screen::WindowAct;
@@ -17,6 +17,7 @@ use desk_computer::{Action, Done, HandsState, Point};
 
 use super::behind::{BORROW, is_behind, posts};
 use super::reach::{identity, reach, still};
+use super::runs::told;
 use super::{label, map, run};
 use crate::agent_runs::RUNS;
 use crate::agents::agent_of;
@@ -215,15 +216,14 @@ impl Core {
         let name = app.as_ref().map(|a| a.name.as_str());
         let tell = |state| {
             let action = Some(what.as_str());
-            self.activity(
-                state,
-                caller,
-                agent,
-                action,
-                name,
-                run_id.as_deref(),
-                behind,
-            );
+            self.activity(ComputerActivityData {
+                agent: agent.map(str::to_owned),
+                action: action.map(str::to_owned),
+                app: name.map(str::to_owned),
+                run_id: run_id.clone(),
+                behind: behind.then_some(true),
+                ..told(state, caller)
+            });
         };
         tell(ComputerActivityState::Acting);
         // While the person's hands are on the computer its next input waits; it goes on only

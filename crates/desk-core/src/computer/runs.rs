@@ -26,18 +26,22 @@ const MAX_STEPS: usize = 50;
 /// A screenshot after an act is at most this many pixels.
 const SHOT: (u32, u32) = (1280, 800);
 
+/// What `computer.activity` says of `state` from `caller`, with nothing else known yet.
+pub(crate) fn told(state: ComputerActivityState, caller: &str) -> ComputerActivityData {
+    ComputerActivityData {
+        state,
+        caller: caller.to_owned(),
+        agent: None,
+        action: None,
+        app: None,
+        run_id: None,
+        behind: None,
+    }
+}
+
 impl Core {
     /// `computer.activity` to the perm:manage holders and the holders of computer:see without apps.
-    pub(crate) fn activity(
-        &self,
-        state: ComputerActivityState,
-        caller: &str,
-        agent: Option<&str>,
-        action: Option<&str>,
-        app: Option<&str>,
-        run: Option<&str>,
-        behind: bool,
-    ) {
+    pub(crate) fn activity(&self, data: ComputerActivityData) {
         let see = Permission::ComputerSee(ComputerSeePermission {
             permission: Default::default(),
             apps: None,
@@ -46,15 +50,6 @@ impl Core {
         to.extend(self.holders(&see));
         to.sort();
         to.dedup();
-        let data = ComputerActivityData {
-            state,
-            caller: caller.to_owned(),
-            agent: agent.map(str::to_owned),
-            action: action.map(str::to_owned),
-            app: app.map(str::to_owned),
-            run_id: run.map(str::to_owned),
-            behind: behind.then_some(true),
-        };
         let event = BridgeEvent::ComputerActivity(ComputerActivityEvent {
             event: Default::default(),
             data,

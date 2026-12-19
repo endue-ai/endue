@@ -8,8 +8,9 @@
 use std::sync::Arc;
 
 use desk_bridge::{
-    ApprovalAction, BridgeError, ComputerActivityState, ComputerDoParams, ComputerDoResult,
-    ComputerVerb, ComputerVerbsParams, ComputerVerbsResult, ErrorCode, Permission,
+    ApprovalAction, BridgeError, ComputerActivityData, ComputerActivityState, ComputerDoParams,
+    ComputerDoResult, ComputerVerb, ComputerVerbsParams, ComputerVerbsResult, ErrorCode,
+    Permission,
 };
 use desk_computer::apps::{App, AppOp};
 use desk_computer::{Action, Computer, Control};
@@ -17,6 +18,7 @@ use desk_handsfree::{End, climb};
 use desk_spoken::{Resolution, Tier};
 
 use super::ladders::{self, only_to};
+use super::runs::told;
 use super::{frontmost, label, map};
 use crate::agents::agent_of;
 use crate::approvals::Action as Approval;
@@ -135,7 +137,13 @@ impl Core {
         let run_id = acting.as_ref().and_then(|a| a.run.clone());
         let tell = |state| {
             let (action, name) = (Some(summary.as_str()), Some(app.name.as_str()));
-            self.activity(state, caller, agent, action, name, run_id.as_deref(), false);
+            self.activity(ComputerActivityData {
+                agent: agent.map(str::to_owned),
+                action: action.map(str::to_owned),
+                app: name.map(str::to_owned),
+                run_id: run_id.clone(),
+                ..told(state, caller)
+            });
         };
         tell(ComputerActivityState::Acting);
         let climbing = Control::new(
