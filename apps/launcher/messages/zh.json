@@ -7,9 +7,10 @@
   "failed.list": "无法列出应用：{reason}。",
   "failed.retry": "重试",
   "recent": "最近",
-  "all": "所有应用",
+  "all": "应用",
   "none": "没有该名称的应用。",
-  "none.all": "显示所有应用",
+  "none.all": "清除搜索",
+  "more": "随文件打开的应用和 Eris 使用的应用不在此处列出。输入名称即可找到。",
   "hint": "按 Enter 打开，方向键移动，Esc 关闭。",
   "tile.cannot": "无法打开：{reason}",
   "status.cannot": "{name} 无法打开：{reason}。",
@@ -18,9 +19,5 @@
   "reason.failed": "失败",
   "reason.none": "无响应",
   "part.daily": "每天使用",
-  "part.make": "查看与创作",
-  "part.dev": "开发",
-  "part.agents": "Eris 与智能体",
-  "part.system": "系统",
   "part.other": "更多应用"
 }

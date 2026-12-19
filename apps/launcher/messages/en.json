@@ -7,9 +7,10 @@
   "failed.list": "Could not list the apps: {reason}.",
   "failed.retry": "Try again",
   "recent": "Recent",
-  "all": "All apps",
+  "all": "Apps",
   "none": "No app has that name.",
-  "none.all": "Show all apps",
+  "none.all": "Clear search",
+  "more": "Apps that open with a file or work for Eris are not listed here. Type a name to find one.",
   "hint": "Enter opens, the arrows move, Escape closes.",
   "tile.cannot": "Cannot open: {reason}",
   "status.cannot": "{name} cannot open: {reason}.",
@@ -18,9 +19,5 @@
   "reason.failed": "failed",
   "reason.none": "no answer",
   "part.daily": "Every day",
-  "part.make": "View and make",
-  "part.dev": "Development",
-  "part.agents": "Eris and agents",
-  "part.system": "System",
   "part.other": "More apps"
 }

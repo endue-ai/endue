@@ -1,12 +1,8 @@
-// The launcher's DOM: the field, the Recent row and the grid of every app.
+// The launcher's DOM: the field, the Recent row and the grid in its parts.
 
-/** Each part's title, by what its apps are for. */
+/** Each part's title. */
 const PART = {
   daily: "part.daily",
-  make: "part.make",
-  dev: "part.dev",
-  agents: "part.agents",
-  system: "part.system",
   other: "part.other",
 };
 
@@ -21,8 +17,8 @@ const PART = {
 export function createView(doc, on, t, hasIcon = () => false) {
   const el = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const find = /** @type {HTMLInputElement} */ (el("find"));
-  const [recentGroup, recent, all, none, status, failed] = /** @type {any[]} */ (
-    ["recent-group", "recent", "all", "none", "status", "failed"].map(el)
+  const [recentGroup, recent, all, none, more, status, failed] = /** @type {any[]} */ (
+    ["recent-group", "recent", "all", "none", "more", "status", "failed"].map(el)
   );
   /** @type {(() => void) | undefined} */
   let retry;
@@ -125,7 +121,7 @@ export function createView(doc, on, t, hasIcon = () => false) {
   return {
     /**
      * @param {{ recent: Tile[], parts: import("./launcher.js").Shown[],
-     *   selected: string | undefined, typed: string }} s
+     *   selected: string | undefined, typed: string, more?: boolean }} s
      */
     draw(s) {
       if (find.value !== s.typed) find.value = s.typed;
@@ -135,6 +131,8 @@ export function createView(doc, on, t, hasIcon = () => false) {
       const below = s.recent.some((t) => t.id === s.selected) ? undefined : s.selected;
       all.replaceChildren(...s.parts.map((part) => section(part, below)));
       none.hidden = s.parts.some((part) => part.tiles.length > 0);
+      // Some apps have no tile: the line that says a name finds them (ADR 0827).
+      more.hidden = !s.more;
       const chosen = doc.querySelector('.tile[aria-selected="true"]');
       if (chosen) find.setAttribute("aria-activedescendant", chosen.id);
       else find.removeAttribute("aria-activedescendant");

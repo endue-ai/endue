@@ -7,9 +7,10 @@
   "failed.list": "Impossible de lister les apps : {reason}.",
   "failed.retry": "Réessayer",
   "recent": "Récentes",
-  "all": "Toutes les apps",
+  "all": "Apps",
   "none": "Aucune app ne porte ce nom.",
-  "none.all": "Afficher toutes les apps",
+  "none.all": "Effacer la recherche",
+  "more": "Les apps qui s’ouvrent avec un fichier ou dont Eris se sert ne figurent pas ici. Saisissez un nom pour en trouver une.",
   "hint": "Enter ouvre, les flèches déplacent, Esc ferme.",
   "tile.cannot": "Ouverture impossible : {reason}",
   "status.cannot": "{name} ne peut pas s’ouvrir : {reason}.",
@@ -18,9 +19,5 @@
   "reason.failed": "échec",
   "reason.none": "aucune réponse",
   "part.daily": "Tous les jours",
-  "part.make": "Voir et créer",
-  "part.dev": "Développement",
-  "part.agents": "Eris et agents",
-  "part.system": "Système",
   "part.other": "Autres apps"
 }

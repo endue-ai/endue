@@ -10,69 +10,66 @@ export const KEPT = 24;
 /**
  * @typedef {{ id: string, name: string, alias?: string, initial: string, icon?: string,
  *   open: boolean, available: boolean, reason?: string }} Tile
- * @typedef {"daily" | "make" | "dev" | "agents" | "system" | "other"} Kind
+ * @typedef {"daily" | "other"} Kind
  * @typedef {{ kind: Kind, tiles: Tile[] }} Part
  */
 
-/** The parts of the grid, in order: what people use every day first, apps of no part last. */
-export const KINDS = /** @type {const} */ (["daily", "make", "dev", "agents", "system", "other"]);
+/** The parts of the grid, in order: what people open every day, then any other app with a tile. */
+export const KINDS = /** @type {const} */ (["daily", "other"]);
 
 /**
- * Which part a built-in app belongs to. An app not named here (any community app) is in "other",
- * so it still shows, after the desk's own.
- * @type {Record<string, Kind>}
+ * The apps a person opens by hand, every day (ADR 0827): the grid's first part.
+ * @type {readonly string[]}
  */
-const KIND = {
-  "endue.browser": "daily",
-  "endue.day": "daily",
-  "endue.mail": "daily",
-  "endue.chat": "daily",
-  "endue.calendar": "daily",
-  "endue.notes": "daily",
-  "endue.docs": "daily",
-  "endue.sheets": "daily",
-  "endue.slides": "daily",
-  "endue.projects": "daily",
-  "endue.explorer": "make",
-  "endue.images": "make",
-  "endue.image-studio": "make",
-  "endue.player": "make",
-  "endue.reader": "make",
-  "endue.archives": "make",
-  "endue.data": "make",
-  "endue.social-studio": "make",
-  "endue.terminal": "dev",
-  "endue.git": "dev",
-  "endue.git-studio": "dev",
-  "endue.docker": "dev",
-  "endue.docker-studio": "dev",
-  "endue.api-studio": "dev",
-  "endue.database": "dev",
-  "endue.ports": "dev",
-  "endue.network": "dev",
-  "endue.traffic": "dev",
-  "endue.android-emulator": "dev",
-  "endue.eris": "agents",
-  "endue.agents": "agents",
-  "endue.local-agents": "agents",
-  "endue.local-models": "agents",
-  "endue.memory": "agents",
-  "endue.knowledge": "agents",
-  "endue.routines": "agents",
-  "endue.shortcuts": "agents",
-  "desk.fleet": "agents",
-  "endue.system": "system",
-  "endue.computer": "system",
-  "endue.screens": "system",
-  "endue.usage": "system",
-  "endue.system-map": "system",
-  "endue.web": "system",
-  "desk.inspector": "system",
-  "endue.astronomy": "system",
-};
+export const DAILY = [
+  "endue.browser",
+  "endue.mail",
+  "endue.chat",
+  "endue.calendar",
+  "endue.notes",
+  "endue.day",
+  "endue.terminal",
+  "endue.git",
+  "endue.git-studio",
+  "endue.agents",
+  "endue.local-agents",
+];
 
-/** @param {string} id @returns {Kind} */
-export const kindOf = (id) => KIND[id] ?? "other";
+/**
+ * The apps something else opens (ADR 0827): a viewer comes with its file, and Eris or the desk's
+ * settings bring the rest. They have no tile until their name is typed.
+ * @type {readonly string[]}
+ */
+export const TYPED = [
+  "endue.sheets",
+  "endue.docs",
+  "endue.slides",
+  "endue.reader",
+  "endue.images",
+  "endue.player",
+  "endue.data",
+  "endue.archives",
+  "endue.web",
+  "endue.computer",
+  "endue.system",
+  "endue.shortcuts",
+  "endue.memory",
+  "endue.routines",
+  "endue.usage",
+  "endue.mac-windows",
+  "desk.inspector",
+];
+
+/**
+ * Where an app stands while nothing is typed: a part of the grid, or none ("typed") for one found
+ * by its name. An app neither list names (any community app) is in "other", so it still shows.
+ * @param {string} id
+ * @returns {Kind | "typed"}
+ */
+export function placeOf(id) {
+  if (DAILY.includes(id)) return "daily";
+  return TYPED.includes(id) ? "typed" : "other";
+}
 
 /**
  * One tile per UI app that opens on the desk, by name, temporary ones left out. A failed app keeps
@@ -148,15 +145,22 @@ export function matching(all, typed) {
 }
 
 /**
- * The grid in parts by what the apps are for, each in name order, parts with no app left out.
+ * The grid in parts, each in name order, parts with no app left out. An app found by its name
+ * only stands in none.
  * @param {Tile[]} all in name order
  * @returns {Part[]}
  */
 export function parts(all) {
-  return KINDS.map((kind) => ({ kind, tiles: all.filter((t) => kindOf(t.id) === kind) })).filter(
+  return KINDS.map((kind) => ({ kind, tiles: all.filter((t) => placeOf(t.id) === kind) })).filter(
     (part) => part.tiles.length > 0,
   );
 }
+
+/**
+ * How many apps have no tile until their name is typed.
+ * @param {Tile[]} all
+ */
+export const unlisted = (all) => all.filter((t) => placeOf(t.id) === "typed").length;
 
 /**
  * The Recent row: the apps opened from here lately that are still installed, newest first.

@@ -7,9 +7,10 @@
   "failed.list": "Die Apps konnten nicht aufgelistet werden: {reason}.",
   "failed.retry": "Erneut versuchen",
   "recent": "Zuletzt benutzt",
-  "all": "Alle Apps",
+  "all": "Apps",
   "none": "Keine App hat diesen Namen.",
-  "none.all": "Alle Apps zeigen",
+  "none.all": "Suche löschen",
+  "more": "Apps, die sich mit einer Datei öffnen oder die Eris benutzt, stehen hier nicht. Ein Name im Suchfeld findet sie.",
   "hint": "Eingabe öffnet, die Pfeiltasten bewegen, Esc schließt.",
   "tile.cannot": "Nicht zu öffnen: {reason}",
   "status.cannot": "{name} lässt sich nicht öffnen: {reason}.",
@@ -18,9 +19,5 @@
   "reason.failed": "fehlgeschlagen",
   "reason.none": "keine Antwort",
   "part.daily": "Jeden Tag",
-  "part.make": "Ansehen und erstellen",
-  "part.dev": "Entwicklung",
-  "part.agents": "Eris und Agenten",
-  "part.system": "System",
   "part.other": "Weitere Apps"
 }
