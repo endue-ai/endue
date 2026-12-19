@@ -170,6 +170,7 @@
   "drop.failed.copy": "{name} 항목을 복사하지 못했습니다: {code}.",
   "drop.failed.move": "{name} 항목을 옮기지 못했습니다: {code}.",
   "drop.copyOutFailed": "{name} 항목을 {folder} 폴더로 복사하지 못했습니다: {why}",
+  "drop.noDocker": "Docker를 사용할 수 없어 {folder} 폴더에 아무것도 복사하지 않았습니다.",
   "reach.dialogTitle": "탐색기에 폴더 추가",
   "reach.pick": "폴더 추가",
   "said.noOpener": "{name} 파일을 여는 앱이 없어 아래에 미리 보기를 표시합니다.",

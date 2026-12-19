@@ -135,6 +135,11 @@ export interface MountOptions {
   buffers?: unknown[];
   /** What desk.palette.pick answers; undefined cancels the pick. */
   pick?: (args: unknown) => string | undefined;
+  /**
+   * The command ids cmd.list answers, in place of those registered. One listed but not in
+   * `commands` runs as not_found, as when the app that provided it went away.
+   */
+  listed?: string[];
 }
 
 export const DOCS = "~/Documents";
@@ -168,9 +173,19 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
     },
     ...options.commands,
   };
+  const listed = options.listed;
+  const listing: Handlers = listed
+    ? {
+        "cmd.list": ({ scope }) => ({
+          commands: listed
+            .filter((id) => scope.ids.some((p) => p === "*" || p === id))
+            .map((id) => ({ id, title: id, keywords: [], provider: "desk" })),
+        }),
+      }
+    : {};
   const host = createTestHost({
     appId: "endue.explorer",
-    handlers: { ...core(store, options.init ?? {}), ...options.handlers },
+    handlers: { ...core(store, options.init ?? {}), ...listing, ...options.handlers },
     commands,
     settings: options.settings,
     messages: { folder: "messages", catalogs: { en: words as unknown as MessageCatalog } },

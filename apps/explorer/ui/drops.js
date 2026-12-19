@@ -6,9 +6,11 @@
 // The drop hands over paths only: every call carries the explorer's own scopes, asked for once with
 // perm.request when they do not cover a path. A file of a container (Docker's `docker/file`, #550)
 // has no path here: the folder copies it in with the Docker app's endue.docker.copy-out, the
-// same name question first, the command asked for once when the explorer may not run it.
+// same name question first, the command asked for once when the explorer may not run it. Before
+// that question the drop asks the desk whether it has the command at all: without Docker it says so
+// and nothing is asked, trashed or copied (#1760).
 
-import { failure, said } from "./drop-words.js";
+import { failure, noDocker, said } from "./drop-words.js";
 import { isUnder, joinPath, nameOf, parentOf, patternOf } from "./tree.js";
 import { Failure, note, plain, t } from "./words.js";
 
@@ -270,6 +272,15 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     }
   };
 
+  /** Whether the desk has Docker's command now; when cmd.list cannot tell, the copy finds out. */
+  const hasCopyOut = async () => {
+    const listed = await bridge
+      .call("cmd.list", { scope: { permission: "cmd:invoke", ids: [COPY_OUT] } })
+      .catch(() => undefined);
+    const known = listed?.commands;
+    return !Array.isArray(known) || known.some((command) => command?.id === COPY_OUT);
+  };
+
   /**
    * Copy files of a container into `folder` through Docker; the effect performed.
    * @param {{ files: ContainerFile[], folder: string }} drop
@@ -277,6 +288,10 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
    */
   const fromContainer = async ({ files, folder }) => {
     if (files.length === 0) return "none";
+    if (!(await hasCopyOut())) {
+      deps.say(noDocker(folder));
+      return "none";
+    }
     const taken = new Set((await deps.list(folder)).map((entry) => entry.name));
     const clashes = files.filter((file) => taken.has(file.name));
     const answer =
@@ -289,13 +304,11 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     if (answer === null) return "none";
     /** @type {string[]} */
     const placed = [];
-    let wanted = 0;
     /** Why a copy failed: said after what went before it is listed again. */
     let failed;
     for (const file of files) {
       const clash = taken.has(file.name);
       if (clash && answer === "skip") continue;
-      wanted++;
       // Keep both: the copy gets a name of its own, which docker cp writes it under.
       const name = clash && answer === "keep" ? freeName(file.name, taken) : file.name;
       taken.add(name);
@@ -309,15 +322,19 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
         );
         placed.push(joinPath(folder, name));
       } catch (error) {
-        failed = new Failure(
-          "drop.copyOutFailed",
-          {
-            name: file.name,
-            folder: nameOf(folder),
-            why: error instanceof Error ? error : messageOf(error),
-          },
-          `Could not copy ${file.name} to ${nameOf(folder)}: ${messageOf(error)}`,
-        );
+        // The command went away after it was listed: the same words as without Docker.
+        failed =
+          codeOf(error) === "unknown_command"
+            ? noDocker(folder)
+            : new Failure(
+                "drop.copyOutFailed",
+                {
+                  name: file.name,
+                  folder: nameOf(folder),
+                  why: error instanceof Error ? error : messageOf(error),
+                },
+                `Could not copy ${file.name} to ${nameOf(folder)}: ${messageOf(error)}`,
+              );
         break;
       }
     }

@@ -170,6 +170,7 @@
   "drop.failed.copy": "无法复制 {name}：{code}。",
   "drop.failed.move": "无法移动 {name}：{code}。",
   "drop.copyOutFailed": "无法将 {name} 复制到 {folder}：{why}",
+  "drop.noDocker": "Docker 不可用，因此没有向 {folder} 复制任何内容。",
   "reach.dialogTitle": "向资源管理器添加文件夹",
   "reach.pick": "添加文件夹",
   "said.noOpener": "没有可打开 {name} 的应用，预览显示在下方。",
