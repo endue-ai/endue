@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a replay is named by its id, never a path",
+  "instance": {
+    "id": 25,
+    "method": "computer.replays.get",
+    "params": { "id": "../../etc", "scope": { "permission": "computer:see" } }
+  }
+}

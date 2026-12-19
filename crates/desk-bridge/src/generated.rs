@@ -8722,6 +8722,11 @@ pub enum BridgeRequest {
     ComputerAppsHide(ComputerAppsHideRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerVolumesList(ComputerVolumesListRequest),
+    ComputerReplaysList(ComputerReplaysListRequest),
+    ComputerReplaysGet(ComputerReplaysGetRequest),
+    ComputerReplaysFrame(ComputerReplaysFrameRequest),
+    ComputerReplaysExport(ComputerReplaysExportRequest),
+    ComputerReplaysForget(ComputerReplaysForgetRequest),
     ComputerVolumesEject(ComputerVolumesEjectRequest),
     ComputerTrashEmpty(ComputerTrashEmptyRequest),
     ComputerAxTree(ComputerAxTreeRequest),
@@ -10784,6 +10789,195 @@ pub struct ComputerPointClearEvent {
 pub struct ComputerVolume {
     pub name: String,
     pub path: String,
+}
+
+/// The replays of agents' errands kept on this computer, newest first (ADR 0827): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysListRequest {
+    pub id: RequestId,
+    pub method: ComputerReplaysListRequestMethod,
+    pub params: ComputerSeeParams,
+}
+
+/// Result of computer.replays.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysListResult {
+    pub replays: Vec<ComputerReplay>,
+}
+
+/// One replay: its steps and its frames, without their pictures. not_found when it is gone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysGetRequest {
+    pub id: RequestId,
+    pub method: ComputerReplaysGetRequestMethod,
+    pub params: ComputerReplayParams,
+}
+
+/// Parameters of a call on one replay: its id, as computer.replays.list gives it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplayParams {
+    pub id: ComputerReplayId,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.replays.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysGetResult {
+    pub replay: ComputerReplay,
+    pub steps: Vec<ComputerReplayStep>,
+    pub frames: Vec<ComputerReplayFrame>,
+}
+
+/// One frame's picture as PNG. not_found when the replay or the frame is gone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysFrameRequest {
+    pub id: RequestId,
+    pub method: ComputerReplaysFrameRequestMethod,
+    pub params: ComputerReplaysFrameParams,
+}
+
+/// Parameters of computer.replays.frame: the replay and the frame's number, from 0.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysFrameParams {
+    pub id: ComputerReplayId,
+    pub frame: u64,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.replays.frame: the PNG as base64 and its size in pixels.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysFrameResult {
+    pub image: String,
+    #[serde(rename = "mediaType")]
+    pub media_type: ComputerReplaysFrameResultMediaType,
+    pub width: u64,
+    pub height: u64,
+}
+
+/// Save a replay as a video to share: an H.264 MP4 in the Movies folder, each frame held about a second, its masks filled when mask is true (the default). The person's: an agent's call is permission_denied. unsupported where the desk cannot encode video.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysExportRequest {
+    pub id: RequestId,
+    pub method: ComputerReplaysExportRequestMethod,
+    pub params: ComputerReplaysExportParams,
+}
+
+/// Parameters of computer.replays.export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysExportParams {
+    pub id: ComputerReplayId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mask: Option<bool>,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.replays.export: where the video is and how long it plays.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysExportResult {
+    pub path: String,
+    pub seconds: f64,
+}
+
+/// Forget one replay, or every replay without an id. The person's: an agent's call is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysForgetRequest {
+    pub id: RequestId,
+    pub method: ComputerReplaysForgetRequestMethod,
+    pub params: ComputerReplaysForgetParams,
+}
+
+/// Parameters of computer.replays.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysForgetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<ComputerReplayId>,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.replays.forget: how many replays went.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplaysForgetResult {
+    pub forgot: u64,
+}
+
+/// A replay's id: the turn its acts served, or the run of an agent acting on its own.
+pub type ComputerReplayId = String;
+
+/// A replay of an errand: whose acts, when the first and the last went, how long the work took in seconds, how many steps and frames, and the apps it reached in the order it first reached them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplay {
+    pub id: ComputerReplayId,
+    pub agent: String,
+    pub started: String,
+    pub ended: String,
+    pub seconds: f64,
+    pub steps: u64,
+    pub frames: u64,
+    pub apps: Vec<String>,
+}
+
+/// One act of a replay: its number from 1, when it went, the app, what it did in words, whether it worked (with the error when not), and its frames' numbers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplayStep {
+    pub n: u64,
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    pub action: String,
+    pub ok: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    pub frames: Vec<u64>,
+}
+
+/// One picture of a replay: its number from 0, when it was taken, the step it belongs to, before or after the act, its size in pixels, where the act reached in it (mark) and the text it hides when masked (email addresses and amounts), both in its pixels.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerReplayFrame {
+    pub n: u64,
+    pub at: String,
+    pub step: u64,
+    pub when: ComputerReplayMoment,
+    pub width: u64,
+    pub height: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<ComputerPixels>,
+    pub masks: Vec<ComputerPixels>,
+}
+
+/// Whether a frame was taken before its act or after it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerReplayMoment {
+    #[serde(rename = "before")]
+    Before,
+    #[serde(rename = "after")]
+    After,
+}
+
+/// A rectangle in a picture's pixels, from its top left corner.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPixels {
+    pub x: u64,
+    pub y: u64,
+    pub width: u64,
+    pub height: u64,
 }
 
 /// The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.
@@ -25736,6 +25930,54 @@ pub enum ComputerPointClearEventEvent {
     #[default]
     #[serde(rename = "computer.point.clear")]
     ComputerPointClear,
+}
+
+/// The `method` of [`ComputerReplaysListRequest`]: always `"computer.replays.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysListRequestMethod {
+    #[default]
+    #[serde(rename = "computer.replays.list")]
+    ComputerReplaysList,
+}
+
+/// The `method` of [`ComputerReplaysGetRequest`]: always `"computer.replays.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysGetRequestMethod {
+    #[default]
+    #[serde(rename = "computer.replays.get")]
+    ComputerReplaysGet,
+}
+
+/// The `method` of [`ComputerReplaysFrameRequest`]: always `"computer.replays.frame"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysFrameRequestMethod {
+    #[default]
+    #[serde(rename = "computer.replays.frame")]
+    ComputerReplaysFrame,
+}
+
+/// The `mediaType` of [`ComputerReplaysFrameResult`]: always `"image/png"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysFrameResultMediaType {
+    #[default]
+    #[serde(rename = "image/png")]
+    ImagePng,
+}
+
+/// The `method` of [`ComputerReplaysExportRequest`]: always `"computer.replays.export"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysExportRequestMethod {
+    #[default]
+    #[serde(rename = "computer.replays.export")]
+    ComputerReplaysExport,
+}
+
+/// The `method` of [`ComputerReplaysForgetRequest`]: always `"computer.replays.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerReplaysForgetRequestMethod {
+    #[default]
+    #[serde(rename = "computer.replays.forget")]
+    ComputerReplaysForget,
 }
 
 /// The `method` of [`ComputerVolumesListRequest`]: always `"computer.volumes.list"`.

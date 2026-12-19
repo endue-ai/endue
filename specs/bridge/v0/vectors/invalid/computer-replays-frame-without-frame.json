@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a frame is asked for by its number",
+  "instance": {
+    "id": 24,
+    "method": "computer.replays.frame",
+    "params": { "id": "turn-41", "scope": { "permission": "computer:see" } }
+  }
+}

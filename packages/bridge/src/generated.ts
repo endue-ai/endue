@@ -5536,6 +5536,11 @@ export type BridgeRequest =
   | ComputerAppsHideRequest
   | ComputerAppsQuitRequest
   | ComputerVolumesListRequest
+  | ComputerReplaysListRequest
+  | ComputerReplaysGetRequest
+  | ComputerReplaysFrameRequest
+  | ComputerReplaysExportRequest
+  | ComputerReplaysForgetRequest
   | ComputerVolumesEjectRequest
   | ComputerTrashEmptyRequest
   | ComputerAxTreeRequest
@@ -6908,6 +6913,147 @@ export interface ComputerPointClearEvent {
 export interface ComputerVolume {
   name: string;
   path: string;
+}
+
+/** The replays of agents' errands kept on this computer, newest first (ADR 0827): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps. */
+export interface ComputerReplaysListRequest {
+  id: RequestId;
+  method: "computer.replays.list";
+  params: ComputerSeeParams;
+}
+
+/** Result of computer.replays.list. */
+export interface ComputerReplaysListResult {
+  replays: ComputerReplay[];
+}
+
+/** One replay: its steps and its frames, without their pictures. not_found when it is gone. */
+export interface ComputerReplaysGetRequest {
+  id: RequestId;
+  method: "computer.replays.get";
+  params: ComputerReplayParams;
+}
+
+/** Parameters of a call on one replay: its id, as computer.replays.list gives it. */
+export interface ComputerReplayParams {
+  id: ComputerReplayId;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.replays.get. */
+export interface ComputerReplaysGetResult {
+  replay: ComputerReplay;
+  steps: ComputerReplayStep[];
+  frames: ComputerReplayFrame[];
+}
+
+/** One frame's picture as PNG. not_found when the replay or the frame is gone. */
+export interface ComputerReplaysFrameRequest {
+  id: RequestId;
+  method: "computer.replays.frame";
+  params: ComputerReplaysFrameParams;
+}
+
+/** Parameters of computer.replays.frame: the replay and the frame's number, from 0. */
+export interface ComputerReplaysFrameParams {
+  id: ComputerReplayId;
+  frame: number;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.replays.frame: the PNG as base64 and its size in pixels. */
+export interface ComputerReplaysFrameResult {
+  image: string;
+  mediaType: "image/png";
+  width: number;
+  height: number;
+}
+
+/** Save a replay as a video to share: an H.264 MP4 in the Movies folder, each frame held about a second, its masks filled when mask is true (the default). The person's: an agent's call is permission_denied. unsupported where the desk cannot encode video. */
+export interface ComputerReplaysExportRequest {
+  id: RequestId;
+  method: "computer.replays.export";
+  params: ComputerReplaysExportParams;
+}
+
+/** Parameters of computer.replays.export. */
+export interface ComputerReplaysExportParams {
+  id: ComputerReplayId;
+  mask?: boolean;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.replays.export: where the video is and how long it plays. */
+export interface ComputerReplaysExportResult {
+  path: string;
+  seconds: number;
+}
+
+/** Forget one replay, or every replay without an id. The person's: an agent's call is permission_denied. */
+export interface ComputerReplaysForgetRequest {
+  id: RequestId;
+  method: "computer.replays.forget";
+  params: ComputerReplaysForgetParams;
+}
+
+/** Parameters of computer.replays.forget. */
+export interface ComputerReplaysForgetParams {
+  id?: ComputerReplayId;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.replays.forget: how many replays went. */
+export interface ComputerReplaysForgetResult {
+  forgot: number;
+}
+
+/** A replay's id: the turn its acts served, or the run of an agent acting on its own. */
+export type ComputerReplayId = string;
+
+/** A replay of an errand: whose acts, when the first and the last went, how long the work took in seconds, how many steps and frames, and the apps it reached in the order it first reached them. */
+export interface ComputerReplay {
+  id: ComputerReplayId;
+  agent: string;
+  started: string;
+  ended: string;
+  seconds: number;
+  steps: number;
+  frames: number;
+  apps: string[];
+}
+
+/** One act of a replay: its number from 1, when it went, the app, what it did in words, whether it worked (with the error when not), and its frames' numbers. */
+export interface ComputerReplayStep {
+  n: number;
+  at: string;
+  app?: string;
+  action: string;
+  ok: boolean;
+  error?: string;
+  frames: number[];
+}
+
+/** One picture of a replay: its number from 0, when it was taken, the step it belongs to, before or after the act, its size in pixels, where the act reached in it (mark) and the text it hides when masked (email addresses and amounts), both in its pixels. */
+export interface ComputerReplayFrame {
+  n: number;
+  at: string;
+  step: number;
+  when: ComputerReplayMoment;
+  width: number;
+  height: number;
+  mark?: ComputerPixels;
+  masks: ComputerPixels[];
+}
+
+/** Whether a frame was taken before its act or after it. */
+export type ComputerReplayMoment = "before" | "after";
+
+/** A rectangle in a picture's pixels, from its top left corner. */
+export interface ComputerPixels {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
 }
 
 /** The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see. */
@@ -15932,6 +16078,20 @@ export interface BridgeMethodMap {
   "computer.apps.hide": { params: ComputerAppParams; result: ComputerAppsHideResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
   "computer.volumes.list": { params: ComputerSeeParams; result: ComputerVolumesListResult };
+  "computer.replays.list": { params: ComputerSeeParams; result: ComputerReplaysListResult };
+  "computer.replays.get": { params: ComputerReplayParams; result: ComputerReplaysGetResult };
+  "computer.replays.frame": {
+    params: ComputerReplaysFrameParams;
+    result: ComputerReplaysFrameResult;
+  };
+  "computer.replays.export": {
+    params: ComputerReplaysExportParams;
+    result: ComputerReplaysExportResult;
+  };
+  "computer.replays.forget": {
+    params: ComputerReplaysForgetParams;
+    result: ComputerReplaysForgetResult;
+  };
   "computer.volumes.eject": {
     params: ComputerVolumesEjectParams;
     result: ComputerVolumesEjectResult;
@@ -16328,6 +16488,11 @@ export const BRIDGE_METHODS = [
   "computer.apps.hide",
   "computer.apps.quit",
   "computer.volumes.list",
+  "computer.replays.list",
+  "computer.replays.get",
+  "computer.replays.frame",
+  "computer.replays.export",
+  "computer.replays.forget",
   "computer.volumes.eject",
   "computer.trash.empty",
   "computer.ax.tree",

@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the replays kept on this computer",
+  "instance": {
+    "id": 20,
+    "method": "computer.replays.list",
+    "params": { "scope": { "permission": "computer:see" } }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the third picture of the replay of a turn",
+  "instance": {
+    "id": 21,
+    "method": "computer.replays.frame",
+    "params": { "id": "turn-41", "frame": 2, "scope": { "permission": "computer:see" } }
+  }
+}
