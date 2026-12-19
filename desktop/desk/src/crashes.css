@@ -34,6 +34,7 @@
 
 .crash-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--desk-space-2);
 }
 

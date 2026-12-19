@@ -166,6 +166,77 @@ describe("crash reports from the shell's window (#322)", () => {
     expect(document.querySelector(".crash-close")?.getAttribute("aria-label")).toBe("닫기");
   });
 
+  /** A shell whose crash_upload keeps the answer as the app does, starting at `on`. */
+  function shell(on: boolean) {
+    const invoke = vi.fn(async (command: string, args?: Record<string, unknown>) => {
+      if (command === "take_last_crash") return REPORT;
+      if (command !== "crash_upload") return null;
+      if (typeof args?.on === "boolean") on = args.on;
+      return { on };
+    });
+    return invoke;
+  }
+
+  const sendButton = () => document.querySelector<HTMLButtonElement>(".crash-send");
+  const detail = () => document.querySelector(".crash-card #crash-detail")?.textContent;
+
+  it("nothing_is_sent_until_the_person_allows_it_and_then_it_says_so (ADR 0826)", async () => {
+    const invoke = shell(false);
+    await showLastCrash(document.body, invoke, async () => {});
+    expect(invoke).toHaveBeenCalledWith("crash_upload");
+    expect(detail()).toBe("A report is kept on this computer. Nothing was sent.");
+    const labels = [...document.querySelectorAll(".crash-actions button")].map(
+      (b) => b.textContent,
+    );
+    expect(labels).toEqual(["Show report", "Copy", "Send reports automatically"]);
+    expect(document.activeElement?.textContent).toBe("Show report");
+    sendButton()?.click();
+    await vi.waitFor(() => expect(sendButton()?.textContent).toBe("Stop sending"));
+    expect(invoke).toHaveBeenCalledWith("crash_upload", { on: true });
+    expect(detail()).toBe(
+      "This report and later ones go to endue with the computer's details, as you allowed.",
+    );
+    sendButton()?.click();
+    await vi.waitFor(() => expect(sendButton()?.textContent).toBe("Send reports automatically"));
+    expect(invoke).toHaveBeenLastCalledWith("crash_upload", { on: false });
+    expect(detail()).toBe("A report is kept on this computer. Nothing was sent.");
+  });
+
+  it("once_allowed_the_card_says_the_report_goes_and_offers_to_stop (ADR 0826)", async () => {
+    await showLastCrash(document.body, shell(true), async () => {}, "ko");
+    expect(detail()).toBe(
+      "허용하신 대로 이 보고서와 이후 보고서를 기기 정보와 함께 endue로 보냅니다.",
+    );
+    expect(sendButton()?.textContent).toBe("그만 보내기");
+  });
+
+  it("an_answer_that_could_not_be_kept_says_why_and_changes_nothing (ADR 0826)", async () => {
+    const invoke = vi.fn(async (command: string, args?: Record<string, unknown>) => {
+      if (command === "take_last_crash") return REPORT;
+      if (args) throw new Error("the answer could not be kept (disk full)");
+      return { on: false };
+    });
+    await showLastCrash(document.body, invoke, async () => {});
+    sendButton()?.click();
+    await vi.waitFor(() =>
+      expect(document.querySelector('.crash-card [role="status"]')?.textContent).toBe(
+        "Could not change it: the answer could not be kept (disk full).",
+      ),
+    );
+    expect(sendButton()?.textContent).toBe("Send reports automatically");
+    expect(sendButton()?.disabled).toBe(false);
+  });
+
+  it("a_shell_without_crash_upload_offers_nothing_and_sends_nothing (ADR 0826)", async () => {
+    const invoke = vi.fn(async (command: string) => {
+      if (command === "take_last_crash") return REPORT;
+      throw new Error("the CEF shell has no command crash_upload");
+    });
+    await showLastCrash(document.body, invoke, async () => {});
+    expect(sendButton()).toBeNull();
+    expect(detail()).toBe("A report is kept on this computer. Nothing was sent.");
+  });
+
   it("no_report_no_notice", async () => {
     expect(
       await showLastCrash(

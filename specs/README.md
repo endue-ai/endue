@@ -17,6 +17,7 @@ items, views and connectors of the integration layer.
 | `init/v0/` | `init.yaml`, a person's setup: schema, the template endue writes, and the sync rules |
 | `memory/v0/` | Eris's memory on this computer: facts, episodes, search hits and the `facts.yaml` file (ADR 0095) |
 | `surface/v0/` | The surface protocol between the compositor and anything that draws a surface: lifecycle, texture handles (IOSurface, D3D11, DMA-BUF), input, IME, drag and drop, frame pacing and accessibility (ADR 0141) |
+| `crash/v0/` | A crash report as the desk writes it, with what the computer is, and the body that sends one to endue's platform (`POST /api/v1/crash-reports`) once the person allowed it (ADR 0826) |
 | `runtime/v0/` | Core settings UI, key-binding precedence and preference persistence (no new wire types) |
 | `wit/` | Wasm interfaces: the host interface logic apps import (`desk:host`) and the world Wasm connectors build to (`desk:connector`) |
 

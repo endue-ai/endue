@@ -21,7 +21,7 @@ desk-mcp-client = { path = "../desk-mcp-client" }
 desk-phone = { path = "../desk-phone" }
 desk-platform = { path = "../desk-platform" }
 desk-speaker = { path = "../desk-speaker", features = ["core"] }
-desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "speech", "system", "clipboard", "contacts", "hands", "shortcuts", "scripting", "attention", "stdio"] }
+desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "speech", "system", "clipboard", "contacts", "hands", "shortcuts", "scripting", "attention", "stdio", "net"] }
 desk-trace.workspace = true
 desk-update.workspace = true
 serde_json.workspace = true
