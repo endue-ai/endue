@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { expect, it, vi } from "vitest";
+import { updateHelper } from "./delegation";
 import { desk } from "./delegation-desk-test";
 import { spokenAnswer } from "./spoken";
 import { Talk } from "./talk";
@@ -108,6 +109,68 @@ it("reserves a number through delegated work and stops only that line", async ()
   expect(d.store.get().erisTasks.at(-1)?.state).toBe("running");
 });
 
+it("uses the corrected number and asks before acting on two targets", async () => {
+  const d = await workers();
+  trackTask(d.store, "Other request", true, () => 2).named("t2");
+  const stop = vi.fn(async () => true);
+  Object.assign(d.ctx.bridge.brain, { stop });
+  expect(await speak(d, "1번이랑 2번 멈춰.")).toContain("지정");
+  expect(stop).not.toHaveBeenCalled();
+  expect(d.local.bridge.stop).not.toHaveBeenCalled();
+  await speak(d, "아니, 1번 말고 2번 멈춰.");
+  expect(stop.mock.calls).toEqual([["t2"]]);
+  expect(d.local.bridge.stop).not.toHaveBeenCalled();
+});
+
+it("routes a spoken global stop to the desk even when a task contains the same word", async () => {
+  const d = await workers();
+  trackTask(d.store, "전부 정리해", true, () => 2).named("t2");
+  const stop = vi.fn(async () => true);
+  Object.assign(d.ctx.bridge.brain, { stop });
+  d.run.mockResolvedValueOnce(undefined);
+  await speak(d, "전부 멈춰");
+  expect(d.run).toHaveBeenCalledWith("desk.eris.stop-all");
+  expect(stop).not.toHaveBeenCalled();
+});
+
+it("does not send a retracted target to a worker as part of the new instruction", async () => {
+  const d = await workers();
+  await speak(d, "1번 말고 2번 코덱스 작업을 일정 확인으로 바꿔");
+  expect(d.local.bridge.stop).not.toHaveBeenCalled();
+  await speak(d, "2번 말고 1번 코덱스 작업을 일정 확인으로 바꿔");
+  expect(d.local.bridge.stop.mock.calls).toEqual([["run-1"]]);
+  d.local.end("run-1", { state: "stopped" });
+  await flush();
+  expect(d.local.bridge.ask.mock.calls[2]?.[0].prompt).toContain("일정 확인");
+  expect(d.local.bridge.ask.mock.calls[2]?.[0].prompt).not.toContain("말고");
+});
+
+it("excludes a late remote result from completion after an unconfirmed stop", async () => {
+  const d = desk();
+  const task = trackTask(d.store, "Schedule", true, () => 0);
+  d.run.mockImplementationOnce(async () => ({
+    state: "needsInput",
+    message: "When?",
+    conversationUrl: "https://endue.ai/agents/a/conversations/c",
+  }));
+  await d.delegate({ agent: "a", source: "endue", task: "Find schedule" });
+  task.handed("batch-1");
+  task.end({ text: "Receipt" });
+  await flush();
+  expect(await controlTask(d.ctx, "1번의 1번째 작업만 멈춰")).toContain("could not confirm");
+  updateHelper(d.store, "batch-1-1", { state: "done", text: "Stale schedule" });
+  expect(d.store.get().erisTasks[0]?.state).toBe("failed");
+  expect(d.store.get().erisTasks[0]?.results).not.toContain("Stale schedule");
+});
+
+it("keeps a missing batch from turning its receipt into a success", () => {
+  const d = desk();
+  const task = trackTask(d.store, "Schedule", true, () => 0);
+  task.handed("batch-1");
+  task.end({ text: "Receipt" });
+  expect(d.store.get().erisTasks[0]?.state).toBe("failed");
+});
+
 it("does not guess a worker or retry a late success after a cancellation race", async () => {
   const d = await workers();
   for (const words of ["1번 클로드 작업을 조회로 바꿔", "9번 멈춰", "잠깐 멈춰"]) {
@@ -134,9 +197,12 @@ it("a later stop cancels the pending replacement", async () => {
   expect(d.store.get().erisTasks[0]?.state).toBe("stopped");
 });
 
-it("replaces queued work in place, preserving the dependency", async () => {
+it.each([
+  "1번의 3번째 작업을 표로 정리하는 것으로 바꿔",
+  "1번의 세 번째 작업을 표로 정리하는 것으로 바꿔",
+])("replaces queued work in place, preserving the dependency for %s", async (line) => {
   const d = await workers();
-  await speak(d, "1번의 3번째 작업을 표로 정리하는 것으로 바꿔");
+  await speak(d, line);
   expect(d.local.bridge.stop).not.toHaveBeenCalled();
   expect(d.local.bridge.ask).toHaveBeenCalledTimes(2);
   d.local.end("run-2", { state: "done", text: "Calendar" });
@@ -198,7 +264,7 @@ it("waits for the final recognition when a cut word arrives before the target", 
   if (!cut) throw new Error("no cut");
   cutWork(d.ctx, talk, turns, cut);
   expect(turns.stop).not.toHaveBeenCalled();
-  words = "아니 1번 코덱스 작업을 이번 주 메일로 바꿔";
+  words = "아니, 1번 코덱스 작업을 이번 주 메일로 바꿔.";
   for (let t = 150; t <= 3000; t += 50) {
     talk.update(t);
     await Promise.resolve();
@@ -243,6 +309,12 @@ it("uses only the latest revision if two corrections precede stop confirmation",
   const prompt = d.local.bridge.ask.mock.calls[2]?.[0].prompt;
   expect(prompt).toContain("보낸 메일");
   expect(prompt).not.toContain("받은 메일");
+});
+
+it("distinguishes a spoken assignment ordinal from two unrelated request numbers", async () => {
+  const d = await workers();
+  await speak(d, "1번의 두 번째 작업만 멈춰");
+  expect(d.local.bridge.stop.mock.calls).toEqual([["run-2"]]);
 });
 
 it("stops dependants of an uncancellable remote worker without disturbing a sibling", async () => {

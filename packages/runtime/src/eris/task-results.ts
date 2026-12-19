@@ -32,7 +32,6 @@ export function workerResults(
   let off: (() => void) | undefined;
   const read = () => {
     const results = collect();
-    if (!results.length) return finish(receipt);
     const live = results.filter(activeWorker);
     if (live.length) {
       off ??= store.watch((s) => s.helpers, read);
@@ -44,7 +43,10 @@ export function workerResults(
       return;
     }
     off?.();
-    const failed = results.some((h) => h.state === "failed" || h.state === "interrupted");
+    const missing = batches.some((batch) => !results.some((h) => h.batch === batch));
+    if (!results.length) return finish({ ...receipt, reason: receipt.reason ?? "failed" });
+    const failed =
+      missing || results.some((h) => h.state === "failed" || h.state === "interrupted");
     const stopped = results.some((h) => h.state === "stopped");
     const reason = receipt.reason ?? (failed ? "failed" : stopped ? "stopped" : undefined);
     const evidence = results

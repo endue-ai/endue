@@ -9,13 +9,14 @@
  */
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
+import { haltIntent } from "./halt-intent";
 import { afterWork } from "./task-completion";
 import { type TaskTarget, taskIntent } from "./task-intent";
 import { lineOf, partLabel, runningOf, tasksOf } from "./task-lines";
 import { activeWorker, assigned } from "./task-results";
 import { stopHeld } from "./task-split";
 import { type ErisTask, isOpen } from "./tasks";
-import { steerWorker, stopWorkers } from "./worker-control";
+import { controlLine, steerWorker, stopWorkers } from "./worker-control";
 
 type Ctx = Pick<ShellCtx, "store" | "bridge">;
 
@@ -92,7 +93,10 @@ export function standing(lang: ReturnType<Ctx["store"]["get"]>["lang"], task: Er
  * The person's line about one of her tasks, done: her line back. Null when the line is not about
  * an open task, so it goes on to her as any line.
  */
-export function controlTask(ctx: Ctx, text: string): Promise<string> | null {
+export function controlTask(ctx: Ctx, input: string): Promise<string> | null {
+  if (haltIntent(input)) return null;
+  const text = controlLine(input);
+  if (text === null) return Promise.resolve(erisText(ctx.store.get().lang, "task.identify"));
   const change = afterWork(ctx.store, text) ?? steerWorker(ctx.store, text);
   if (change) return change;
   const s = ctx.store.get();

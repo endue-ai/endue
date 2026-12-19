@@ -13,6 +13,7 @@ import type { ShellCtx } from "../shell/context";
 import { answerSpoken } from "./ask-mount";
 import { erisText } from "./copy";
 import type { Errands } from "./errand";
+import { haltIntent, STOP_ALL } from "./halt-intent";
 import { wantsHelpers } from "./helper-intent";
 import { herVoices } from "./her-voice";
 import { keepLatency } from "./latency";
@@ -39,6 +40,12 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
     // spoken number for a tier 3 question in the person's own voice only (ADR 0613).
     const answered = answerSpoken(ctx, text, voice) ?? answerTiming(ctx, text);
     if (answered) return { text: await answered };
+    // A cut-in can go straight to Talk without passing through the hands-free grammar.
+    // The halt event itself supplies the spoken report.
+    if (haltIntent(text) === STOP_ALL) {
+      await ctx.runtime.commands.run(STOP_ALL);
+      return { text: "" };
+    }
     // "2번 멈춰": one of her running tasks, stopped or told; the others go on (ADR 0728).
     const controlled = controlTask(ctx, text);
     if (controlled) return { text: await controlled };

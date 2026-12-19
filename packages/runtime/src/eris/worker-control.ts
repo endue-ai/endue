@@ -53,7 +53,9 @@ async function stop(store: Store, row: Helper) {
   revisions.delete(job);
   if (q.unqueue(job)) return true;
   if (row.source === "endue") {
-    // The remote run cannot be cancelled here. Quarantine only the jobs that need it.
+    // The remote run cannot be cancelled here. Its late success must not release
+    // a follow-up on the parent request, even when it has no queued dependants.
+    job.stopping = true;
     const blocked = new Set([job]);
     const pending = store.get().helpers.flatMap((h) => q.live(h.id) ?? []);
     for (let size = 0; size < blocked.size; ) {
@@ -162,5 +164,48 @@ export function steerWorker(store: Store, text: string): Promise<string> | null 
 
 // Never answer a worker's free-form question with a command directed at a different task.
 export function directedLine(text: string) {
-  return !!(workerIntent(text) || taskIntent(text) || followOf(text) || haltIntent(text));
+  const line = controlLine(text);
+  return (
+    line === null ||
+    !!(workerIntent(line) || taskIntent(line) || followOf(line) || haltIntent(line))
+  );
+}
+
+const ordinals = "첫 두 세 네 다섯 여섯 일곱 여덟 아홉 열 열한 열두 열세 열네 열다섯 열여섯".split(
+  " ",
+);
+
+/** Discard an explicitly retracted number before parsing either a stop or a replacement.
+ * Without that correction, two numbers require clarification. A worker ordinal within
+ * a request ("1번의 3번째 작업") is a single address. */
+export function controlLine(text: string): string | null {
+  const line = text
+    .trim()
+    .replace(
+      /^(?:(?:아니|잠깐만?|잠시만)[,\s]+)?\d+(?:-\d+)?\s*번\s*(?:말고|아니고)[,\s]*(?=\d+(?:-\d+)?\s*번)/u,
+      "",
+    )
+    .replace(
+      /^((?:(?:아니|잠깐만?|잠시만)[,\s]+)?\d+\s*번(?:의)?\s*)((?:열\s*)?[가-힣]+|\d+)\s*번\s*째/u,
+      (match, prefix: string, ordinal: string) => {
+        const index = Number(ordinal) || ordinals.indexOf(ordinal.replace(/\s/g, "")) + 1;
+        return index ? `${prefix}${index}번째` : match;
+      },
+    );
+  const intent = taskIntent(line);
+  const worker = workerIntent(line);
+  if (!intent && !worker) return line;
+  // An unsupported worker command must never fall through to a whole-line stop.
+  if (
+    !worker &&
+    intent?.act === "stop" &&
+    /코덱스|클로드|codex|claude|\d+\s*번(?:의)?\s*\S+\s*번\s*째/iu.test(line)
+  )
+    return null;
+  const refs = line.match(
+    /\d+-\d+(?:\s*번)?|\d+\s*번(?!\s*째)|(?:첫|두|세|네|다섯)\s*번\s*째|(?:task|number|#)\s*\d+(?:-\d+)?/giu,
+  );
+  if ((refs?.length ?? 0) > 1 || /\b(?:task|number)\s*\d+\s*(?:and|or|,)\s*\d+/iu.test(line))
+    return null;
+  return line;
 }
