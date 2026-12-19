@@ -64,6 +64,20 @@ describe("banner.html", () => {
     expect(key?.textContent).toBe(say("banner.hold"));
   });
 
+  it("says Done while Eris watches the person, which goes back to the desk as ?done", () => {
+    const went: string[] = [];
+    const banner = mountBanner(document, (to) => went.push(to), words());
+    banner.show({ state: "watching", caller: "desk", agent: "eris" });
+    const button = document.getElementById("banner-stop") as HTMLButtonElement;
+    expect(document.getElementById("banner-title")?.textContent).toBe(say("banner.watching"));
+    expect(button.textContent).toBe(say("banner.done"));
+    expect(document.getElementById("banner-key")?.hidden).toBe(true);
+    button.click();
+    expect(went).toEqual(["?done"]);
+    banner.show({ state: "watched", caller: "core", agent: "eris" });
+    expect((document.getElementById("banner") as HTMLElement).hidden).toBe(true);
+  });
+
   it("reads its words in the language the desk names, with their plurals", async () => {
     vi.stubGlobal("fetch", async (url: string) => ({
       json: async () => catalogs[/(\w+)\.json$/.exec(url)?.[1] as never],

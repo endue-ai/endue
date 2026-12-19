@@ -63,6 +63,38 @@ describe("the banner", () => {
     expect(bannerModel(stopped, { state: "resumed", caller: "desk" }, say)).toEqual(HIDDEN);
   });
 
+  it("says Eris watches the whole time she watches the person, with Done, then goes (ADR 0833)", () => {
+    const watching = bannerModel(HIDDEN, { state: "watching", caller: "desk", agent: "eris" }, say);
+    expect(watching).toEqual({
+      visible: true,
+      stopped: false,
+      watching: true,
+      title: say("banner.watching"),
+      detail: say("banner.watchingDetail"),
+    });
+    expect(bannerModel(watching, { state: "watched", caller: "core", agent: "eris" }, say)).toBe(
+      HIDDEN,
+    );
+    const stopped = bannerModel(watching, { state: "stopped", caller: "core" }, say);
+    expect(bannerModel(stopped, { state: "watched", caller: "core" }, say)).toBe(stopped);
+  });
+
+  it("keeps the banner up on the page while Eris watches, and adds no row for it", async () => {
+    const { host, last } = await mount();
+    vi.useFakeTimers();
+    try {
+      const watching = { state: "watching", caller: "desk", agent: "eris" };
+      host.emit({ event: "computer.activity", data: watching as never });
+      vi.advanceTimersByTime(LINGER * 3);
+      expect(last().banner).toMatchObject({ visible: true, title: say("banner.watching") });
+      host.emit({ event: "computer.activity", data: { ...watching, state: "watched" } as never });
+      expect(last().banner.visible).toBe(false);
+      expect(last().recent).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("opens with the activity the desk put in its URL", () => {
     const hash = `#${encodeURIComponent(JSON.stringify(acting))}`;
     expect(firstActivity(hash)).toEqual(acting);

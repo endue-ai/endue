@@ -2,7 +2,8 @@
 //! computer:control and a scope's apps are enforced; an agent's act, and an app's act on an
 //! agent's invocation, wait for the person's approval and are runs with a screenshot after them;
 //! "Allow for this task" lets the same app through until the turn ends; the stop ends the running
-//! and queued input; no driver, or a platform without one, is unsupported. Nothing posts real input.
+//! and queued input; no driver, or a platform without one, is unsupported; a task is kept as steps
+//! by app, role and title and done again (ADR 0833). Nothing posts real input.
 
 #[path = "computer/agents.rs"]
 mod agents;
@@ -19,6 +20,8 @@ mod launch;
 mod open;
 #[path = "computer/point.rs"]
 mod point;
+#[path = "computer/steps.rs"]
+mod steps;
 mod support;
 #[path = "computer/verbs.rs"]
 mod verbs;
