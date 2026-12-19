@@ -3,16 +3,22 @@
 // problem), the words heard so far, the result line with the number to say set apart, the choices
 // of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
 // window's time running out, her promises' timers counted down each second with the card of
-// one told while her voice was held (ADR 0650), and how many of her teaching marks stay on the
-// screen with Clear (ADR 0787). The desk hands it what to show
+// one told while her voice was held (ADR 0650), how many of her teaching marks stay on the
+// screen with Clear (ADR 0787), and her work in an app behind the person's with a picture of its
+// window while it is covered (ADR 0830). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
-// has nothing to drag by; a double-click puts it back at the top centre.
+// has nothing to drag by; a double-click puts it back at the top centre. At rest it is her island
+// (ADR 0832): a capsule just as wide as the desk's one sentence for how she stands (she rests, who
+// works and how much of that has ended, whose question waits), which the page tells the shell so
+// that the window is no wider; a press on it opens the desk from where it stands (`hud_open`), as
+// does Open endue, which only assistive technology finds.
 
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[], marks?: number }} View
+ * @typedef {{ text: string, picture?: string }} Behind
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number, rest?: boolean, detail?: string, waiting?: number }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -29,6 +35,7 @@ const RINGS = [
   "timer",
   "due",
   "marks",
+  "rest",
 ];
 /** A press becomes a drag once the pointer moved this far, in CSS pixels. */
 const SLOP = 4;
@@ -89,13 +96,18 @@ export function mountHud(doc, send, words, options = {}) {
   const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const root = pick("hud");
   const state = pick("hud-state");
+  const detail = pick("hud-detail");
   const heard = pick("hud-heard");
   const line = pick("hud-line");
   const close = pick("hud-close");
+  const open = pick("hud-open");
   const choices = pick("hud-choices");
   const progress = pick("hud-progress");
   const progressText = pick("hud-progress-text");
   const bar = /** @type {HTMLProgressElement} */ (pick("hud-progress-bar"));
+  const behind = pick("hud-behind");
+  const behindText = pick("hud-behind-text");
+  const picture = /** @type {HTMLImageElement} */ (pick("hud-behind-picture"));
   const timers = pick("hud-timers");
   const marks = pick("hud-marks");
   const unmark = pick("hud-unmark");
@@ -136,7 +148,15 @@ export function mountHud(doc, send, words, options = {}) {
     }
   };
   let height = 0;
+  let width = 0;
   let follow = 0;
+  // How wide the island is by itself, whatever the window's width is now.
+  const natural = () => {
+    root.toggleAttribute("data-measure", true);
+    const wide = Math.ceil(root.getBoundingClientRect().width);
+    root.toggleAttribute("data-measure", false);
+    return wide;
+  };
 
   const showFollow = (/** @type {number} */ ms) => {
     if (ms === follow) return;
@@ -164,11 +184,22 @@ export function mountHud(doc, send, words, options = {}) {
     }
     const ring = RINGS.includes(view.ring) ? view.ring : "done";
     root.dataset.ring = ring;
-    state.textContent = words.t(`hud.${ring}`);
+    // At rest she is an island: the desk's one sentence for how she stands, with what goes
+    // after it, and a press on it opens the desk (ADR 0832).
+    const rest = view.rest === true;
+    root.toggleAttribute("data-rest", rest);
+    if (rest) root.title = words.t("hud.restHint");
+    close.hidden = rest;
+    open.hidden = !rest;
+    open.textContent = words.t("hud.open");
+    state.textContent = rest ? view.line : words.t(`hud.${ring}`);
+    detail.textContent = rest ? (view.detail ?? "") : "";
+    detail.hidden = !detail.textContent;
     heard.textContent = view.heard;
     heard.hidden = !view.heard;
+    const said = rest ? "" : view.line;
     line.replaceChildren(
-      ...lineParts(view.line, ring).map((part) => {
+      ...lineParts(said, ring).map((part) => {
         if (!part.code) return doc.createTextNode(part.text);
         const code = doc.createElement("b");
         code.className = "code";
@@ -176,13 +207,21 @@ export function mountHud(doc, send, words, options = {}) {
         return code;
       }),
     );
-    line.hidden = !view.line;
+    line.hidden = !said;
     const far = view.progress;
     progress.hidden = !far?.text;
     progressText.textContent = far?.text ?? "";
     bar.hidden = typeof far?.percent !== "number";
     if (typeof far?.percent === "number") bar.value = far.percent;
     bar.setAttribute("aria-label", words.t("hud.progress"));
+    const back = view.behind;
+    behind.hidden = !back?.text;
+    behindText.textContent = back?.text ?? "";
+    picture.hidden = !back?.picture;
+    // A new picture only: the same one set again would flash.
+    if (back?.picture && picture.getAttribute("src") !== back.picture) picture.src = back.picture;
+    if (!back?.picture) picture.removeAttribute("src");
+    picture.alt = words.t("hud.behind.picture");
     choices.replaceChildren(
       ...view.choices.map((choice, i) => {
         const button = doc.createElement("button");
@@ -209,9 +248,12 @@ export function mountHud(doc, send, words, options = {}) {
     showFollow(view.follow);
     frame(() => {
       const now = root.offsetHeight;
-      if (now > 0 && now !== height) {
+      // Her island says its own width; her turn takes the window's full width.
+      const wide = rest ? natural() : 0;
+      if (now > 0 && (now !== height || wide !== width)) {
         height = now;
-        send("hud_size", { height: now });
+        width = wide;
+        send("hud_size", wide > 0 ? { height: now, width: wide } : { height: now });
       }
     });
   };
@@ -222,6 +264,7 @@ export function mountHud(doc, send, words, options = {}) {
     send("hud_close");
   });
   unmark.addEventListener("click", () => send("hud_unmark"));
+  open.addEventListener("click", () => send("hud_open"));
   choices.addEventListener("click", (event) => {
     const button = /** @type {HTMLElement | null} */ (event.target)?.closest?.("button");
     const n = Number(button?.dataset.n);
@@ -257,15 +300,19 @@ export function mountHud(doc, send, words, options = {}) {
   });
   const letGo = (/** @type {MouseEvent} */ e) => {
     const end = press?.moving ? placeOf(e) : null;
+    // A press on her at rest that never became a drag opens the desk.
+    const pressed = press !== null && !press.moving && e.type === "pointerup";
     press = null;
     at = null;
     if (end) send("hud_drop", end);
+    else if (pressed && view?.rest) send("hud_open");
   };
   root.addEventListener("pointerup", letGo);
   root.addEventListener("pointercancel", letGo);
   root.addEventListener("dblclick", (e) => {
     const target = /** @type {HTMLElement | null} */ (e.target);
-    if (!target?.closest?.("button")) send("hud_reset");
+    // At rest the first press already opened the desk: the second moves nothing.
+    if (!view?.rest && !target?.closest?.("button")) send("hud_reset");
   });
 
   draw();

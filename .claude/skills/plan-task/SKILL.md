@@ -25,6 +25,8 @@ issue body, nothing else. Do not write code, create branches or open PRs.
    - **Acceptance tests**: one bullet per test: file path, test name, and the behaviour it asserts. Each
      must fail on the base commit (red-on-base runs them there), so prefer `crates/<crate>/tests/*.rs` and
      `*.test.ts` files over inline Rust tests. Name the commands that must be green (`just check`, `just test`).
+     Beyond the case the Requirement names, list the odd cases of "Odd cases" in `docs/qa/TESTING.md` that
+     apply: real data shapes, limits, repeats, long and Korean text, time, a program that dies mid-work.
    - **Spec change**: `yes` or `no`, and what changes in `specs/` (files, versions, vectors).
    - **Assumptions**: every decision you made instead of asking, one line each, written so a person can
      overturn it with one line.

@@ -123,6 +123,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Eris's HUD over other apps (ADR 0604): while Listening is on and another app is in front, a small panel shows what she heard and did, the number to say and the choices. Off, nothing of hers shows over other apps.",
   },
+  "desk.eris.island": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris rests over other apps (ADR 0832): while another app is in front, her HUD stays at the top as a small island that says when she is at work or a question waits, and a press on it opens the desk from there. Off, her HUD shows only while something happens (ADR 0604). With desk.eris.hud off nothing of hers shows over other apps.",
+  },
   "desk.eris.hud-places": {
     kind: "object",
     default: {},

@@ -27,5 +27,21 @@
   "desk.palette.keyTaken": "“搜索 endue”无法使用 {key}",
   "desk.palette.keyTakenBody": "{why}。请在“设置”›“键盘”中选择其他按键，或使用托盘中的“搜索 endue”。",
   "desk.eris.keyTaken": "{key} 无法唤出 Eris",
-  "desk.eris.keyTakenBody": "无法为 Eris 注册 {key}（{why}），可能已被其他应用占用。请从托盘和 Eris 对话，或通过 init.yaml 中的 endue.eris.shortcut 或 DESK_ERIS_SHORTCUT 选择其他按键。"
+  "desk.eris.keyTakenBody": "无法为 Eris 注册 {key}（{why}），可能已被其他应用占用。请从托盘和 Eris 对话，或通过 init.yaml 中的 endue.eris.shortcut 或 DESK_ERIS_SHORTCUT 选择其他按键。",
+  "desk.guide.drag": "将 {app} 拖到上方的列表中",
+  "desk.guide.dragBody": "{app} 进入列表后，{need}权限即会打开。如果它已在列表中，请打开它的开关。",
+  "desk.guide.turnOn": "在上方的列表中打开 {app}",
+  "desk.guide.turnOnBody": "这样 {app} 就能使用{need}。",
+  "desk.guide.on": "{need}已打开",
+  "desk.guide.close": "关闭",
+  "desk.guide.need.microphone": "麦克风",
+  "desk.guide.need.speech": "语音识别",
+  "desk.guide.need.accessibility": "辅助功能",
+  "desk.guide.need.screenRecording": "屏幕录制",
+  "desk.guide.need.camera": "相机",
+  "desk.guide.need.calendar": "日历",
+  "desk.guide.need.reminders": "提醒事项",
+  "desk.guide.need.contacts": "通讯录",
+  "desk.guide.need.automation": "自动化",
+  "desk.guide.need.notifications": "通知"
 }

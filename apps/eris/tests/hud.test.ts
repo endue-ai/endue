@@ -262,4 +262,20 @@ describe("hud.html", () => {
     hud.show(view({ ring: "speaking" }));
     expect(byId("hud-progress").hidden).toBe(true);
   });
+  it("says she works behind the person, with the window's picture while it is covered (#1733)", () => {
+    const { hud } = mounted();
+    const picture = "data:image/png;base64,iVBORw0KGgo=";
+    hud.show(view({ ring: "thinking", behind: { text: "Working behind in Numbers", picture } }));
+    expect(byId("hud-behind").hidden).toBe(false);
+    expect(byId("hud-behind-text").textContent).toBe("Working behind in Numbers");
+    const img = byId("hud-behind-picture") as HTMLImageElement;
+    expect(img.hidden).toBe(false);
+    expect(img.getAttribute("src")).toBe(picture);
+    expect(img.alt).toBe(catalog("en")["hud.behind.picture"]);
+    hud.show(view({ ring: "thinking", behind: { text: "Working behind in Numbers" } }));
+    expect(img.hidden).toBe(true);
+    expect(img.getAttribute("src")).toBeNull();
+    hud.show(view({ ring: "speaking" }));
+    expect(byId("hud-behind").hidden).toBe(true);
+  });
 });

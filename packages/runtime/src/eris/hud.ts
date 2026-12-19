@@ -10,9 +10,12 @@
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
  * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
  * with Clear (ADR 0787), as her promises do. When she answers on the screen only (ADR 0788) her
- * line stays as long as it takes to read, `READING_MS` a character (under 10 s). The shell draws it, keeps it out
+ * line stays as long as it takes to read, `READING_MS` a character (under 10 s). While she works in an app behind
+ * the person's, it says so, with a picture of that window while it is covered (ADR 0830). The shell draws it, keeps it out
  * of the desk's way (hidden while the desk has the focus) and remembers where the person put it.
+ * With `desk.eris.island` on it stays at rest (ADR 0832, `island.ts`), and a press opens the desk.
  */
+import { type IslandDeps, restView } from "./island";
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
 
@@ -30,7 +33,15 @@ export const READING_MS = 70;
 const MAX_CHOICES = 6;
 const MAX_LINE = 140;
 
-export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due" | "marks";
+export type HudRing =
+  | "listening"
+  | "thinking"
+  | "speaking"
+  | Mark
+  | "timer"
+  | "due"
+  | "marks"
+  | "rest";
 
 /** A timer the page counts down: its name, when it ends and its length (ms). */
 export interface HudTimerView {
@@ -42,7 +53,9 @@ export interface HudTimerView {
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
  * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
- * percentage when known; `marks`, how many of her teaching marks stay on the screen.
+ * percentage when known; `marks`, how many of her teaching marks stay; `behind`, while she works
+ * in an app behind the person's, its line and a picture of its window; `rest`, the island at rest
+ * (ADR 0832), with `line` its sentence and `detail` what goes after it.
  */
 export interface HudView {
   ring: HudRing;
@@ -52,8 +65,12 @@ export interface HudView {
   choices: string[];
   lang: string;
   progress?: { text: string; percent?: number };
+  behind?: { text: string; picture?: string };
   timers?: HudTimerView[];
   marks?: number;
+  rest?: true;
+  detail?: string;
+  waiting?: number;
 }
 
 /** Her promises, as the HUD reads them (`promise/hub.ts`). */
@@ -62,8 +79,13 @@ export interface HudPromises {
   card(now: number): { line: string; until: number } | undefined;
 }
 
-/** What the person did on the HUD: picked choice `n` (from 1), closed it, or cleared the marks. */
-export type HudAct = { act: "pick"; n: number } | { act: "close" } | { act: "unmark" };
+/** What the person did on the HUD: picked choice `n` (from 1), closed it, cleared the marks, or
+ * pressed her to open the desk, `from` where she stood in the desk's page (ADR 0832). */
+export type HudAct =
+  | { act: "pick"; n: number }
+  | { act: "close" }
+  | { act: "unmark" }
+  | { act: "open"; from?: { x: number; y: number } };
 
 /** The shell's HUD; hosts without windows over other apps leave it out. */
 export interface HudHost {
@@ -95,6 +117,10 @@ export interface HudDeps {
   unmark?(): void;
   /** She answers on the screen only: her line stays long enough to read (ADR 0788). */
   reading?(): boolean;
+  /** Her work in an app behind the person's, in words, with its window's picture (ADR 0830). */
+  behind?(): { text: string; picture?: string } | undefined;
+  /** What she shows at rest over other apps (ADR 0832); without it the HUD hides at rest. */
+  island?: IslandDeps;
 }
 
 const ACTIVE = new Set<TalkPhase>(["thinking", "speaking"]);
@@ -202,6 +228,8 @@ export class Hud {
   }
 
   act(act: HudAct): void {
+    // The desk opening is the shell's and the page's own (`shell/bloom.ts`).
+    if (act.act === "open") return;
     if (act.act === "unmark") {
       this.#deps.unmark?.();
       return;
@@ -243,8 +271,10 @@ export class Hud {
   }
 
   view(): HudView | null {
-    const { host, lang, clock, promises } = this.#deps;
-    if (!host || this.#closed) return null;
+    const { host, lang, clock, promises, island } = this.#deps;
+    if (!host) return null;
+    // Closed, it goes back to rest where she rests over other apps, and hides elsewhere.
+    if (this.#closed) return restView(island, lang());
     const shown = this.#deps.allowed?.() === true && promises !== undefined;
     const timers = shown
       ? promises.timers().map(({ label, at, length }) => ({ label, at, length }))
@@ -257,7 +287,7 @@ export class Hud {
     };
     const turn = this.#turn();
     if (turn) return { ...turn, ...extra };
-    if (timers.length === 0 && !card && marks === 0) return null;
+    if (timers.length === 0 && !card && marks === 0) return restView(island, lang());
     return {
       ring: card ? "due" : timers.length > 0 ? "timer" : "marks",
       heard: "",
@@ -285,6 +315,8 @@ export class Hud {
           ? "listening"
           : (this.#mark ?? (this.#choices.length > 0 ? "asking" : "done"));
     const progress = phase === "thinking" ? this.#progress : undefined;
+    const seen = phase === "thinking" ? this.#deps.behind?.() : undefined;
+    const behind = seen && { ...seen, text: oneLine(seen.text) };
     return {
       ring,
       heard: this.#heard,
@@ -293,6 +325,7 @@ export class Hud {
       choices: [...this.#choices],
       lang: lang(),
       ...(progress ? { progress } : {}),
+      ...(behind ? { behind } : {}),
     };
   }
 

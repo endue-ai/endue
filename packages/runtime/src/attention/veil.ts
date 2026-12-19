@@ -61,7 +61,8 @@ export function veilHud(host: HudHost, attention: Attention, options: VeilOption
     reset: () => host.reset(),
     acts: (listener) =>
       host.acts((act: HudAct) => {
-        if (!briefing) {
+        // A press on her opens the desk whatever the HUD shows (ADR 0832).
+        if (!briefing || act.act === "open") {
           listener(act);
           return;
         }

@@ -1,7 +1,9 @@
 /**
  * Top right: the current profile's desktops (ADR 0117), segments of one pill (issue 295), each with its
  * name and a 2×2 map of where its windows sit, the one in front filled and "+" the last; the pill
- * scrolls when there are many. Hover shows a desktop's windows to scale; right-click
+ * scrolls when there are many. A desktop with work in it says so (issue 1774, `desktops/work.ts`):
+ * dots of who works there in the map's place, and the words in its label. Hover shows a desktop's
+ * windows to scale; right-click
  * (or the menu key) opens its menu; dragging one reorders it, and dropping a window on one moves the
  * window there. "+" goes to an empty desktop, a new one when none is free.
  */
@@ -14,6 +16,7 @@ import { MAX_DESKTOPS } from "../desktops/model";
 import { mountOverview } from "../desktops/overview";
 import { mountPeek } from "../desktops/peek";
 import { provideUi } from "../desktops/ui";
+import { DOT_CLASS, hasWork, workDots, workIn, workWords } from "../desktops/work";
 import type { Desktop } from "../modes/types";
 import { desktopId, desktopIsEmpty, desktopsOf, windowsOf } from "./actions";
 import { REFERENCE, type ShellCtx } from "./context";
@@ -114,13 +117,17 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
     const addLabel = empty ? ctx.tr("addDesktop") : tx(ctx, "newDesktop");
     const buttons = list.map((d, i) => {
       const n = i + 1;
-      const label = desktopLabel(ctx, d, n, desktopIsEmpty(s, d.id));
+      const work = workIn(s, d.id);
+      const said = workWords(ctx.tr, work);
+      const plain = desktopLabel(ctx, d, n, desktopIsEmpty(s, d.id));
+      const label = said ? `${plain} · ${said}` : plain;
       const active = d.id === here ? " is-active" : "";
       const named = [...d.name].length > 2 ? " is-named" : "";
+      const working = hasWork(work) ? " has-work" : "";
       return h(
         "button",
         {
-          class: `desktop-button${active}${named}`,
+          class: `desktop-button${active}${named}${working}`,
           type: "button",
           "data-key": `desktop-${d.id}`,
           "data-desktop": n,
@@ -138,11 +145,18 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
           onPointerleave: () => peek.hide(),
         },
         h("span", { class: "desktop-number" }, d.name),
-        h(
-          "span",
-          { class: "mini-grid", "aria-hidden": "true" },
-          quadrants(s, d.id).map((on) => h("span", { class: `mini-dot${on ? " is-on" : ""}` })),
-        ),
+        // Who works there, while anyone does; else where its windows sit.
+        working
+          ? h(
+              "span",
+              { class: "desktop-work", "aria-hidden": "true" },
+              workDots(work).map((who) => h("span", { class: DOT_CLASS[who], "data-who": who })),
+            )
+          : h(
+              "span",
+              { class: "mini-grid", "aria-hidden": "true" },
+              quadrants(s, d.id).map((on) => h("span", { class: `mini-dot${on ? " is-on" : ""}` })),
+            ),
       );
     });
     render(pill, () => [
@@ -178,6 +192,7 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
         s.wm.desktops,
         s.wm.layouts,
         desktopsOf(s).map((d) => quadrants(s, d.id)),
+        desktopsOf(s).map((d) => workIn(s, d.id)),
         s.modeId,
         s.modes,
         s.lang,

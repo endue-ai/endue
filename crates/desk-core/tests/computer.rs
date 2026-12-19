@@ -8,6 +8,8 @@
 mod agents;
 #[path = "computer/app_approvals.rs"]
 mod app_approvals;
+#[path = "computer/behind.rs"]
+mod behind;
 mod common;
 #[path = "computer/fake.rs"]
 mod fake;

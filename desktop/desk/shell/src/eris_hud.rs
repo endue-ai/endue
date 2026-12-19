@@ -4,7 +4,10 @@
 //! keeps out of the desk's way, hidden while the desk's own window has the focus. Its page has no
 //! bridge: in its window it may only use the `hud_*` commands answered here. It moves its own window
 //! when dragged; where the person left it is kept per display (`place`). It asks to be left out of
-//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit.
+//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit. At rest it is
+//! her island (ADR 0832): the runtime keeps a view on it, a press on it brings the desk forward
+//! (`hud_open`) and tells the desk's page where she stood, and it keeps out of the search
+//! window's way as out of the desk's.
 
 pub mod place;
 
@@ -28,7 +31,9 @@ use place::Display;
 pub const EVENT: &str = "eris://hud";
 /// The HUD's width, and its height until the page says its own, in points.
 const SIZE: (f64, f64) = (360.0, 72.0);
-const HEIGHTS: (f64, f64) = (40.0, 400.0);
+const HEIGHTS: (f64, f64) = (24.0, 400.0);
+/// How narrow her island may be at rest; it is never wider than the HUD.
+const NARROWEST: f64 = 96.0;
 /// Where the person left it, the runtime's setting.
 const PLACES: &str = "desk.eris.hud-places";
 const OWNER: &str = desk_web::sender::RUNTIME;
@@ -39,13 +44,22 @@ struct State {
     /// The desk's own window has the focus.
     desk_in_front: bool,
     height: f64,
+    /// Her island at rest is as wide as its sentence; her turn takes the HUD's width.
+    width: f64,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     view: Value::Null,
     desk_in_front: false,
     height: SIZE.1,
+    width: SIZE.0,
 });
+
+/// The window's size now, in points.
+fn size() -> (f64, f64) {
+    let state = state();
+    (state.width, state.height)
+}
 
 fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
@@ -85,14 +99,15 @@ pub fn command(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
         "hud_size" => {
             let height = point("height").ok_or("hud_size takes a height")?;
             let height = height.clamp(HEIGHTS.0, HEIGHTS.1);
-            state().height = height;
-            desk.pump.run(move |shell, _| {
-                if let Some(pane) = shell.pane(Role::Hud) {
-                    let _ = pane
-                        .window
-                        .request_inner_size(LogicalSize::new(SIZE.0, height));
-                }
-            });
+            // At rest the page says how wide her island is (ADR 0832); her turn says none.
+            let width = point("width").map_or(SIZE.0, |w| w.clamp(NARROWEST, SIZE.0));
+            let was = {
+                let mut state = state();
+                state.height = height;
+                std::mem::replace(&mut state.width, width)
+            };
+            desk.pump
+                .run(move |shell, _| resize(shell, was, (width, height)));
         }
         "hud_pick" => {
             let n = args
@@ -121,32 +136,58 @@ pub fn command(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
             desk.pump.run(|_, _| float::give_back_focus());
         }
         "hud_reset" => reset(desk),
+        "hud_open" => desk.pump.run(|shell, _| open_desk(shell)),
         other => return Err(format!("the HUD has no command {other}")),
     }
     Ok(Value::Null)
 }
 
-/// The window of `role` got or lost the focus: the HUD keeps out of the desk's way.
+/// The window of `role` got or lost the focus: the HUD keeps out of the desk's way, and out of
+/// the search window's, which passes in front of the desk and goes (ADR 0832).
 pub fn focused(shell: &mut Shell, event_loop: &ActiveEventLoop, role: Role, focused: bool) {
-    if role != Role::Main {
-        return;
+    match role {
+        Role::Main => state().desk_in_front = focused,
+        Role::Palette => {}
+        _ => return,
     }
-    state().desk_in_front = focused;
     update(shell, event_loop);
+}
+
+/// A press on her at rest (ADR 0832): the desk comes forward, and its page hears where she stood,
+/// in its own points, so that it opens from there.
+fn open_desk(shell: &mut Shell) {
+    let points = |window: &Window, at: winit::dpi::PhysicalPosition<i32>| {
+        let at = at.to_logical::<f64>(window.scale_factor());
+        (at.x, at.y)
+    };
+    let from = shell.pane(Role::Hud).and_then(|hud| {
+        let main = shell.pane(Role::Main)?;
+        let page = points(&main.window, main.window.inner_position().ok()?);
+        let at = points(&hud.window, hud.window.outer_position().ok()?);
+        Some(place::seen_from(page, at, size()))
+    });
+    crate::palette::reveal_main(shell);
+    let from = from.map_or(Value::Null, |(x, y)| json!({ "x": x, "y": y }));
+    shell
+        .desk
+        .pages
+        .emit(Role::Main, EVENT, json!({ "act": "open", "from": from }));
 }
 
 /// Show what the runtime asked for, or hide it.
 fn update(shell: &mut Shell, event_loop: &ActiveEventLoop) {
+    let searching = shell
+        .pane(Role::Palette)
+        .is_some_and(|palette| palette.window.has_focus());
     let wanted = {
         let state = state();
-        state.view.is_object() && !state.desk_in_front
+        state.view.is_object() && !state.desk_in_front && !searching
     };
     if shell.pane(Role::Hud).is_none() {
         if !wanted {
             return;
         }
-        let height = state().height;
-        let attributes = float::attributes("Eris", (SIZE.0, height));
+        let attributes = float::attributes("Eris", size());
         let url = format!("{HUD_PAGE}?lang={}", crate::language::in_force().code());
         let Some(pane) = shell.open_pane(event_loop, Role::Hud, attributes, &url) else {
             return;
@@ -182,7 +223,25 @@ fn push(shell: &Shell) {
     }
 }
 
-/// The page moved its window to `at`; let go there, the place is kept for its display.
+/// The page said its size: the window takes it, and stays centred where it was when its width
+/// changed, so her island and her turn stand on the same spot.
+fn resize(shell: &Shell, was: f64, size: (f64, f64)) {
+    let Some(pane) = shell.pane(Role::Hud) else {
+        return;
+    };
+    let window = &pane.window;
+    if (was - size.0).abs() >= 0.5
+        && let Ok(at) = window.outer_position()
+    {
+        let at = at.to_logical::<f64>(window.scale_factor());
+        let (x, y) = place::recentred((at.x, at.y), was, size.0);
+        window.set_outer_position(LogicalPosition::new(x, y));
+    }
+    let _ = window.request_inner_size(LogicalSize::new(size.0, size.1));
+}
+
+/// The page moved its window to `at`; let go there, the place is kept for its display, as where
+/// the HUD at its full width stands, so that it holds whatever her island's width is.
 fn moved(shell: &Shell, at: (f64, f64), dropped: bool) {
     let Some(pane) = shell.pane(Role::Hud) else {
         return;
@@ -193,10 +252,11 @@ fn moved(shell: &Shell, at: (f64, f64), dropped: bool) {
         return;
     }
     let displays = displays(&pane.window);
-    let size = (SIZE.0, state().height);
+    let size = size();
     if let Some(display) = place::display_at(&displays, at, size) {
         let core = &shell.desk.core;
-        write(core, place::remember(&kept(core), display, at));
+        let full = place::recentred(at, size.0, SIZE.0);
+        write(core, place::remember(&kept(core), display, full));
     }
     float::give_back_focus();
 }
@@ -211,21 +271,23 @@ fn reset(desk: &Desk) {
     });
 }
 
-/// Stand where `kept` says; `here`, at the top centre of the display it is on now.
+/// Stand where `kept` says; `here`, at the top centre of the display it is on now. Places are
+/// those of the HUD at its full width: her island stands centred on the same spot.
 fn put(window: &Window, kept: &Value, here: bool) {
     let displays = displays(window);
-    let size = (SIZE.0, state().height);
+    let size = size();
+    let full = (SIZE.0, size.1);
     let at = if here {
         let now = window
             .outer_position()
             .ok()
             .map(|p| p.to_logical::<f64>(window.scale_factor()));
         let now = now.map_or((0.0, 0.0), |p| (p.x, p.y));
-        place::display_at(&displays, now, size).map(|d| place::top_centre(d, size))
+        place::display_at(&displays, now, size).map(|d| place::top_centre(d, full))
     } else {
-        place::restore(kept, &displays, size)
+        place::restore(kept, &displays, full)
     };
-    if let Some((x, y)) = at {
+    if let Some((x, y)) = at.map(|at| place::recentred(at, SIZE.0, size.0)) {
         window.set_outer_position(LogicalPosition::new(x, y));
     }
 }

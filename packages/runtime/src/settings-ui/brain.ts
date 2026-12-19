@@ -5,13 +5,12 @@
  * connections and keys, `brain.revert` for the way back. A role change says what changed, with
  * Undo, which is brain.revert too.
  */
-import {
-  type BrainConnectionInfo,
-  type BrainConnectionsCheckResult,
-  type BrainFoundServer,
-  type BrainStatusResult,
-  BridgeCallError,
-  type BridgeClient,
+import type {
+  BrainConnectionInfo,
+  BrainConnectionsCheckResult,
+  BrainFoundServer,
+  BrainStatusResult,
+  BridgeClient,
 } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
@@ -19,6 +18,7 @@ import { type Added, addForm, connectionRow, foundRow, idFor } from "./brain-add
 import { type Asking, here, type Role, type Roles, rolesGroup } from "./brain-roles";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
+import { showFailure } from "./failure";
 
 const SCOPE = { permission: "brain:converse" } as const;
 const KEYS = { talk: "brain.use", work: "brain.work" } as const;
@@ -103,7 +103,7 @@ export function mountBrainSettings(options: {
       try {
         await work();
       } catch (error) {
-        alert.textContent = error instanceof BridgeCallError ? error.message : String(error);
+        showFailure(alert, language, error);
       }
       await load();
     });

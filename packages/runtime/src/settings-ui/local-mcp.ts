@@ -7,11 +7,12 @@
  * removed: an init.yaml one is turned off here, its file untouched. Environment variables are passed
  * by name; no value is ever typed here.
  */
-import { BridgeCallError, type BridgeClient, type McpServer } from "@endue-ai/bridge";
+import type { BridgeClient, McpServer } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
+import { showFailure } from "./failure";
 import { commandLine, mountMcpImport } from "./local-mcp-import";
 import { type McpReadsPanel, mountMcpReads } from "./local-mcp-reads";
 import { type McpSecretsPanel, mountMcpSecrets } from "./local-mcp-secrets";
@@ -109,7 +110,7 @@ export function mountLocalMcp(options: {
       try {
         await work();
       } catch (error) {
-        alert.textContent = error instanceof BridgeCallError ? error.message : String(error);
+        showFailure(alert, language, error);
       }
       await load();
     });

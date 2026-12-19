@@ -1,7 +1,7 @@
 //! One followed session file (#869): read from its kept offset in bounded chunks, whole lines only
 //! (a line still being written waits in memory, so no byte is read twice), what its lines said,
-//! and the run it is now. The first look reads its last 64 KiB; a file replaced or cut short is
-//! looked at again the same way.
+//! and the run it is now. The first look reads its last 64 KiB (and a Codex rollout's first line,
+//! which names whose session it is); a file replaced or cut short is looked at again the same way.
 
 use std::fs::{self, File};
 use std::io::{self, Read as _, Seek, SeekFrom};
@@ -37,11 +37,13 @@ pub(crate) enum Standing {
         why: String,
         limit: bool,
     },
+    /// Ended mid-work: its program went away, or it was silent too long (`follow::stale`).
+    Stopped,
 }
 
 impl Standing {
     pub(crate) fn ended(&self) -> bool {
-        matches!(self, Self::Done | Self::Failed { .. })
+        matches!(self, Self::Done | Self::Failed { .. } | Self::Stopped)
     }
 }
 
@@ -108,6 +110,14 @@ impl Followed {
             self.cut = self.offset > 0;
             self.carry.clear();
             self.overlong = false;
+            // A Codex rollout says whose it is in its first line (`session_meta`): a first look
+            // that starts past it reads it too, so a guardian's long rollout is still known.
+            if self.cut
+                && self.agent == LocalAgentId::Codex
+                && let Some(first) = first_line(&self.path)?
+            {
+                each(self, &first);
+            }
         }
         if len <= self.offset {
             return Ok(0);
@@ -170,6 +180,7 @@ impl Followed {
         match &heard.last {
             Last::Limit(why) => return Some(failed(why, true)),
             Last::Error(why) => return Some(failed(why, false)),
+            Last::Stopped => return Some(Standing::Stopped),
             Last::Work | Last::TurnEnd => {}
         }
         let asked = heard.open.iter().find_map(|(_, open)| match open {
@@ -206,6 +217,19 @@ fn failed(why: &str, limit: bool) -> Standing {
         why: why.to_owned(),
         limit,
     }
+}
+
+/// The first line of `path`, when it is whole and not longer than `LINE_MAX`. It may run past where
+/// the first look starts: the read from there skips the rest of the line it lands in.
+fn first_line(path: &Path) -> io::Result<Option<Vec<u8>>> {
+    let most = u64::try_from(LINE_MAX).unwrap_or(u64::MAX);
+    let mut line = Vec::new();
+    io::BufRead::read_until(
+        &mut io::BufReader::new(File::open(path)?.take(most)),
+        b'\n',
+        &mut line,
+    )?;
+    Ok((line.pop() == Some(b'\n')).then_some(line))
 }
 
 /// The session a file holds: Claude Code's `<projects>/<folder>/<session>.jsonl`, Codex's rollout

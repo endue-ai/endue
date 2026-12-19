@@ -90,3 +90,122 @@ fn times_keep_their_milliseconds() {
     assert_eq!(millis("2026-11-04T10:00:00.5Z"), Some(1_793_786_400_500));
     assert_eq!(millis("2026-11-04T10:00:00Z"), Some(1_793_786_400_000));
 }
+
+#[test]
+fn a_rollout_codex_ran_for_itself_is_spawned_and_a_persons_is_not() {
+    let meta = |source: Value| {
+        json!({ "type": "session_meta", "timestamp": "2026-11-04T10:00:00Z",
+        "payload": { "id": "s", "cwd": "/work/api", "source": source } })
+    };
+    for own in [
+        json!({ "subagent": { "other": "guardian" } }),
+        json!({ "subagent": "review" }),
+        json!({ "subagent": { "thread_spawn": { "parent_thread_id": "p", "depth": 1 } } }),
+        json!("subagent"),
+    ] {
+        let (h, _) = heard(LocalAgentId::Codex, &[meta(own.clone())]);
+        assert!(h.spawned, "{own}");
+    }
+    for person in [
+        json!("cli"),
+        json!("vscode"),
+        json!("exec"),
+        Value::Null,
+        json!({}),
+    ] {
+        let (h, _) = heard(LocalAgentId::Codex, &[meta(person.clone())]);
+        assert!(!h.spawned, "{person}");
+        assert_eq!(h.cwd.as_deref(), Some("/work/api"));
+    }
+}
+
+#[test]
+fn what_codex_wrote_in_the_persons_place_is_not_what_they_asked() {
+    let user = |t: &str, words: &str| {
+        json!({ "type": "event_msg", "timestamp": t,
+        "payload": { "type": "user_message", "message": words } })
+    };
+    let item = |t: &str, words: &str| {
+        json!({ "type": "response_item", "timestamp": t,
+        "payload": { "type": "message", "role": "user",
+        "content": [{ "type": "input_text", "text": words }] } })
+    };
+    let (h, lines) = heard(
+        LocalAgentId::Codex,
+        &[
+            item(
+                "2026-11-04T10:00:00Z",
+                "# AGENTS.md instructions for /work/api\n\n<INSTRUCTIONS>x",
+            ),
+            item(
+                "2026-11-04T10:00:00Z",
+                "<environment_context>\n  <cwd>/work/api</cwd>\n</environment_context>",
+            ),
+            user(
+                "2026-11-04T10:00:01Z",
+                "The following is the Codex agent history added since your last approval assessment.",
+            ),
+        ],
+    );
+    assert_eq!(h.asked, None, "no line the person wrote");
+    assert_eq!(
+        lines[..2],
+        [Line::Quiet, Line::Quiet],
+        "Codex's own lines are no step"
+    );
+    assert!(matches!(lines[2], Line::Began(_)));
+    let (h, _) = heard(
+        LocalAgentId::Codex,
+        &[
+            item(
+                "2026-11-04T10:00:00Z",
+                "<environment_context><cwd>/w</cwd></environment_context>",
+            ),
+            user(
+                "2026-11-04T10:00:01Z",
+                "로그인 버튼이 사파리에서 안 눌려요\n고쳐 주세요",
+            ),
+        ],
+    );
+    assert_eq!(
+        h.asked.as_deref(),
+        Some("로그인 버튼이 사파리에서 안 눌려요")
+    );
+}
+
+#[test]
+fn work_heard_after_the_watch_stopped_its_run_begins_again() {
+    let user = |t: &str, words: &str| {
+        json!({ "type": "event_msg", "timestamp": t,
+        "payload": { "type": "user_message", "message": words } })
+    };
+    let think = |t: &str| {
+        json!({ "type": "response_item", "timestamp": t,
+        "payload": { "type": "reasoning" } })
+    };
+    let mut h = Heard::default();
+    let no = |_: &str| false;
+    let line =
+        |h: &mut Heard, v: Value| hear(LocalAgentId::Codex, v.to_string().as_bytes(), h, &no);
+    line(&mut h, user("2026-11-04T10:00:00Z", "Fix the flaky test"));
+    h.last = Last::Stopped;
+    h.open.clear();
+    // The same work, heard again hours later, is a new run that keeps what was asked.
+    assert!(matches!(
+        line(&mut h, think("2026-11-04T17:00:00Z")),
+        Line::Began(_)
+    ));
+    assert_eq!(h.asked.as_deref(), Some("Fix the flaky test"));
+    assert_eq!(h.last, Last::Work);
+    // A second line of that run goes on; a new request after a stop names the run it begins.
+    assert_eq!(line(&mut h, think("2026-11-04T17:00:01Z")), Line::Work);
+    h.last = Last::Stopped;
+    assert!(matches!(
+        line(
+            &mut h,
+            user("2026-11-05T09:00:00Z", "Now the release notes")
+        ),
+        Line::Began(_)
+    ));
+    assert_eq!(h.asked.as_deref(), Some("Now the release notes"));
+}

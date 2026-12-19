@@ -47,6 +47,7 @@ fn stopped() -> BridgeEvent {
             action: None,
             app: None,
             run_id: None,
+            behind: None,
         },
     })
 }

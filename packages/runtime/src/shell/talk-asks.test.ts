@@ -64,7 +64,7 @@ describe("what an agent asks, asked by Eris too", () => {
   it("asks an approval as a yes or a no, which answers it", async () => {
     const { ask, answer, off, asks } = await asking(question({}));
     const mine = ask();
-    expect(mine).toMatchObject({ kind: "input", tier: 2 });
+    expect(mine).toMatchObject({ kind: "input", tier: 2, from: "Mira" });
     expect(mine?.line).toContain("Mira");
     expect(mine?.line).toContain("Open a pull request?");
     await mine?.yes?.();

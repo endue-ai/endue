@@ -20,6 +20,7 @@ import { mountAccessOffer } from "../eris/access-offer";
 import { mountAnswers } from "../eris/answers";
 import { mountAsks } from "../eris/ask-mount";
 import { mountBack } from "../eris/back";
+import { mountBehind } from "../eris/behind";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountFirstSetup } from "../eris/first-setup";
 import { mountHalt } from "../eris/halt";
@@ -76,6 +77,7 @@ import { mountAgentLinks } from "./agent-links";
 import { appIconsFrom } from "./app-icons";
 import { mountAway } from "./away";
 import { mountBottom } from "./Bottom";
+import { mountBloom } from "./bloom";
 import { defineCommands, dismiss } from "./commands";
 import type { ShellCtx } from "./context";
 import { type Lang, t } from "./copy";
@@ -248,7 +250,6 @@ export function mountDesk(options: DeskOptions): Desk {
   ctx.runtime = createRuntime({
     root: deskRoot,
     bridge: options.core,
-    ...(options.bridge.voice ? { voice: options.bridge.voice } : {}),
     ...(options.bridge.hearing ? { hearing: options.bridge.hearing } : {}),
     clock,
     platform,
@@ -305,6 +306,8 @@ export function mountDesk(options: DeskOptions): Desk {
   // A window that fills the app sends the desk's chrome past its edges (ADR 0221); on them, each
   // thing keeps one place (ADR 0816), and a new desk's first week names their buttons (ADR 0817).
   parts.push(mountAway(root, ctx), mountEdges(root, settings), mountNames(root, ctx, options.core));
+  // A press on Eris's island over another app opens the desk from where she stood (ADR 0832).
+  parts.push(mountBloom(root, ctx.bridge.hud, () => ctx.reduced()));
   // desk.language chosen while the desk runs: the shell's words follow at once.
   // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
   parts.push(
@@ -349,6 +352,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountUndo(ctx, options.core),
     // Her teaching marks that stay on the screen, counted and cleared on "지워" (ADR 0787).
     mountMarks(ctx, options.core),
+    // Her work in an app behind the person's, for her HUD and her answer's pause (ADR 0830).
+    mountBehind(ctx.store, options.core, ctx.ticker),
     // Her answers on the screen only, when the person chose text (ADR 0788).
     mountAnswers(ctx),
     // The routine runs the person started get progress lines too (ADR 0670).

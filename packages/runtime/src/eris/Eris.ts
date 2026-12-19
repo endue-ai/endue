@@ -19,7 +19,6 @@ import { mountHud, withHud } from "./hud-mount";
 import { mountKeep } from "./keep";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
-import { warmVoice } from "./local-voice";
 import { marksFirst } from "./marks";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
@@ -144,9 +143,8 @@ export function mountEris(
     () => (root.closest(".shell") as HTMLElement | null) ?? document.body,
     ctx,
   );
-  const unmounted = new AbortController();
   // Her voices, her ack and the times to her first sound (ADR 0611).
-  const spoken = spokenVoice(ctx, root, unmounted.signal);
+  const spoken = spokenVoice(ctx);
   // How far along she is (JV-25, ADR 0670): on her card and HUD, and said at milestones.
   const progress = mountProgress(ctx, {
     card: turns.card,
@@ -178,7 +176,6 @@ export function mountEris(
         void audio?.close();
         return "refused";
       }
-      warmVoice(ctx.bridge.voice, lang);
       spoken.warm(lang);
       return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
@@ -423,7 +420,6 @@ export function mountEris(
     },
     keep: keep.toggle,
     dispose() {
-      unmounted.abort();
       pace.dispose();
       observer?.disconnect();
       talk.dispose();

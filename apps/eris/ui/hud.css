@@ -49,7 +49,8 @@ body {
   animation: hud-breathe var(--desk-motion-slow) ease-in-out infinite alternate;
 }
 
-#hud[data-ring="thinking"] .ring {
+#hud[data-ring="thinking"] .ring,
+#hud[data-rest][data-ring="working"] .ring {
   border-right-color: transparent;
   animation: hud-turn var(--desk-motion-slow) linear infinite;
 }
@@ -75,6 +76,57 @@ body {
 #hud-state {
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
+}
+
+/* At rest she is an island (ADR 0832): a capsule just as wide as its one sentence, on the theme's
+   primary surface so that it reads over any app, with what goes after the sentence quieter. A
+   press anywhere on it opens the desk, so the whole of it points. */
+#hud[data-rest] {
+  display: flex;
+  gap: var(--desk-space-2);
+  width: max-content;
+  max-width: 100vw;
+  margin-inline: auto;
+  padding: var(--desk-space-1) var(--desk-space-4) var(--desk-space-1) var(--desk-space-2);
+  background: var(--desk-primary);
+  color: var(--desk-primary-foreground);
+  border-color: var(--desk-primary);
+  border-radius: var(--desk-radius-full);
+  cursor: pointer;
+}
+
+/* While the page measures how wide the island is by itself. */
+#hud[data-measure] {
+  max-width: none;
+}
+
+#hud[data-rest] .words {
+  flex-direction: row;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+}
+
+#hud[data-rest] #hud-state {
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--desk-text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What goes after the sentence is the same size and quieter: the primary surface has no muted
+   text of its own. */
+#hud-detail {
+  flex: none;
+  opacity: 0.7;
+  white-space: nowrap;
+}
+
+#hud-detail[hidden],
+#hud-open[hidden],
+#hud-close[hidden] {
+  display: none;
 }
 
 #hud-heard,
@@ -105,6 +157,30 @@ body {
 
 #hud-progress-bar {
   width: 100%;
+}
+
+/* Her work in an app behind the person's (ADR 0830): its line, and the window's picture while it is
+   covered, on the HUD's own surface with a hairline. */
+#hud-behind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-behind[hidden],
+#hud-behind-picture[hidden] {
+  display: none;
+}
+
+#hud-behind-picture {
+  display: block;
+  width: 100%;
+  max-height: calc(var(--desk-space-4) * 12);
+  object-fit: contain;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
 }
 
 #hud-line .code {

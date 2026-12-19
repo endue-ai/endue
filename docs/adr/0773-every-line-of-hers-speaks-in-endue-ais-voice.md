@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0827
 date: 2026-12-16
 decision-makers: Team endue
 ---

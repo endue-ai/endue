@@ -188,6 +188,8 @@ pub fn boot(input: BootInput) -> Booted {
     // The person's own themes (ADR 0058) and what the market installed (ADR 0107).
     core = core.with_themes_dir(data.join("themes"));
     core = core.with_market_dir(data.join("apps"));
+    // A development build lists endue's development app market, signed (ADR 0836).
+    core = core.with_app_market(dev_app_market());
     // The person's endue ID (ADR 0089, 0111) at auth.endue.ai, through platform.endue.ai unless
     // DESK_ENDUE_PLATFORM_URL / DESK_ENDUE_AUTH_URL say otherwise.
     let mut account = AccountOptions::from_env();
@@ -375,6 +377,20 @@ pub fn dev_var(var: desk_env::Path) -> Option<std::ffi::OsString> {
 
 /// Whether this build keeps its secrets in a file rather than the OS keychain (ADR 0730): a
 /// development build does, unless DESK_KEYCHAIN=os; a release never reads the variable.
+/// The app market a development build lists (`DESK_APP_MARKET`, `off` for none); a release lists
+/// none until the production market's key ships (ADR 0836).
+fn dev_app_market() -> Option<String> {
+    if !cfg!(debug_assertions) {
+        return None;
+    }
+    let named = desk_env::DESK_APP_MARKET.get();
+    match named.as_deref() {
+        Some("off") => None,
+        Some(url) => Some(url.to_owned()),
+        None => Some(desk_env::DESK_APP_MARKET.default().to_owned()),
+    }
+}
+
 fn dev_file_keychain() -> bool {
     cfg!(debug_assertions) && desk_env::DESK_KEYCHAIN.get() != Some("os")
 }

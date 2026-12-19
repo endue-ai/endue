@@ -9,6 +9,8 @@
   "command.clearMarks": "コンピュータ: 画面の印を消す",
   "command.click": "コンピュータ: クリック",
   "command.type": "コンピュータ: 入力",
+  "command.fill": "コンピュータ: 欄に入力",
+  "command.unfill": "コンピュータ: 欄の文字を戻す",
   "command.keys": "コンピュータ: キーを押す",
   "command.scroll": "コンピュータ: スクロール",
   "command.move": "コンピュータ: ポインタを移動",

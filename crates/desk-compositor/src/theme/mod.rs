@@ -24,6 +24,8 @@ pub struct WindowStyle {
     /// What a window an agent at work uses glows in (ADR 0775): the agents' blue, as the threads
     /// to them are.
     pub glow_agent: Color,
+    /// What rings a window a sweep picked (ADR 0565): the primary, as the page's ring was.
+    pub picked: Color,
     pub border_width: f32,
     pub radius: f32,
     /// Under every window, in use or not (`shadowMd`): its title alone marks the one in use (#1015).
@@ -234,6 +236,7 @@ impl ChromeTheme {
             border_focused: color("input", hex(endue::INPUT)),
             glow: color("eris", hex(endue::ERIS)),
             glow_agent: color("info", hex(endue::INFO)),
+            picked: color("primary", primary),
             border_width: length("borderWidth", 1.0),
             radius,
             shadow: shadow("shadowMd", Some(drop(8.0, 24.0, 0.45))),

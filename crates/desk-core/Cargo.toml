@@ -47,6 +47,8 @@ serde_json.workspace = true
 toml = "1"
 # The history's content addresses (ADR 0076); already in the tree through the Wasm host.
 sha2 = "0.11"
+# Checks a signed app market's index and withdrawn list (ADR 0836), as desk-update checks the updater's.
+minisign-verify = "0.3"
 tempfile = "3"
 yaml_serde.workspace = true
 
@@ -68,6 +70,8 @@ windows-sys = { version = "0.61", features = [
 ] }
 
 [dev-dependencies]
+# Signs the test app market's files (tests/market_signed.rs), as desk-update's tests sign.
+minisign = "0.10"
 desk-brain-endue.workspace = true
 desk-brain-local.workspace = true
 desk-platform = { path = "../desk-platform", features = ["fake"] }

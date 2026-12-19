@@ -12,16 +12,22 @@
       <span class="ring" aria-hidden="true"></span>
       <div class="words">
         <span id="hud-state"></span>
+        <span id="hud-detail" hidden></span>
         <p id="hud-heard" hidden></p>
         <p id="hud-line" hidden></p>
         <div id="hud-progress" hidden>
           <span id="hud-progress-text"></span>
           <progress id="hud-progress-bar" class="desk-progress" max="100" hidden></progress>
         </div>
+        <div id="hud-behind" hidden>
+          <span id="hud-behind-text"></span>
+          <img id="hud-behind-picture" alt="" hidden />
+        </div>
       </div>
       <button id="hud-close" class="desk-btn" type="button">
         <desk-icon name="close" size="12"></desk-icon>
       </button>
+      <button id="hud-open" class="desk-btn sr-only" type="button" hidden></button>
       <ol id="hud-choices" hidden></ol>
       <ul id="hud-timers" hidden></ul>
       <div id="hud-marks" hidden>

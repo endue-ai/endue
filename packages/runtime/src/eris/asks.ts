@@ -22,6 +22,8 @@ export interface Ask {
   kind: AskKind;
   /** The question, as she says it. */
   line: string;
+  /** Whose question it is when not her own: the agent's or the routine's name (ADR 0832). */
+  from?: string;
   tier: Tier;
   /** The person waits on it now (a call of the turn they started): asked first, at once. */
   urgent?: boolean;

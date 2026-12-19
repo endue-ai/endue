@@ -289,7 +289,7 @@ pub(super) fn window(
     });
     drawn.windows.push((w.id.clone(), zoomed(at, z)));
     let made = chrome.window(scene, desk, at, &w.title, None, w.focused)?;
-    super::draw_glow::lit(scene, chrome, &made, &w.id, hosted)?;
+    super::draw_glow::lit(scene, chrome, &made, w, hosted)?;
     // The title sits between the icon and the tools the page draws, clear of the top chips.
     let (start, end) = w.title_insets();
     chrome.clear_title(scene, &made, start as f32, end as f32)?;

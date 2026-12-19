@@ -63,5 +63,7 @@
   "briefing.clear.evening": "今天没有需要总结的事。",
   "briefing.command.show": "Eris：简报",
   "briefing.command.find": "Eris：查找简报的地点",
-  "briefing.ask.net": "Eris 会向 MET Norway 查询你设定地点的天气，并向 OpenStreetMap 按名称查找该地点。只发送地点名称和保留两位小数的坐标。"
+  "briefing.ask.net": "Eris 会向 MET Norway 查询你设定地点的天气，并向 OpenStreetMap 按名称查找该地点。只发送地点名称和保留两位小数的坐标。",
+  "briefing.ended.many": "{span}结束了超过{count}个任务。",
+  "briefing.list.others": "{list}等另外{count}个"
 }

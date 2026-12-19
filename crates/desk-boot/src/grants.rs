@@ -3,13 +3,13 @@
 use std::path::Path;
 
 use desk_bridge::{
-    AccountManagePermission, AgentsManagePermission, AppManagePermission, BrainAskPermission,
-    BrainConversePermission, CmdInvokePermission, ComputerSeePermission, ConnectorManagePermission,
-    DataReadPermission, FsReadPermission, FsWritePermission, ItemKind, MemoryReadPermission,
-    MemoryWritePermission, PermManagePermission, Permission, SearchReadPermission,
-    SearchSystemPermission, ShellOpenPermission, ShellScheme, StudioManagePermission,
-    SystemReadPermission, ThemeManagePermission, UiSurfacePermission, UpdateManagePermission,
-    ViewManagePermission,
+    AccountManagePermission, AgentsManagePermission, AppManagePermission, AudioCapturePermission,
+    BrainAskPermission, BrainConversePermission, CmdInvokePermission, ComputerSeePermission,
+    ConnectorManagePermission, DataReadPermission, FsReadPermission, FsWritePermission, ItemKind,
+    MemoryReadPermission, MemoryWritePermission, PermManagePermission, Permission,
+    SearchReadPermission, SearchSystemPermission, ShellOpenPermission, ShellScheme,
+    StudioManagePermission, SystemReadPermission, ThemeManagePermission, UiSurfacePermission,
+    UpdateManagePermission, ViewManagePermission,
 };
 use desk_core::Core;
 
@@ -110,6 +110,18 @@ pub fn grant_runtime(core: &Core, data: &Path, home: &Path) {
                 // A sweep's snapshots (ADR 0296).
                 "~/.desk/snapshots/**".to_owned(),
             ],
+        }),
+    );
+    // The desk's own microphone (ADR 0827): the runtime captures only for the person's own act (a
+    // press or a long press of her orb, dictation, learning and checking their voice), the chrome
+    // shows the microphone while it is on (ADR 0245), and the system's own prompt asks once; endue
+    // asks nothing before it. Her name, heard while nobody pressed anything, still asks
+    // (`wakeWord`, ADR 0503).
+    core.grant(
+        RUNTIME_CALLER,
+        Permission::AudioCapture(AudioCapturePermission {
+            permission: Default::default(),
+            wake_word: None,
         }),
     );
     // Her walk through the permissions finds the desk's row in the system's settings and rings it

@@ -211,6 +211,10 @@ pub struct DeskReport {
     /// Each agent at work's links to the windows it looks at (ADR 0460).
     #[serde(default, rename = "talkLinks")]
     pub talk_links: Vec<TalkLink>,
+    /// The windows a sweep picked on the desktop in front (ADR 0565), each ringed where it is
+    /// drawn, in the same frame as the window.
+    #[serde(default)]
+    pub picked: Vec<String>,
 }
 
 /// A dashed link from an agent at work to a window it looks at (ADR 0407, ADR 0460). The page
@@ -261,6 +265,11 @@ impl DeskReport {
             _ => desk_compositor::LitBy::Eris,
         };
         (level, by)
+    }
+
+    /// Whether a sweep picked window `id`.
+    pub fn picks(&self, id: &str) -> bool {
+        self.picked.iter().any(|p| p == id)
     }
 
     /// Whether a light runs round a rim now, so the shell draws frame after frame: one may, and

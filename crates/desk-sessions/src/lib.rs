@@ -31,7 +31,7 @@ pub use discover::Transcript;
 pub use links::Paths;
 pub use seen::{Mark, Seen};
 pub use session::{CONNECTOR, INSTANCE, SCHEMA};
-pub use text::{MASK, redact, strip_injected};
+pub use text::{MASK, is_harness, redact, strip_injected};
 
 /// Compile the parser's own patterns, which never contain transcript text.
 #[expect(

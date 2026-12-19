@@ -1,9 +1,9 @@
 /**
  * Her short ack while the brain thinks (ADR 0611): "네, 볼게요", said when nothing of the answer can
  * be spoken yet, from her catalogs, never the same twice in a row. It never waits on the network:
- * the desk's own voices say it as it is, and with endue AI's voice each ack is synthesized once,
- * in the background, and kept in the desk's store, one key each (the store keeps 64 KiB a key).
- * An ack not kept yet is not said: her voice never changes in the middle of a turn.
+ * each ack is synthesized by endue AI once, in the background, and kept in the desk's store, one key
+ * each (the store keeps 64 KiB a key). An ack not kept yet is not said, and while endue AI does not
+ * speak for her there is none: endue AI is her only voice (ADR 0827).
  */
 import type { Language } from "@endue-ai/bridge";
 import { CLOUD_LANGS, type CloudVoiceHost } from "./cloud-voice";
@@ -46,8 +46,6 @@ export interface AckVoiceDeps {
   host?: CloudVoiceHost;
   /** Whether her replies go through endue AI now. */
   on(): boolean;
-  /** The desk's own voice. */
-  local(text: string, lang: Language): Speech | null;
   /** A kept clip played as her voice plays (the desk's output, or the page). */
   play(format: string, data: string, text: string): Speech | null;
   storage?: Store;
@@ -92,7 +90,7 @@ export function ackVoice(deps: AckVoiceDeps) {
     warm,
     say(lang: Language): Speech | null {
       const { index, text } = pick(lang);
-      if (!cloud(lang)) return deps.local(text, lang);
+      if (!cloud(lang)) return null;
       const clip = kept.get(key(lang, index));
       if (clip?.text === text) return deps.play(clip.format, clip.data, text);
       void warm(lang);

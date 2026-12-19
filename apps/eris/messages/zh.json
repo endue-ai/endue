@@ -79,7 +79,10 @@
   "hud.due": "提醒时间到",
   "hud.timers": "正在运行的计时器",
   "hud.progress": "进度",
+  "hud.behind.picture": "Eris 正在工作的后面窗口",
   "hud.marks": "屏幕标记",
   "hud.marksCount": "屏幕上有 {count} 个标记",
-  "hud.unmark": "清除"
+  "hud.unmark": "清除",
+  "hud.open": "打开 endue",
+  "hud.restHint": "按一下打开 endue。拖动可移动。"
 }

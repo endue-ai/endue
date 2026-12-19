@@ -9,6 +9,8 @@
   "command.clearMarks": "电脑：清除屏幕上的标记",
   "command.click": "电脑：点击",
   "command.type": "电脑：输入",
+  "command.fill": "电脑：填写字段",
+  "command.unfill": "电脑：恢复字段文字",
   "command.keys": "电脑：按键",
   "command.scroll": "电脑：滚动",
   "command.move": "电脑：移动指针",

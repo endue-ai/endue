@@ -27,5 +27,21 @@
   "desk.palette.keyTaken": "{key} öffnet „endue durchsuchen“ nicht",
   "desk.palette.keyTakenBody": "{why}. Wählen Sie unter „Einstellungen“ › „Tastatur“ eine andere Taste oder nutzen Sie „endue durchsuchen“ im Tray-Menü.",
   "desk.eris.keyTaken": "{key} kann Eris nicht rufen",
-  "desk.eris.keyTakenBody": "endue konnte {key} nicht für Eris belegen ({why}); vielleicht nutzt eine andere App die Taste. Sprechen Sie über das Tray-Menü mit Eris oder legen Sie mit endue.eris.shortcut in init.yaml oder mit DESK_ERIS_SHORTCUT eine andere Taste fest."
+  "desk.eris.keyTakenBody": "endue konnte {key} nicht für Eris belegen ({why}); vielleicht nutzt eine andere App die Taste. Sprechen Sie über das Tray-Menü mit Eris oder legen Sie mit endue.eris.shortcut in init.yaml oder mit DESK_ERIS_SHORTCUT eine andere Taste fest.",
+  "desk.guide.drag": "Ziehen Sie {app} in die Liste oben",
+  "desk.guide.dragBody": "Sobald {app} in der Liste steht, ist „{need}“ erlaubt. Steht es schon dort, schalten Sie es ein.",
+  "desk.guide.turnOn": "Schalten Sie {app} in der Liste oben ein",
+  "desk.guide.turnOnBody": "Dann darf {app} „{need}“ verwenden.",
+  "desk.guide.on": "„{need}“ ist erlaubt",
+  "desk.guide.close": "Schließen",
+  "desk.guide.need.microphone": "Mikrofon",
+  "desk.guide.need.speech": "Spracherkennung",
+  "desk.guide.need.accessibility": "Bedienungshilfen",
+  "desk.guide.need.screenRecording": "Bildschirmaufnahme",
+  "desk.guide.need.camera": "Kamera",
+  "desk.guide.need.calendar": "Kalender",
+  "desk.guide.need.reminders": "Erinnerungen",
+  "desk.guide.need.contacts": "Kontakte",
+  "desk.guide.need.automation": "Automation",
+  "desk.guide.need.notifications": "Mitteilungen"
 }

@@ -5,7 +5,8 @@
  * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
- * switch here, and a row that puts it back at the top centre. What she sees of the app in front
+ * switch here, and a row that puts it back at the top centre; whether she rests there as an island
+ * (ADR 0832) is the switch after it. What she sees of the app in front
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
  * manner (ADR 0616), how she addresses the person, how much she says and whether she answers aloud
  * or in text only (ADR 0788), another. Speaking first
@@ -37,6 +38,7 @@ import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
 import { HUD_RESET, HUD_SETTING } from "../eris/hud";
+import { ISLAND_SETTING } from "../eris/island";
 import { VOICE_COMMAND } from "../eris/voice-print";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
@@ -168,6 +170,14 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       ),
     );
   rows.push(hudRow);
+  // At rest she stays over other apps as a small island; a press on it opens the desk (ADR 0832).
+  const island = toggle(
+    "eris-island",
+    "erisIsland",
+    settings.get<unknown>(ISLAND_SETTING) !== false,
+    (on) => settings.set(ISLAND_SETTING, on),
+  );
+  rows.push(row(ISLAND_SETTING, "erisIsland", "erisIslandHint", island));
   // What she reads of the app in front with each line, and the apps she never reads.
   const sees = toggle(
     "eris-context",
@@ -254,6 +264,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(EARCONS_SETTING))
       sounds.checked = settings.get<unknown>(EARCONS_SETTING) !== false;
     if (keys.includes(HUD_SETTING)) hud.checked = settings.get<unknown>(HUD_SETTING) !== false;
+    if (keys.includes(ISLAND_SETTING))
+      island.checked = settings.get<unknown>(ISLAND_SETTING) !== false;
     if (keys.includes(ERIS_CONTEXT)) sees.checked = settings.get<unknown>(ERIS_CONTEXT) !== false;
     if (keys.includes(ERIS_CONTEXT_SKIP)) skip.value = skipOf();
     if (keys.includes(ERIS_ADDRESS)) address.value = text(ERIS_ADDRESS);

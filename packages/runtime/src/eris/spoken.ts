@@ -2,7 +2,8 @@
  * What a spoken turn with Eris uses on the desk (`talk.ts`). Her answer runs the same agentic loop
  * as a typed line, so its hand-offs are drawn too (ADR 0089), and its text reaches the turn as it
  * streams (ADR 0611). Her voice says a reply whole or as it streams, through endue AI while the mode
- * allows it (ADR 0515), else the desk's own; her manner can keep her quiet (soul text only). Her ack
+ * allows it (ADR 0515), else not at all (ADR 0827); her manner can keep her quiet too (soul text
+ * only). Her ack
  * comes from the same voices, and the times to her first sound are kept on this computer and
  * counted for how she does (ADR 0666).
  */
@@ -17,7 +18,6 @@ import { haltIntent, STOP_ALL } from "./halt-intent";
 import { wantsHelpers } from "./helper-intent";
 import { herVoices } from "./her-voice";
 import { keepLatency } from "./latency";
-import { offerVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { speaks, voiceIf } from "./mouth";
 import { answerProgress } from "./progress-mount";
@@ -84,26 +84,14 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
 }
 
 /** Her voices for spoken turns, the ear endue AI lends (`ear`), and `warm` for her acks. */
-export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSignal) {
+export function spokenVoice(ctx: ShellCtx) {
   // The same voices as every other line of hers on this desk (ADR 0773).
   const voices = herVoices(ctx);
   const aloud = () => mannerOf(ctx.store.get()).voice;
-  /** The local voice is offered as she says a reply aloud: the reply does not wait for it. */
-  const offer = (lang: Language) => {
-    const shell = root.closest<HTMLElement>(".shell") ?? root;
-    if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, signal);
-  };
   const log = keepLatency(ctx.bridge.storage);
   const deps: Pick<TalkDeps, "voice" | "voiceQueue" | "ack" | "measured"> = {
-    voice: voiceIf(aloud, (text, lang) => {
-      offer(lang);
-      return voices.aloud(text, lang);
-    }),
-    voiceQueue: (lang) => {
-      if (!speaks(lang) || !aloud()) return null;
-      offer(lang);
-      return voices.queue(lang);
-    },
+    voice: voiceIf(aloud, voices.aloud),
+    voiceQueue: (lang) => (speaks(lang) && aloud() ? voices.queue(lang) : null),
     ack: (lang) => (speaks(lang) && aloud() ? voices.acks.say(lang) : null),
     measured: (run) => {
       void log.add(run);

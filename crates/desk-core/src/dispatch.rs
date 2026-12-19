@@ -381,6 +381,7 @@ impl Core {
             | R::ComputerPoint(_)
             | R::ComputerPointClear(_)
             | R::ComputerAxPerform(_)
+            | R::ComputerAxSet(_)
             | R::ComputerInputClick(_)
             | R::ComputerInputMove(_)
             | R::ComputerInputDrag(_)

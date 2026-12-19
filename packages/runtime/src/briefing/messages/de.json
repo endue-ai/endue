@@ -75,5 +75,7 @@
   "briefing.clear.evening": "Heute gibt es nichts zusammenzufassen.",
   "briefing.command.show": "Eris: Briefing geben",
   "briefing.command.find": "Eris: Ort des Briefings finden",
-  "briefing.ask.net": "Eris fragt MET Norway nach dem Wetter am gewählten Ort und OpenStreetMap nach diesem Ort per Namen. Gesendet werden nur der Name des Orts und seine Koordinaten auf zwei Dezimalstellen."
+  "briefing.ask.net": "Eris fragt MET Norway nach dem Wetter am gewählten Ort und OpenStreetMap nach diesem Ort per Namen. Gesendet werden nur der Name des Orts und seine Koordinaten auf zwei Dezimalstellen.",
+  "briefing.ended.many": "{span}: mehr als {count} Läufe beendet.",
+  "briefing.list.others": "{list} und {count} weitere"
 }

@@ -7,7 +7,11 @@
 //! system's own prompt (ADR 0644). Automation (Apple Events to Mail, Notes, Safari and other apps)
 //! is read from the desk's app scripts (ADR 0765), `unknown` while those apps are closed; the shell
 //! owns notifications, so they answer `unknown`, with their page. Reminders follows
-//! Calendar's access, which desk-sys asks for both. Only the desk (its runtime) calls either.
+//! Calendar's access, which desk-sys asks for both. Only the desk (its runtime) calls either. A page
+//! that opened goes to the shell's guide too (`set_settings_guide`, ADR 0827), which docks the desk's
+//! icon under the system's window for the person to drag into its list.
+
+use std::sync::{Arc, Mutex};
 
 use desk_bridge::{
     ErrorCode, SystemAccessNeed, SystemAccessOpenParams, SystemAccessOpenResult,
@@ -21,6 +25,18 @@ use crate::handler::{Answer, Core, error, json, sys_error};
 
 /// The runtime: the only caller.
 const DESK: &str = "desk";
+
+/// What the shell shows beside a page of the system's settings that system.accessOpen opened (ADR
+/// 0827): on macOS, the desk's icon to drag into the page's list, and what to turn on there.
+pub trait SettingsGuide: Send + Sync {
+    /// The page of `need` opened in front of the person. Returns at once: the shell shows it on
+    /// its own thread.
+    fn opened(&self, need: SystemNeed);
+}
+
+/// The shell's guide, once it has one.
+#[derive(Default)]
+pub(crate) struct GuideHost(Mutex<Option<Arc<dyn SettingsGuide>>>);
 
 /// Every need, in the order the desk lists them.
 const NEEDS: [SystemNeed; 10] = [
@@ -45,6 +61,15 @@ fn desk_only(caller: &str) -> Result<(), desk_bridge::BridgeError> {
 }
 
 impl Core {
+    /// Hand each page system.accessOpen opens to `guide` from now on (`None`: to nobody).
+    pub fn set_settings_guide(&self, guide: Option<Arc<dyn SettingsGuide>>) {
+        *self
+            .settings_guide
+            .0
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = guide;
+    }
+
     pub(crate) fn system_access(&self, caller: &str, _params: SystemAccessParams) -> Answer {
         desk_only(caller)?;
         let needs = NEEDS.map(|need| SystemAccessNeed {
@@ -82,7 +107,15 @@ impl Core {
             .system()
             .open_pane(Pane::Privacy(privacy_of(params.need)))
         {
-            Ok(()) => true,
+            Ok(()) => {
+                let guide = (self.settings_guide.0.lock())
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone();
+                if let Some(guide) = guide {
+                    guide.opened(params.need);
+                }
+                true
+            }
             Err(e) if e.code == ErrorCode::Unsupported => false,
             Err(e) => return Err(sys_error(e)),
         };

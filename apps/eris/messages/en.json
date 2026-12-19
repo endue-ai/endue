@@ -79,7 +79,10 @@
   "hud.due": "As you asked",
   "hud.timers": "Timers running",
   "hud.progress": "How far along",
+  "hud.behind.picture": "The window Eris works in, behind yours",
   "hud.marks": "Marks on the screen",
   "hud.marksCount": "{count} marks on the screen",
-  "hud.unmark": "Clear"
+  "hud.unmark": "Clear",
+  "hud.open": "Open endue",
+  "hud.restHint": "Press to open endue. Drag to move."
 }

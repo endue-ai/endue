@@ -79,7 +79,10 @@
   "hud.due": "Wie gewünscht",
   "hud.timers": "Laufende Timer",
   "hud.progress": "Fortschritt",
+  "hud.behind.picture": "Das Fenster hinter Ihrem, in dem Eris arbeitet",
   "hud.marks": "Markierungen",
   "hud.marksCount": "{count} Markierungen auf dem Bildschirm",
-  "hud.unmark": "Löschen"
+  "hud.unmark": "Löschen",
+  "hud.open": "endue öffnen",
+  "hud.restHint": "Drücken öffnet endue. Zum Verschieben ziehen."
 }

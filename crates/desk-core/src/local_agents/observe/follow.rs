@@ -21,7 +21,7 @@ const RECENT: Duration = Duration::from_secs(24 * 60 * 60);
 const STEP_MS: i64 = 1000;
 
 /// Follow the sessions at work when the watch starts: the files written in the last day, read from
-/// their tails, the most recently active first.
+/// their tails, the most recently active first. The board's other open runs are stopped.
 pub(super) fn first_look(shared: &Shared, state: &mut State) {
     let Some(board) = state.board.clone() else {
         return;
@@ -46,6 +46,7 @@ pub(super) fn first_look(shared: &Shared, state: &mut State) {
         }
     }
     active.sort_by_key(|(f, _)| std::cmp::Reverse(f.heard.last_at));
+    let kept: Vec<String> = active.iter().map(|(f, _)| f.session.clone()).collect();
     for (i, (mut f, prior)) in active.into_iter().enumerate() {
         if i >= FOLLOWED_MAX {
             state.counts.left_out += 1;
@@ -55,6 +56,9 @@ pub(super) fn first_look(shared: &Shared, state: &mut State) {
         join(state, &board, &mut f, prior, millis(now));
         state.followed.push(f);
     }
+    // A run still open on the board whose session is not at work now (its file quiet for a day,
+    // or its program gone while the desk was off) will hear no line that ends it.
+    board.stop_others(&kept);
 }
 
 /// Something changed at `path`, a session file of `agent`.
@@ -88,16 +92,47 @@ pub(super) fn changed(
     state.followed.push(f);
 }
 
-/// The minute's check: a run whose turn ended a minute ago is done.
+/// The minute's check: a run whose turn ended a minute ago is done, and one left mid-work is
+/// stopped (`stale`).
 pub(super) fn check(state: &mut State, now: i64) {
     let Some(board) = state.board.clone() else {
         return;
     };
     let limits = state.limits.clone();
     for f in &mut state.followed {
-        if let (Some(n), Some(standing)) = (f.open_run(), f.standing(now)) {
-            show(&board, &limits, f, n, standing, false, now);
+        let (Some(n), Some(mut standing)) = (f.open_run(), f.standing(now)) else {
+            continue;
+        };
+        if stale(board.as_ref(), f, &standing, now) {
+            f.heard.last = Last::Stopped;
+            f.heard.open.clear();
+            standing = Standing::Stopped;
         }
+        show(&board, &limits, f, n, standing, false, now);
+    }
+}
+
+/// How long a run at work may be silent once no process of its program works in its folder.
+const GONE_MS: i64 = 30 * 60_000;
+/// How long a run at work may be silent at all: no step of a program's turn takes six hours.
+const SILENT_MS: i64 = 6 * 60 * 60_000;
+/// How long a run that waits for the person may be silent once its program is not seen.
+const WAITING_GONE_MS: i64 = 24 * 60 * 60_000;
+
+/// Whether `f`'s open run was left mid-work: its program was closed, killed or crashed before its
+/// turn ended, so no line will end it. A process table that cannot be read stops only the silent.
+fn stale(board: &dyn Board, f: &Followed, standing: &Standing, now: i64) -> bool {
+    let Some(last_at) = f.heard.last_at else {
+        return false;
+    };
+    let quiet = now - last_at;
+    let alive = || board.alive(f.agent, f.heard.cwd.as_deref());
+    match standing {
+        Standing::Running => quiet >= SILENT_MS || (quiet >= GONE_MS && alive() == Some(false)),
+        Standing::Answer(_) | Standing::Approval(_) => {
+            quiet >= WAITING_GONE_MS && alive() != Some(true)
+        }
+        Standing::Done | Standing::Failed { .. } | Standing::Stopped => false,
     }
 }
 
@@ -139,6 +174,7 @@ fn end_before(
     let standing = match before.0 {
         Last::Error(why) => Standing::Failed { why, limit: false },
         Last::Limit(why) => Standing::Failed { why, limit: true },
+        Last::Stopped => Standing::Stopped,
         Last::Work | Last::TurnEnd => Standing::Done,
     };
     let Some((mut last, _)) = f.shown.clone() else {
@@ -316,7 +352,15 @@ fn resets(limits: &Limits, agent: LocalAgentId, standing: &Standing) -> Option<S
     limit_of(limits, agent)?(why)?.resets_at
 }
 
-/// A run's title when its lines named none: the program's session.
-pub(crate) fn untitled(agent: LocalAgentId) -> String {
-    format!("{} session", about(agent).0)
+/// A run's title when its lines named none: the program and the folder it works in, in no
+/// language ("Codex · api"), so runs of different folders tell apart.
+pub(crate) fn untitled(agent: LocalAgentId, place: Option<&str>) -> String {
+    let program = about(agent).0;
+    match place.map(str::trim).filter(|p| !p.is_empty()) {
+        Some(place) => format!("{program} · {place}"),
+        None => program.to_owned(),
+    }
 }
+
+#[cfg(test)]
+mod tests;

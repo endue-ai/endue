@@ -2157,6 +2157,8 @@ dependencies = [
  "jiff",
  "jsonschema",
  "libc",
+ "minisign",
+ "minisign-verify",
  "proptest",
  "ruzstd",
  "serde",

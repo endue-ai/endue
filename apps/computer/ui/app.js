@@ -8,11 +8,14 @@ import { createTools, PREFIX, TOOLS } from "./tools.js";
 
 const STOP = `${PREFIX}stop`;
 const RESUME = `${PREFIX}resume`;
+/** The undo of fill (ADR 0830): the desk's undo stack runs it; an agent's call is its own act. */
+const UNFILL = `${PREFIX}unfill`;
 const TITLES = {
   look: "Computer: Look at the screen",
   find: "Computer: Find on the screen",
   click: "Computer: Click",
   type: "Computer: Type",
+  fill: "Computer: Fill a field",
   keys: "Computer: Press keys",
   scroll: "Computer: Scroll",
   move: "Computer: Move the pointer",
@@ -22,6 +25,7 @@ const TITLES = {
   open: "Computer: Open an app",
   switch: "Computer: Switch to an app",
   apps: "Computer: Running apps",
+  unfill: "Computer: Put a field's text back",
 };
 
 /**
@@ -77,7 +81,7 @@ export function createComputer(ctx, view, presence) {
 
   const invocations = createInvocations(bridge, PREFIX);
   const run = createTools(bridge, scopes);
-  for (const id of TOOLS) {
+  for (const id of [...TOOLS, UNFILL]) {
     const title = TITLES[/** @type {keyof typeof TITLES} */ (id.slice(PREFIX.length))];
     void bridge.call("cmd.register", { id, title }).catch(() => {});
     commands.on(id, async (args) => {

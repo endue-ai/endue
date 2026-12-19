@@ -27,6 +27,11 @@ pub enum Role {
         level: u8,
         at: u16,
     },
+    /// Around a window a sweep picked, whose group draws it `zoom` thousandths of its size
+    /// (`chrome/picked.rs`).
+    WindowPicked {
+        zoom: u16,
+    },
     TitleDivider,
     /// A window's title: muted while the window is not in use (#1015).
     Title {
@@ -57,11 +62,13 @@ pub enum Role {
 mod card;
 mod glow;
 mod map;
+mod picked;
 mod spread;
 mod window;
 
 pub use glow::{LAP_MS, LIGHT_FROM, LitBy, light_at, rim_point};
 pub use map::{MapChrome, MapPart};
+pub use picked::PICKED;
 pub use spread::{SpreadChrome, SpreadPart, SpreadText};
 
 use card::ACTION_H;
@@ -227,6 +234,7 @@ impl Chrome {
             Role::WindowFrame { focused } => self.frame_node(base, focused),
             Role::WindowGlow { level, by } => self.glow_node(base, level, by),
             Role::WindowLight { level, at } => self.light_node(base, level, at),
+            Role::WindowPicked { zoom } => self.picked_node(base, zoom),
             Role::TitleDivider => self.divider_node(base),
             Role::Title { subtitled, focused } => self.title_node(base, text, subtitled, focused),
             Role::Subtitle => self.subtitle_node(base, text),

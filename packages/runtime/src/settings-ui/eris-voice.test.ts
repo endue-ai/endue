@@ -20,6 +20,7 @@ import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
 import { HUD_RESET, HUD_SETTING } from "../eris/hud";
+import { ISLAND_SETTING } from "../eris/island";
 import { Settings } from "../settings";
 import { settingsText } from "./copy";
 import { mountErisVoiceSettings } from "./eris-voice";
@@ -107,6 +108,17 @@ describe("Settings › Eris voice", () => {
     q<HTMLButtonElement>("eris-hud-reset")?.click();
     expect(ran).toEqual([HUD_RESET]);
     expect(findSections("hud")).toContain("voice");
+  });
+
+  it("rests over other apps as an island by default; the switch leaves the HUD to her turns", () => {
+    const { settings, q } = mount();
+    const island = q<HTMLInputElement>("eris-island") as HTMLInputElement;
+    expect(island.checked).toBe(true);
+    island.click();
+    expect(settings.get(ISLAND_SETTING)).toBe(false);
+    settings.set(ISLAND_SETTING, true);
+    expect(island.checked).toBe(true);
+    expect(findSections("island")).toContain("voice");
   });
 
   it("what Eris sees has a switch and a skip list", () => {

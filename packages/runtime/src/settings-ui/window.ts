@@ -16,7 +16,6 @@ import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
 import { hearingSettings } from "./eris-hearing-row";
 import { mountErisVoiceSettings } from "./eris-voice";
-import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
 import { mountHandsSettings } from "./hands";
 import { settingsIcon } from "./icons";
@@ -64,7 +63,6 @@ export function installSettingsWindow(
     close();
     void commands.run(command, args).catch(() => {});
   };
-  let voice: ReturnType<typeof voiceSettings> | undefined;
   let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
   let attention: ReturnType<typeof attentionRows> | undefined;
@@ -74,8 +72,8 @@ export function installSettingsWindow(
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    for (const shown of [voice, hearing, keyboard, attention, market, pane]) shown?.dispose();
-    voice = hearing = keyboard = attention = market = pane = undefined;
+    for (const shown of [hearing, keyboard, attention, market, pane]) shown?.dispose();
+    hearing = keyboard = attention = market = pane = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -215,11 +213,11 @@ export function installSettingsWindow(
         return [pane.el];
       }
       if (selected === "voice") {
-        voice = ctx.voice && voiceSettings(ctx.voice, language);
+        // Her voice is endue AI's alone (ADR 0827): no row offers the desk's local voice.
         hearing = ctx.hearing && hearingSettings(ctx.hearing, language);
         // When she speaks (ADR 0630): the room as the core reads it, and a switch per signal.
         attention = attentionRows({ settings, bridge: ctx.bridge, language });
-        const more = [attention.el, voice?.el, hearing?.el].filter((el) => el !== undefined);
+        const more = [attention.el, hearing?.el].filter((el) => el !== undefined);
         pane = mountErisVoiceSettings({ settings, commands, language, navigate, more, hub });
         return [pane.el];
       }
