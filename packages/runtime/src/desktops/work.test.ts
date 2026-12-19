@@ -96,7 +96,9 @@ describe("the work in a desktop", () => {
   it("handed work that asks the person counts as waiting", () => {
     const s = {
       ...desk({ "1": [], "2": ["terminal"] }, { terminal: 1 }),
-      erisTasks: [task(1, [row("terminal", "done")], { state: "done", endedAt: 5, batches: ["b1"] })],
+      erisTasks: [
+        task(1, [row("terminal", "done")], { state: "done", endedAt: 5, batches: ["b1"] }),
+      ],
       helpers: [helper("h1", { waiting: "approval" })],
     };
     expect(workIn(s, "2")).toEqual({ waiting: 1, working: [] });

@@ -39,6 +39,21 @@
   padding: 0 var(--space-2);
 }
 .desktops .desktop-number { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A desktop with work in it (issue 1774, `work.ts`): who works there as dots in the place of its
+   2×2 map, the warning dot first, three at most; her dot is her gold, an agent's the agents' blue.
+   The dots stand right after the name, so they read as this desktop's and not the next one's: the
+   segment is as wide as the two, a numbered one at least a segment, a named one at least its 96
+   and at most 160, where the name is cut. */
+.desktops-pill .desktop-button.has-work {
+  justify-content: center;
+  width: auto;
+  min-width: var(--desktop-segment);
+  padding: 0 var(--space-2);
+}
+.desktops-pill .desktop-button.is-named.has-work { min-width: 96px; max-width: 160px; }
+.desktop-work { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); }
+.desktop-work .work-dot { width: 6px; height: 6px; }
+.work-dot[data-who="eris"] { background: var(--desk-eris); }
 .desktops .desktop-button.is-moving { position: relative; z-index: 1; opacity: 0.85; }
 .desktops .desktop-button.is-drop-target,
 .desktops .add-button.is-drop-target {
@@ -89,6 +104,9 @@
 }
 .desktop-peek-name { font-size: var(--text-xs); font-weight: 600; }
 .desktop-peek-meta { color: var(--desk-text-muted); font-size: var(--text-2xs); }
+/* The work in it, under its windows: what waits for the person, then who works there. */
+.desktop-peek-work { display: grid; gap: var(--space-1); padding-top: var(--space-1); }
+.desktop-peek-who { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); }
 
 /* A desktop's menu and a window's menu. */
 .desktops-menu {
