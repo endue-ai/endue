@@ -132,6 +132,7 @@ function desk(
   const ctx = {
     store,
     bridge: { brain: { kept }, localAgents: local.bridge, storage },
+    ticker: { now: () => 1_000 },
     runtime: {
       commands: { run, define },
       notify,

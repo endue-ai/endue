@@ -254,3 +254,13 @@ describe("when she works", () => {
     expect(her.cutIn).toHaveBeenLastCalledWith(ear, erisText("ko", "cut.stoppedPlain"));
   });
 });
+
+test.each(["1번 멈춰", "2-1 멈춰", "아니 1번 멈춰"])("keeps the target in %s", async (words) => {
+  const r = await rig("working", true);
+  r.state.loud = true;
+  r.ear.update(100, "working");
+  r.state.words = words;
+  const cut = r.ear.update(120, "working");
+  expect(cut?.aside).toBe(true);
+  expect(cut?.ear.interim()).toBe(words);
+});

@@ -5,7 +5,7 @@
 // window's time running out, her promises' timers counted down each second with the card of
 // one told while her voice was held (ADR 0650), how many of her teaching marks stay on the
 // screen with Clear (ADR 0787), and her work in an app behind the person's with a picture of its
-// window while it is covered (ADR 0826). The desk hands it what to show
+// window while it is covered (ADR 0830). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.

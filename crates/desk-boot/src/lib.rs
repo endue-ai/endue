@@ -7,6 +7,7 @@ pub mod brain_connections;
 pub mod brains;
 pub mod core_files;
 pub mod crash;
+pub mod crash_upload;
 pub mod endue_eris;
 pub mod events;
 pub mod grants;

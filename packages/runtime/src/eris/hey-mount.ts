@@ -36,7 +36,7 @@ export interface HeyMount {
 
 /**
  * `deps` with the desk's reading of the line while it is said (ADR 0800), where it offers one, and
- * an answer that waits for the person to pause typing after work behind them (ADR 0826).
+ * an answer that waits for the person to pause typing after work behind them (ADR 0830).
  */
 const foreseeing = (ctx: ShellCtx, deps: TalkDeps): TalkDeps => {
   const host = ctx.bridge.foresee;

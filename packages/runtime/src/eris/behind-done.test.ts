@@ -7,7 +7,7 @@ import type { AttentionSignal, AttentionState } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import { Attention, OPEN } from "../attention/state";
 import { ManualClock } from "../clock";
-import { Behind, behindFor, PAUSE_MOST_MS, pausing } from "./behind";
+import { type Behind, behindFor, PAUSE_MOST_MS, pausing } from "./behind";
 import type { Reply, TalkDeps } from "./talk-types";
 
 const state = (...active: AttentionSignal[]): AttentionState => ({ ...OPEN, active });

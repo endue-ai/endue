@@ -16,6 +16,7 @@ import { herVoice } from "./her-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { STOP } from "./stop";
+import { stopHeld } from "./task-split";
 import { haltUndoLine } from "./undo";
 
 export { RESUME_ALL, STOP_ALL } from "./halt-intent";
@@ -84,6 +85,9 @@ export function mountHalt(
 
   const halted = async (stopped: BrainHalted) => {
     on = true;
+    // A delayed sum or follow-up has no core turn to halt yet.
+    for (const task of [...store.get().erisTasks].reverse())
+      if (!task.turnId) stopHeld(store, task.key);
     // Her voice and her card's turn end where they are; the core already stopped the turn.
     const spoke = commands.has(STOP) && (await commands.run(STOP).catch(() => null)) === undefined;
     const { tasks, endue } = await stopTasks();

@@ -314,6 +314,11 @@ impl Core {
         let program = found.unwrap_or_else(|| PathBuf::from(&params.command));
         let env = params.env.get_or_insert_with(Default::default);
         for (key, value) in needs::env(agent) {
+            if *key == desk_env::CODEX_CA_CERTIFICATE.name()
+                && (env.contains_key(*key) || env.contains_key(desk_env::SSL_CERT_FILE.name()))
+            {
+                continue;
+            }
             env.insert((*key).to_owned(), (*value).to_owned());
         }
         // The desk's PATH, not the app's, says which folders the program's commands read.

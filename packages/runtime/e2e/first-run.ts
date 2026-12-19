@@ -4,17 +4,13 @@ import { expect, type Frame, type Locator, type Page } from "@playwright/test";
 // replaces it in every frame. The clock is paused at 1 s before the page loads, so the first-run
 // timeline starts at a known time.
 //
-// The app frame's animation frames fall on a 16 ms grid of its own performance.now(), whose zero
-// lies a few real milliseconds before the pause: Playwright replays its clock calls in every document
-// a page loads later, and counts the real time between `install` and `pauseAt` in. That is 0-2 ms
-// here and up to 60 ms under four workers. A runFor that ends between two grid points therefore takes
-// in one frame more on a slow machine than on a fast one, and every animated value in a snapshot
-// shifts by 16 ms (#27). So `open` steps to the timeline's first frame, and `run` only ever moves the
-// clock by whole frames. A frame asked for on a grid point comes on the next one, not on that one:
-// when the real time counted in is a whole number of frames (0 ms, most often), the first frame is
-// still a whole frame away (#75).
+// pauseAt installs the clock itself. With a separate install, every new frame replays the real
+// delay between the calls. Even stepping to the next 16 ms boundary then leaves Eris's body
+// (absolute frame time) a whole frame ahead of her arrival (time from the first frame) under
+// load. Start both on frame one and always move by whole frames (#27, #75).
 
 const FRAME = 16;
+const paused = new WeakSet<Page>();
 
 const frames = (ms: number) => Math.max(FRAME, Math.round(ms / FRAME) * FRAME);
 
@@ -30,16 +26,27 @@ export const run = (page: Page, ms: number) => page.clock.runFor(frames(ms));
 export const skip = (page: Page, ms: number) => page.clock.fastForward(frames(ms));
 
 export async function open(page: Page, query = ""): Promise<Frame> {
-  await page.clock.install({ time: 0 });
-  await page.clock.pauseAt(1000);
+  let start = 0;
+  if (paused.has(page)) {
+    // A second visit on the same page keeps its monotonic clock. Only reset wall time.
+    start = await page.evaluate(() => performance.now());
+    await page.clock.setSystemTime(1000);
+  } else {
+    await page.clock.pauseAt(1000);
+    paused.add(page);
+  }
+  // Read the paused clock before the documents load their scripts. Keep this after all
+  // clock calls for this navigation: a read between two calls would replay real time.
+  const prime = await page.addInitScript(() => void performance.now());
   await page.goto(`/onboarding.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   const handle = await page.waitForSelector('[data-surface="endue.onboarding"] iframe');
   const frame = await handle.contentFrame();
   if (!frame) throw new Error("no onboarding frame");
   await frame.waitForFunction(() => document.documentElement.dataset.scene !== undefined);
-  const offGrid = (await frame.evaluate(() => performance.now())) % FRAME;
-  await page.clock.runFor(FRAME - offGrid);
+  await prime.dispose();
+  await page.clock.runFor(FRAME);
+  expect(await frame.evaluate(() => performance.now())).toBe(start + FRAME);
   return frame;
 }
 

@@ -107,7 +107,7 @@ body {
   width: 100%;
 }
 
-/* Her work in an app behind the person's (ADR 0826): its line, and the window's picture while it is
+/* Her work in an app behind the person's (ADR 0830): its line, and the window's picture while it is
    covered, on the HUD's own surface with a hairline. */
 #hud-behind {
   display: flex;

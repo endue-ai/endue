@@ -102,11 +102,12 @@ export function handedRow(p: RowParts, r: Helper): Child {
     : undefined;
   const unfolded = unfolds && p.handedOpen(r.id);
   const text = [
+    // A long name ends in an ellipsis and reads whole on hover.
     h(
       "span",
-      { class: "task-step-name" },
+      { class: "task-step-name", title: r.name },
       r.source === "local" && isLocalAgent(r.agent) ? localMark(r.agent, 12) : null,
-      r.name,
+      h("span", { class: "task-step-label" }, r.name),
     ),
     link ? h("span", { class: "task-handed-link" }, link) : null,
     h("span", { class: "task-step-say" }, `${state} · ${words}`),

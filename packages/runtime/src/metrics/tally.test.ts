@@ -63,3 +63,13 @@ describe("the tally", () => {
     });
   });
 });
+
+it("keeps long request durations separate from first-action latency", () => {
+  const t = new Tally();
+  const day = localDay(T0);
+  t.time("request-elapsed", day, 122000);
+  t.time("first-action", day, 855);
+  const reloaded = new Tally(t.toJSON());
+  expect(reloaded.percentile("request-elapsed", [day], 90)).toBe(122500);
+  expect(reloaded.percentile("first-action", [day], 90)).toBe(875);
+});

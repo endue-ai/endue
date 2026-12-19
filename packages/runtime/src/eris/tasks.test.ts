@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
 import { emptyState, Store } from "../shell/state";
+import type { Helper } from "./delegation";
 import {
   added,
   type ErisTask,
@@ -21,6 +22,18 @@ const task = (key: number, n: number, state: ErisTask["state"] = "running"): Eri
   calls: 0,
 });
 
+const helper = (id: string, batch: string, state: Helper["state"], follows?: string): Helper => ({
+  id,
+  batch,
+  source: "endue",
+  agent: "a1",
+  name: "Researcher",
+  task: "Read the guide",
+  state,
+  text: "",
+  ...(follows ? { follows: { task: follows, how: "hand" as const } } : {}),
+});
+
 const tool = (command: string, title?: string): BrainStep => ({
   kind: "tool",
   callId: `c-${command}`,
@@ -37,6 +50,21 @@ describe("her tasks (ADR 0728)", () => {
     expect(freeNumber([task(1, 1), task(3, 3)])).toBe(2);
   });
 
+  it("keeps a number while the work its task handed to agents still goes (ADR 0800)", () => {
+    const handed = { ...task(1, 1, "done"), batches: ["b1"] };
+    const going = [helper("h1", "b1", "running")];
+    expect(freeNumber([handed], going)).toBe(2);
+    expect(freeNumber([handed], [helper("h1", "b1", "queued")])).toBe(2);
+    // Work handed over from it (ADR 0764) still holds the number.
+    const over = [helper("h1", "b1", "failed"), helper("h2", "b2", "running", "h1")];
+    expect(freeNumber([handed], over)).toBe(2);
+    expect(freeNumber([handed], [helper("h1", "b1", "done")])).toBe(1);
+    // A new request takes the next number while that work goes.
+    const store = new Store({ ...emptyState("en"), erisTasks: [handed], helpers: going });
+    trackTask(store, "Draft the reply", false, () => 10);
+    expect(store.get().erisTasks.map((t) => t.n)).toEqual([1, 2]);
+  });
+
   it("keeps the last few ended tasks and every open one", () => {
     let list: ErisTask[] = [];
     for (let k = 1; k <= KEPT_ENDED + 3; k++) list = added(list, task(k, k, "done"));
@@ -44,6 +72,12 @@ describe("her tasks (ADR 0728)", () => {
     expect(list.filter(isOpen).map((t) => t.key)).toEqual([99]);
     expect(list.filter((t) => !isOpen(t))).toHaveLength(KEPT_ENDED);
     expect(list.at(0)?.key).toBe(4);
+    // The first task of a line whose handed work still goes stays too: the line is named by it.
+    const going = [helper("h1", "b1", "running")];
+    let busy: ErisTask[] = [{ ...task(1, 1, "done"), batches: ["b1"] }];
+    for (let k = 2; k <= KEPT_ENDED + 3; k++) busy = added(busy, task(k, k, "done"), going);
+    expect(busy.at(0)?.key).toBe(1);
+    expect(busy.filter((t) => t.key !== 1)).toHaveLength(KEPT_ENDED);
   });
 
   it("follows a turn from its line to its end", () => {

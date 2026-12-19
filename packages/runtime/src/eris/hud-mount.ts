@@ -5,7 +5,7 @@
  * Her promises' timers and cards (ADR 0650) reach it from the desk's promise hub, and how many of
  * her teaching marks stay, with Clear, from the marks the desk counts (ADR 0787). In text only
  * (ADR 0788) her line stays long enough to read. While she works in an app behind the person's it
- * says so, with that window's picture while it is covered (ADR 0826).
+ * says so, with that window's picture while it is covered (ADR 0830).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import { hubFor } from "../promise/hub";

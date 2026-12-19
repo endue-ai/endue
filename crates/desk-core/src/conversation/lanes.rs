@@ -125,6 +125,21 @@ impl Conversation {
         session.to_owned()
     }
 
+    /// The main session to resume, never a lane's temporary one. A tool can hold the main
+    /// session until the desk answers it. It publishes its session before calling the tool.
+    pub(crate) fn recording_session(&self) -> Option<String> {
+        if let Ok(state) = self.state.try_lock() {
+            return state.store.session_id().map(str::to_owned);
+        }
+        let seen = self
+            .session_seen
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .clone();
+        // Before the first session opens, or without tool routing, there is no published id.
+        seen.or_else(|| self.session_id())
+    }
+
     /// A lane's turn ended: its session's lease goes, so the brain need not wait out its time.
     pub(super) fn let_go(&self) {
         let _ = self.lock().lease.release();

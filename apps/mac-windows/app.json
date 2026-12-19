@@ -28,13 +28,7 @@
       "id": "main",
       "title": "Mac Windows",
       "titleMessage": "title",
-      "placement": "center",
-      "window": {
-        "size": {
-          "width": 880,
-          "height": 640
-        }
-      }
+      "placement": "center"
     }
   ],
   "contributes": {

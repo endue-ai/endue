@@ -17,8 +17,10 @@ import { past } from "./barge";
 import { erisText } from "./copy";
 import { cutIn, FIRST_WORDS, wordsOf } from "./cut-words";
 import { captureEar } from "./ear-capture";
+import { haltIntent } from "./halt-intent";
 import type { Talk } from "./talk";
 import type { Ear } from "./talk-types";
+import { taskIntent } from "./task-intent";
 import { isOpen } from "./tasks";
 import type { Turns } from "./turn";
 
@@ -45,6 +47,8 @@ export interface Cut {
   heard: string;
   /** A line to her, not a cut-in: the work goes on (ADR 0770). */
   aside?: true;
+  /** The full current sentence when the interim cut word might acquire a target. */
+  sentence?: Ear;
 }
 
 export class WorkEar {
@@ -107,7 +111,22 @@ export class WorkEar {
     const said = words.length - this.#from;
     if (said !== this.#stood.count) this.#stood = { count: said, at: now };
     const end = cutIn(this.#lang(), words.slice(this.#from));
-    if (end !== null) return this.#take(ear, words.slice(0, this.#from + end).join(" "));
+    // Preserve the original transcript, including a part number's hyphen. A partial
+    // "stop" or "아니" can still acquire a target in the final recognition.
+    const before = words.slice(0, this.#from).join(" ");
+    const sentence = words.slice(this.#from).join(" ");
+    if (
+      end !== null &&
+      ((!/^(?:잠깐|잠시만|아니)(?:만)?\s/u.test(sentence) && taskIntent(sentence)) ||
+        haltIntent(sentence) ||
+        /[0-9]|코덱스|클로드|codex|claude/iu.test(sentence))
+    )
+      return { ...this.#take(ear, before), aside: true };
+    if (end !== null)
+      return {
+        ...this.#take(ear, words.slice(0, this.#from + end).join(" ")),
+        sentence: past(ear, before),
+      };
     if (said < ASIDE_WORDS || !this.#asides()) return null;
     if (said < FIRST_WORDS && now - this.#stood.at < ASIDE_HOLD_MS) return null;
     return { ...this.#take(ear, words.slice(0, this.#from).join(" ")), aside: true };
@@ -181,14 +200,15 @@ export function workOf(
 ): Work {
   const voiced = talk.voiced ? "voiced" : "working";
   if (talk.phase === "thinking") return voiced;
-  if (talk.phase !== "off" || !turns.card.running()) return "off";
+  if (talk.phase !== "off" || (!turns.card.running() && !ctx.store.get().erisTasks?.some(isOpen)))
+    return "off";
   return mayListen(ctx) ? voiced : "off";
 }
 
 /** What she shows as she takes an aside: she listens, and the open work goes on (ADR 0770). */
 export function asideLine(ctx: Pick<ShellCtx, "store">): string {
   const s = ctx.store.get();
-  const open = (s.erisTasks ?? []).filter(isOpen).map((t) => t.n);
+  const open = [...new Set((s.erisTasks ?? []).filter(isOpen).map((t) => t.n))];
   if (open.length === 0) return erisText(s.lang, "aside.listeningPlain");
   return erisText(s.lang, "aside.listening", { n: open.sort((a, b) => a - b).join(", ") });
 }
@@ -204,9 +224,11 @@ export function cutWork(
   cut: Cut,
   show?: (line: string) => void,
 ): void {
-  if (cut.aside) {
+  const open = ctx.store.get().erisTasks?.filter(isOpen) ?? [];
+  const choose = cut.sentence && (open.length > 1 || open.some((t) => t.batches?.length));
+  if (cut.aside || choose) {
     show?.(asideLine(ctx));
-    talk.cutIn(cut.ear, "", true);
+    talk.cutIn(choose && cut.sentence ? cut.sentence : cut.ear, "", true);
     return;
   }
   const lang = ctx.store.get().lang;

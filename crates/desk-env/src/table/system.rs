@@ -9,6 +9,8 @@ variables! { System, SYSTEM:
     APPIMAGE: Path;
     /// The folder Claude Code keeps its files in.
     CLAUDE_CONFIG_DIR: Path = "~/.claude";
+    /// The CA bundle explicitly selected for Codex.
+    CODEX_CA_CERTIFICATE: Path;
     /// The folder Codex keeps its files in.
     CODEX_HOME: Path = "~/.codex";
     /// The computer's name, on Windows.
@@ -57,6 +59,8 @@ variables! { System, SYSTEM:
     SHELL: Path;
     /// The SSH agent's socket.
     SSH_AUTH_SOCK: Path;
+    /// The CA bundle selected for TLS clients.
+    SSL_CERT_FILE: Path;
     /// The drive of Windows itself, for an MCP server.
     SYSTEMDRIVE: Text;
     /// The folder of Windows itself.

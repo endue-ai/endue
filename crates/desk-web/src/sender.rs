@@ -32,6 +32,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "real_path",
     "desk_crash",
     "take_last_crash",
+    // Whether crash reports go to endue, and the crash card's answer (ADR 0826).
+    "crash_upload",
     // desk.cli.install: put the packaged endue command on PATH (ADR 0446).
     "cli_install",
     "palette_reveal_main",

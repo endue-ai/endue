@@ -204,10 +204,11 @@ export function marksFirst(
   ctx: Pick<ShellCtx, "runtime" | "store">,
   answer: TalkDeps["answer"],
 ): TalkDeps["answer"] {
-  return async (text, soFar, voice) => {
+  return async (text, soFar, voice, ...clock) => {
     const commands = ctx.runtime.commands;
     const stay = keptFor(ctx.store).count() > 0;
-    if (!unmarkIntent(text, stay) || !commands?.has(UNMARK)) return answer(text, soFar, voice);
+    if (!unmarkIntent(text, stay) || !commands?.has(UNMARK))
+      return answer(text, soFar, voice, ...clock);
     const done = (await commands.run(UNMARK, { quiet: true })) as { said?: string } | undefined;
     return { text: done?.said ?? "" };
   };

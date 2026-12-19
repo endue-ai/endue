@@ -45,7 +45,7 @@ fn flag(element: &AXUIElement, name: &str) -> bool {
 
 /// The app's window that the window list's `window` is.
 fn element_of(window: &Window) -> Result<CFRetained<AXUIElement>, Error> {
-    let app = application(window.pid);
+    let app = application(window.pid)?;
     let all = attribute(&app, "AXWindows").map_err(|e| ax_error(e, "reading the app's windows"))?;
     let all = all
         .downcast::<objc2_core_foundation::CFArray>()
@@ -193,5 +193,28 @@ impl SizeRect for Rect {
     /// The size alone, at the origin.
     fn size_rect(self) -> Rect {
         Rect::new(0.0, 0.0, self.width, self.height)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_owned_by_this_process_is_refused_before_ax_lookup() {
+        let window = Window {
+            id: 1,
+            pid: i32::try_from(std::process::id()).unwrap(),
+            app: String::new(),
+            bundle_id: None,
+            title: None,
+            bounds: Rect::default(),
+            layer: 0,
+            on_screen: true,
+            alpha: 1.0,
+        };
+        let error = element_of(&window).unwrap_err();
+        assert_eq!(error.code, ErrorCode::PermissionDenied);
+        assert!(error.message.contains("other apps"), "{error:?}");
     }
 }

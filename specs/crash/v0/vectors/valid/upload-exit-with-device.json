@@ -1,0 +1,38 @@
+{
+  "target": "CrashUpload",
+  "description": "the run before ended without quitting: the next start sends its exit report with what the computer is",
+  "instance": {
+    "install": "9f2c4b7e1a6d4c3b8e5f0a1b2c3d4e5f",
+    "report": {
+      "schema": 1,
+      "id": "5d0c6f4a9e3b41d2a8f17c2e64b9d031",
+      "kind": "exit",
+      "at": "2026-12-19T08:08:49.379Z",
+      "version": "0.0.0",
+      "commit": "8b2c012bd92a66059589a8c6cdf50a46b1f77c5b",
+      "os": "macos",
+      "arch": "aarch64",
+      "message": "The desk that started at 2026-12-19T05:55:52.076Z (process 9047) ended without quitting: it was killed, or it crashed where no report could be written. macOS keeps its own crash reports in ~/Library/Logs/DiagnosticReports.",
+      "backtrace": [],
+      "apps": [],
+      "device": {
+        "osName": "macOS",
+        "osVersion": "26.1",
+        "osBuild": "25B78",
+        "model": "Mac Studio",
+        "modelId": "Mac14,14",
+        "chip": "Apple M2 Ultra",
+        "cores": 24,
+        "performanceCores": 16,
+        "efficiencyCores": 8,
+        "memory": 68719476736,
+        "memoryUsed": 41231686041,
+        "memoryPressure": "normal",
+        "uptime": 864000,
+        "load": 3.42,
+        "diskFree": 512110190592,
+        "diskTotal": 994662584320
+      }
+    }
+  }
+}

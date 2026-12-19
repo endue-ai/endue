@@ -175,9 +175,16 @@ test("the rail's dividers part three groups, and listening fills its tile", asyn
   page,
 }, info) => {
   const order = await page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("#desk .rail > *")].map(
-      (part) => part.dataset.rail ?? part.getAttribute("role"),
-    ),
+    [...document.querySelectorAll<HTMLElement>("#desk .rail > *")].map((part) => {
+      if (!part.matches("span.bar-name")) return part.dataset.rail ?? part.getAttribute("role");
+      return {
+        word: part.textContent,
+        display: getComputedStyle(part).display,
+        hidden: part.getAttribute("aria-hidden"),
+        tabIndex: part.tabIndex,
+        children: part.childElementCount,
+      };
+    }),
   );
   // The day and the work, then the computer (no sound or battery on this page), then Arrange
   // (ADR 0710).
@@ -189,6 +196,8 @@ test("the rail's dividers part three groups, and listening fills its tile", asyn
     "listen",
     "separator",
     "arrange",
+    // Arrange's caption follows its button, out of both the layout and the tab order (ADR 0817).
+    { word: "정리", display: "none", hidden: "true", tabIndex: -1, children: 0 },
   ]);
   const rules = await sizes(page, ".rail .bar-divider");
   expect(rules.map((rule) => rule.size)).toEqual([

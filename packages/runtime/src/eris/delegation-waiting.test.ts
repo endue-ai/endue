@@ -2,8 +2,10 @@
 // task, the person's yes on its baton, or their approval to change files. The row says it while
 // it waits, never keeps it, and drops it once the task starts or ends.
 
+import type { BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalAsk } from "../bridge/local-agent-types";
+import { watchInput } from "./ask-input";
 import { asksFor } from "./asks";
 import { desk } from "./delegation-desk-test";
 
@@ -98,4 +100,75 @@ describe("what a delegated task waits for", () => {
     expect(d.row("batch-1-1")).toMatchObject({ state: "running", runId: "run-1" });
     expect(d.row("batch-1-1")?.waiting).toBeUndefined();
   });
+});
+
+it("resumes dependencies once after a remote question", async () => {
+  const d = desk();
+  d.run.mockImplementationOnce(async () => ({
+    state: "needsInput",
+    message: "Which day?",
+    conversationUrl: "https://endue.ai/agents/a/conversations/example",
+  }));
+  await d.delegate(
+    { source: "endue", agent: "a", task: "Find schedule" },
+    { agent: "codex", task: "Summarize", after: [1] },
+  );
+  await flush();
+  expect(d.row("batch-1-2")?.state).toBe("queued");
+  const asks = asksFor(d.store);
+  let emit = (_: BridgeEvent) => {};
+  const send = vi.fn(async () => ({ conversationId: "example", runId: "current" }));
+  const off = watchInput(
+    d.ctx,
+    {
+      onEvent: (listen) => {
+        emit = listen;
+        return () => {};
+      },
+      call: send as unknown as Parameters<typeof watchInput>[1]["call"],
+    },
+    asks,
+  );
+  await asks.list()[0]?.reply?.("Monday");
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(d.row("batch-1-1")?.state).toBe("running");
+  const event = {
+    event: "studio.chat.event" as const,
+    data: {
+      kind: "completed" as const,
+      conversationId: "example",
+      runId: "current",
+      text: "Monday meeting",
+    },
+  };
+  emit({ ...event, data: { ...event.data, runId: "stale" } });
+  expect(d.row("batch-1-2")?.state).toBe("queued");
+  emit(event);
+  emit(event);
+  off();
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(1);
+  expect(d.local.bridge.ask.mock.calls[0]?.[0].prompt).toContain("Monday meeting");
+});
+
+it("frees four approval slots and limits concurrent work after approval", async () => {
+  const d = desk({ settings: { "desk.eris.baton-hold": true } });
+  await d.delegate(
+    { agent: "claude", task: "Plan" },
+    ...[1, 2, 3, 4].map((i) => ({ agent: "codex", task: `Review ${i}`, after: [1] })),
+  );
+  await flush();
+  d.local.end("run-1", { state: "done", text: "Plan ready" });
+  await flush();
+  await d.delegate({ agent: "claude", task: "Independent read" });
+  await flush();
+  expect(d.row("batch-2-1")?.state).toBe("running");
+  const pending = asksFor(d.store).list();
+  expect(pending).toHaveLength(4);
+  for (const ask of pending) ask.yes?.();
+  await flush();
+  expect(d.store.get().helpers.filter((r) => r.state === "running")).toHaveLength(4);
+  d.local.end("run-2", { state: "done", text: "Read" });
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(6);
 });

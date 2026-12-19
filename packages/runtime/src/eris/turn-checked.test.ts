@@ -14,6 +14,7 @@ import { mountTurnChecked } from "./turn-checked";
 
 const counted = vi.hoisted(() => [] as string[]);
 vi.mock("../metrics/count", () => ({
+  timeMetric: vi.fn(),
   countMetric: (_ctx: unknown, name: string) => counted.push(name),
 }));
 
@@ -101,6 +102,8 @@ describe("what she checked, on her card", () => {
       { part: "milk in groceries", state: "met" },
       { part: "dry cleaning in todo", state: "missing" },
     ]);
+    // The second check is its own call. A task only receives checks tied to its steps.
+    turn.step({ kind: "tool", callId: "c3", command: CHECK_COMMAND, provider: "desk" });
     check([
       { part: "milk in groceries", state: "met" },
       { part: "dry cleaning in todo", state: "fixed" },
@@ -131,4 +134,14 @@ describe("what she checked, on her card", () => {
     turn.end({ text: "Renamed. I checked the new name." });
     expect(counted).toEqual(["request.done", "check.done"]);
   });
+});
+
+it("does not count an unresolved check as a successful request", () => {
+  const { t, check } = turns();
+  const turn = t.begin("Prepare a draft");
+  turn.step({ kind: "tool", callId: "c1", command: CHECK_COMMAND, provider: "desk" });
+  check([{ part: "draft", state: "missing" }]);
+  turn.end({ text: "No draft was saved." });
+  expect(counted).toEqual(["request.failed", "check.done", "check.gap"]);
+  t.dispose();
 });

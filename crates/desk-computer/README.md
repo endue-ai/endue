@@ -24,7 +24,7 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   releases keys and buttons an aborted action held, and answers `Done { summary, events, .. }`.
   `with_hands(Hands)`: an input event waits while the person's own input is newer than `still`, and
   an act holding a key or button stops (ADR 0784); `act_watching` hears `HandsState` Waiting / Back;
-  `busy(within)` says whether the person worked within a span (ADR 0826).
+  `busy(within)` says whether the person worked within a span (ADR 0830).
   `Action::describe` says an action in words before it runs, for the core's approval card.
 - `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget` (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
   over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.

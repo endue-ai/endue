@@ -11,7 +11,7 @@
  * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
  * with Clear (ADR 0787), as her promises do. When she answers on the screen only (ADR 0788) her
  * line stays as long as it takes to read, `READING_MS` a character (under 10 s). While she works in an app behind
- * the person's, it says so, with a picture of that window while it is covered (ADR 0826). The shell draws it, keeps it out
+ * the person's, it says so, with a picture of that window while it is covered (ADR 0830). The shell draws it, keeps it out
  * of the desk's way (hidden while the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
@@ -98,7 +98,7 @@ export interface HudDeps {
   unmark?(): void;
   /** She answers on the screen only: her line stays long enough to read (ADR 0788). */
   reading?(): boolean;
-  /** Her work in an app behind the person's, in words, with its window's picture (ADR 0826). */
+  /** Her work in an app behind the person's, in words, with its window's picture (ADR 0830). */
   behind?(): { text: string; picture?: string } | undefined;
 }
 

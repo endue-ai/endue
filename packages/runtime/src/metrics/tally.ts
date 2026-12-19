@@ -14,6 +14,9 @@ export const KEEP_DAYS = 90;
 export const BUCKET_MS = 50;
 /** The last bucket: 10 s and over. */
 export const LAST_BUCKET = 200;
+// Whole requests include human waits. Give them five-second buckets up to an hour.
+const width = (name: TimeName) => (name === "request-elapsed" ? 5000 : BUCKET_MS);
+const last = (name: TimeName) => (name === "request-elapsed" ? 720 : LAST_BUCKET);
 
 export interface DayTally {
   counts: Partial<Record<CountName, number>>;
@@ -64,7 +67,7 @@ function dayOf(value: unknown): DayTally | undefined {
     const kept: Record<string, number> = {};
     for (const [bucket, n] of Object.entries(record(buckets))) {
       const b = Number(bucket);
-      if (Number.isInteger(b) && b >= 0 && b <= LAST_BUCKET && whole(n)) kept[String(b)] = n;
+      if (Number.isInteger(b) && b >= 0 && b <= last(name) && whole(n)) kept[String(b)] = n;
     }
     if (Object.keys(kept).length) ms[name] = kept;
   }
@@ -103,7 +106,7 @@ export class Tally {
   /** One time of `name`, in ms, on `day`. */
   time(name: TimeName, day: string, ms: number): void {
     if (!Number.isFinite(ms) || ms < 0) return;
-    const bucket = String(Math.min(LAST_BUCKET, Math.floor(ms / BUCKET_MS)));
+    const bucket = String(Math.min(last(name), Math.floor(ms / width(name))));
     const kept = this.#day(day);
     const buckets = kept.ms[name] ?? {};
     buckets[bucket] = (buckets[bucket] ?? 0) + 1;
@@ -150,9 +153,9 @@ export class Tally {
       .map(Number)
       .sort((a, b) => a - b)) {
       seen += buckets[bucket] ?? 0;
-      if (seen >= rank) return bucket * BUCKET_MS + BUCKET_MS / 2;
+      if (seen >= rank) return (bucket + 0.5) * width(name);
     }
-    return LAST_BUCKET * BUCKET_MS;
+    return last(name) * width(name);
   }
 
   #buckets(name: TimeName, days: readonly string[]): Record<number, number> {

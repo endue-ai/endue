@@ -132,10 +132,10 @@ export function answersFirst(
   ctx: Pick<ShellCtx, "runtime">,
   answer: TalkDeps["answer"],
 ): TalkDeps["answer"] {
-  return async (text, soFar, voice) => {
+  return async (text, soFar, voice, ...clock) => {
     const to = answersIntent(text);
     const commands = ctx.runtime.commands;
-    if (!to || !commands?.has(to)) return answer(text, soFar, voice);
+    if (!to || !commands?.has(to)) return answer(text, soFar, voice, ...clock);
     const done = (await commands.run(to, { quiet: true })) as { said?: string } | undefined;
     return { text: done?.said ?? "" };
   };

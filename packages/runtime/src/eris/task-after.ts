@@ -10,7 +10,8 @@
 import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
 import { erisText } from "./copy";
-import { type ErisTask, isOpen } from "./tasks";
+import { outcomeOf, requestOf } from "./task-results";
+import type { ErisTask } from "./tasks";
 
 export const AFTER_COMMAND = "desk.eris.after";
 /** The longest one call waits: less than the core waits for a command (300 s). */
@@ -49,7 +50,10 @@ export function answerNow(tasks: readonly ErisTask[], turn: string): AfterAnswer
   const t = tasks.find((x) => x.turnId === turn);
   if (!t)
     return { ended: false, say: `No request of the person's with turn ${turn} runs now: go on.` };
-  return isOpen(t) ? undefined : ended(t);
+  const group = requestOf(tasks, t);
+  const state = outcomeOf(group);
+  if (state === "running") return undefined;
+  return ended({ ...(group.find((x) => x.sums) ?? t), state });
 }
 
 /** Wait for the task of turn `turn` to end, at most `ms`. */
