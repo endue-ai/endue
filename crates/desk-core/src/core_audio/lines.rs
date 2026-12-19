@@ -65,10 +65,11 @@ impl Lines {
         Ok(Box::new(lines))
     }
 
-    /// A recognition for the current line, from no audio and no words.
-    fn begin(&self) -> Result<Box<dyn Recognition>, desk_sys::Error> {
-        self.fed.store(0, Ordering::SeqCst);
-        self.changed.store(NONE, Ordering::SeqCst);
+    /// A recognition for the current line, from no audio and no words. Each has its own count,
+    /// so the words a line that ended still reports do not reach the next one's.
+    fn begin(&mut self) -> Result<Box<dyn Recognition>, desk_sys::Error> {
+        self.fed = Arc::new(AtomicU64::new(0));
+        self.changed = Arc::new(AtomicU64::new(NONE));
         let heard = self.heard.clone();
         let line = self.line;
         let (fed, changed) = (Arc::clone(&self.fed), Arc::clone(&self.changed));
