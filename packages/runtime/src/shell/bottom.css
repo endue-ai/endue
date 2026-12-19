@@ -274,6 +274,10 @@
     box-shadow var(--motion-base) var(--desk-easing), left var(--motion-base) ease, bottom var(--motion-base) ease;
 }
 .talk-pill.is-moving { transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing), border-radius var(--motion-base) var(--desk-easing); }
+/* Open, the line and the list it opens over it are drawn above her card (a popover of the same
+   layer, before the bottom edge in the page) and the rail's popovers: the list is a popover too, and
+   nothing on the desk covers what the person types or the row Enter runs (issue 1681). */
+.talk-pill.is-open { z-index: var(--desk-z-popover); }
 
 /* Clear of the map's strip, 12 past it, and of the talk pill at rest, 16 past its half (440 / 2,
    issue 297); the pill under the pointer is drawn over them. While the line is open it reaches the
