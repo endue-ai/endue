@@ -1,7 +1,8 @@
 //! Eris's HUD over other apps (ADR 0604): a small window of the shell showing what she heard and
 //! did while the person works elsewhere. Its page is on the shared app host and gets no bridge to
 //! the core; in its own window it is [`super::Sender::Hud`], which may only tell the shell it is
-//! ready, move its window, say its height, pick a choice, close and go back to the top centre.
+//! ready, move its window, say its height, pick a choice, close, go back to the top centre, clear
+//! the marks that stay (ADR 0787) and, pressed at rest, open the desk (ADR 0832).
 
 /// The HUD's page: the one URL at which the HUD's window is the HUD.
 pub const HUD_PAGE: &str = "desk-app-surface://localhost/endue.eris/ui/hud.html";
@@ -15,6 +16,8 @@ pub(super) const HUD_COMMANDS: &[&str] = &[
     "hud_pick",
     "hud_close",
     "hud_reset",
+    "hud_unmark",
+    "hud_open",
 ];
 
 /// Whether `url` is the HUD's page, whatever its query and fragment.
@@ -77,6 +80,9 @@ mod tests {
         ] {
             assert!(!hud.may(cmd), "{cmd}");
         }
+        // Clear on the marks that stay and a press on her at rest are the HUD's own.
+        assert!(hud.may("hud_unmark"));
+        assert!(hud.may("hud_open"));
         // The runtime alone says what the HUD shows, and which of her threads leave the desk.
         assert!(Sender::Runtime.may("eris_hud"));
         assert!(!Sender::Palette.may("eris_hud"));

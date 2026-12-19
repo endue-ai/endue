@@ -118,6 +118,8 @@
   "settingsUi.erisHud": "HUD über anderen Apps",
   "settingsUi.erisHudHint": "Wenn Zuhören an ist und Sie in einer anderen App arbeiten, zeigt ein kleines Feld, was Eris gehört und getan hat, die zu sagende Nummer und die Auswahl. Ziehen Sie es, wohin Sie möchten; die Stelle wird je Bildschirm gemerkt.",
   "settingsUi.erisHudReset": "Wieder nach oben",
+  "settingsUi.erisIsland": "Als Insel über anderen Apps ruhen",
+  "settingsUi.erisIslandHint": "Während Sie in einer anderen App arbeiten, bleibt Eris als kleine Insel oben am Bildschirm. Sie zeigt, wenn sie arbeitet oder eine Frage auf Sie wartet, und ein Druck darauf öffnet endue von dort aus. Aus: Das HUD erscheint nur, solange etwas geschieht.",
   "settingsUi.erisSees": "Was Eris sieht",
   "settingsUi.erisContext": "App im Vordergrund lesen",
   "settingsUi.erisContextHint": "Bei jedem Satz liest Eris die App im Vordergrund: ihren Namen, den Fenstertitel, die Seite eines Browsers und den markierten Text, damit „das“ meint, was du ansiehst. Passwortfelder und Passwortmanager werden nie gelesen, und nichts wird gespeichert.",

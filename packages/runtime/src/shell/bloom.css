@@ -1,0 +1,18 @@
+/* The desk opening from Eris's island (ADR 0832, `bloom.ts`): each part of the desk's chrome comes
+   out once from where she stood over the other app (`--bloom-x` and `--bloom-y`, from the part's
+   own centre to her), the nearest first (`--bloom-n`). It runs because the person pressed her, and
+   nothing of it loops. `translate` and `scale`, not `transform`: the bars are centred by a
+   transform of their own, and `away.css` slides them by `translate`, which the running motion only
+   covers. The times are the theme's, so reduced motion zeroes them; `bloom.ts` then marks nothing. */
+.shell [data-bloom] {
+  animation: desk-bloom var(--motion-slow) var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--bloom-n, 0) * var(--motion-fast) / 6);
+}
+
+@keyframes desk-bloom {
+  from {
+    translate: var(--bloom-x, 0) var(--bloom-y, 0);
+    scale: 0.2;
+    opacity: 0;
+  }
+}

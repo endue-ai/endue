@@ -77,6 +77,26 @@ describe("hudHost", () => {
   });
 });
 
+describe("a press on Eris at rest (ADR 0832)", () => {
+  it("hands over that the desk opened, with where she stood when the shell says it", async () => {
+    const acts: unknown[] = [];
+    hudHost().acts((act) => acts.push(act));
+    await vi.waitFor(() => expect(heard).toBeDefined());
+    heard?.({ payload: { act: "open", from: { x: 640.5, y: -12 } } });
+    heard?.({ payload: { act: "open" } });
+    heard?.({ payload: { act: "open", from: null } });
+    heard?.({ payload: { act: "open", from: { x: "640", y: 2 } } });
+    heard?.({ payload: { act: "open", from: { x: 1, y: Number.NaN } } });
+    expect(acts).toEqual([
+      { act: "open", from: { x: 640.5, y: -12 } },
+      { act: "open" },
+      { act: "open" },
+      { act: "open" },
+      { act: "open" },
+    ]);
+  });
+});
+
 describe("the numbered list of hands-free use", () => {
   it("voice.list reaches onList until it is let go", () => {
     const stub = browserStub({});

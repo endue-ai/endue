@@ -82,5 +82,10 @@
   "hud.behind.picture": "La fenêtre où Eris travaille, derrière la vôtre",
   "hud.marks": "Marques à l’écran",
   "hud.marksCount": "{count} marques à l’écran",
-  "hud.unmark": "Effacer"
+  "hud.unmark": "Effacer",
+  "hud.rest": "Eris se repose",
+  "hud.atWork": "Eris travaille",
+  "hud.waiting": "Questions qui vous attendent : {count}",
+  "hud.open": "Ouvrir endue",
+  "hud.restHint": "Appuyez pour ouvrir endue. Faites glisser pour déplacer."
 }

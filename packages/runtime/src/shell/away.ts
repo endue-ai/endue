@@ -31,8 +31,9 @@ export const LEAVE_MS = 400;
 const PAST = 16;
 
 /** What slides out, and past which edge: `nearest` is the top or the bottom, whichever the part
- * (Eris, the talk pill: the person puts them where they like) is nearer. */
-const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> = [
+ * (Eris, the talk pill: the person puts them where they like) is nearer. The desk's chrome, which
+ * also comes out from Eris's island when the desk opens from it (`bloom.ts`, ADR 0832). */
+export const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> = [
   ['[data-layer="system"] .shortcuts', "left"],
   ['[data-layer="system"] .sidebar', "left"],
   ['[data-layer="system"] .account-bar', "left"],

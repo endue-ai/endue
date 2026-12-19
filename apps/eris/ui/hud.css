@@ -49,7 +49,8 @@ body {
   animation: hud-breathe var(--desk-motion-slow) ease-in-out infinite alternate;
 }
 
-#hud[data-ring="thinking"] .ring {
+#hud[data-ring="thinking"] .ring,
+#hud[data-rest][data-ring="working"] .ring {
   border-right-color: transparent;
   animation: hud-turn var(--desk-motion-slow) linear infinite;
 }
@@ -75,6 +76,29 @@ body {
 #hud-state {
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
+}
+
+/* At rest she is an island (ADR 0832): its one sentence is what the person reads, and a press
+   anywhere on it opens the desk, so the whole of it points. */
+#hud[data-rest] {
+  cursor: pointer;
+}
+
+#hud[data-rest] #hud-state {
+  overflow: hidden;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-open {
+  cursor: pointer;
+}
+
+#hud-open[hidden],
+#hud-close[hidden] {
+  display: none;
 }
 
 #hud-heard,

@@ -82,5 +82,10 @@
   "hud.behind.picture": "Eris 正在工作的后面窗口",
   "hud.marks": "屏幕标记",
   "hud.marksCount": "屏幕上有 {count} 个标记",
-  "hud.unmark": "清除"
+  "hud.unmark": "清除",
+  "hud.rest": "Eris 正在休息",
+  "hud.atWork": "Eris 正在工作",
+  "hud.waiting": "有 {count} 个问题在等你回答",
+  "hud.open": "打开 endue",
+  "hud.restHint": "按一下打开 endue。拖动可移动。"
 }

@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::{Display, display_at, remember, restore, top_centre};
+use super::{Display, display_at, remember, restore, seen_from, top_centre};
 
 const SIZE: (f64, f64) = (360.0, 72.0);
 
@@ -105,4 +105,14 @@ fn the_display_a_window_stands_on_holds_its_centre_else_is_the_nearest() {
         Some(&displays[0])
     );
     assert_eq!(display_at(&[], (0.0, 0.0), SIZE), None);
+}
+
+#[test]
+fn where_she_stood_is_her_centre_from_the_desks_page() {
+    // At the top centre of the built-in display, over a desk whose page starts at (100, 80).
+    let at = top_centre(&built_in(), SIZE);
+    assert_eq!(seen_from((100.0, 80.0), at, SIZE), (656.0, -4.0));
+    // On another display to the right of the desk's: far outside the page, and still a place.
+    let far = top_centre(&studio(), SIZE);
+    assert_eq!(seen_from((0.0, 0.0), far, SIZE), (2792.0, -124.0));
 }
