@@ -34,6 +34,8 @@ pub(super) struct Reporter {
     pub(super) heard: words::Heard,
     /// Reading the room (ADR 0630): each frame's level tells whether someone speaks.
     pub(super) meter: Arc<crate::attention::meter::Meter>,
+    /// One app's sound (ADR 0832): nobody in the room, and no frame for the caller.
+    pub(super) app: bool,
 }
 
 impl Reporter {
@@ -43,8 +45,10 @@ impl Reporter {
                 if let Some(echo) = lock(&self.echo).as_mut() {
                     frame.level = echo.clean(&mut frame.samples);
                 }
-                // Her own voice, taken out above, is not someone speaking.
-                self.meter.hear(frame.level.rms_db);
+                // Her own voice, taken out above, is not someone speaking; nor is an app's sound.
+                if !self.app {
+                    self.meter.hear(frame.level.rms_db);
+                }
                 let mut before_name = lock(&self.before_name);
                 if let Some(listening) = before_name.as_mut() {
                     // Nothing before the name, nor the frame that ends it, reaches the caller.
@@ -58,6 +62,10 @@ impl Reporter {
                 drop(before_name);
                 if let Some(words) = lock(&self.words).as_mut() {
                     words.feed(&frame.samples);
+                }
+                // An app's sound reaches its caller as words alone.
+                if self.app {
+                    return;
                 }
                 let pcm: Vec<u8> = frame.samples.iter().flat_map(|s| s.to_le_bytes()).collect();
                 let data = AudioFrameData {
@@ -85,7 +93,7 @@ impl Reporter {
         drop(lock(&self.echo).take());
         // The final words come before the end, and the recogniser ends with the capture.
         if let Some(words) = lock(&self.words).take() {
-            words::finish(&self.capture_id, &self.caller, &self.events, words);
+            words::finish(&self.heard, words);
         }
         let (reason, message) = match failure {
             Some(err) => (AudioEndReason::Device, Some(err.message)),

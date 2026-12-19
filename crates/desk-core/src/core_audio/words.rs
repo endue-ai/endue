@@ -43,12 +43,15 @@ pub(super) fn allowed(speech: &dyn Recogniser) -> Result<(), BridgeError> {
     ))
 }
 
-/// `audio.heard` for a capture's caller, and its cut-in ear, if it is one (ADR 0610).
+/// `audio.heard` for a capture's caller, and its cut-in ear, if it is one (ADR 0610). A capture
+/// heard line by line (`lines`, ADR 0832) says each line's words with its number.
+#[derive(Clone)]
 pub(super) struct Heard {
     pub(super) capture_id: String,
     pub(super) caller: String,
     pub(super) events: EventBus,
     pub(super) cut: Option<Arc<Cutter>>,
+    pub(super) lines: bool,
 }
 
 impl Heard {
@@ -59,12 +62,7 @@ impl Heard {
         lang: &str,
         sample_rate: u32,
     ) -> Result<Box<dyn Recognition>, BridgeError> {
-        let heard = Heard {
-            capture_id: self.capture_id.clone(),
-            caller: self.caller.clone(),
-            events: self.events.clone(),
-            cut: self.cut.clone(),
-        };
+        let heard = self.clone();
         let on_words = Box::new(move |text: String| {
             if let Some(cut) = &heard.cut {
                 cut.heard(&text);
@@ -75,6 +73,11 @@ impl Heard {
     }
 
     pub(super) fn publish(&self, text: String, r#final: bool) {
+        self.publish_line(text, r#final, None);
+    }
+
+    /// The words of line `line` (from 0), for a capture heard line by line.
+    pub(super) fn publish_line(&self, text: String, r#final: bool, line: Option<u64>) {
         self.events.publish_to(
             vec![self.caller.clone()],
             BridgeEvent::AudioHeard(AudioHeardEvent {
@@ -83,24 +86,18 @@ impl Heard {
                     capture_id: self.capture_id.clone(),
                     text,
                     r#final,
+                    line,
                 },
             }),
         );
     }
 }
 
-/// The capture ended: its final words, then the recogniser ends.
-pub(super) fn finish(
-    capture_id: &str,
-    caller: &str,
-    events: &EventBus,
-    words: Box<dyn Recognition>,
-) {
-    let heard = Heard {
-        capture_id: capture_id.to_owned(),
-        caller: caller.to_owned(),
-        events: events.clone(),
-        cut: None,
-    };
-    heard.publish(words.finish(), true);
+/// The capture ended: its final words, then the recogniser ends. A capture heard line by line
+/// said its last line's final words itself (`lines::Lines`).
+pub(super) fn finish(heard: &Heard, words: Box<dyn Recognition>) {
+    let text = words.finish();
+    if !heard.lines {
+        heard.publish(text, true);
+    }
 }

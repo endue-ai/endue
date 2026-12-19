@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
-use desk_bridge::{AudioCaptureInForce, AudioEndReason, Permission};
+use desk_bridge::{AudioCaptureInForce, AudioEndReason, AudioSource, Permission};
 use desk_sys::audio::Capture;
 
 use super::RUNTIME;
@@ -18,6 +18,8 @@ pub(super) struct Entry {
     pub(super) capture: Arc<Capture>,
     /// Why it ends, set before it is stopped; its callback reads it for `audio.ended`.
     pub(super) reason: Arc<Mutex<AudioEndReason>>,
+    /// One app's sound, rather than the microphone (ADR 0832).
+    pub(super) source: Option<AudioSource>,
 }
 
 /// The captures callers started, by id, in the order they started, and the ids that ended (a stop of
@@ -64,6 +66,7 @@ impl Captures {
             .map(|(capture_id, entry)| AudioCaptureInForce {
                 capture_id: capture_id.clone(),
                 caller: entry.caller.clone(),
+                source: entry.source,
             })
             .collect()
     }

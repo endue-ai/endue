@@ -4,13 +4,19 @@
 //! keeps out of the desk's way, hidden while the desk's own window has the focus. Its page has no
 //! bridge: in its window it may only use the `hud_*` commands answered here. It moves its own window
 //! when dragged; where the person left it is kept per display (`place`). It asks to be left out of
-//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit.
+//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit. While it shows
+//! live subtitles (ADR 0832) it stands under the window of the app they hear (`under`), as wide as
+//! most of it, and goes back to its kept place once they end.
 
 pub mod place;
+pub mod under;
 
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
 
 use desk_boot::report::Channel;
+use desk_computer::Computer;
+use desk_computer::screen::WindowScope;
 use desk_web::sender::{HUD_PAGE, Role};
 use serde_json::{Value, json};
 use winit::dpi::{LogicalPosition, LogicalSize};
@@ -22,6 +28,7 @@ use crate::float::{self, Spaces};
 use crate::host::Desk;
 use crate::window::Shell;
 use place::Display;
+use under::Frame;
 
 /// What the shell sends the desk's page when the person picked a choice on the HUD, closed it or
 /// cleared the marks that stay.
@@ -32,6 +39,8 @@ const HEIGHTS: (f64, f64) = (40.0, 400.0);
 /// Where the person left it, the runtime's setting.
 const PLACES: &str = "desk.eris.hud-places";
 const OWNER: &str = desk_web::sender::RUNTIME;
+/// How often the window under the subtitles is looked for again.
+const LOOK: Duration = Duration::from_millis(500);
 
 struct State {
     /// What the runtime last asked it to show; null hides it.
@@ -39,12 +48,17 @@ struct State {
     /// The desk's own window has the focus.
     desk_in_front: bool,
     height: f64,
+    width: f64,
+    /// While subtitles show: the window they stand under, and when it was last looked for.
+    under: Option<(Frame, Instant)>,
 }
 
 static STATE: Mutex<State> = Mutex::new(State {
     view: Value::Null,
     desk_in_front: false,
     height: SIZE.1,
+    width: SIZE.0,
+    under: None,
 });
 
 fn state() -> std::sync::MutexGuard<'static, State> {
@@ -88,9 +102,10 @@ pub fn command(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
             state().height = height;
             desk.pump.run(move |shell, _| {
                 if let Some(pane) = shell.pane(Role::Hud) {
+                    let width = state().width;
                     let _ = pane
                         .window
-                        .request_inner_size(LogicalSize::new(SIZE.0, height));
+                        .request_inner_size(LogicalSize::new(width, height));
                 }
             });
         }
@@ -145,8 +160,8 @@ fn update(shell: &mut Shell, event_loop: &ActiveEventLoop) {
         if !wanted {
             return;
         }
-        let height = state().height;
-        let attributes = float::attributes("Eris", (SIZE.0, height));
+        let size = size();
+        let attributes = float::attributes("Eris", size);
         let url = format!("{HUD_PAGE}?lang={}", crate::language::in_force().code());
         let Some(pane) = shell.open_pane(event_loop, Role::Hud, attributes, &url) else {
             return;
@@ -167,6 +182,73 @@ fn update(shell: &mut Shell, event_loop: &ActiveEventLoop) {
         (false, true) => pane.hide(),
         _ => {}
     }
+    if wanted {
+        follow(&pane.window, &core);
+    }
+}
+
+/// The HUD's size now, in points.
+fn size() -> (f64, f64) {
+    let state = state();
+    (state.width, state.height)
+}
+
+/// While subtitles show, stand under the window of the app they hear, as it moves; once they end,
+/// at the kept place and width again.
+fn follow(window: &Window, core: &desk_core::Core) {
+    let pid = {
+        let state = state();
+        let subtitles = state.view.get("subtitles");
+        subtitles.and_then(|s| s.get("pid")).and_then(Value::as_i64)
+    };
+    let Some(pid) = pid.and_then(|pid| i32::try_from(pid).ok()) else {
+        let was = state().under.take();
+        if was.is_some() {
+            state().width = SIZE.0;
+            let height = state().height;
+            let _ = window.request_inner_size(LogicalSize::new(SIZE.0, height));
+            put(window, &kept(core), false);
+        }
+        return;
+    };
+    let last = state().under;
+    if last.is_some_and(|(_, at)| at.elapsed() < LOOK) {
+        return;
+    }
+    let Some(frame) = app_window(pid) else {
+        return;
+    };
+    state().under = Some((frame, Instant::now()));
+    if last.is_some_and(|(was, _)| was == frame) {
+        return;
+    }
+    let width = under::width(frame.width);
+    let height = {
+        let mut state = state();
+        state.width = width;
+        state.height
+    };
+    let _ = window.request_inner_size(LogicalSize::new(width, height));
+    if let Some((x, y)) = under::under(frame, (width, height), &displays(window)) {
+        window.set_outer_position(LogicalPosition::new(x, y));
+    }
+}
+
+/// The largest window `pid` shows on screen now.
+fn app_window(pid: i32) -> Option<Frame> {
+    static COMPUTER: OnceLock<Arc<dyn Computer>> = OnceLock::new();
+    let computer = COMPUTER.get_or_init(desk_computer::os);
+    let windows = computer.windows(WindowScope::OnScreen).ok()?;
+    let frames: Vec<Frame> = (windows.iter())
+        .filter(|w| w.pid == pid && w.on_screen && w.layer == 0 && w.alpha > 0.01)
+        .map(|w| Frame {
+            x: w.bounds.x,
+            y: w.bounds.y,
+            width: w.bounds.width,
+            height: w.bounds.height,
+        })
+        .collect();
+    under::largest(&frames)
 }
 
 /// Hand the page what to show.
@@ -193,7 +275,7 @@ fn moved(shell: &Shell, at: (f64, f64), dropped: bool) {
         return;
     }
     let displays = displays(&pane.window);
-    let size = (SIZE.0, state().height);
+    let size = size();
     if let Some(display) = place::display_at(&displays, at, size) {
         let core = &shell.desk.core;
         write(core, place::remember(&kept(core), display, at));
@@ -214,7 +296,7 @@ fn reset(desk: &Desk) {
 /// Stand where `kept` says; `here`, at the top centre of the display it is on now.
 fn put(window: &Window, kept: &Value, here: bool) {
     let displays = displays(window);
-    let size = (SIZE.0, state().height);
+    let size = size();
     let at = if here {
         let now = window
             .outer_position()

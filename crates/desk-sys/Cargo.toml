@@ -83,6 +83,17 @@ audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-found
 ## Audio types, processing and the in-memory input used by the core: her voice's speaker and the
 ## echo canceller that takes it out of a capture (WebRTC AEC3 as the pure Rust `sonora`, ADR 0610).
 audio-api = ["dep:sonora", "dep:sonora-aec3"]
+## One app's sound, for live subtitles (ADR 0832): a Core Audio process tap of that app and its
+## helpers in a private aggregate device on macOS 14.2 and later, which macOS asks for itself
+## (System Audio Recording); none elsewhere. The trait and its fake come with `audio-api`.
+app-sound = [
+  "audio-api",
+  "dep:objc2",
+  "dep:objc2-foundation",
+  "dep:objc2-core-audio",
+  "dep:objc2-core-audio-types",
+  "dep:objc2-core-foundation",
+]
 ## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
 ## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
 ## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
@@ -273,6 +284,25 @@ objc2-core-media = { version = "0.3.2", optional = true, default-features = fals
   "CMSampleBuffer",
 ] }
 dispatch2 = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2"] }
+# A process tap, its aggregate device and their CoreFoundation values, for `app-sound` on macOS.
+objc2-core-audio = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "AudioHardware",
+  "objc2",
+  "objc2-core-audio-types",
+  "objc2-foundation",
+] }
+objc2-core-audio-types = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CoreAudioBaseTypes",
+] }
+objc2-core-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CFArray",
+  "CFDictionary",
+  "CFNumber",
+  "CFString",
+] }
 # Speech and AVFAudio's PCM buffers, for `speech` on macOS.
 objc2-speech = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",

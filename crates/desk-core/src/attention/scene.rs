@@ -34,6 +34,11 @@ impl Scene {
 
     /// The app of a meeting shown on screen, by its window's title.
     pub(crate) fn meeting_window(&self) -> Option<String> {
+        self.meeting().map(meeting_name)
+    }
+
+    /// The window of a meeting shown on screen, by its title.
+    pub(crate) fn meeting(&self) -> Option<&Window> {
         self.windows
             .iter()
             .filter(|w| w.on_screen && w.layer == 0)
@@ -42,7 +47,6 @@ impl Scene {
                     .as_deref()
                     .is_some_and(|t| meeting_title(t) || huddle(w, t))
             })
-            .map(meeting_name)
     }
 
     /// The app in front when it is one people meet in, whatever its windows say.

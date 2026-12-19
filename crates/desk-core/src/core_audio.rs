@@ -13,6 +13,8 @@
 //! (`voice`), and a capture with `echo` has it taken out; a runtime capture with echo and words is
 //! also a cut-in ear that ends her line when the person cuts in over it (`cut_in`, ADR 0610).
 //! audio.speaker.* learn the person's voice and tell whether a line is in it (`speaker`, ADR 0613).
+//! A capture of one app's sound (`source`, ADR 0832) is the runtime's alone: its words only, no
+//! frames, heard line by line (`lines`) for live subtitles.
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -21,12 +23,15 @@ use desk_bridge::{
     AudioCaptureStopResult, AudioCapturingData, AudioCapturingEvent, AudioEndReason, BridgeEvent,
     ErrorCode, Permission,
 };
-use desk_sys::audio::{AudioInput, Authorization, CaptureOptions, DEFAULT_SAMPLE_RATE};
+use desk_sys::audio::app::AppSound;
+use desk_sys::audio::{AudioInput, Authorization, DEFAULT_SAMPLE_RATE};
 use desk_sys::speech::Recogniser;
 
 mod captures;
 mod cut_in;
+mod lines;
 mod report;
+mod source;
 mod speaker;
 mod voice;
 mod wake;
@@ -49,6 +54,7 @@ pub(crate) const MAX_PER_CALLER: usize = 4;
 #[derive(Default)]
 pub(crate) struct Audio {
     input: Option<Arc<dyn AudioInput>>,
+    app_sound: Option<Arc<dyn AppSound>>,
     speech: Option<Arc<dyn Recogniser>>,
     captures: Arc<Mutex<Captures>>,
     voice: Option<Arc<voice::Voice>>,
@@ -104,12 +110,10 @@ impl Core {
         params: AudioCaptureStartParams,
     ) -> Answer {
         let wake_word = params.wake_word == Some(true);
-        let input = self.audio.input.clone().ok_or_else(|| {
-            error(
-                ErrorCode::Unsupported,
-                "this desk has no microphone input".to_owned(),
-            )
-        })?;
+        // The microphone, or one app's sound for the runtime's subtitles (ADR 0832).
+        let source = self.source_of(caller, &params)?;
+        let app = source.is_app();
+        let lines = params.transcribe.as_ref().and_then(|t| t.lines) == Some(true);
         // The recogniser hears the desk's language by its code: ko, en, ja, zh, fr or de.
         let lang = params
             .transcribe
@@ -117,7 +121,7 @@ impl Core {
         let speech = match lang {
             // The desk's own ear hears a line with the person's words (ADR 0696); her name and
             // an app's capture are heard plain.
-            Some(lang) if caller == RUNTIME && !wake_word => {
+            Some(lang) if caller == RUNTIME && !wake_word && !app => {
                 let speech = words::recogniser(self.audio.speech.as_ref(), lang)?;
                 Some(self.hinted(speech))
             }
@@ -138,16 +142,10 @@ impl Core {
             true => Some(self.wake_detector(caller, sample_rate)?),
             false => None,
         };
-        if input.authorization() == Authorization::NotDetermined {
-            input.request_access().map_err(sys_error)?;
-        }
+        source.ask()?;
         if let Some(speech) = &speech {
             words::allowed(speech.as_ref())?;
         }
-        let options = CaptureOptions {
-            device: None,
-            sample_rate,
-        };
         // The table stays locked until the capture is stored, so an end that comes at once still
         // finds the entry it removes.
         let mut captures = lock(&self.audio.captures);
@@ -167,7 +165,7 @@ impl Core {
             .audio
             .voice
             .as_ref()
-            .filter(|_| params.echo == Some(true));
+            .filter(|_| params.echo == Some(true) && !app);
         let echo = voice.and_then(|voice| {
             let canceller = voice.lend(sample_rate)?;
             Some(cut_in::Echo::new(voice, canceller, Arc::clone(&seen)))
@@ -190,6 +188,7 @@ impl Core {
             caller: caller.to_owned(),
             events: self.events().clone(),
             cut,
+            lines,
         };
         // A wake capture opens its recogniser only once the name is heard.
         let (words, before_name) = match (detector, speech, lang) {
@@ -197,6 +196,10 @@ impl Core {
                 let speech = speech.zip(lang);
                 (None, Some(wake::BeforeName { detector, speech }))
             }
+            (None, Some(speech), Some(lang)) if lines => (
+                Some(lines::Lines::start(speech, lang, sample_rate, &heard)?),
+                None,
+            ),
             (None, Some(speech), Some(lang)) => {
                 (Some(heard.start(speech.as_ref(), lang, sample_rate)?), None)
             }
@@ -215,15 +218,17 @@ impl Core {
             echo: Mutex::new(echo),
             heard,
             meter: Arc::clone(&self.attention.meter),
+            app,
         };
-        let capture = input
-            .capture(&options, Box::new(move |event| report.on(event)))
+        let capture = source
+            .open(sample_rate, Box::new(move |event| report.on(event)))
             .map_err(sys_error)?;
         let entry = Entry {
             caller: caller.to_owned(),
             scope,
             capture: Arc::new(capture),
             reason,
+            source: source.kind(),
         };
         captures.entries.insert(key, (capture_id.clone(), entry));
         // Under the table's lock, so the runtime hears the lists in the order they changed.
@@ -231,12 +236,13 @@ impl Core {
         drop(captures);
         // A line the person starts speaking: where their pointer is as it begins (ADR 0617). An
         // echo capture opens while she speaks (ADR 0610), not when the person starts a line.
-        if caller == RUNTIME && lang.is_some() && !wake_word && echo_out.is_none() {
+        if caller == RUNTIME && lang.is_some() && !wake_word && echo_out.is_none() && !app {
             self.mark_spoken();
         }
         json(AudioCaptureStartResult {
             capture_id,
             echo: echo_out,
+            app: source.heard(),
         })
     }
 

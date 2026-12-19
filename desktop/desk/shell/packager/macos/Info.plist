@@ -14,6 +14,8 @@
 	<string>endue reads your contacts when you connect Contacts, so Eris and the apps you allow can find people's addresses and numbers.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>endue and the apps you allow can hear the microphone, such as Eris when you click her and talk.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>endue hears the one app you turn subtitles on for, such as a call or a video, to show you its words in your language. The sound never leaves this Mac.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>endue turns what you say into words on this Mac, for Eris and the apps you allow.</string>
 	<key>NSRemindersFullAccessUsageDescription</key>

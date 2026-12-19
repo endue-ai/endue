@@ -75,6 +75,17 @@ pub trait Recogniser: Send + Sync {
         let _ = words;
         self.start(lang, sample_rate, on_words)
     }
+    /// `start`, for other people's speech heard line by line (live subtitles, ADR 0832): with the
+    /// punctuation the recogniser adds where it can, so a question ends in its mark. A recogniser
+    /// with no punctuation of its own starts plain.
+    fn start_punctuated(
+        &self,
+        lang: &str,
+        sample_rate: u32,
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
+        self.start(lang, sample_rate, on_words)
+    }
 }
 
 /// One running recognition. Dropping it without `finish` cancels it.

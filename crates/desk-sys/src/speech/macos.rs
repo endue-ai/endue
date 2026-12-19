@@ -96,84 +96,107 @@ impl Recogniser for System {
         words: &[String],
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error> {
-        let recogniser = recogniser(lang).ok_or_else(|| {
-            Error::new(
-                ErrorCode::Unsupported,
-                format!("this Mac cannot recognise {lang} on the device"),
-            )
-        })?;
-        if !self.authorization().can_capture() {
-            return Err(Error::new(
-                ErrorCode::PermissionDenied,
-                "speech recognition needs the OS's permission",
-            ));
-        }
-        // SAFETY: reads a property of a live recogniser.
-        if !unsafe { recogniser.isAvailable() } {
-            return Err(Error::new(
-                ErrorCode::Unsupported,
-                "speech recognition is not available right now",
-            ));
-        }
-        // SAFETY: a standard (float, non-interleaved) format of one channel at the capture's rate.
-        let format = unsafe {
-            AVAudioFormat::initStandardFormatWithSampleRate_channels(
-                AVAudioFormat::alloc(),
-                f64::from(sample_rate),
-                1,
-            )
-        }
-        .ok_or_else(|| Error::new(ErrorCode::IoError, "no audio format at that rate"))?;
-        // SAFETY: a new request, set up before any audio is appended.
-        let request = unsafe { SFSpeechAudioBufferRecognitionRequest::new() };
-        let hints: Vec<Retained<NSString>> = words
-            .iter()
-            .map(|word| word.trim())
-            .filter(|word| !word.is_empty())
-            .take(MAX_WORDS)
-            .map(NSString::from_str)
-            .collect();
-        // SAFETY: setters of a new request, before any audio is appended; the array holds
-        // strings, as `contextualStrings` takes.
-        unsafe {
-            request.setRequiresOnDeviceRecognition(true);
-            request.setShouldReportPartialResults(true);
-            if !hints.is_empty() {
-                request.setContextualStrings(&NSArray::from_retained_slice(&hints));
-            }
-        }
-        let (finals, finished) = mpsc::channel();
-        let shared = Arc::new(Shared {
-            words: Mutex::new(String::new()),
-            on_words: Mutex::new(Some(on_words)),
-            finals: Mutex::new(Some(finals)),
-        });
-        let handler = {
-            let shared = Arc::clone(&shared);
-            RcBlock::new(
-                move |result: *mut SFSpeechRecognitionResult, error: *mut NSError| {
-                    shared.heard(result, !error.is_null());
-                },
-            )
-        };
-        // Results come on a queue of the desk's, never the main thread, which may be the one
-        // waiting in `finish`.
-        // SAFETY: sets the queue of a live recogniser before its task starts; then starts the task
-        // with a live request and a block of the handler's signature, which Speech copies.
-        let task = unsafe {
-            recogniser.setQueue(&NSOperationQueue::new());
-            recogniser.recognitionTaskWithRequest_resultHandler(&request, &handler)
-        };
-        drop(handler);
-        Ok(Box::new(Running {
-            _recogniser: recogniser,
-            request,
-            task,
-            format,
-            shared,
-            finished,
-        }))
+        begin(lang, sample_rate, words, false, on_words)
     }
+
+    fn start_punctuated(
+        &self,
+        lang: &str,
+        sample_rate: u32,
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
+        begin(lang, sample_rate, &[], true, on_words)
+    }
+}
+
+/// A recognition in `lang`, with the person's `words` as hints, punctuated when asked (macOS 13).
+fn begin(
+    lang: &str,
+    sample_rate: u32,
+    words: &[String],
+    punctuated: bool,
+    on_words: OnWords,
+) -> Result<Box<dyn Recognition>, Error> {
+    let recogniser = recogniser(lang).ok_or_else(|| {
+        Error::new(
+            ErrorCode::Unsupported,
+            format!("this Mac cannot recognise {lang} on the device"),
+        )
+    })?;
+    if !System.authorization().can_capture() {
+        return Err(Error::new(
+            ErrorCode::PermissionDenied,
+            "speech recognition needs the OS's permission",
+        ));
+    }
+    // SAFETY: reads a property of a live recogniser.
+    if !unsafe { recogniser.isAvailable() } {
+        return Err(Error::new(
+            ErrorCode::Unsupported,
+            "speech recognition is not available right now",
+        ));
+    }
+    // SAFETY: a standard (float, non-interleaved) format of one channel at the capture's rate.
+    let format = unsafe {
+        AVAudioFormat::initStandardFormatWithSampleRate_channels(
+            AVAudioFormat::alloc(),
+            f64::from(sample_rate),
+            1,
+        )
+    }
+    .ok_or_else(|| Error::new(ErrorCode::IoError, "no audio format at that rate"))?;
+    // SAFETY: a new request, set up before any audio is appended.
+    let request = unsafe { SFSpeechAudioBufferRecognitionRequest::new() };
+    let hints: Vec<Retained<NSString>> = words
+        .iter()
+        .map(|word| word.trim())
+        .filter(|word| !word.is_empty())
+        .take(MAX_WORDS)
+        .map(NSString::from_str)
+        .collect();
+    // SAFETY: setters of a new request, before any audio is appended; the array holds
+    // strings, as `contextualStrings` takes.
+    unsafe {
+        request.setRequiresOnDeviceRecognition(true);
+        request.setShouldReportPartialResults(true);
+        if punctuated && objc2::available!(macos = 13.0) {
+            request.setAddsPunctuation(true);
+        }
+        if !hints.is_empty() {
+            request.setContextualStrings(&NSArray::from_retained_slice(&hints));
+        }
+    }
+    let (finals, finished) = mpsc::channel();
+    let shared = Arc::new(Shared {
+        words: Mutex::new(String::new()),
+        on_words: Mutex::new(Some(on_words)),
+        finals: Mutex::new(Some(finals)),
+    });
+    let handler = {
+        let shared = Arc::clone(&shared);
+        RcBlock::new(
+            move |result: *mut SFSpeechRecognitionResult, error: *mut NSError| {
+                shared.heard(result, !error.is_null());
+            },
+        )
+    };
+    // Results come on a queue of the desk's, never the main thread, which may be the one
+    // waiting in `finish`.
+    // SAFETY: sets the queue of a live recogniser before its task starts; then starts the task
+    // with a live request and a block of the handler's signature, which Speech copies.
+    let task = unsafe {
+        recogniser.setQueue(&NSOperationQueue::new());
+        recogniser.recognitionTaskWithRequest_resultHandler(&request, &handler)
+    };
+    drop(handler);
+    Ok(Box::new(Running {
+        _recogniser: recogniser,
+        request,
+        task,
+        format,
+        shared,
+        finished,
+    }))
 }
 
 /// What the result handler shares with the recognition.

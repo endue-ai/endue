@@ -145,6 +145,11 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(input) = desk_sys::audio::os() {
         core = core.with_audio(Arc::from(input));
     }
+    // One app's sound for live subtitles (ADR 0832): a Core Audio tap on macOS 14.2 and later.
+    // Nothing is tapped, and macOS asks nothing, until the runtime starts subtitles.
+    if let Some(sound) = desk_sys::audio::app::os() {
+        core = core.with_app_sound(Arc::from(sound));
+    }
     // Her voice through the default output (audio.play, ADR 0610), so an echo capture can take it
     // out of the microphone. The output opens only while a line of hers plays.
     core = core.with_voice_out(Arc::from(desk_sys::audio::output()));

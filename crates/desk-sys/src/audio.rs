@@ -13,12 +13,19 @@
 //! Her voice plays through `speaker::Speaker` over `output()` (cpal's default output) or
 //! `fake_out`; what it played is the far end of each capture's `echo::Canceller`, which takes her
 //! voice out of the microphone, and `gate::Gate` tells a near voice from the room (ADR 0610).
+//!
+//! One app's sound, for live subtitles, is a capture of its own through the same pipeline
+//! (`app::AppSound`, ADR 0832): a Core Audio tap on macOS 14.2 and later (`app::os()`), and
+//! `app::FakeAppSound`.
 
 use std::any::Any;
 use std::sync::{Mutex, MutexGuard};
 
 use crate::{Error, ErrorCode};
 
+pub mod app;
+#[cfg(all(feature = "app-sound", target_os = "macos"))]
+mod app_tap;
 #[cfg(all(feature = "audio", target_os = "macos"))]
 mod avfoundation;
 pub mod echo;

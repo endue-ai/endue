@@ -14,6 +14,8 @@ use desk_bridge::{
     AttentionChangedData, AttentionChangedEvent, AttentionGetParams, AttentionGetResult,
     AttentionState, BridgeEvent, ErrorCode,
 };
+use desk_computer::apps::App;
+use desk_computer::screen::Window;
 use desk_sys::attention::{Readings, Sensor};
 use serde_json::Value;
 
@@ -66,6 +68,8 @@ struct Inner {
     ticked: bool,
     scene: Option<(SystemTime, Option<Scene>)>,
     focus: Option<(SystemTime, Option<bool>)>,
+    /// The app last in front other than the desk, for live subtitles (ADR 0832).
+    other: Option<App>,
 }
 
 impl Core {
@@ -132,6 +136,13 @@ impl Core {
                     scene
                 }
             };
+            let me = input.me;
+            if let Some(front) = (input.scene.as_ref())
+                .and_then(|scene| scene.front.clone())
+                .filter(|front| front.pid != me)
+            {
+                inner.other = Some(front);
+            }
             input.os_focus = match inner.focus {
                 Some((at, focus)) if elapsed(at, now) < FOCUS_EVERY => focus,
                 _ => {
@@ -179,6 +190,44 @@ impl Core {
         state(&lock(&self.attention.inner))
     }
 
+    /// The app whose sound live subtitles hear when the call names none (ADR 0832): the meeting's
+    /// window on screen, else the app in front, else the one last in front, never the desk.
+    pub(crate) fn heard_app(&self) -> Option<App> {
+        let me = i32::try_from(std::process::id()).unwrap_or(i32::MAX);
+        let scene = self.scene_now();
+        let meeting = scene.as_ref().and_then(Scene::meeting).map(window_app);
+        let front = scene.and_then(|scene| scene.front);
+        let other = lock(&self.attention.inner).other.clone();
+        [meeting, front, other]
+            .into_iter()
+            .flatten()
+            .find(|app| app.pid != me)
+    }
+
+    /// What the desk knows of process `pid`: its name and bundle id from the screen, where it shows.
+    pub(crate) fn app_of(&self, pid: i32) -> App {
+        let scene = self.scene_now();
+        let other = lock(&self.attention.inner).other.clone();
+        let window = (scene.as_ref())
+            .and_then(|scene| scene.windows.iter().find(|w| w.pid == pid))
+            .map(window_app);
+        [scene.and_then(|scene| scene.front), other, window]
+            .into_iter()
+            .flatten()
+            .find(|app| app.pid == pid)
+            .unwrap_or_else(|| window_app_of(pid, String::new(), None))
+    }
+
+    /// The screen as last read, read again when it is older than a look.
+    fn scene_now(&self) -> Option<Scene> {
+        let now = self.clock.now();
+        let cached = match &lock(&self.attention.inner).scene {
+            Some((at, scene)) if elapsed(*at, now) < SCENE_EVERY => Some(scene.clone()),
+            _ => None,
+        };
+        cached.unwrap_or_else(|| self.computer.computer().ok().map(|c| Scene::read(&*c)))
+    }
+
     pub(crate) fn attention_get(&self, caller: &str, _params: AttentionGetParams) -> Answer {
         if caller != RUNTIME {
             let only = "only the desk itself reads the room";
@@ -201,6 +250,23 @@ fn state(inner: &Inner) -> AttentionState {
         output: snapshot.output,
         app: snapshot.app.clone(),
         since: rfc3339_millis(inner.since.unwrap_or(SystemTime::UNIX_EPOCH)),
+    }
+}
+
+/// A window's app, as an app.
+fn window_app(window: &Window) -> App {
+    window_app_of(window.pid, window.app.clone(), window.bundle_id.clone())
+}
+
+fn window_app_of(pid: i32, name: String, bundle_id: Option<String>) -> App {
+    App {
+        pid,
+        name,
+        bundle_id,
+        path: None,
+        active: false,
+        hidden: false,
+        regular: true,
     }
 }
 

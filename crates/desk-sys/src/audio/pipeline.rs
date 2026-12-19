@@ -10,6 +10,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use super::resample::Resampler;
 use super::{Event, Frame, Level, OnEvent, SILENCE_DB};
@@ -56,6 +57,20 @@ impl Feed {
     /// End the capture with `error` once the samples queued before it are framed.
     pub(super) fn fail(&self, error: Error) {
         let _ = self.sender.send(Message::Fail(error));
+    }
+
+    /// One second of input, interleaved: what the queue holds at most.
+    pub(super) fn capacity(&self) -> usize {
+        self.capacity
+    }
+
+    /// Wait, for `most` at the longest, until the queue has room for `len` more samples: a fake
+    /// that plays ahead of the worker keeps its pace, where a device would drop.
+    pub(super) fn wait_for_room(&self, len: usize, most: Duration) {
+        let until = Instant::now() + most;
+        while self.queued.load(Ordering::Acquire) + len > self.capacity && Instant::now() < until {
+            thread::sleep(Duration::from_millis(1));
+        }
     }
 }
 
