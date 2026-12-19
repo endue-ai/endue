@@ -43,6 +43,7 @@ const SVG = "http://www.w3.org/2000/svg";
 
 /** The tile's border as far as `amount`, from the top's middle, clockwise (`pathLength` 100). */
 function amountRing(amount: number): SVGSVGElement {
+  // icon: own: a ring around the tile, drawn to its amount.
   const svg = document.createElementNS(SVG, "svg");
   svg.setAttribute("class", "rail-amount");
   svg.setAttribute("viewBox", "0 0 44 44");

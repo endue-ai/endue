@@ -912,7 +912,7 @@
        "children": [
         {
          "tag": "svg",
-         "icon": null
+         "icon": "settings"
         }
        ]
       }

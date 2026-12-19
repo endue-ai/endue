@@ -6,12 +6,7 @@
   background: var(--desk-card); color: var(--desk-text-muted); cursor: pointer; pointer-events: auto;
 }
 .desk-settings {
-  --settings-bg: var(--desk-background); --settings-sidebar: var(--desk-muted);
-  --settings-card: var(--desk-card); --settings-text: var(--desk-text);
-  --settings-muted: var(--desk-text-muted); --settings-line: var(--desk-border);
-  --settings-accent: var(--desk-primary); --settings-on-accent: var(--desk-primary-foreground);
-  --settings-tint: var(--desk-input);
-  color: var(--settings-text); background: var(--settings-bg);
+  color: var(--desk-text); background: var(--desk-background);
   width: min(900px, calc(100vw - 40px)); height: min(670px, calc(100dvh - 64px));
   max-width: none; max-height: none; padding: 0; margin: auto;
   border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden;
@@ -32,21 +27,21 @@
 .desk-settings [hidden] { display: none !important; }
 .desk-settings h1, .desk-settings h2, .desk-settings h3, .desk-settings p { margin: 0; }
 .settings-layout { display: grid; grid-template-columns: 215px minmax(0, 1fr); height: 100%; }
-.settings-sidebar { min-width: 0; padding: 0 12px 20px; background: var(--settings-sidebar); border-right: 1px solid var(--settings-line); overflow-y: auto; }
+.settings-sidebar { min-width: 0; padding: 0 12px 20px; background: var(--desk-muted); border-right: 1px solid var(--desk-border); overflow-y: auto; }
 .settings-window-controls { display: flex; align-items: center; gap: 8px; height: 48px; padding-left: 6px; }
 /* The close control is a plain ✕, as on the desk's windows: no coloured dot that shows its mark
    only under the pointer. */
-.settings-window-close { display: grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; padding: 0; border: 0; border-radius: var(--desk-radius-md); background: transparent; color: var(--settings-muted) !important; }
+.settings-window-close { display: grid; place-items: center; width: 24px; height: 24px; margin-left: -6px; padding: 0; border: 0; border-radius: var(--desk-radius-md); background: transparent; color: var(--desk-text-muted) !important; }
 .settings-window-close:hover { background: var(--desk-hover); color: inherit !important; }
 .settings-sidebar-title { margin: 0 6px 12px; font-size: var(--desk-text-xl); font-weight: 700; letter-spacing: -.04em; }
-.settings-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 7px; background: var(--desk-hover); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); color: var(--settings-muted); }
-.settings-search input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; font-size: var(--desk-text-xs); }
+.settings-search { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 7px; background: var(--desk-hover); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); color: var(--desk-text-muted); }
+.settings-search input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; font-size: var(--desk-text-sm); }
 .settings-search:focus-within { outline: 3px solid var(--desk-ring); }
 .settings-identity { margin: 18px 0 20px; }
 .settings-identity strong, .settings-identity small { display: block; }
 .settings-identity strong { font-size: var(--desk-text-sm); font-weight: 600; }
-.settings-identity small { color: var(--settings-muted); font-size: var(--desk-text-2xs); margin-top: 2px; }
-.settings-identity-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--desk-muted); color: var(--settings-muted); }
+.settings-identity small { color: var(--desk-text-muted); font-size: var(--desk-text-xs); margin-top: 2px; }
+.settings-identity-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--desk-muted); color: var(--desk-text-muted); }
 .settings-nav-list { display: grid; gap: 3px; }
 /* The sidebar's rows are the design system's (.menu-item): the hover surface marks the one shown. */
 .settings-sidebar .settings-nav-item { gap: 9px; height: auto; min-height: 36px; padding: 7px 8px; white-space: normal; }
@@ -56,7 +51,7 @@
 /* A section's icon is its glyph alone, in the text's muted colour: no tile, no colour of its own.
    Each section had a coloured tile, as an OS's settings do; on the desk they read as nine
    colours that mean nothing. The selected row's icon takes the row's colour. */
-.settings-category-icon { display: inline-grid; place-items: center; flex: 0 0 25px; width: 25px; height: 25px; color: var(--settings-muted); }
+.settings-category-icon { display: inline-grid; place-items: center; flex: 0 0 25px; width: 25px; height: 25px; color: var(--desk-text-muted); }
 .settings-sidebar .is-selected :is(.settings-category-icon, small) { color: inherit; }
 .settings-identity-button > div { min-width: 0; }
 .settings-identity-button strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -65,42 +60,43 @@
 .settings-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .settings-heading { padding: 27px 28px 20px; }
 .settings-heading h1 { font-size: var(--desk-text-2xl); font-weight: 700; letter-spacing: -.04em; }
-.settings-description { color: var(--settings-muted); margin-top: 7px !important; font-size: var(--desk-text-xs); }
+.settings-description { color: var(--desk-text-muted); margin-top: 7px !important; font-size: var(--desk-text-xs); }
 .settings-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 24px; }
 .settings-panel-body { display: grid; gap: 16px; }
-.settings-group h3 { margin: 0 2px 7px; font-size: var(--desk-text-xs); font-weight: 600; }
-.settings-group-rows { background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-lg); overflow: hidden; }
+/* A group's name is a list's header (endue.ai/design): 14px, 600, muted. */
+.settings-group h3 { margin: 0 2px 7px; color: var(--desk-text-muted); font-size: var(--desk-text-sm); font-weight: 600; }
+.settings-group-rows { background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden; }
 .settings-row { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 58px; margin: 0 14px; padding: 13px 0; }
-.settings-row + .settings-row { border-top: 1px solid var(--settings-line); }
+.settings-row + .settings-row { border-top: 1px solid var(--desk-border); }
 .settings-row-label { min-width: 0; }
 .settings-row-label > span { font-weight: 500; }
-.settings-row-label p { margin-top: 4px; font-size: var(--desk-text-2xs); color: var(--settings-muted); max-width: 300px; }
-.settings-row-label code { display: block; margin-top: 4px; font-family: var(--desk-font-mono); font-size: var(--desk-text-2xs); color: var(--settings-muted); overflow-wrap: anywhere; }
-.settings-row-label .settings-row-error { color: var(--desk-danger); }
+.settings-row-label p { margin-top: 4px; font-size: var(--desk-text-xs); color: var(--desk-text-muted); max-width: 300px; }
+.settings-row-label code { display: block; margin-top: 4px; font-family: var(--desk-font-mono); font-size: var(--desk-text-xs); color: var(--desk-text-muted); overflow-wrap: anywhere; }
+.settings-row-label .settings-row-error { color: var(--desk-danger-text); }
 .settings-declared-control { display: flex; flex-shrink: 0; align-items: center; gap: 8px; max-width: 45%; }
 .settings-declared-control .input { min-width: 0; width: 180px; max-width: 100%; }
 .settings-declared-control .input[type="number"] { width: 96px; }
 .settings-declared-control .input[aria-invalid="true"] { border-color: var(--desk-danger); }
-.settings-row select { max-width: 45%; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); padding: 4px 7px; background: var(--settings-card); }
+.settings-row select { max-width: 45%; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); padding: 4px 7px; background: var(--desk-card); }
 /* Settings › Eris voice › Your phrases (ADR 0622): a card per phrase, its steps one per line. */
-.settings-protocol { display: grid; gap: 8px; margin: 0 14px; padding: 13px 0; border-top: 1px solid var(--settings-line); }
+.settings-protocol { display: grid; gap: 8px; margin: 0 14px; padding: 13px 0; border-top: 1px solid var(--desk-border); }
 .settings-protocol-head { display: flex; align-items: center; gap: 8px; }
 .settings-protocol-head .input { flex: 1; min-width: 0; }
 .settings-protocol textarea.input { width: 100%; resize: vertical; font: inherit; }
-.settings-protocol-wins { display: flex; align-items: center; gap: 8px; font-size: var(--desk-text-2xs); }
+.settings-protocol-wins { display: flex; align-items: center; gap: 8px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 .settings-protocol-wins[hidden], .settings-protocol-note:empty { display: none; }
-.settings-protocol-note { font-size: var(--desk-text-2xs); color: var(--desk-danger); }
-.settings-footnote { font-size: var(--desk-text-2xs); color: var(--settings-muted); padding: 0 3px; }
+.settings-protocol-note { font-size: var(--desk-text-xs); color: var(--desk-danger-text); }
+.settings-footnote { font-size: var(--desk-text-xs); color: var(--desk-text-muted); padding: 0 3px; }
 .settings-about { display: grid; justify-items: center; gap: 7px; padding: 12px 0 18px; }
 .settings-about h2 { font-size: var(--desk-text-2xl); font-weight: 650; }
-.settings-about p { font-size: var(--desk-text-xs); color: var(--settings-muted); }
-.settings-app-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-lg); color: var(--settings-muted); }
+.settings-about p { font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+.settings-app-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); color: var(--desk-text-muted); }
 .settings-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; border: 0; background: transparent; text-align: left; }
-.settings-link + .settings-link { border-top: 1px solid var(--settings-line); }
-.settings-link > svg:last-child { margin-left: auto; color: var(--settings-muted); }
+.settings-link + .settings-link { border-top: 1px solid var(--desk-border); }
+.settings-link > svg:last-child { margin-left: auto; color: var(--desk-text-muted); }
 .settings-link:hover { background: var(--desk-hover); }
 .settings-appearances { display: flex; justify-content: center; gap: 20px; padding: 22px 18px; }
-.settings-appearance-choice { display: grid; justify-items: center; gap: 10px; width: 30%; padding: 0; border: 0; background: transparent; font-size: var(--desk-text-xs) !important; }
+.settings-appearance-choice { display: grid; justify-items: center; gap: 10px; width: 30%; padding: 0; border: 0; background: transparent; font-size: var(--desk-text-sm) !important; }
 /* theme: content */
 .settings-preview { display: flex; width: 100%; max-width: 130px; height: 82px; padding: 14px 10px; border-radius: 8px; border: 1px solid #0002; background: linear-gradient(140deg, #8ac5ef, #b0b5ed); } /* theme: content */
 .settings-preview > i { width: 27%; background: #e8e8ede6; border-radius: 4px 0 0 4px; border: 1px solid #0002; } /* theme: content */
@@ -113,113 +109,112 @@
 .settings-preview.system { background: linear-gradient(110deg, #8ac5ef 50%, #554383 50%); } /* theme: content */
 .settings-preview.system b { background: linear-gradient(110deg, #fafafa 42%, #25252a 42%); } /* theme: content */
 .settings-preview.system b i { background: #9999a2; } /* theme: content */
-.settings-appearance-choice.selected .settings-preview { outline: 3px solid var(--settings-accent); outline-offset: 3px; }
-.settings-appearance-choice.selected > span:last-child { color: var(--settings-accent); font-weight: 600; }
-.settings-toggle { flex-shrink: 0; position: relative; width: 34px; height: 20px; padding: 2px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-full); background: var(--settings-tint); }
+.settings-appearance-choice.selected .settings-preview { outline: 3px solid var(--desk-primary); outline-offset: 3px; }
+.settings-appearance-choice.selected > span:last-child { font-weight: 600; }
+.settings-toggle { flex-shrink: 0; position: relative; width: 34px; height: 20px; padding: 2px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-full); background: var(--desk-input); }
 .settings-toggle span { display: block; width: 14px; height: 14px; border-radius: 50%; background: var(--desk-card); box-shadow: var(--desk-shadow-sm); }
-.settings-toggle[aria-checked="true"] { background: var(--settings-accent); }
+.settings-toggle[aria-checked="true"] { background: var(--desk-primary); }
 .settings-toggle[aria-checked="true"] span { margin-left: 14px; }
-.settings-save-status { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 43px; padding: 8px 28px; border-top: 1px solid var(--settings-line); color: var(--settings-muted); font-size: var(--desk-text-2xs); }
+.settings-save-status { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 43px; padding: 8px 28px; border-top: 1px solid var(--desk-border); color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 .settings-key-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
-.settings-input { flex: 1; min-width: 160px; width: 100%; padding: 6px 8px; background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); }
-.settings-button { min-height: 25px; padding: 3px 9px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-sm); background: var(--settings-card); box-shadow: var(--desk-shadow-sm); font-size: var(--desk-text-2xs) !important; white-space: nowrap; }
+.settings-input { flex: 1; min-width: 160px; width: 100%; padding: 6px 8px; background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); }
+.settings-button { min-height: var(--desk-control-xs); padding: 0 var(--desk-space-3); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); background: var(--desk-card); font-size: var(--desk-text-sm) !important; white-space: nowrap; }
 .settings-button:hover:not(:disabled) { filter: brightness(.95); }
 /* Over the shell's colour for a button, as the selected row above. */
-.desk-settings .settings-button.primary { background: var(--settings-accent); border-color: var(--settings-accent); color: var(--settings-on-accent); }
-.settings-key-list { padding: 0; margin: 0; list-style: none; background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-lg); overflow: hidden; }
+.desk-settings .settings-button.primary { background: var(--desk-primary); border-color: var(--desk-primary); color: var(--desk-primary-foreground); }
+.settings-key-list { padding: 0; margin: 0; list-style: none; background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden; }
 .settings-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px; padding: 12px 0; }
-.settings-key-row + .settings-key-row { border-top: 1px solid var(--settings-line); }
-.settings-key-label { flex: 1; min-width: 0; font-size: var(--desk-text-xs); }
-.settings-key-label small { display: block; color: var(--settings-muted); font-size: var(--desk-text-2xs); margin-top: 3px; overflow-wrap: anywhere; }
-.settings-key-combo { display: flex; gap: 5px; justify-content: flex-end; font-size: var(--desk-text-2xs); color: var(--settings-muted); }
-.settings-key-combo kbd { min-width: 26px; padding: 2px 6px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-sm); background: var(--settings-bg); color: var(--settings-text); font: var(--desk-text-xs)/1.5 var(--desk-font-sans); box-shadow: var(--desk-shadow-sm); white-space: nowrap; }
+.settings-key-row + .settings-key-row { border-top: 1px solid var(--desk-border); }
+.settings-key-label { flex: 1; min-width: 0; font-size: var(--desk-text-sm); }
+.settings-key-label small { display: block; color: var(--desk-text-muted); font-size: var(--desk-text-xs); margin-top: 3px; overflow-wrap: anywhere; }
+.settings-key-combo { display: flex; gap: 5px; justify-content: flex-end; font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+/* A keycap, the design system's (.desk-kbd): muted on the sunken surface. */
+.settings-key-combo kbd { min-width: 26px; padding: 2px 6px; border: 1px solid var(--desk-border); border-bottom-width: 2px; border-radius: var(--desk-radius-sm); background: var(--desk-muted); color: var(--desk-text-muted); font: 500 var(--desk-text-xs)/1.5 var(--desk-font-sans); white-space: nowrap; }
 .settings-key-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; width: 100%; }
-.settings-key-row.is-recording { color: var(--settings-accent); }
-.settings-key-note:not(:empty) { margin: 0 0 12px; color: var(--settings-muted); font-size: var(--desk-text-xs); }
-.settings-conflict { margin-bottom: 12px; padding: 12px; background: var(--settings-card); border: 1px solid var(--settings-accent); border-radius: var(--desk-radius-md); }
+.settings-key-row.is-recording { color: var(--desk-primary); }
+.settings-key-note:not(:empty) { margin: 0 0 12px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-conflict { margin-bottom: 12px; padding: 12px; background: var(--desk-card); border: 1px solid var(--desk-primary); border-radius: var(--desk-radius-md); }
 .settings-conflict p { margin-bottom: 9px; }
 .settings-conflict button + button { margin-left: 7px; }
-.settings-empty { padding: 40px 10px; color: var(--settings-muted); text-align: center; }
+.settings-empty { padding: 40px 10px; color: var(--desk-text-muted); text-align: center; }
 /* Keyboard: the two views, the index of groups, a group per provider; conflicts in words. */
-/* The kit's segmented control and buttons, at the window's size; they keep the design system's look. */
+/* The kit's segmented control and buttons, at their own size. */
 .keys-views-switch { display: inline-flex; margin-bottom: 12px; padding: 0; }
-.keys-views-switch .segment { flex: none; padding: 0 var(--desk-space-3); font-size: var(--desk-text-2xs) !important; }
+.keys-views-switch .segment { flex: none; padding: 0 var(--desk-space-3); }
 .settings-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.settings-jump .btn, .settings-panel-body > .settings-group-rows .btn { height: auto; min-height: 25px; padding: 3px 10px; border-radius: var(--desk-radius-sm); font-size: var(--desk-text-2xs); }
 .settings-panel-body > .settings-jump { margin-bottom: 0; }
 .settings-key-group + .settings-key-group { margin-top: 16px; }
-.settings-key-group h3 { margin: 0 2px 7px; font-size: var(--desk-text-xs); font-weight: 600; }
+.settings-key-group h3 { margin: 0 2px 7px; color: var(--desk-text-muted); font-size: var(--desk-text-sm); font-weight: 600; }
 [data-jump] { scroll-margin-top: 8px; }
 [data-jump]:focus { outline: none; }
 .keys-conflicts > h2.settings-key-note { margin-bottom: 4px; }
-.keys-conflict strong { display: block; font-weight: 600; color: var(--settings-text); }
+.keys-conflict strong { display: block; font-weight: 600; color: var(--desk-text); }
 .keys-conflict-why { display: block; margin-top: 3px; }
 .settings-empty .btn { margin-top: 12px; }
 /* endue account (ADR 0130): the person on endue, and the settings endue.ai shows. */
 .settings-account-avatar { display: inline-grid; place-items: center; flex-shrink: 0; overflow: hidden; border-radius: 50%; background: var(--desk-primary); color: var(--desk-primary-foreground); font-weight: 650; }
 .settings-account-header .settings-account-avatar { font-size: var(--desk-text-2xl); box-shadow: var(--desk-shadow-md); margin-bottom: 8px; }
 .settings-account-avatar img { width: 100%; height: 100%; object-fit: cover; }
-.settings-account-value { color: var(--settings-muted); text-align: right; overflow-wrap: anywhere; }
+.settings-account-value { color: var(--desk-text-muted); text-align: right; overflow-wrap: anywhere; }
 .settings-account-field .settings-input { max-width: 55%; }
 .settings-account-actions { justify-content: flex-end; min-height: 48px; }
-.settings-account-actions .settings-row-error { margin-right: auto; color: var(--desk-danger); font-size: var(--desk-text-2xs); }
-.settings-account-status:not(:empty) { margin: 0 2px 12px; color: var(--settings-muted); font-size: var(--desk-text-xs); }
-.settings-account-code { display: grid; justify-items: center; gap: 6px; margin: 0 auto 16px; padding: 16px; max-width: 360px; background: var(--settings-card); border: 1px solid var(--settings-line); border-radius: var(--desk-radius-lg); text-align: center; }
+.settings-account-actions .settings-row-error { margin-right: auto; color: var(--desk-danger-text); font-size: var(--desk-text-xs); }
+.settings-account-status:not(:empty) { margin: 0 2px 12px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-account-code { display: grid; justify-items: center; gap: 6px; margin: 0 auto 16px; padding: 16px; max-width: 360px; background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); text-align: center; }
 .settings-account-code strong { font: 650 var(--desk-text-2xl)/1.2 var(--desk-font-mono); letter-spacing: .08em; }
-.settings-account-code small { color: var(--settings-muted); }
+.settings-account-code small { color: var(--desk-text-muted); }
 .settings-account-buttons { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
-.settings-account > .settings-row-error { margin: 0 0 12px; text-align: center; color: var(--desk-danger); }
+.settings-account > .settings-row-error { margin: 0 0 12px; text-align: center; color: var(--desk-danger-text); }
 .settings-account-zone { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.settings-row select.input, .settings-account-field .input { height: var(--desk-field-height); font-size: var(--desk-text-xs); }
+.settings-row select.input, .settings-account-field .input { height: var(--desk-field-height); }
 /* Connections: a group per connector, a row per instance, a form to connect another. */
 .connection h2 { margin: 0 2px 2px; font-size: var(--desk-text-sm); font-weight: 650; }
 .connection > .settings-footnote { margin-bottom: 8px; }
-.connection.focused .settings-group-rows { border-color: var(--settings-accent); }
-.connection-state { font-weight: 600; color: var(--desk-success); }
-.connection-state.error, .connection-state.mcp-failed { color: var(--desk-danger); }
-.connection-state.mcp-off, .connection-state.mcp-waiting, .connection-state.mcp-connecting { color: var(--settings-muted); }
-.local-mcp-line { display: block; margin-top: 2px; color: var(--settings-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
+.connection.focused .settings-group-rows { border-color: var(--desk-primary); }
+.connection-state { font-weight: 600; color: var(--desk-success-text); }
+.connection-state.error, .connection-state.mcp-failed { color: var(--desk-danger-text); }
+.connection-state.mcp-off, .connection-state.mcp-waiting, .connection-state.mcp-connecting { color: var(--desk-text-muted); }
+.local-mcp-line { display: block; margin-top: 2px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
 .local-mcp-draft { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
-.local-mcp-draft small, .local-mcp-drafts > small { display: block; color: var(--settings-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
-.local-mcp-draft:has(input:disabled) { cursor: default; color: var(--settings-muted); }
-.local-mcp-tools { margin-top: 4px; font-size: var(--desk-text-2xs); }
-.local-mcp-tools > summary { cursor: pointer; color: var(--settings-muted); }
+.local-mcp-draft small, .local-mcp-drafts > small { display: block; color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
+.local-mcp-draft:has(input:disabled) { cursor: default; color: var(--desk-text-muted); }
+.local-mcp-tools { margin-top: 4px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.local-mcp-tools > summary { cursor: pointer; color: var(--desk-text-muted); }
 .local-mcp-tool-list { display: grid; gap: 4px; margin-top: 4px; }
-.local-mcp-text { max-height: 240px; overflow: auto; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--desk-font-mono); font-size: var(--desk-text-2xs); }
-.connection-state.stale, .connection-state.paused, .connection-state.syncing { color: var(--settings-muted); }
+/* type: dense: a tool's description as its server wrote it, in mono */
+.local-mcp-text { max-height: 240px; overflow: auto; margin: 4px 0 0; padding: 6px 8px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-sm); white-space: pre-wrap; overflow-wrap: anywhere; font-family: var(--desk-font-mono); font-size: var(--desk-text-2xs); }
+.connection-state.stale, .connection-state.paused, .connection-state.syncing { color: var(--desk-text-muted); }
 .connection-actions { display: flex; gap: 6px; flex-shrink: 0; }
-/* The kit's button and field, at the settings window's size: they keep the design system's colours. */
-.settings-connections .btn { height: auto; min-height: 25px; padding: 3px 10px; border-radius: var(--desk-radius-sm); font-size: var(--desk-text-2xs); }
-.settings-connections .input { height: 30px; padding: 4px 8px; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); background: var(--settings-card); font-size: var(--desk-text-xs); }
+/* The kit's field, at the settings window's height: it keeps the design system's look. */
+.settings-connections .input { height: 30px; padding: 4px 8px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); background: var(--desk-card); }
 /* Scoped, so the window's `p { margin: 0 }` does not set it on the card's border. */
-.settings-connections .connection-none { margin: 0 14px; padding: 14px 0; color: var(--settings-muted); font-size: var(--desk-text-xs); }
-.connection-add { margin: 0 14px; padding: 10px 0 12px; border-top: 1px solid var(--settings-line); }
-.connection-add > summary { cursor: pointer; font-weight: 500; font-size: var(--desk-text-xs); }
+.settings-connections .connection-none { margin: 0 14px; padding: 14px 0; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.connection-add { margin: 0 14px; padding: 10px 0 12px; border-top: 1px solid var(--desk-border); }
+.connection-add > summary { cursor: pointer; font-weight: 500; }
 .connection-form { display: grid; gap: 10px; margin-top: 10px; justify-items: start; }
-.connection-field { display: grid; gap: 4px; width: 100%; font-size: var(--desk-text-xs); }
+.connection-field { display: grid; gap: 4px; width: 100%; }
 .connection-field > span { font-weight: 500; }
-.connection-field small { color: var(--settings-muted); font-size: var(--desk-text-2xs); }
+.connection-field small { color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
 .connection-alert:empty { display: none; }
-.connection-alert { color: var(--desk-danger); font-size: var(--desk-text-2xs); }
+.connection-alert { color: var(--desk-danger-text); font-size: var(--desk-text-xs); }
 /* Market: a group per kind, a row per entry, the permissions asked before an install. */
 .settings-market h2 { margin: 0 2px 7px; font-size: var(--desk-text-sm); font-weight: 650; }
-.settings-market .btn { height: auto; min-height: 25px; padding: 3px 10px; border-radius: var(--desk-radius-sm); font-size: var(--desk-text-2xs); }
 .market-entry .settings-row-label p + p { max-width: 460px; }
-.market-badge { font-weight: 600; color: var(--desk-warning); }
-.market-badge.verified { color: var(--desk-success); }
-.market-ask { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--settings-accent); border-radius: var(--desk-radius-md); font-size: var(--desk-text-xs); }
+.market-badge { font-weight: 600; color: var(--desk-warning-text); }
+.market-badge.verified { color: var(--desk-success-text); }
+.market-ask { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--desk-primary); border-radius: var(--desk-radius-md); }
 .market-ask ul { margin: 4px 0 8px; padding-left: 18px; }
 /* Settings › Phone (ADR 0645). The pairing code is dark on light whatever the theme: a camera reads
    only that, so its two colours are its content. */
 .settings-phone .settings-group-rows .btn { flex-shrink: 0; }
-.settings-phone-pairing { display: grid; justify-items: center; gap: 10px; margin: 0 14px; padding: 16px 0 18px; border-top: 1px solid var(--settings-line); font-size: var(--desk-text-xs); color: var(--settings-muted); }
+.settings-phone-pairing { display: grid; justify-items: center; gap: 10px; margin: 0 14px; padding: 16px 0 18px; border-top: 1px solid var(--desk-border); font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
 .settings-phone-qr { border-radius: var(--desk-radius-md); }
 .settings-phone-qr-ground { fill: #fff; } /* theme: content */
 .settings-phone-qr-dark { fill: #000; } /* theme: content */
-.settings-phone-none { margin: 0 14px; padding: 14px 0; color: var(--settings-muted); font-size: var(--desk-text-xs); }
-.settings-phone-open { color: var(--desk-success) !important; }
-.settings-phone-news, .settings-phone-note { margin: 7px 3px 0; font-size: var(--desk-text-2xs); color: var(--settings-muted); }
-.settings-phone .settings-row-error:not(:empty) { margin: 7px 3px 0; font-size: var(--desk-text-2xs); }
+.settings-phone-none { margin: 0 14px; padding: 14px 0; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-phone-open { color: var(--desk-success-text) !important; }
+.settings-phone-news, .settings-phone-note { margin: 7px 3px 0; font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+.settings-phone .settings-row-error:not(:empty) { margin: 7px 3px 0; color: var(--desk-danger-text); font-size: var(--desk-text-xs); }
 .settings-empty h2 { font-size: var(--desk-text-base); margin-bottom: 6px; }
 @media (max-width: 640px) {
   .desk-settings { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
@@ -227,7 +222,6 @@
   .settings-sidebar { padding: 0 8px 12px; }
   .settings-sidebar .settings-identity-button { gap: 6px; }
   .settings-identity-icon { width: 30px; height: 30px; }
-  .settings-identity small { font-size: var(--desk-text-2xs); }
   .settings-heading { padding: 24px 16px 16px; }
   .settings-content { padding: 0 16px 16px; }
   .settings-row { flex-wrap: wrap; gap: 10px; }
@@ -247,9 +241,6 @@
 
 /* Older saved keyboard panes use the same editor without becoming another settings window. */
 .desk-settings-embedded {
-  --settings-bg: var(--desk-background); --settings-card: var(--desk-card);
-  --settings-text: var(--desk-text); --settings-muted: var(--desk-text-muted);
-  --settings-line: var(--desk-border); --settings-accent: var(--desk-accent);
   padding: 16px; height: 100%; overflow: auto;
 }
 

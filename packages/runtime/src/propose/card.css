@@ -32,8 +32,8 @@
 .proposal-badge {
   padding: 0 var(--desk-space-2);
   border-radius: var(--desk-radius-full);
-  background: var(--desk-primary-soft);
-  color: var(--desk-primary-text);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   font-weight: 600;
 }
@@ -141,6 +141,7 @@
   background: var(--desk-card);
 }
 
+/* type: miniature: a window drawn small in the proposal's picture of the desk */
 .ghost-window {
   position: absolute;
   overflow: hidden;

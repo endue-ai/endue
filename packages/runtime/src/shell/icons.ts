@@ -11,6 +11,7 @@ export type IconName = string;
 
 export function icon(name: string, size = 20): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
+  // icon: own: the desk's set itself, drawn for the shell.
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", String(size));

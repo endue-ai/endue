@@ -44,8 +44,8 @@
           ],
           "style": {
             "display": "block",
-            "background-color": "rgb(29, 28, 25)",
-            "color": "rgb(243, 241, 236)",
+            "background-color": "rgb(35, 33, 30)",
+            "color": "rgb(179, 175, 165)",
             "border-top-color": "rgb(50, 48, 43)",
             "opacity": "1"
           },
@@ -147,8 +147,8 @@
                   ],
                   "style": {
                     "display": "block",
-                    "background-color": "rgb(29, 28, 25)",
-                    "color": "rgb(243, 241, 236)",
+                    "background-color": "rgb(35, 33, 30)",
+                    "color": "rgb(179, 175, 165)",
                     "border-top-color": "rgb(50, 48, 43)",
                     "opacity": "1"
                   },
@@ -240,8 +240,8 @@
                   ],
                   "style": {
                     "display": "block",
-                    "background-color": "rgb(29, 28, 25)",
-                    "color": "rgb(243, 241, 236)",
+                    "background-color": "rgb(35, 33, 30)",
+                    "color": "rgb(179, 175, 165)",
                     "border-top-color": "rgb(50, 48, 43)",
                     "opacity": "1"
                   },

@@ -80,6 +80,23 @@ describe("the desk's icon set", () => {
     expect(hasIcon("sun")).toBe(true);
   });
 
+  it("holds the glyphs the shell's own pages draw: the settings window's and the arrangement strip's", () => {
+    for (const name of [
+      "contrast",
+      "phone",
+      "hand",
+      "accessibility",
+      "plug",
+      "bag",
+      "puzzle",
+      "arrange-tile",
+      "arrange-cascade",
+      "arrange-spread",
+      "arrange-restore",
+    ])
+      expect(hasIcon(name), name).toBe(true);
+  });
+
   it("answers a name's path, and the sparkle's for a name it lacks", () => {
     expect(iconPath("folder")).toBe(ICONS.folder);
     expect(iconPath("no-such-icon")).toBe(ICONS.sparkle);

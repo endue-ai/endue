@@ -3,6 +3,7 @@
    with a hairline edge and no shadow, upright; a program's mark is drawn in the text's colour. */
 .eris-moon-face { display: grid; place-items: center; }
 
+/* type: label: an avatar's letter, as a badge's */
 .eris-face {
   display: grid;
   flex: none;

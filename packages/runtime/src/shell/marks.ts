@@ -52,6 +52,7 @@ const MARKS: Record<LocalAgentId, string> = {
 /** The mark of a local agent's program, `size` wide and tall. */
 export function localMark(id: LocalAgentId, size = 18): SVGSVGElement {
   const ns = "http://www.w3.org/2000/svg";
+  // icon: own: a company's mark, as supplied.
   const svg = document.createElementNS(ns, "svg");
   svg.setAttribute("viewBox", "0 0 24 24");
   svg.setAttribute("width", String(size));

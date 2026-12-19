@@ -157,6 +157,7 @@
   box-shadow: var(--desk-shadow-md);
   backdrop-filter: var(--desk-surface-filter, none);
 }
+/* type: miniature: the desk drawn small on a theme's card */
 .theme-mock-title {
   color: var(--desk-text-muted);
   font-size: var(--desk-text-2xs);
@@ -165,6 +166,7 @@
   font-size: var(--desk-text-sm);
   font-weight: 600;
 }
+/* type: miniature: the desk drawn small on a theme's card */
 .theme-mock-muted {
   overflow: hidden;
   color: var(--desk-text-muted);
@@ -177,6 +179,7 @@
   align-items: center;
   gap: var(--desk-space-2);
 }
+/* type: miniature: the desk drawn small on a theme's card */
 .theme-mock-button {
   display: inline-grid;
   place-items: center;

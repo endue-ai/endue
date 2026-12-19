@@ -29,6 +29,7 @@ export function qrPath(qr: PhoneQr): string {
 
 export function qrSvg(qr: PhoneQr, label: string, pixels = 184): SVGSVGElement {
   const side = qr.size + QUIET * 2;
+  // icon: own: a QR code, which a camera reads.
   const svg = document.createElementNS(SVG, "svg");
   for (const [key, value] of Object.entries({
     viewBox: `0 0 ${side} ${side}`,

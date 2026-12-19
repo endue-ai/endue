@@ -27,12 +27,13 @@
   font-weight: 700;
   line-height: 1;
 }
+/* type: label: a face's letter, as a badge's */
 .shortcuts-choice-face .shortcut-letter {
   width: 16px;
   height: 16px;
   border-width: 1.5px;
   border-radius: calc(var(--desk-radius-sm) + 1px);
-  font-size: calc(var(--desk-text-2xs) - 2px);
+  font-size: var(--desk-text-2xs);
 }
 /* An app no longer installed, a command no app answers now: there, faint, and its menu still
    takes it off. */

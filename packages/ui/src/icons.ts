@@ -148,6 +148,20 @@ export const ICONS = {
   flag: "M5 21V4M5 4h11l-2 4 2 4H5",
   // The apps next to the shell's (LK-05): the light scheme's sun on the first run's desk.
   sun: "M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4",
+  // The settings window's sections (LK-11): their glyphs as the window drew them, on the set's stroke.
+  contrast: "M12 2a10 10 0 1 0 0 20V2Zm0 0a10 10 0 0 1 0 20",
+  phone:
+    "M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5Zm3 16h2",
+  hand: "M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0-.5V5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.5L8 13",
+  accessibility: "M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4 9l8 2 8-2M12 11v5m0 0-4 6m4-6 4 6",
+  plug: "M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0V7Zm5 9v5",
+  bag: "M4 9h16l-1 11H5L4 9Zm4 0V7a4 4 0 0 1 8 0v2",
+  puzzle: "M5 8h4V6a2 2 0 1 1 4 0v2h4v4h-2a2 2 0 1 0 0 4h2v4H5V8Z",
+  // The window arrangement strip: tile, cascade, spread and back, as they were.
+  "arrange-tile": "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
+  "arrange-cascade": "M3 3h11v3M3 3v9h3M7 7h11v3M7 7v9h3M11 11h10v10H11z",
+  "arrange-spread": "M3 8.5l5-1.8 2.2 10.6-5 1.8zM9.5 4h5v14h-5zM21 8.5l-5-1.8-2.2 10.6 5 1.8z",
+  "arrange-restore": "M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11",
 } as const satisfies Record<string, string>;
 
 /** The name of an icon of the set. */

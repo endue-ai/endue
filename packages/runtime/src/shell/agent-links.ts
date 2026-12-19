@@ -58,6 +58,7 @@ export function bend(from: Point, to: Point, t: number): Point {
 }
 
 export function linkOf(doc: Document): SVGSVGElement {
+  // icon: own: the line to what an agent looks at.
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("class", "talk-link");
   svg.setAttribute("aria-hidden", "true");

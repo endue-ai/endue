@@ -277,6 +277,7 @@ function draw(svg: SVGSVGElement, lines: Lines, layout: string): void {
 
 /** The lines' drawing layer: empty until `boardLines().attach` measures the board. */
 export function linesLayer(): SVGSVGElement {
+  // icon: own: the lines between a board's cards.
   const svg = document.createElementNS(NS, "svg");
   svg.setAttribute("class", "studio-lines");
   svg.setAttribute("aria-hidden", "true");
