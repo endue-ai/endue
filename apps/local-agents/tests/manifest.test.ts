@@ -59,8 +59,15 @@ describe("app.json", () => {
     expect(app.permissions).toEqual([
       { permission: "proc:spawn", commands: [...PROGRAMS] },
       { permission: "agents:manage" },
-      { permission: "cmd:invoke", ids: ["desk.palette.pick"] },
+      { permission: "cmd:invoke", ids: ["desk.palette.pick", "desk.apps.open"] },
     ]);
+  });
+
+  it("opens Agents through desk.apps.open, with no command or key of its own for it (#1763)", () => {
+    const { contributes } = manifest();
+    expect(contributes?.commands?.map((c) => c.id)).toEqual(COMMANDS.map((c) => c.id));
+    expect(contributes?.commands).toHaveLength(19);
+    expect(contributes?.keys).toEqual([{ key: "Mod+Shift+A", command: "endue.local-agents.open" }]);
   });
 
   it("contributes the commands the app registers, with the same titles and keywords", () => {
