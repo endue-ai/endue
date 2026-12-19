@@ -109,4 +109,5 @@ seventh of its size, nothing can be read, and the way back to 100% is one more t
 `map-tiles.ts` (what the map shows), `MapPanel.ts` (the panel and `desk.islands.map`),
 `Islands.ts` and `card.ts` (the bar and the button). The button's part is named in
 `desktop/desk/src/compositor-system.ts`. Issue 1675. This is the last of the four steps of the
-islands.
+islands. The map draws the work an island with no window handed off, and keeps what ended until it
+is put away: [ADR 0826](0826-the-work-map-shows-handed-work-and-keeps-what-ended.md).

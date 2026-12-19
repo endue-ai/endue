@@ -8,9 +8,11 @@
  * who, what it does now, how it stands, and the island's windows it works in. A row whose window
  * she closed once her work there was done says so (ADR 0802), and the island keeps what she closed
  * and what waits for the person's word before it closes. An island whose work ended lists only
- * what the work left: its results and what failed. It stays while it has windows, and a minute
- * longer without any, counted from the end of its last work, handed off or not, so its end is
- * seen. Pure.
+ * what the work left: its results, the answers of the work it handed off, and what failed. Its
+ * card stays while it has windows, and a minute longer without any, counted from the end of its
+ * last work, handed off or not, so its end is seen; the map keeps it until the person puts it
+ * away (ADR 0826). An ended island where a handed piece failed and another ended well stands as
+ * partly failed. Pure.
  */
 import { rowGist } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
@@ -62,8 +64,18 @@ export interface IslandRow {
   agent?: string;
 }
 
-/** How an island stands, as its card's mark says it: the task panel's marks (`shell/task-marks.ts`). */
-export type IslandStatus = "waiting" | "running" | "handed" | "done" | "failed" | "stopped";
+/**
+ * How an island stands, as its card's mark says it: the task panel's marks (`shell/task-marks.ts`),
+ * and "partial" for an ended one where some handed work failed and some ended well (ADR 0826).
+ */
+export type IslandStatus =
+  | "waiting"
+  | "running"
+  | "handed"
+  | "done"
+  | "partial"
+  | "failed"
+  | "stopped";
 
 export interface Island {
   /** Its line: the key of the line's first task. */
@@ -168,8 +180,12 @@ const lasts = (row: IslandRow) =>
   row.state === "waiting" ||
   row.state === "failed";
 
-/** What an ended line's work left: a place with a window of the island, and one that failed. */
-const left = (row: IslandRow) => row.windows.length > 0 || row.state === "failed";
+/**
+ * What an ended line's work left: a place with a window of the island, the answer of work it handed
+ * off (its row opens the agent's window), and one that failed.
+ */
+const left = (row: IslandRow) =>
+  row.windows.length > 0 || row.state === "failed" || (!!row.view && row.state === "done");
 
 /** The task of `line` that says how the line stands: the one that waits, else works, else the last. */
 function leadOf(line: readonly ErisTask[], helpers: readonly Helper[]): ErisTask {
@@ -178,15 +194,17 @@ function leadOf(line: readonly ErisTask[], helpers: readonly Helper[]): ErisTask
 }
 
 /**
- * How a line listed in `group` stands, by how its lead task ended and the work it handed off: a
- * piece that failed with nothing handed over from it fails the island, though her turn ended well.
+ * How a line listed in `group` stands, by how its lead task ended and the work it handed off, each
+ * piece as the last work handed over from it ended: one that failed fails the island, though her
+ * turn ended well, unless another ended well; then it partly failed.
  */
 function statusOf(group: Group, lead: ErisTask, handed: readonly Helper[]): IslandStatus {
   if (group !== "ended") return group;
   if (lead.state === "failed" || lead.state === "stopped") return lead.state;
   const after = new Set(handed.map((h) => h.follows?.task));
-  const failed = handed.some((h) => helperState(h) === "failed" && !after.has(h.id));
-  return failed ? "failed" : "done";
+  const ends = handed.filter((h) => !after.has(h.id)).map(helperState);
+  if (!ends.includes("failed")) return "done";
+  return ends.includes("done") ? "partial" : "failed";
 }
 
 /** When line `line` ended: its last task, or the last of the work its tasks handed off. */
@@ -199,13 +217,15 @@ const ORDER: Group[] = ["waiting", "running", "handed", "ended"];
 
 /**
  * The islands of the desk now: what waits for the person first, then what works, then what ended.
- * `titleOf` names a window no row of the line works in.
+ * `titleOf` names a window no row of the line works in. With `keep`, as the map lists them, an
+ * ended island with no window stays past its minute, until the person puts it away.
  */
 export function islandsOf(
   s: DeskState,
   tr: Tr,
   now: number,
   titleOf: (window: string) => string = (id) => id,
+  { keep = false }: { keep?: boolean } = {},
 ): Island[] {
   const here = new Set((s.wm.windows[s.wm.here] ?? []).map((w) => w.id));
   const islands: Island[] = [];
@@ -251,7 +271,8 @@ export function islandsOf(
       });
     if (!lasting.length) continue;
     const group = lineGroupOf(line, s.helpers);
-    if (group === "ended" && !mine.length && now - endOf(line, s.helpers) >= LINGER_MS) continue;
+    const gone = group === "ended" && !mine.length && now - endOf(line, s.helpers) >= LINGER_MS;
+    if (gone && !keep) continue;
     const kept = group === "ended" ? lasting.filter(left) : lasting;
     const lead = leadOf(line, s.helpers);
     const leadHanded = handedOf(lead, s.helpers);
