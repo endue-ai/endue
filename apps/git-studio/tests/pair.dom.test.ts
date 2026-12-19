@@ -44,7 +44,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 // The toolbar is the header while a repository is open, the welcome page's header while none is.
 describe.each(["#toolbar", ".welcome-head"])("Git Studio's header (%s)", (header) => {
   it("opens Git from the header", async () => {
-    const run = vi.fn(async () => ({ opened: true }));
+    const run = vi.fn(async (_id: string, _args?: unknown) => ({ opened: true }));
     mount(run);
     expect(words("pair.open")).toBe("Open Git");
     const button = headerButton(header, "Open Git");
@@ -61,7 +61,7 @@ describe.each(["#toolbar", ".welcome-head"])("Git Studio's header (%s)", (header
   });
 
   it("says why Git did not open", async () => {
-    const run = vi.fn(async () => {
+    const run = vi.fn(async (_id: string, _args?: unknown) => {
       throw new Error("Git is turned off");
     });
     const { app } = mount(run);
