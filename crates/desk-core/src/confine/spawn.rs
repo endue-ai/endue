@@ -99,15 +99,17 @@ impl Core {
             return Ok(None);
         };
         let holders = self.spawn_holders(caller, params);
-        if availability() == Availability::None {
-            for holder in &holders {
-                self.unconfined_here(holder, &params.command)?;
-            }
-            return Ok(None);
-        }
+        // A daemon's program asks why it is (ADR 0692) wherever it runs: confining it would not
+        // keep it in either, so the card says what it reaches, on every system.
         if through_a_daemon(&params.command) {
             for holder in &holders {
                 self.daemon_here(holder, &params.command)?;
+            }
+            return Ok(None);
+        }
+        if availability() == Availability::None {
+            for holder in &holders {
+                self.unconfined_here(holder, &params.command)?;
             }
             return Ok(None);
         }
