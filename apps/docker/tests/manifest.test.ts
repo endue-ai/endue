@@ -86,7 +86,7 @@ describe("app.json", () => {
 
   it("keeps its commands and keys while the header opens Docker Studio (#1762)", () => {
     const { contributes, permissions } = manifest();
-    const invoked = permissions
+    const invoked = (permissions ?? [])
       .filter((p) => p.permission === "cmd:invoke")
       .flatMap((p) => ("ids" in p ? p.ids : []));
     expect(invoked).toContain("desk.apps.open");

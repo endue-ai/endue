@@ -8,9 +8,9 @@ Tabs `1`–`6` (Overview, Containers, Compose, Images, Volumes, Networks); each 
 network sparklines from one `docker stats` stream and ports as links. `Space` marks, and `s x r P K D`
 act on every mark, one docker call each. `↵` opens the detail pane beside the list: Info, Logs, Stats,
 Env, Ports, Inspect (a JSON tree) and Files (`ls` inside, `docker cp` out with `y`, in with `Y`);
-images get History, and pulls (`U`) and builds (`B`) stream into it with progress. `[` `]` switch
-tabs, `q` closes, `?` lists the keys. The manifest declares `endue.docker.*` commands, including the
-agent's view snapshot and Files reads (ADR 0380). `Mod+Shift+K` is `endue.docker.open`.
+images get History, and pulls (`U`) and builds (`B`) stream into it with progress. `[` `]` switch tabs, `q` closes,
+`?` lists the keys. The manifest declares `endue.docker.*` commands, including the agent's view snapshot and Files
+reads (ADR 0380). `Mod+Shift+K` is `endue.docker.open`; Open Docker Studio, in the header, opens the other app (ADR 0263).
 
 docker runs through `proc.spawn` without a shell (ADR 0039), `--context` when picked, every name and path checked
 (`refs.js`, `files.js`, `images.js`) and `--` before positional values; `docker events` keeps the screen current
@@ -21,7 +21,7 @@ Drag and drop (ADR 0119, `dnd.js`, `drop.js`): paths dropped on a container or i
 | Permission | Why |
 | --- | --- |
 | `proc:spawn` (`docker`) | Run the docker program, and only it (Compose is `docker compose`) |
-| `cmd:invoke` (pick, buffers, `desk.files.open`, `endue.terminal.run`) | Ask, be buffers, open a Compose file, a shell |
+| `cmd:invoke` (pick, buffers, `desk.files.open`, `endue.terminal.run`, `desk.apps.open`) | Ask, be buffers, open a Compose file, a shell, Docker Studio |
 | `ui:notify` | Say when a container fails, runs out of memory or turns unhealthy |
 | `shell:open` (`http`, `https`) | Open a published port in the browser |
 

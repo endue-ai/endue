@@ -19,7 +19,8 @@
         "desk.buffers.open",
         "desk.buffers.update",
         "desk.files.open",
-        "endue.terminal.run"
+        "endue.terminal.run",
+        "desk.apps.open"
       ]
     },
     {
