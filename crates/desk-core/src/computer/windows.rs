@@ -47,6 +47,7 @@ impl Core {
             ComputerWindowAct::Frame => WindowAct::Frame(self.frame_for(&params, window.bounds)?),
             ComputerWindowAct::Minimize => WindowAct::Minimize,
             ComputerWindowAct::Restore => WindowAct::Restore,
+            ComputerWindowAct::Raise => WindowAct::Raise,
             ComputerWindowAct::FullScreen => WindowAct::FullScreen(true),
             ComputerWindowAct::ExitFullScreen => WindowAct::FullScreen(false),
             ComputerWindowAct::Close => WindowAct::Close,

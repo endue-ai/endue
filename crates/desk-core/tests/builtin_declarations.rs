@@ -172,6 +172,8 @@ const USES: &str = r#"{
     { "permission": "cmd:invoke", "ids": ["desk.apps.open", "desk.windows.list", "desk.windows.float",
       "desk.windows.pin", "desk.windows.move", "desk.windows.resize", "desk.windows.close",
       "endue.local-models.open", "endue.local-models.eject"] }],
+  "endue.mac-windows": [{ "permission": "computer:see" }, { "permission": "computer:control" },
+    { "permission": "ui:notify" }],
   "endue.mail": [{ "permission": "data:read", "kinds": ["message"] },
     { "permission": "cmd:invoke", "ids": ["example.imap.mail.send", "desk.palette.pick"] },
     { "permission": "ui:notify" }, { "permission": "connector:manage" }],

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="keep" class="desk-btn" type="button" data-t="keep"></button>
+        <button id="put-back" class="desk-btn" type="button" data-t="putBack"></button>
+      </div>
+    </header>
+    <main>
+      <div id="problem" class="desk-callout" data-tone="warning" hidden>
+        <div class="desk-callout-body">
+          <p id="problem-title" class="desk-callout-title"></p>
+          <p id="problem-body"></p>
+        </div>
+        <button
+          id="problem-action"
+          class="desk-btn desk-callout-action"
+          type="button"
+          data-t="allow"
+          hidden
+        ></button>
+      </div>
+      <div id="screen" class="desk-callout" data-tone="info" hidden>
+        <div class="desk-callout-body">
+          <p class="desk-callout-title" data-t="os.screen"></p>
+          <p data-t="os.screenBody"></p>
+        </div>
+        <button
+          id="screen-allow"
+          class="desk-btn desk-callout-action"
+          type="button"
+          data-t="os.allow"
+        ></button>
+      </div>
+      <div id="access" class="desk-callout" data-tone="info" hidden>
+        <div class="desk-callout-body">
+          <p class="desk-callout-title" data-t="os.access"></p>
+          <p data-t="os.accessBody"></p>
+        </div>
+        <button
+          id="access-allow"
+          class="desk-btn desk-callout-action"
+          type="button"
+          data-t="os.allow"
+        ></button>
+      </div>
+      <p id="loading" class="desk-muted" hidden>
+        <span class="desk-spinner" aria-hidden="true"></span>
+        <span data-t="loading"></span>
+      </p>
+      <div id="groups"></div>
+      <div id="empty" class="desk-empty" hidden>
+        <p class="desk-empty-title" data-t="empty.title"></p>
+        <p data-t="empty.body"></p>
+      </div>
+    </main>
+    <footer><p id="status" class="desk-muted" role="status"></p></footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

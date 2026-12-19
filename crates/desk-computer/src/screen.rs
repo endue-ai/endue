@@ -29,6 +29,9 @@ pub enum WindowAct {
     Minimize,
     /// Bring it back from the Dock.
     Restore,
+    /// Bring it in front of every other window, its app with it, as a click on it would; from the
+    /// Dock first when it is minimised.
+    Raise,
     /// Give it, or take it out of, its own full-screen space.
     FullScreen(bool),
     /// Close it, as its close button does: the app may ask to save first.
@@ -42,6 +45,7 @@ impl WindowAct {
             WindowAct::Frame(frame) => format!("move and size it to {frame}"),
             WindowAct::Minimize => "minimise it".to_owned(),
             WindowAct::Restore => "restore it".to_owned(),
+            WindowAct::Raise => "bring it to the front".to_owned(),
             WindowAct::FullScreen(true) => "make it full screen".to_owned(),
             WindowAct::FullScreen(false) => "take it out of full screen".to_owned(),
             WindowAct::Close => "close it".to_owned(),

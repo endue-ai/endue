@@ -1,0 +1,55 @@
+{
+  "title": "Fenêtres du Mac",
+  "intro": "Les fenêtres des autres apps de ce Mac, en direct. Appuyez sur l’une pour l’amener devant le bureau ; cliquez sur le bureau pour revenir.",
+  "keep": "Garder les places",
+  "putBack": "Remettre en place",
+  "allow": "Autoriser",
+  "loading": "Lecture des fenêtres du Mac…",
+  "empty.title": "Aucune autre fenêtre n’est ouverte",
+  "empty.body": "Les fenêtres des apps du Mac apparaissent ici dès que vous les ouvrez.",
+  "os.screen": "Les images et les titres demandent l’enregistrement de l’écran",
+  "os.screenBody": "Autorisez endue dans Réglages Système › Confidentialité et sécurité › Enregistrement de l’écran. D’ici là, les cartes ne montrent que le nom de chaque app.",
+  "os.access": "Amener une fenêtre devant demande l’accessibilité",
+  "os.accessBody": "Autorisez endue dans Réglages Système › Confidentialité et sécurité › Accessibilité. D’ici là, un appui ne fait rien.",
+  "os.allow": "Ouvrir Réglages Système",
+  "problem.unsupported": "Les fenêtres de l’ordinateur ne peuvent pas être lues ici",
+  "problem.unsupportedBody": "Cet ordinateur ne donne pas encore au bureau la liste de ses fenêtres.",
+  "problem.denied": "La page ne peut pas voir les fenêtres",
+  "problem.deniedBody": "Elle a besoin de votre accord pour lister les fenêtres du Mac et prendre leurs images. Appuyez sur Autoriser pour qu’on vous le redemande.",
+  "problem.failed": "Les fenêtres n’ont pas pu être lues pour l’instant",
+  "problem.failedBody": "La page réessaie dans un instant.",
+  "card.untitled": "Fenêtre sans titre",
+  "card.away": "Dans le Dock ou sur un autre bureau",
+  "card.press": "Amener {title} de {app} devant",
+  "why.see": "pour montrer les fenêtres du Mac en cartes vivantes",
+  "why.control": "pour amener devant le bureau la fenêtre sur laquelle vous appuyez",
+  "press.done": "{app} est devant. Cliquez sur le bureau pour revenir.",
+  "press.gone": "Cette fenêtre de {app} s’est fermée.",
+  "press.denied": "La page ne peut pas amener de fenêtre devant. Appuyez à nouveau pour qu’on vous le demande.",
+  "press.failed": "{app} n’est pas venue devant. Essayez de cliquer dessus dans le Dock.",
+  "press.access": "{app} n’est pas venue devant : endue a besoin de l’accessibilité dans Réglages Système.",
+  "keep.done": {
+    "one": "Place de 1 fenêtre gardée.",
+    "many": "Places de {count} fenêtres gardées.",
+    "other": "Places de {count} fenêtres gardées."
+  },
+  "back.none": "Aucune place n’est encore gardée. Appuyez d’abord sur Garder les places.",
+  "back.done": {
+    "one": "1 fenêtre remise en place.",
+    "many": "{count} fenêtres remises en place.",
+    "other": "{count} fenêtres remises en place."
+  },
+  "back.missing": {
+    "one": "1 fenêtre n’est plus ouverte.",
+    "many": "{count} fenêtres ne sont plus ouvertes.",
+    "other": "{count} fenêtres ne sont plus ouvertes."
+  },
+  "back.refused": {
+    "one": "1 fenêtre n’a pas voulu bouger.",
+    "many": "{count} fenêtres n’ont pas voulu bouger.",
+    "other": "{count} fenêtres n’ont pas voulu bouger."
+  },
+  "command.open": "Fenêtres du Mac : Montrer les fenêtres du Mac",
+  "command.keep": "Fenêtres du Mac : Garder la place des fenêtres",
+  "command.putBack": "Fenêtres du Mac : Remettre les fenêtres à leur place gardée"
+}
