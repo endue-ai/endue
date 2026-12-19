@@ -23,6 +23,7 @@
  * lists the system's permissions and what each one is for (`eris-needs.ts`). Only the person
  * changes these: an agent writes its own settings, never the desk's.
  */
+import type { AppInfo } from "@endue-ai/bridge";
 import type { Commands } from "../commands";
 import {
   ANSWERS_CHOICES,
@@ -68,6 +69,11 @@ export interface ErisVoiceOptions {
   navigate(section: SettingsSection): void;
   /** Her voice and hearing models' rows, where this desk has them. */
   more?: HTMLElement[];
+  /**
+   * The apps the desk holds as the page opens: a feed source that is another app's is drawn only
+   * while that app is installed (ADR 0828).
+   */
+  hub?: { readonly apps: readonly Pick<AppInfo, "id">[] };
 }
 
 export function mountErisVoiceSettings(options: ErisVoiceOptions): {
@@ -270,7 +276,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
   });
   // What she says before she is asked (ADR 0625).
-  const feed = mountFeedSettings(settings, language);
+  const feed = mountFeedSettings(settings, language, options.hub?.apps);
   // How she opens the day and closes it (ADR 0626).
   const briefing = mountBriefingSettings(settings, commands, language);
   // What she promised to say, and a Cancel for each (ADR 0650).
