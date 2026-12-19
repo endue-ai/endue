@@ -55,7 +55,7 @@ const stacks = (/** @type {any} */ s) => {
 /**
  * @param {Document} doc
  * @param {{ go(page: string): void, assistant(): void, cleanup(): void, settings(): void,
- *   refresh(): void, search(text: string): void }} on
+ *   refresh(): void, search(text: string): void, openDocker(): void }} on
  */
 export function createShell(doc, on) {
   const nav = h("nav.side-nav", { "aria-label": t("shell.sections") });
@@ -111,6 +111,13 @@ export function createShell(doc, on) {
   const title = h("h1.page-title.desk-header-title");
   const subtitle = h("p.page-sub.desk-header-desc");
   const tools = h("div.page-tools.desk-header-actions");
+  // Docker, the pair's keyboard-first app (ADR 0263), one press away after the page's own buttons.
+  const pair = button({
+    label: t("shell.openDocker"),
+    icon: "external",
+    kind: "desk-btn-quiet",
+    onClick: () => on.openDocker(),
+  });
   const search = /** @type {HTMLInputElement} */ (
     h("input.desk-field.top-search", {
       type: "search",
@@ -126,7 +133,7 @@ export function createShell(doc, on) {
     null,
     h("div.page-head.desk-header-text", null, title, subtitle),
     h("label.search-wrap", null, icon("search"), search, h("kbd", null, "/")),
-    tools,
+    fill(tools, pair),
   );
   const banner = h("div.banner", { hidden: true, role: "alert" });
   const content = h("main.content", { tabindex: "-1" });
@@ -298,7 +305,7 @@ export function createShell(doc, on) {
     },
     /** The top bar's buttons of the page on screen. @param {...HTMLElement} buttons */
     pageTools(...buttons) {
-      fill(tools, ...buttons);
+      fill(tools, ...buttons, pair);
     },
   };
 }

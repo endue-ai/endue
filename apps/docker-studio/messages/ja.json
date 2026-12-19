@@ -124,6 +124,8 @@
   "shell.notFoundText": "このページはもうありません。",
   "shell.toDashboard": "ダッシュボードへ移動",
   "shell.usesContext": "Studio は {name} を使用します。",
+  "shell.openDocker": "Docker を開く",
+  "shell.dockerDidNotOpen": "Docker を開けませんでした: {reason}",
   "menu.terminal": "ターミナルを開く",
   "menu.openUrl": "{url} を開く",
   "menu.diagnose": "AI で診断",

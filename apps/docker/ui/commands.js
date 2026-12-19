@@ -228,6 +228,16 @@ export function wireCommands({ commands, bridge }, app, view) {
     if (showing) void app.guard(app.showList)(app.back());
   });
 
+  /** Docker Studio, the graphical client of the same engine, opened as the launcher opens it. */
+  const openStudio = async () => {
+    try {
+      await commands.run("desk.apps.open", { app: "endue.docker-studio" });
+    } catch (error) {
+      const reason = reasonOf(error);
+      throw faulty(`Could not open Docker Studio: ${reason}`, "studioDidNotOpen", { reason });
+    }
+  };
+
   const g = app.guard;
   /** @type {Record<string, (...args: unknown[]) => unknown>} */
   const keys = {
@@ -246,10 +256,18 @@ export function wireCommands({ commands, bridge }, app, view) {
     clearLogs: () => app.logs.clear(),
     back: g(() => app.closePane()),
     help: () => app.say(hints(app.current())),
+    openStudio: g(openStudio),
     ...more,
   };
   return keys;
 }
+
+/** What the desk said of a failed command, without its id and code in front. */
+const reasonOf = (/** @type {unknown} */ error) =>
+  String(/** @type {{ message?: string }} */ (error)?.message ?? error).replace(
+    /^[\w.-]+: [\w-]+: /,
+    "",
+  );
 
 /** The bridge or command code an error carries, if any. */
 const codeOf = (/** @type {unknown} */ error) => /** @type {{ code?: string }} */ (error)?.code;

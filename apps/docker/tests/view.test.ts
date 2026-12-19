@@ -54,7 +54,14 @@ describe("the surface", () => {
     // No dot, version string or badge of its own: the tabs start the row, the sentence ends it.
     expect(byId("engine-dot")).toBeNull();
     const top = byId("tabs").parent as FakeNode;
-    expect(top.children.map((c) => c.id || c.tag)).toEqual(["h1", "tabs", "head", "busy"]);
+    // Open Docker Studio ends it, a quiet button after the sentence (#1762).
+    expect(top.children.map((c) => c.id || c.tag)).toEqual([
+      "h1",
+      "tabs",
+      "head",
+      "busy",
+      "open-studio",
+    ]);
     expect(body.all("h1")).toHaveLength(1);
     const named = body.all("span").filter((s) => s.textContent.trim() === "Docker");
     expect(named).toEqual([]);

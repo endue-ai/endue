@@ -51,6 +51,8 @@ describe("app.json", () => {
           "desk.buffers.update",
           "desk.files.open",
           "endue.terminal.run",
+          // The header's Open Docker Studio (#1762), as the launcher opens an app.
+          "desk.apps.open",
         ],
       },
       { permission: "ui:notify" },
@@ -79,6 +81,24 @@ describe("app.json", () => {
       expect(command.title).toMatch(/^Docker: /);
       expect(command.description?.length).toBeGreaterThan(10);
     }
+    expect(contributes?.keys).toEqual([{ key: "Mod+Shift+K", command: "endue.docker.open" }]);
+  });
+
+  it("keeps its commands and keys while the header opens Docker Studio (#1762)", () => {
+    const { contributes, permissions } = manifest();
+    const invoked = (permissions ?? [])
+      .filter((p) => p.permission === "cmd:invoke")
+      .flatMap((p) => ("ids" in p ? p.ids : []));
+    expect(invoked).toContain("desk.apps.open");
+    expect(contributes?.commands?.map((c) => c.id.replace("endue.docker.", ""))).toEqual([
+      ...["open", "refresh", "containers", "compose", "images", "volumes", "networks", "system"],
+      ...["start", "stop", "restart", "pause", "unpause", "kill", "remove", "logs", "tail"],
+      ...["inspect", "stats", "shell", "run", "pull", "remove-image", "prune-images"],
+      ...["remove-volume", "prune-volumes", "remove-network", "prune-networks", "up", "down"],
+      ...["compose-start", "compose-stop", "compose-restart", "compose-pull", "open-file"],
+      ...["prune", "context", "cancel", "overview", "filter", "sort", "open-port", "history"],
+      ...["build", "files", "copy-out", "copy-in", "view"],
+    ]);
     expect(contributes?.keys).toEqual([{ key: "Mod+Shift+K", command: "endue.docker.open" }]);
   });
 
