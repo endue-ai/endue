@@ -63,7 +63,8 @@ tool for her own judgment beside it.
   request, a row its own; each comes back into its island, which comes into sight, and is the
   person's from then on. What she closed is remembered while its request is in the task list.
 * **Ended, an island lists what the work left**: the places with a window still open, what failed,
-  and the line about what she closed.
+  and the line about what she closed; the answers of the work it handed off stay too
+  ([ADR 0826](0826-the-work-map-shows-handed-work-and-keeps-what-ended.md)).
 * `desk.islands.close` closes the used-up windows of an island (with `all`, every window the work
   opened there that is not the person's and holds nothing unsaved) and `desk.islands.reopen`
   brings back what she closed. Both are offered to her brain, so she closes windows herself when

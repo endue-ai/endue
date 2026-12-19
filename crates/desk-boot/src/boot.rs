@@ -286,9 +286,9 @@ pub fn boot(input: BootInput) -> Booted {
     core.start_attention(ATTENTION_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
-    // A report names the apps that are on: now, and again whenever one turns on or off.
-    crash::note_apps(&core, &crash.context);
-    crash::follow_apps(&core, Arc::clone(&crash.context));
+    // A report names the apps that are on, now and whenever one turns on or off; the reports the
+    // person allowed to go to endue are sent (ADR 0826).
+    crash::follow(&core, &crash);
     let views = core.watch_views().ok();
     for problem in core.view_problems() {
         let said = Channel::Boot.warn(format!("a view is left out ({problem})"));

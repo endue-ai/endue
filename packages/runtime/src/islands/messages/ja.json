@@ -17,6 +17,7 @@
   "islands.stateWaiting": "あなたを待っています",
   "islands.stateQueued": "順番待ち",
   "islands.stateDone": "完了",
+  "islands.statePartial": "一部失敗",
   "islands.stateFailed": "失敗",
   "islands.stateStopped": "停止",
   "islands.close": "使い終わったウインドウを閉じる",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "作業マップ",
   "islands.mapHint": "行き先を選んでください。矢印キーで移動、Escで閉じます。",
   "islands.mapHere": "現在地",
+  "islands.mapEnded": "終わった作業",
+  "islands.mapPutAway": "終わった作業をすべて片付ける",
+  "islands.hereTag": "現在地",
   "islands.mapEmpty": "作業アイランドはまだありません",
   "islands.mapSharing": "画面を共有している間は地図を開きません",
-  "islands.noWindows": "ウィンドウなし"
+  "islands.noWindows": "ウィンドウなし",
+  "islands.handed": "任せた作業{n}件",
+  "islands.handedFailed": "{n}件失敗"
 }

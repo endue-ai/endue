@@ -17,6 +17,7 @@
   "islands.stateWaiting": "等你处理",
   "islands.stateQueued": "排队中",
   "islands.stateDone": "已完成",
+  "islands.statePartial": "部分失败",
   "islands.stateFailed": "失败",
   "islands.stateStopped": "已停止",
   "islands.close": "关闭用完的窗口",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "工作地图",
   "islands.mapHint": "选择要去的地方。方向键移动，Esc 关闭。",
   "islands.mapHere": "当前位置",
+  "islands.mapEnded": "已结束",
+  "islands.mapPutAway": "收起所有已结束的工作",
+  "islands.hereTag": "当前位置",
   "islands.mapEmpty": "还没有工作岛",
   "islands.mapSharing": "共享屏幕时不打开地图",
-  "islands.noWindows": "没有窗口"
+  "islands.noWindows": "没有窗口",
+  "islands.handed": "交办 {n} 项",
+  "islands.handedFailed": "{n} 项失败"
 }

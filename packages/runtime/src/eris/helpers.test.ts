@@ -29,7 +29,11 @@ function desk() {
     commands.set(id, spec);
     return () => commands.delete(id);
   };
-  const ctx = { store, runtime: { commands: { run, define }, notify } } as unknown as ShellCtx;
+  const ctx = {
+    store,
+    ticker: { now: () => 1_000 },
+    runtime: { commands: { run, define }, notify },
+  } as unknown as ShellCtx;
   const show = vi.fn();
   const off = defineDelegation(ctx, show);
   const invoke = (id: string, args: unknown, caller = "agent:eris") =>

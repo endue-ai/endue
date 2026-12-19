@@ -1,0 +1,196 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/crash/v0/upload.schema.json",
+  "title": "endue crash v0: a crash report and its upload",
+  "description": "A crash report as desk-crash writes it to <data>/crashes/<time>.json, and the body that sends one to endue's platform (POST /api/v1/crash-reports) once the person allowed it (ADR 0826). Unknown fields are allowed, so the platform keeps reading what a newer desk writes.",
+  "$defs": {
+    "CrashId": {
+      "description": "32 lowercase hex digits, random: a report's or an install's. The platform stores a report sent twice once, by its id.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{32}$"
+    },
+    "CrashUpload": {
+      "description": "The body of POST /api/v1/crash-reports: which install sent it and the report as it is on disk. The desk sends no account: the platform knows the install only by this id.",
+      "type": "object",
+      "properties": {
+        "install": {
+          "$ref": "#/$defs/CrashId",
+          "description": "Made once per install, kept in <data>/crashes/.install, random: it names no person, computer or account."
+        },
+        "report": {
+          "$ref": "#/$defs/CrashReport"
+        }
+      },
+      "required": ["install", "report"]
+    },
+    "CrashReport": {
+      "description": "One crash. Every path under the person's home is ~, and long text is cut (MESSAGE_MAX characters, BACKTRACE_MAX lines).",
+      "type": "object",
+      "properties": {
+        "schema": {
+          "description": "The format's version.",
+          "type": "integer",
+          "const": 1
+        },
+        "id": {
+          "$ref": "#/$defs/CrashId",
+          "description": "Made with the report; a report written before reports had one gets one derived from the install and its file name when it is sent."
+        },
+        "kind": {
+          "description": "panic: the Rust side panicked. webview: an uncaught error in the shell's window. exit: the run before this one ended without quitting (written by the next start, ADR 0187). start: a start that could not go on.",
+          "type": "string",
+          "enum": ["panic", "webview", "exit", "start"]
+        },
+        "at": {
+          "description": "When it was written, RFC 3339 in UTC with milliseconds.",
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "version": {
+          "description": "The desk's version.",
+          "type": "string",
+          "maxLength": 64
+        },
+        "commit": {
+          "description": "The commit the build was made from, when the build names one.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{7,40}$"
+        },
+        "os": {
+          "description": "Rust's std::env::consts::OS: macos, windows, linux.",
+          "type": "string",
+          "maxLength": 32
+        },
+        "arch": {
+          "description": "Rust's std::env::consts::ARCH: aarch64, x86_64.",
+          "type": "string",
+          "maxLength": 32
+        },
+        "message": {
+          "description": "What went wrong, at most 512 characters.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "location": {
+          "description": "A panic's file, line and column.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "thread": {
+          "description": "The thread that panicked, when it has a name.",
+          "type": "string",
+          "maxLength": 256
+        },
+        "backtrace": {
+          "description": "A panic's backtrace or a webview error's stack, at most 64 lines.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 2048
+          },
+          "maxItems": 100
+        },
+        "apps": {
+          "description": "The ids of the apps that were on.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "maxItems": 500
+        },
+        "device": {
+          "$ref": "#/$defs/CrashDevice"
+        }
+      },
+      "required": ["schema", "kind", "at", "version", "os", "arch", "message", "backtrace", "apps"]
+    },
+    "CrashDevice": {
+      "description": "What the computer is and how it was doing when the report was written (ADR 0826): only what any computer of the same model and setup would answer (ADR 0795), never its name, a serial number, a hardware id, an address or the person's account. Every field is optional: an OS that does not tell one leaves it out.",
+      "type": "object",
+      "properties": {
+        "osName": {
+          "description": "macOS, Windows 11, or a Linux distribution's name.",
+          "type": "string",
+          "maxLength": 128
+        },
+        "osVersion": {
+          "description": "26.1, 24H2, 24.04.",
+          "type": "string",
+          "maxLength": 64
+        },
+        "osBuild": {
+          "description": "25B78, 26100.2314, or on Linux the kernel's release.",
+          "type": "string",
+          "maxLength": 128
+        },
+        "model": {
+          "description": "The model as its maker names it: Mac Studio.",
+          "type": "string",
+          "maxLength": 128
+        },
+        "modelId": {
+          "description": "The model's identifier: Mac14,14.",
+          "type": "string",
+          "maxLength": 128
+        },
+        "chip": {
+          "description": "The chip or processor: Apple M2 Ultra.",
+          "type": "string",
+          "maxLength": 128
+        },
+        "cores": {
+          "description": "Cores in all.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "performanceCores": {
+          "description": "Performance cores, where the chip has two kinds.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "efficiencyCores": {
+          "description": "Efficiency cores, where the chip has two kinds.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "memory": {
+          "description": "Memory installed, in bytes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "memoryUsed": {
+          "description": "Memory in use, in bytes.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "memoryPressure": {
+          "description": "How hard memory was pressed, where the OS tells it (macOS).",
+          "type": "string",
+          "enum": ["normal", "warning", "critical"]
+        },
+        "uptime": {
+          "description": "Seconds since the computer started.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "load": {
+          "description": "Processes running or waiting to run, averaged over the last minute.",
+          "type": "number",
+          "minimum": 0
+        },
+        "diskFree": {
+          "description": "Free bytes on the disk that holds the home folder.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "diskTotal": {
+          "description": "All the bytes of that disk.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "maxProperties": 50
+    }
+  }
+}
