@@ -23,6 +23,14 @@ export function said(plan, folder) {
   return note(`said.${id}.drop`, { what, folder: to }, `${verb} ${plain(what)} to ${to}.`);
 }
 
+/** A container's file dropped on a desk without Docker's copy-out (#1760). @param {string} folder */
+export const noDocker = (folder) =>
+  new Failure(
+    "drop.noDocker",
+    { folder: nameOf(folder) },
+    `Docker is not available, so nothing was copied to ${nameOf(folder)}.`,
+  );
+
 /** The sentence for a failed step. @param {unknown} error */
 export function failure(
   error,

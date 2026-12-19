@@ -174,6 +174,7 @@
   "drop.failed.copy": "Impossible de copier {name} : {code}.",
   "drop.failed.move": "Impossible de déplacer {name} : {code}.",
   "drop.copyOutFailed": "Impossible de copier {name} vers {folder} : {why}",
+  "drop.noDocker": "Docker n’est pas disponible : rien n’a été copié dans {folder}.",
   "reach.dialogTitle": "Ajouter un dossier à l’explorateur",
   "reach.pick": "Ajouter un dossier",
   "said.noOpener": "Aucune app n’ouvre {name} : son aperçu est ci-dessous.",

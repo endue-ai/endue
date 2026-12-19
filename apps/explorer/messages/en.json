@@ -173,6 +173,7 @@
   "drop.failed.copy": "Could not copy {name}: {code}.",
   "drop.failed.move": "Could not move {name}: {code}.",
   "drop.copyOutFailed": "Could not copy {name} to {folder}: {why}",
+  "drop.noDocker": "Docker is not available, so nothing was copied to {folder}.",
   "reach.dialogTitle": "Add a folder to Explorer",
   "reach.pick": "Add a folder",
   "said.noOpener": "No app opens {name}: its preview is below.",

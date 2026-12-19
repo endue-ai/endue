@@ -170,6 +170,7 @@
   "drop.failed.copy": "{name} をコピーできません：{code}。",
   "drop.failed.move": "{name} を移動できません：{code}。",
   "drop.copyOutFailed": "{name} を {folder} にコピーできません：{why}",
+  "drop.noDocker": "Docker を利用できないため、{folder} には何もコピーしませんでした。",
   "reach.dialogTitle": "エクスプローラーにフォルダを追加",
   "reach.pick": "フォルダを追加",
   "said.noOpener": "{name} を開くアプリがありません。プレビューを下に表示します。",
