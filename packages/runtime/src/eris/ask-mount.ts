@@ -34,6 +34,7 @@ import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
 import { takeProtocol } from "./protocol-run";
 import { mountVoicePrint } from "./voice-print";
+import { directedLine } from "./worker-control";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -318,11 +319,13 @@ export function mountAsks(
   };
   const take = (line: string): Promise<string> | undefined => {
     const front = asks.asked();
-    const taken = asks.take(line, lang(), ticker.now());
+    const directed = directedLine(line);
+    const taken = directed ? undefined : asks.take(line, lang(), ticker.now());
     if (front?.pausing && (!taken || taken.kind === "again")) {
       // Any line that is no answer, or an unclear one, holds her send: it waits for its number.
       counting += 1;
       asks.put(front.ask, options.random);
+      if (directed) return undefined;
       return answered(Promise.resolve(t("ask.paused")));
     }
     if (!taken) {

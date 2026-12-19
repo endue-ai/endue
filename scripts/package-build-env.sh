@@ -1,4 +1,7 @@
 # Source before Cargo builds a packaged app. Cargo's encoded flags keep paths with spaces intact.
+# Use the measured profile in Cargo.toml (ADR 0451) even in a CI or development shell.
+unset "${!CARGO_PROFILE_@}"
+
 CARGO_ENCODED_RUSTFLAGS="$(
   separator=$'\x1f'
   flags=()

@@ -22,8 +22,7 @@
       "id": "main",
       "title": "Today",
       "titleMessage": "title",
-      "placement": "center",
-      "window": { "size": { "width": 560, "height": 620 } }
+      "placement": "center"
     }
   ],
   "contributes": {

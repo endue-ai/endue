@@ -1,7 +1,31 @@
+import { readFileSync } from "node:fs";
 import { expect, type Page, test } from "@playwright/test";
 import { contrast, over, parseColor, type RGBA } from "../src/shell/contrast";
 import { DESK, openShell, primaryFills, step } from "./shell-helpers";
 import { shellTree } from "./shell-tree";
+
+// ADR 0817 added captions to the default tree after the reduced-motion tree was recorded.
+// Check every caption (including its exact position, text and styles) against that same desk,
+// and every other node against the original reduced-motion tree.
+function splitCaptions(tree: string) {
+  type Node = { class?: string; children?: Node[] };
+  const root: Node = JSON.parse(tree);
+  const captions: Record<string, Node> = {};
+  function visit(node: Node, path: string) {
+    if (!node.children) return;
+    node.children = node.children.filter((child, index) => {
+      const at = `${path}/${index}`;
+      if (child.class === "bar-name") {
+        captions[at] = child;
+        return false;
+      }
+      visit(child, at);
+      return true;
+    });
+  }
+  visit(root, "");
+  return { captions, shell: `${JSON.stringify(root, null, 1)}\n` };
+}
 
 /** Every visible text element with its colour and the backgrounds stacked under it, innermost first. */
 async function textSamples(page: Page) {
@@ -131,7 +155,14 @@ test.describe("at 1440×900", () => {
     await expect(page.locator(".soul-glyph").first()).toHaveCSS("filter", "none");
     await step(page, 1900);
     await expect(page.locator(".eris-body")).toHaveCSS("transform", "matrix(1, 0, 0, 1, 0, 0)");
-    expect(await shellTree(page)).toMatchSnapshot("reduced-motion.json");
+    const reference = new URL("./__snapshots__/shell.spec.ts/default.json", import.meta.url);
+    const { captions, shell } = splitCaptions(await shellTree(page));
+    expect(captions).toEqual(splitCaptions(readFileSync(reference, "utf8")).captions);
+    await expect(page.locator('#desk .bar-name[aria-hidden="true"]:not([tabindex])')).toHaveCount(
+      13,
+    );
+    await expect(page.locator("#desk .bar-name:visible")).toHaveCount(0);
+    expect(shell).toMatchSnapshot("reduced-motion.json");
   });
 });
 

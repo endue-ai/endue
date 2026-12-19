@@ -165,3 +165,16 @@ describe("Eris's delegated tasks survive a restart", () => {
     expect(states(d)).toEqual([]);
   });
 });
+
+it("cannot replay an interrupted write or a task with a missing prerequisite automatically", async () => {
+  const d = desk(
+    core([
+      row("batch-1", 2, "interrupted", { after: [1] }),
+      row("batch-2", 1, "interrupted", { changeFiles: true }),
+    ]).kept,
+  );
+  await expect(d.invoke(RUN_AGAIN, { id: "batch-1-2" })).rejects.toThrow();
+  await expect(d.invoke(RUN_AGAIN, { id: "batch-2-1" })).rejects.toThrow();
+  expect(d.run).not.toHaveBeenCalled();
+  d.off();
+});

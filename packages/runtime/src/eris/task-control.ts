@@ -9,10 +9,14 @@
  */
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
+import { haltIntent } from "./halt-intent";
+import { afterWork } from "./task-completion";
 import { type TaskTarget, taskIntent } from "./task-intent";
 import { lineOf, partLabel, runningOf, tasksOf } from "./task-lines";
+import { activeWorker, assigned } from "./task-results";
 import { stopHeld } from "./task-split";
 import { type ErisTask, isOpen } from "./tasks";
+import { controlLine, steerWorker, stopWorkers } from "./worker-control";
 
 type Ctx = Pick<ShellCtx, "store" | "bridge">;
 
@@ -46,11 +50,13 @@ export function named(tasks: readonly ErisTask[], target: TaskTarget): ErisTask[
 async function stopAll(ctx: Ctx, tasks: readonly ErisTask[]): Promise<boolean> {
   const open = tasks.filter(isOpen);
   const held = open.filter((t) => !t.turnId && stopHeld(ctx.store, t.key)).length > 0;
-  const turns = open.flatMap((t) => t.turnId ?? []);
+  const workers = stopWorkers(ctx.store, open);
+  const turns = open.flatMap((t) => (t.delegated ? [] : (t.turnId ?? [])));
   const stopped = await Promise.all(
     turns.map((turn) => ctx.bridge.brain.stop?.(turn).catch(() => false) ?? false),
   );
-  return held || stopped.some(Boolean);
+  const requested = await workers;
+  return requested.length ? requested.every(Boolean) : held || stopped.some(Boolean);
 }
 
 /**
@@ -87,12 +93,35 @@ export function standing(lang: ReturnType<Ctx["store"]["get"]>["lang"], task: Er
  * The person's line about one of her tasks, done: her line back. Null when the line is not about
  * an open task, so it goes on to her as any line.
  */
-export function controlTask(ctx: Ctx, text: string): Promise<string> | null {
+export function controlTask(ctx: Ctx, input: string): Promise<string> | null {
+  if (haltIntent(input)) return null;
+  const text = controlLine(input);
+  if (text === null) return Promise.resolve(erisText(ctx.store.get().lang, "task.identify"));
+  const change = afterWork(ctx.store, text) ?? steerWorker(ctx.store, text);
+  if (change) return change;
+  const s = ctx.store.get();
+  if (
+    /^(?:(?:아니|잠깐만?|잠시만)[,\s]+)?(?:아니|잠깐만?|잠시만|그만|멈춰|그만해|스톱|stop|wait|cancel)[.?!]*$/iu.test(
+      text.trim(),
+    )
+  ) {
+    const open = s.erisTasks.filter(isOpen);
+    if (!open.length) return null;
+    if (
+      new Set(open.map(lineOf)).size !== 1 ||
+      open.filter((t) => t.part).length > 1 ||
+      assigned(open, s.helpers).filter(activeWorker).length > 1
+    )
+      return Promise.resolve(erisText(s.lang, "task.identify"));
+    return controlTask(ctx, `${open[0]?.n}번 멈춰`);
+  }
   const intent = taskIntent(text);
   if (!intent) return null;
-  const s = ctx.store.get();
   const found = named(s.erisTasks, intent.target);
-  if (found.length === 0) return null;
+  if (found.length === 0)
+    return "n" in intent.target && s.erisTasks.some(isOpen)
+      ? Promise.resolve(erisText(s.lang, "task.identify"))
+      : null;
   const lang = s.lang;
   if (found.length > 1) {
     const list = found
@@ -107,10 +136,15 @@ export function controlTask(ctx: Ctx, text: string): Promise<string> | null {
   const line = lineOf(task);
   const said = part ? task : (s.erisTasks.find((t) => t.key === line) ?? task);
   const stop = part ? stopTask(ctx, task.key) : stopLine(ctx, line);
+  const workers = assigned(part ? [task] : tasksOf(s.erisTasks, line), s.helpers).some(
+    activeWorker,
+  );
   return stop.then((stopped) =>
-    erisText(lang, stopped ? "task.stopped" : "task.notStopped", {
-      n: part ? partLabel(task) : said.n,
-      line: short(said.line),
-    }),
+    workers
+      ? erisText(lang, stopped ? "task.requested" : "task.unconfirmed")
+      : erisText(lang, stopped ? "task.stopped" : "task.notStopped", {
+          n: part ? partLabel(task) : said.n,
+          line: short(said.line),
+        }),
   );
 }

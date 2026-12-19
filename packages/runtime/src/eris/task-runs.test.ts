@@ -52,3 +52,13 @@ describe("which task a run of hers belongs to (ADR 0758)", () => {
     expect(got).toEqual(["one:c1", "one:c2", "one:c3"]);
   });
 });
+
+it("only retires a call id in its own turn", () => {
+  const runs = new RunMatcher<string>();
+  runs.call("first", "desk.eris.delegate", "shared");
+  runs.call("second", "desk.eris.delegate", "shared");
+  runs.ended("shared", "second");
+  const owners: string[] = [];
+  runs.run("desk.eris.delegate").do((t) => owners.push(t));
+  expect(owners).toEqual(["first"]);
+});

@@ -243,3 +243,22 @@ test("a package is built with that profile, so its crash reports name functions"
   });
   assert.doesNotMatch(set, /^CARGO_PROFILE_/mu);
 });
+
+test("packaging drops inherited profile overrides and keeps other Cargo settings", () => {
+  const names = execFileSync("bash", ["-euc", "source scripts/package-build-env.sh; compgen -e"], {
+    cwd: repository,
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      CARGO_PROFILE_DEV_DEBUG: "0",
+      CARGO_PROFILE_TEST_DEBUG: "0",
+      CARGO_PROFILE_RELEASE_STRIP: "symbols",
+      CARGO_BUILD_JOBS: "2",
+    },
+  }).split(/\r?\n/u);
+  assert.deepEqual(
+    names.filter((name) => name.startsWith("CARGO_PROFILE_")),
+    [],
+  );
+  assert.ok(names.includes("CARGO_BUILD_JOBS"));
+});

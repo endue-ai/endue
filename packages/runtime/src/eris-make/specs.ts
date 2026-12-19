@@ -38,7 +38,7 @@ const template = {
 };
 
 export const MAKE_TOOL: AgentSpec = {
-  description: `Make an app on this desk with the desk's own app maker, when the person asks for an app, a tool or a tracker to keep: it is saved in the local apps folder as local.<id>, appears in the launcher at once, opens in a window and stays after a restart. Pick a template and give its data (no code), or write the page yourself with html, css and js; a template with html added keeps the template and adds the html below it. ${PAGE} To change an app made before, give its id as app and the whole new page. Undo removes a new app, or brings the earlier version back.`,
+  description: `Create a persistent local app, tool or tracker. It opens in a window, appears in the launcher and survives restarts as local.<id>. Supply a template with data or write html, css and js. Extra html follows the template. ${PAGE} To update, set app to its id and supply the full new page. Undo removes a new app or restores the previous version.`,
   args: {
     type: "object",
     properties: {
@@ -74,7 +74,7 @@ export const REMOVE_TOOL: AgentSpec = {
 };
 
 export const SKETCH_TOOL: AgentSpec = {
-  description: `Show a visual Eris makes on the spot in a window of its own, for what is easier seen than said and more than her card holds: a diagram, a map, a timeline, a chart to explore with sliders, a small simulation, a formatted report. ${PAGE} It is a temporary app for a week: the launcher does not list it, and it goes unless kept. When the person asks to keep it, call ${KEEP}. To change the sketch, give its id as sketch and the whole new page. For a short answer beside Eris, use desk.eris.card instead.`,
+  description: `Show a diagram, map, timeline, interactive chart, simulation or report in its own window. Use desk.eris.card for short answers. ${PAGE} A sketch stays out of the launcher and expires after a week. Call ${KEEP} if the person asks to keep it. To update, set sketch to its id and supply the full new page.`,
   args: {
     type: "object",
     properties: {

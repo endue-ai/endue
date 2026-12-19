@@ -49,8 +49,10 @@ export class RunMatcher<T> {
   }
 
   /** The call came back: an app's command is never heard as a run, so it waits no longer. */
-  ended(callId: string): void {
-    const at = this.#calls.findIndex((c) => c.callId === callId);
+  ended(callId: string, owner?: T): void {
+    const at = this.#calls.findIndex(
+      (c) => c.callId === callId && (owner === undefined || owner === c.owner),
+    );
     if (at >= 0) this.#calls.splice(at, 1);
   }
 

@@ -123,6 +123,25 @@ fn meets(asked: &str, has: &str) -> u32 {
     }
 }
 
+/// Spoken equivalents for actions whose short names use a different verb or script.
+/// These words affect discovery only. The registry still supplies all eligible commands.
+fn spoken_names(id: &str) -> &'static str {
+    match id {
+        "desk.calendar.save" => "reschedule postpone move appointment o'clock 일정 변경 미뤄 옮겨",
+        "endue.computer.look" => "foreground front window screen visible 앞쪽 화면 보고",
+        "endue.computer.place" => "arrange tile left right halves 나란히 왼쪽 오른쪽",
+        "endue.computer.type" => "dictate enter text 입력 적어 써줘 이라고 라고 타이핑",
+        "endue.computer.do" => {
+            "tab browser navigate playback next previous 다음 이전 재생 음악 탭을"
+        }
+        "endue.terminal.run" => "shell command dependencies install 패키지 의존성 설치 터미널 실행",
+        "endue.system.lock" => "lock screen 잠가 잠금 잠궈",
+        "endue.system.volume" => "quieter louder sound 소리 음량 볼륨 줄여 높여",
+        "endue.system.wifi" => "wireless wifi 와이파이 무선랜",
+        _ => "",
+    }
+}
+
 /// A command's words, ready to be met.
 pub(crate) struct Said {
     named: Vec<String>,
@@ -134,6 +153,10 @@ impl Said {
     pub(crate) fn of(info: &CommandInfo, words: &[String]) -> Self {
         let mut named = terms(&info.id.replace(['.', '-'], " "));
         named.extend(terms(&info.title));
+        let spoken = spoken_names(&info.id);
+        if !spoken.is_empty() {
+            named.extend(terms(spoken));
+        }
         for more in words.iter().chain(info.keywords.iter().flatten()) {
             named.extend(terms(more));
         }
@@ -289,3 +312,17 @@ pub(crate) fn direct(info: &CommandInfo, app: Option<&str>) -> Option<ToolDefini
 #[cfg(test)]
 #[path = "tool_rank/tests.rs"]
 mod tests;
+
+#[test]
+fn spoken_actions_have_local_terms_without_changing_unrelated_commands() {
+    for (command, request) in [
+        ("endue.system.volume", "음량을 더 높여"),
+        ("endue.computer.place", "Arrange these windows in halves"),
+        ("desk.calendar.save", "Postpone my appointment"),
+        ("endue.terminal.run", "패키지 의존성을 확인해"),
+    ] {
+        let names = terms(spoken_names(command));
+        assert!(terms(request).iter().any(|word| names.contains(word)));
+    }
+    assert!(spoken_names("other.system.volume").is_empty());
+}

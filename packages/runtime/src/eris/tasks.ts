@@ -17,6 +17,7 @@ import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
 import { CHECK_COMMAND, mergeParts, type Part } from "./check";
 import { mergePlan, type Plan, PROGRESS_COMMAND } from "./progress";
+import { workerResults } from "./task-results";
 import { componentOf, type Hint, type Row, TurnModel } from "./turn-model";
 
 export type TaskState = "running" | "waiting" | "done" | "failed" | "stopped";
@@ -38,6 +39,7 @@ export interface ErisTask {
   now?: string;
   /** How many calls it made. */
   calls: number;
+  actionAt?: number;
   /** Its answer, the first line, once it ended in words. */
   answer?: string;
   /** Its answer, cut to `REPLY_MAX`, for the panel to unfold. */
@@ -50,6 +52,12 @@ export interface ErisTask {
   checked?: Part[];
   /** The batches of work it handed to other agents (`desk.eris.delegate`). */
   batches?: string[];
+  /** The turn ended, but its workers are still running. */
+  delegated?: boolean;
+  /** The exact request that split, even if it followed another request. */
+  splitBy?: number;
+  deferred?: boolean;
+  results?: string;
   /** Where an endue agent's row goes on: the conversation its answer named, by row key. */
   urls?: Record<string, string>;
   /** Her answer has begun. */
@@ -100,7 +108,7 @@ export function freeNumber(tasks: readonly ErisTask[]): number {
 export function added(tasks: readonly ErisTask[], task: ErisTask): ErisTask[] {
   const all = [...tasks, task];
   const going = new Set(all.filter(isOpen).map(lineOf));
-  const ended = all.filter((t) => !isOpen(t) && !going.has(t.key));
+  const ended = all.filter((t) => !isOpen(t) && !going.has(lineOf(t)));
   const drop = new Set(ended.slice(0, Math.max(0, ended.length - KEPT_ENDED)).map((t) => t.key));
   return all.filter((t) => !drop.has(t.key));
 }
@@ -148,6 +156,8 @@ export interface Joining {
   n: number;
   /** It is this part of the line, from 1, beside the others (ADR 0781). */
   part?: number;
+  splitBy?: number;
+  deferred?: boolean;
   /** It sums the line's parts up (ADR 0781). */
   sums?: boolean;
 }
@@ -155,6 +165,8 @@ export interface Joining {
 /** Where a new task stands in the line it joins. */
 const placeOf = (joining: Joining): Partial<ErisTask> => ({
   ...(joining.part ? { part: { of: joining.line, i: joining.part } } : { follows: joining.line }),
+  ...(joining.splitBy ? { splitBy: joining.splitBy } : {}),
+  ...(joining.deferred ? { deferred: true } : {}),
   ...(joining.sums ? { sums: true } : {}),
 });
 
@@ -164,7 +176,7 @@ const placeOf = (joining: Joining): Partial<ErisTask> => ({
  * one where she made something (`Row.made`). Without it no row is marked.
  */
 export function trackTask(
-  store: Pick<Store, "get" | "set">,
+  store: Pick<Store, "get" | "set" | "watch">,
   line: string,
   spoken: boolean,
   now: () => number,
@@ -194,6 +206,7 @@ export function trackTask(
   /** A change while it is open; its rows as the model has them now. */
   const open = (f: (t: ErisTask) => Partial<ErisTask> = () => ({})) =>
     change((t) => (isOpen(t) ? { ...f(t), steps: model.rows() } : {}));
+  let ended = false;
   return {
     key,
     named: (turnId) => change(() => ({ turnId })),
@@ -206,7 +219,18 @@ export function trackTask(
       }
       model.step(step, now(), undefined, !!looks && step.kind === "tool" && !looks(step.command));
       if (step.kind !== "tool") return open();
-      open((t) => ({ now: nowOf(step), calls: t.calls + 1 }));
+      const work = ![
+        "desk.eris.split",
+        "desk.eris.delegate",
+        "desk.eris.helpers",
+        "desk.eris.after",
+        "desk-tools",
+      ].includes(step.command);
+      open((t) => ({
+        now: nowOf(step),
+        calls: t.calls + 1,
+        ...(work && t.actionAt === undefined ? { actionAt: now() } : {}),
+      }));
     },
     needs: (approvalId, waiting) => {
       if (waiting) waits.add(approvalId);
@@ -227,24 +251,41 @@ export function trackTask(
     answering: () => change((t) => (isOpen(t) && !t.answering ? { answering: true } : {})),
     join: (line, n) => change((t) => (isOpen(t) && line !== key ? { follows: line, n } : {})),
     split: (count) => change(() => ({ parts: count })),
-    end: (reply) => {
-      waits.clear();
-      shows.clear();
-      model.end(reply, now());
-      change((t) => {
-        if (!isOpen(t)) return {};
-        const text = reply.text.trim();
-        const answer = text.split("\n")[0]?.slice(0, 160);
-        const chars = [...text];
-        const kept = chars.length > REPLY_MAX ? `${chars.slice(0, REPLY_MAX).join("")}…` : text;
-        return {
-          state: endedAs(reply),
-          endedAt: now(),
-          steps: model.rows(),
-          ...(answer ? { answer, reply: kept } : {}),
-          ...(t.shows ? { shows: 0 } : {}),
-        };
-      });
+    end: (receipt) => {
+      if (ended) return;
+      ended = true;
+      workerResults(
+        store,
+        key,
+        receipt,
+        (waiting) =>
+          open(() => ({
+            delegated: true,
+            state: waiting ? "waiting" : "running",
+            answering: false,
+          })),
+        (reply, evidence) => {
+          waits.clear();
+          shows.clear();
+          model.end(reply, now());
+          change((t) => {
+            if (!isOpen(t)) return {};
+            const text = reply.text.trim();
+            const answer = text.split("\n")[0]?.slice(0, 160);
+            const chars = [...text];
+            const kept = chars.length > REPLY_MAX ? `${chars.slice(0, REPLY_MAX).join("")}…` : text;
+            return {
+              state: endedAs(reply),
+              ...(t.delegated ? { delegated: false } : {}),
+              ...(evidence ? { results: evidence } : {}),
+              endedAt: now(),
+              steps: model.rows(),
+              ...(answer ? { answer, reply: kept } : {}),
+              ...(t.shows ? { shows: 0 } : {}),
+            };
+          });
+        },
+      );
     },
   };
 }

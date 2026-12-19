@@ -198,3 +198,9 @@ describe("the end of a line", () => {
     expect(lineEnd("open mail.", "en")).toBe("complete");
   });
 });
+
+test("short Korean schedule queries finish early, continuations stay open", () => {
+  expect(endSilence("내일 아침 일정", "ko")).toBe(END_COMPLETE_MS);
+  expect(endSilence("내일 아침 일정 보고 그리고", "ko")).toBe(END_UNFINISHED_MS);
+  expect(lineEnd("내일 아침 일정 말고", "ko")).toBe("unfinished");
+});

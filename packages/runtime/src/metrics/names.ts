@@ -36,6 +36,8 @@ export const COUNTS = [
 export const TIMES = [
   // From the end of the person's line to her first sound (JV-02b).
   "first-sound",
+  "first-action",
+  "request-elapsed",
 ] as const;
 
 export type CountName = (typeof COUNTS)[number];
