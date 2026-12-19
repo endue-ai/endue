@@ -27,5 +27,21 @@
   "desk.palette.keyTaken": "「endue を検索」に {key} を使えません",
   "desk.palette.keyTakenBody": "{why}。「設定」›「キーボード」で別のキーを選ぶか、トレイの「endue を検索」を使ってください。",
   "desk.eris.keyTaken": "{key} では Eris を呼び出せません",
-  "desk.eris.keyTakenBody": "Eris 用に {key} を登録できませんでした（{why}）。ほかのアプリが使用している可能性があります。トレイから Eris に話しかけるか、init.yaml の endue.eris.shortcut または DESK_ERIS_SHORTCUT で別のキーを選んでください。"
+  "desk.eris.keyTakenBody": "Eris 用に {key} を登録できませんでした（{why}）。ほかのアプリが使用している可能性があります。トレイから Eris に話しかけるか、init.yaml の endue.eris.shortcut または DESK_ERIS_SHORTCUT で別のキーを選んでください。",
+  "desk.guide.drag": "{app} を上のリストにドラッグしてください",
+  "desk.guide.dragBody": "リストに入ると{need}がオンになります。すでにある場合はスイッチをオンにしてください。",
+  "desk.guide.turnOn": "上のリストで {app} をオンにしてください",
+  "desk.guide.turnOnBody": "これで {app} が{need}を使えるようになります。",
+  "desk.guide.on": "{need}がオンになりました",
+  "desk.guide.close": "閉じる",
+  "desk.guide.need.microphone": "マイク",
+  "desk.guide.need.speech": "音声認識",
+  "desk.guide.need.accessibility": "アクセシビリティ",
+  "desk.guide.need.screenRecording": "画面収録",
+  "desk.guide.need.camera": "カメラ",
+  "desk.guide.need.calendar": "カレンダー",
+  "desk.guide.need.reminders": "リマインダー",
+  "desk.guide.need.contacts": "連絡先",
+  "desk.guide.need.automation": "オートメーション",
+  "desk.guide.need.notifications": "通知"
 }

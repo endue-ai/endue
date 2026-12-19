@@ -27,5 +27,21 @@
   "desk.palette.keyTaken": "Search endue can't use {key}",
   "desk.palette.keyTakenBody": "{why}. Choose another key in Settings › Keyboard, or use Search endue in the tray.",
   "desk.eris.keyTaken": "{key} cannot summon Eris",
-  "desk.eris.keyTakenBody": "The desk could not take {key} for Eris ({why}); another app may use it. Talk to Eris from the tray, or choose another key with endue.eris.shortcut in init.yaml or DESK_ERIS_SHORTCUT."
+  "desk.eris.keyTakenBody": "The desk could not take {key} for Eris ({why}); another app may use it. Talk to Eris from the tray, or choose another key with endue.eris.shortcut in init.yaml or DESK_ERIS_SHORTCUT.",
+  "desk.guide.drag": "Drag {app} to the list above",
+  "desk.guide.dragBody": "{need} is on once {app} is in the list. If it is there already, turn its switch on.",
+  "desk.guide.turnOn": "Turn {app} on in the list above",
+  "desk.guide.turnOnBody": "Then {app} can use {need}.",
+  "desk.guide.on": "{need} is on",
+  "desk.guide.close": "Close",
+  "desk.guide.need.microphone": "Microphone",
+  "desk.guide.need.speech": "Speech Recognition",
+  "desk.guide.need.accessibility": "Accessibility",
+  "desk.guide.need.screenRecording": "Screen Recording",
+  "desk.guide.need.camera": "Camera",
+  "desk.guide.need.calendar": "Calendar",
+  "desk.guide.need.reminders": "Reminders",
+  "desk.guide.need.contacts": "Contacts",
+  "desk.guide.need.automation": "Automation",
+  "desk.guide.need.notifications": "Notifications"
 }

@@ -170,6 +170,8 @@ pub struct Core {
     pub(crate) web: Mutex<crate::core_web::Web>,
     /// The OS dialogs the shell shows for dialog.* (#308).
     pub(crate) dialogs: crate::core_dialog::DialogHost,
+    /// What the shell shows beside a page of the system's settings that opened (ADR 0827).
+    pub(crate) settings_guide: crate::core_access::GuideHost,
     pub(crate) start: Mutex<crate::core_state::StartState>,
     /// Whether the desk socket (`cli`) may grant, answer a prompt and approve (`with_socket_answers`).
     pub(crate) socket_answers: std::sync::atomic::AtomicBool,
@@ -260,6 +262,7 @@ impl Core {
             snapshots: Default::default(),
             web: Default::default(),
             dialogs: Default::default(),
+            settings_guide: Default::default(),
             start: Mutex::default(),
             socket_answers: std::sync::atomic::AtomicBool::new(false),
             private_dirs: Vec::new(),

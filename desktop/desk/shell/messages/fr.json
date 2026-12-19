@@ -27,5 +27,21 @@
   "desk.palette.keyTaken": "« Rechercher dans endue » ne peut pas utiliser {key}",
   "desk.palette.keyTakenBody": "{why}. Choisissez une autre touche dans Réglages › Clavier, ou utilisez « Rechercher dans endue » depuis la barre d’état.",
   "desk.eris.keyTaken": "{key} ne peut pas appeler Eris",
-  "desk.eris.keyTakenBody": "endue n’a pas pu réserver {key} pour Eris ({why}) ; une autre app l’utilise peut-être. Parlez à Eris depuis la barre d’état, ou choisissez une autre touche avec endue.eris.shortcut dans init.yaml ou avec DESK_ERIS_SHORTCUT."
+  "desk.eris.keyTakenBody": "endue n’a pas pu réserver {key} pour Eris ({why}) ; une autre app l’utilise peut-être. Parlez à Eris depuis la barre d’état, ou choisissez une autre touche avec endue.eris.shortcut dans init.yaml ou avec DESK_ERIS_SHORTCUT.",
+  "desk.guide.drag": "Faites glisser {app} dans la liste ci-dessus",
+  "desk.guide.dragBody": "Dès que {app} figure dans la liste, l’autorisation « {need} » est accordée. S’il y est déjà, activez son interrupteur.",
+  "desk.guide.turnOn": "Activez {app} dans la liste ci-dessus",
+  "desk.guide.turnOnBody": "{app} aura alors l’autorisation « {need} ».",
+  "desk.guide.on": "Autorisation accordée : {need}",
+  "desk.guide.close": "Fermer",
+  "desk.guide.need.microphone": "Micro",
+  "desk.guide.need.speech": "Reconnaissance vocale",
+  "desk.guide.need.accessibility": "Accessibilité",
+  "desk.guide.need.screenRecording": "Enregistrement de l’écran",
+  "desk.guide.need.camera": "Caméra",
+  "desk.guide.need.calendar": "Calendrier",
+  "desk.guide.need.reminders": "Rappels",
+  "desk.guide.need.contacts": "Contacts",
+  "desk.guide.need.automation": "Automatisation",
+  "desk.guide.need.notifications": "Notifications"
 }
