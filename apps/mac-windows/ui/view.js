@@ -1,5 +1,5 @@
 // The page: one card per Mac window, grouped by app, each a button with the window's live picture and
-// its title. Cards are kept by window id, so a new list every two seconds changes only what changed
+// its title, and beside it a button that keeps the window on the desk as a picture. Cards are kept by window id, so a new list every two seconds changes only what changed
 // and a picture never flickers.
 
 /**
@@ -8,8 +8,8 @@
  * @typedef {import("./live.js").Problem} Problem
  * @typedef {import("./live.js").Os} Os
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
- * @typedef {{ press(id: number): void, keep(): void, putBack(): void, allow(): void,
- *   askOs(permission: "screen-recording" | "accessibility"): void }} Actions
+ * @typedef {{ press(id: number): void, pin(id: number): void, keep(): void, putBack(): void,
+ *   allow(): void, askOs(permission: "screen-recording" | "accessibility"): void }} Actions
  */
 
 /** Put every `data-t` element's words in the desk's language. */
@@ -70,8 +70,19 @@ export function createView(doc, actions, t) {
       button.append(shot, name, meta);
       const id = card.id;
       button.addEventListener("click", () => actions.press(id));
+      // Beside the card, not in it: a button holds no other button.
+      const keep = doc.createElement("button");
+      keep.className = "desk-btn desk-btn-quiet mw-pin";
+      keep.type = "button";
+      keep.addEventListener("click", () => actions.pin(id));
+      const item = doc.createElement("div");
+      item.className = "mw-item";
+      item.append(button, keep);
       cards.set(card.id, button);
     }
+    const pin = /** @type {HTMLButtonElement} */ (button.nextElementSibling);
+    pin.textContent = t("pin");
+    pin.setAttribute("aria-label", t("pin.label", { title: titleOf(card), app: card.app }));
     const [shot, name, meta] = /** @type {HTMLElement[]} */ ([...button.children]);
     /** @type {HTMLElement} */ (shot).style.setProperty("--mw-aspect", aspectOf(card.bounds));
     const blank = /** @type {HTMLElement} */ (shot?.lastElementChild);
@@ -112,7 +123,7 @@ export function createView(doc, actions, t) {
           const button = cardFor(card);
           const url = shots.get(card.id);
           if (url) setShot(button, url);
-          grid.append(button);
+          grid.append(/** @type {HTMLElement} */ (button.parentElement));
         }
         section.append(header, grid);
         return section;

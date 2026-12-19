@@ -59,5 +59,8 @@
   "arrange.pileTidy": "并排",
   "arrange.pileLeave": "保持不动",
   "arrange.pileTidied": "已将 {count} 个窗口并排摆放",
-  "arrange.pileAlways": "下次直接摆放"
+  "arrange.pileAlways": "下次直接摆放",
+  "arrange.body": "窗口绘制的位置",
+  "arrange.notYours": "应用只能询问自己窗口的位置",
+  "arrange.bodyOut": "该窗口位于单独的系统窗口中：请先把它放回桌面"
 }

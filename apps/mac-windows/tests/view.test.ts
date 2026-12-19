@@ -10,15 +10,18 @@ import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const pressed: number[] = [];
+const pinned: number[] = [];
 const asked: string[] = [];
 let view: ReturnType<typeof createView>;
 
 beforeEach(() => {
   document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, "");
   pressed.length = 0;
+  pinned.length = 0;
   asked.length = 0;
   const actions = {
     press: (id: number) => pressed.push(id),
+    pin: (id: number) => pinned.push(id),
     keep: () => asked.push("keep"),
     putBack: () => asked.push("putBack"),
     allow: () => asked.push("allow"),
@@ -54,6 +57,19 @@ it("draws a card per window under its app, and a press passes the window's id", 
   buttons()[1]?.click();
   expect(pressed).toEqual([8]);
   expect((document.getElementById("empty") as HTMLElement).hidden).toBe(true);
+});
+
+it("beside each card, a button keeps its window on the desk", () => {
+  view.cards(groups(), new Map());
+  const pins = [...document.querySelectorAll<HTMLButtonElement>(".mw-pin")];
+  expect(pins.map((b) => b.textContent)).toEqual([say("pin"), say("pin"), say("pin")]);
+  expect(pins[2]?.getAttribute("aria-label")).toBe(
+    say("pin.label", { title: "Plan", app: "Notes" }),
+  );
+  expect(pins[0]?.closest(".mw-card")).toBeNull();
+  pins[2]?.click();
+  expect(pinned).toEqual([9]);
+  expect(pressed).toEqual([]);
 });
 
 it("keeps each card and its picture across lists", () => {

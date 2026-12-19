@@ -59,5 +59,8 @@
   "arrange.pileTidy": "Côte à côte",
   "arrange.pileLeave": "Les laisser",
   "arrange.pileTidied": "{count} fenêtres mises côte à côte",
-  "arrange.pileAlways": "Ne plus demander"
+  "arrange.pileAlways": "Ne plus demander",
+  "arrange.body": "Où une fenêtre est dessinée",
+  "arrange.notYours": "Une app ne peut demander que la place de ses propres fenêtres",
+  "arrange.bodyOut": "Cette fenêtre est dans une fenêtre système à part : remettez-la d’abord sur le bureau"
 }

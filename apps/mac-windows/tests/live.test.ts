@@ -33,6 +33,8 @@ interface Options {
   unsupported?: boolean;
   places?: unknown;
   act?: (params: { window: number; act: string }) => void;
+  /** desk.apps.open fails. */
+  openFails?: boolean;
 }
 
 async function mount(options: Options = {}) {
@@ -44,6 +46,7 @@ async function mount(options: Options = {}) {
   const acts: Array<{ window: number; act: string; frame?: unknown }> = [];
   const pictured: number[] = [];
   const prompted: string[] = [];
+  const opened: unknown[] = [];
   let os: Os | undefined;
   let allowed = !options.refusing;
   const view = {
@@ -64,6 +67,14 @@ async function mount(options: Options = {}) {
     appId: "endue.mac-windows",
     messages: { folder: "messages", catalogs },
     settings: options.places === undefined ? {} : { places: options.places },
+    grants: [{ permission: "cmd:invoke", ids: ["desk.apps.open"] }],
+    commands: {
+      "desk.apps.open": (args) => {
+        if (options.openFails) throw new Error("no window");
+        opened.push(args);
+        return { window: "endue.mac-windows@2" };
+      },
+    },
     prompt: (data) => {
       prompted.push(JSON.stringify(data));
       allowed = options.answer ?? true;
@@ -130,7 +141,8 @@ async function mount(options: Options = {}) {
     run?.();
     await host.settle();
   };
-  const places = () => (settings as { get(key: string): Promise<unknown> }).get("places");
+  const get = (key: string) => (settings as { get(key: string): Promise<unknown> }).get(key);
+  const places = () => get("places");
   return {
     live,
     host,
@@ -143,6 +155,8 @@ async function mount(options: Options = {}) {
     prompted,
     tick,
     places,
+    get,
+    opened,
     os: () => os,
     queued: () => queue.length,
   };
@@ -189,6 +203,19 @@ it("a window away is pictured once, not in every turn", async () => {
   for (let i = 0; i < 5; i += 1) await tick(i === 0 ? 0 : GAP_MS);
   expect(pictured.filter((id) => id === 9)).toEqual([9]);
   expect(pictured.filter((id) => id === 7).length).toBeGreaterThan(1);
+});
+
+it("keeping a card on the desk queues its window and opens another window of the app", async () => {
+  const { live, get, opened, said } = await mount();
+  await live.pin(9);
+  expect(await get("opening")).toEqual([
+    { window: 9, app: "Notes", bundleId: "com.apple.notes", title: "Notes 9", at: 0 },
+  ]);
+  expect(opened).toEqual([{ app: "endue.mac-windows", another: true }]);
+  expect(said.at(-1)).toEqual({ text: say("pin.done", { app: "Notes" }), failed: false });
+  const failing = await mount({ openFails: true });
+  await failing.live.pin(7);
+  expect(failing.said.at(-1)).toEqual({ text: say("pin.failed", { app: "Mail" }), failed: true });
 });
 
 it("a press raises the real window and says how to come back", async () => {

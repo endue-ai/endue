@@ -112,6 +112,93 @@ main p {
   opacity: 0.6;
 }
 
+/* A card and, under it, the button that keeps its window on the desk as a picture. */
+.mw-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  min-width: 0;
+}
+
+.mw-pin {
+  align-self: flex-start;
+}
+
+/* The picture page: one window's picture fills the page over a strip that names it. The cards page
+   and the picture page share the document; the mode picks one. */
+body:not([data-mode="picture"]) > #picture-page,
+body[data-mode="picture"] > :is(header, main, footer) {
+  display: none;
+}
+
+#picture-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.mw-picture {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: color-mix(in srgb, var(--desk-text) 6%, transparent);
+  color: var(--desk-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.mw-picture img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mw-picture[data-away="true"] img,
+.mw-picture[data-gone="true"] img {
+  opacity: 0.6;
+}
+
+.mw-picture:disabled {
+  cursor: default;
+}
+
+#picture-strip {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+
+.mw-strip-text {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+
+.mw-strip-text p {
+  margin: 0;
+}
+
+#picture-status:empty {
+  display: none;
+}
+
+/* What a press did takes the hint's place. */
+.mw-strip-text:has(#picture-status:not(:empty)) #picture-hint {
+  display: none;
+}
+
+#picture-status[data-failed="true"] {
+  color: var(--desk-danger-text);
+}
+
 footer {
   padding: 0 var(--desk-space-3) var(--desk-space-3);
 }

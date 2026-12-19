@@ -59,5 +59,8 @@
   "arrange.pileTidy": "Side by side",
   "arrange.pileLeave": "Leave them",
   "arrange.pileTidied": "Put {count} windows side by side",
-  "arrange.pileAlways": "Don't ask next time"
+  "arrange.pileAlways": "Don't ask next time",
+  "arrange.body": "Where a window is drawn",
+  "arrange.notYours": "An app can ask only where its own windows are",
+  "arrange.bodyOut": "That window is in an OS window of its own: put it back on the desk first"
 }

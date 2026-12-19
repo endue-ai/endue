@@ -6,12 +6,22 @@
   "entry": "ui/index.html",
   "messages": "messages",
   "autoload": true,
-  "description": "The Mac's own windows as live cards on the desk: one card per window of every other app, grouped by app, with a picture taken about three times a second while the page is seen. A press brings the real window in front of the desk, its app with it; a click on the desk brings the desk back. The windows' places can be kept and put back. Built on the core's computer.* under computer:see and computer:control; the Mac's Screen Recording gives the pictures and titles, Accessibility the press.",
+  "description": "The Mac's own windows as live cards on the desk: one card per window of every other app, grouped by app, with a picture taken about three times a second while the page is seen. A press brings the real window in front of the desk, its app with it; a click on the desk brings the desk back. A card can stay on the desk as a picture window of its own: a press on the picture puts the real window where the picture is, at its size, gliding the picture into sight at 100% first. The windows' places can be kept and put back. Built on the core's computer.* under computer:see and computer:control and on the desk's desk.windows.body; the Mac's Screen Recording gives the pictures and titles, Accessibility the press.",
   "icon": "monitor",
   "permissions": [
-    { "permission": "computer:see" },
-    { "permission": "computer:control" },
-    { "permission": "ui:notify" }
+    {
+      "permission": "computer:see"
+    },
+    {
+      "permission": "computer:control"
+    },
+    {
+      "permission": "ui:notify"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.apps.open", "desk.windows.body", "desk.windows.resize"]
+    }
   ],
   "surfaces": [
     {
@@ -19,7 +29,12 @@
       "title": "Mac Windows",
       "titleMessage": "title",
       "placement": "center",
-      "window": { "size": { "width": 880, "height": 640 } }
+      "window": {
+        "size": {
+          "width": 880,
+          "height": 640
+        }
+      }
     }
   ],
   "contributes": {
@@ -29,7 +44,12 @@
         "title": "Mac Windows: Show the Mac's windows",
         "titleMessage": "command.open",
         "keywords": ["mac", "windows", "apps", "outside", "맥", "맥 창", "창", "앱 창", "mac 창"],
-        "runs": { "command": "desk.apps.open", "args": { "app": "endue.mac-windows" } }
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.mac-windows"
+          }
+        }
       },
       {
         "id": "endue.mac-windows.keep",
@@ -59,6 +79,16 @@
         "kind": "array",
         "default": [],
         "description": "Where the Mac's windows were kept, each { app, bundleId, title, frame }: frame in screen points. Put back finds each window by its app and title, then by its app alone."
+      },
+      "endue.mac-windows.pictures": {
+        "kind": "object",
+        "default": {},
+        "description": "Which Mac window each picture window of the desk shows, by the window's key: { window, app, bundleId, title }. A picture finds its window by id, then by its app and title."
+      },
+      "endue.mac-windows.opening": {
+        "kind": "array",
+        "default": [],
+        "description": "Windows a card's Keep on the desk queued, oldest first, each { window, app, bundleId, title, at }: the next picture window takes the oldest. Entries older than a minute are dropped."
       }
     }
   }

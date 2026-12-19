@@ -1,6 +1,6 @@
 // endue.mac-windows's manifest: a built-in UI app that sees and acts on the Mac's windows through the
-// core's computer.* and notifies, keeps the windows' places in its setting `places`, and offers
-// agents nothing of its own.
+// core's computer.* and notifies, opens its picture windows and asks the desk where they are drawn,
+// keeps the windows' places and its pictures in its settings, and offers agents nothing of its own.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -11,7 +11,7 @@ const root = join(import.meta.dirname, "../../..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 const manifest = readJson(join(root, "apps/mac-windows/app.json")) as AppManifest;
 
-it("validates as a ui app under computer:see, computer:control and ui:notify", () => {
+it("validates as a ui app under computer:see, computer:control, ui:notify and three desk commands", () => {
   const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: false });
   for (const spec of ["app/v0", "item/v0", "view/v0", "connector/v0", "memory/v0"]) {
     const dir = join(root, "specs", spec);
@@ -27,9 +27,15 @@ it("validates as a ui app under computer:see, computer:control and ui:notify", (
     { permission: "computer:see" },
     { permission: "computer:control" },
     { permission: "ui:notify" },
+    {
+      permission: "cmd:invoke",
+      ids: ["desk.apps.open", "desk.windows.body", "desk.windows.resize"],
+    },
   ]);
   const settings = manifest.contributes?.settings ?? {};
   expect(settings["endue.mac-windows.places"]).toMatchObject({ kind: "array", default: [] });
+  expect(settings["endue.mac-windows.pictures"]).toMatchObject({ kind: "object", default: {} });
+  expect(settings["endue.mac-windows.opening"]).toMatchObject({ kind: "array", default: [] });
   const ids = (manifest.contributes?.commands ?? []).map((command) => command.id);
   expect(ids).toEqual([
     "endue.mac-windows.open",
