@@ -143,9 +143,10 @@ impl Core {
             .unwrap_or_else(|_| empty(&pending));
         let step = kept.replay.steps.len() as u64 + 1;
         let mut numbers = Vec::new();
+        let after_at = self.now_text();
         let shots = [
             (pending.before.as_ref(), ComputerReplayMoment::Before, &pending.at),
-            (after.as_ref(), ComputerReplayMoment::After, &self.now_text()),
+            (after.as_ref(), ComputerReplayMoment::After, &after_at),
         ];
         for (shot, when, at) in shots {
             let Some(shot) = shot else { continue };

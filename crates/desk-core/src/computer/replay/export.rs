@@ -44,11 +44,11 @@ fn decode(png_bytes: &[u8]) -> Option<Image> {
     let pixels = (width * height) as usize;
     let rgba = match info.color_type {
         png::ColorType::Rgba => buffer[..pixels * 4].to_vec(),
-        png::ColorType::Rgb => (buffer[..pixels * 3].chunks_exact(3))
-            .flat_map(|p| [p[0], p[1], p[2], 255])
+        png::ColorType::Rgb => (buffer[..pixels * 3].as_chunks::<3>().0.iter())
+            .flat_map(|[r, g, b]| [*r, *g, *b, 255])
             .collect(),
-        png::ColorType::GrayscaleAlpha => (buffer[..pixels * 2].chunks_exact(2))
-            .flat_map(|p| [p[0], p[0], p[0], p[1]])
+        png::ColorType::GrayscaleAlpha => (buffer[..pixels * 2].as_chunks::<2>().0.iter())
+            .flat_map(|[g, a]| [*g, *g, *g, *a])
             .collect(),
         png::ColorType::Grayscale => buffer[..pixels].iter().flat_map(|&g| [g, g, g, 255]).collect(),
         png::ColorType::Indexed => return None,
