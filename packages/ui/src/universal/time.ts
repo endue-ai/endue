@@ -105,9 +105,6 @@ export const weekdayOf = (day: string): number => (utc(day).getUTCDay() + 6) % 7
 /** The day's number in its month. */
 export const dateOf = (day: string): number => utc(day).getUTCDate();
 
-/** Whether a value is a whole day (YYYY-MM-DD). */
-export const isDay = (value: string): boolean => DAY.test(value);
-
 /**
  * When a value says: an RFC 3339 time with an offset, a wall-clock time without one (in the zone), or
  * a whole day (YYYY-MM-DD, from its midnight in the zone). Anything else is undefined.

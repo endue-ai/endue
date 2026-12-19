@@ -16,9 +16,6 @@ import { forkData, forkSource, overflow } from "./hfs-fork.js";
 /** @typedef {import("../disk/archive.js").FileSystem} FileSystem */
 /** @typedef {import("./hfs-fork.js").Fork} Fork */
 
-/** HFS+ dates count seconds from 1904. @param {number} seconds */
-export const hfsDate = (seconds) => (seconds ? new Date((seconds - 2082844800) * 1000) : undefined);
-
 /**
  * Where the HFS+ volume starts in `volume`: 0, or past an HFS wrapper; undefined when it is not
  * HFS+. Plain HFS (Mac OS Standard) is refused with a sentence.

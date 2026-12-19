@@ -7,12 +7,7 @@
  * system it installed is put in force from its row, which says it is in use, and its remove
  * (theme.remove) gives the desk back to the endue one first (#158 finding 19).
  */
-import {
-  BridgeCallError,
-  type BridgeClient,
-  type MarketListing,
-  type Permission,
-} from "@endue-ai/bridge";
+import { BridgeCallError, type BridgeClient, type MarketListing } from "@endue-ai/bridge";
 import { CommandError } from "../commands";
 import type { MarketChoice } from "../policies/app-tools";
 import { h, render } from "../shell/dom";

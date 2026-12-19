@@ -71,15 +71,6 @@ impl Desk {
         }
     }
 
-    /// The first empty desktop besides the one in front.
-    pub fn empty_desktop(&self) -> Option<DesktopId> {
-        let here = self.here();
-        self.desktops()
-            .iter()
-            .find(|d| d.id != here && self.desktop_is_empty(d.id.as_str()))
-            .map(|d| d.id.clone())
-    }
-
     /// Remove a desktop. Its windows move to its neighbour (the desktop before it, or after it
     /// when it is first) at the same place on screen, or close; the desk goes to the neighbour when
     /// it was in front. The last desktop stays (`None`).

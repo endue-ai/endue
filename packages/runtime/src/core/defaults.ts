@@ -6,6 +6,7 @@ import { BATON_SETTINGS } from "../eris/baton";
 import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
+import { DEFAULT_LEAD, DEFAULT_LIMIT, DEFAULT_NIGHT, DEFAULT_STRETCH } from "../feed/settings";
 import { ISLANDS_SETTINGS } from "../islands/settings";
 import { isSequence } from "../sequences/parse";
 import { EDGE_SETTINGS } from "../shell/edges";
@@ -187,7 +188,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   "desk.eris.feed.pace-stretch": {
     kind: "integer",
-    default: 90,
+    default: DEFAULT_STRETCH,
     minimum: 15,
     maximum: 480,
     description:
@@ -195,14 +196,14 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   "desk.eris.feed.pace-night": {
     kind: "string",
-    default: "23:00",
+    default: DEFAULT_NIGHT,
     pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$",
     description:
       "From when, until 05:00, Eris says once that it is late, HH:MM in 24 hours (ADR 0627).",
   },
   "desk.eris.feed.daily-limit": {
     kind: "integer",
-    default: 8,
+    default: DEFAULT_LIMIT,
     minimum: 0,
     maximum: 50,
     description:
@@ -210,7 +211,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   "desk.eris.feed.meeting-lead": {
     kind: "integer",
-    default: 10,
+    default: DEFAULT_LEAD,
     minimum: 1,
     maximum: 120,
     description: "How many minutes before a meeting Eris tells it (ADR 0625).",

@@ -37,10 +37,6 @@ const fileSize = (/** @type {number} */ n) =>
 const LABEL_WORDS = /** @type {Record<string, string>} */ ({
   "Embedded preview": "label.embeddedPreview",
 });
-export const labelWords = (/** @type {string} */ label) => {
-  const id = LABEL_WORDS[label];
-  return id ? words(id) : label;
-};
 
 /** @param {Decoded} d @param {number} size @param {{ width?: number, height?: number }} [seen] */
 export function rowsOf(d, size, seen = {}) {

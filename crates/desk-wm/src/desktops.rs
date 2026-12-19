@@ -198,11 +198,6 @@ pub fn step_from(list: &[Desktop], id: &str, step: i64) -> DesktopId {
     next.map_or_else(|| id.to_string(), |desktop| desktop.id.clone())
 }
 
-/// Whether two lists name the same desktops in the same order.
-pub fn same_list(a: &[Desktop], b: &[Desktop]) -> bool {
-    a == b
-}
-
 /// A list as stored, when it is one: unique non-empty ids, at least one desktop, at most the cap
 /// (the rest are dropped). A missing or empty name is the id.
 pub fn read_list(value: &Value) -> Option<Vec<Desktop>> {

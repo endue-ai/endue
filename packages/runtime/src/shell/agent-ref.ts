@@ -11,7 +11,7 @@ import { tabsOf } from "../surface/tree";
 import { agentName, loadCard, presenceOf, selectAgent, spaceAgents } from "../system/agents";
 import { openEndueAgent } from "../system/endue";
 import { ENDUE_AGENT_VIEW, enduePresence, facePicture, listedAgents } from "../system/endue-ids";
-import { isRunning, localPresence, selectLocalAgent } from "../system/local-agents";
+import { localPresence, selectLocalAgent } from "../system/local-agents";
 import { isLocalAgent, LOCAL_VIEW, localName } from "../system/local-ids";
 import { type Ctx, desktopId } from "./actions";
 import { h } from "./dom";
@@ -110,16 +110,6 @@ export function agentPresence(s: DeskState, ref: AgentRef): AgentPresence {
   const asked = s.tasks.some((t) => t.targetAgentId === ref.id && t.status === "input_required");
   const presence = presenceOf(agent, s.tasks);
   return presence === "working" ? "working" : asked ? "waiting" : "idle";
-}
-
-/** What it is doing now, in one line: its run's prompt or its conversation's title. */
-export function agentDoing(s: DeskState, ref: AgentRef): string | undefined {
-  if (ref.kind === "local")
-    return s.localRuns.find((r) => r.agent === ref.id && isRunning(r))?.prompt;
-  if (ref.kind === "endue")
-    return s.endue.conversations.find((c) => c.agentId === ref.id && c.activity === "active")
-      ?.title;
-  return s.tasks.find((t) => t.targetAgentId === ref.id && t.status === "working")?.goal;
 }
 
 /** The window that shows surface `view`: one whose id it is, or one with a tab of it. */

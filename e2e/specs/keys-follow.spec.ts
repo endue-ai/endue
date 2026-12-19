@@ -12,12 +12,11 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browser, expect } from "@wdio/globals";
-import { click, feed, inputState, inSurface, keyPress, shellCommand } from "../support/compositor";
+import { click, feed, inputState, inSurface, keyPress } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
-import { bodyAt, drag, drawerButtonAt, release, titleAt } from "../support/gestures";
-import { inWindowPage } from "../support/pages";
+import { bodyAt, drag, drawerButtonAt, titleAt } from "../support/gestures";
 import { DESK_PAGE, talk } from "../support/talk";
 import { deskNow, inUse, openApps, rectOf, run, windowNow, windowUntil } from "../support/windows";
 
@@ -84,25 +83,6 @@ async function pressInto(id: string, host: string): Promise<void> {
   const at = bodyAt(rectOf(w));
   await click([at.x, at.y]);
   await holds(async () => (await focused()) === host, `a press in ${id} left it without the keys`);
-}
-
-/**
- * App surfaces other than `own` that lie under window `w`'s body at x, each with a y where they
- * do: what a press there would reach if the window let it through.
- */
-async function surfacesUnder(
-  x: number,
-  w: { y: number; h: number },
-  own: string,
-): Promise<Array<[string, number]>> {
-  type Placed = { rect: number[] | null };
-  const { surfaces } = await shellCommand<{ surfaces: Record<string, Placed> }>("compositor_stats");
-  return Object.entries(surfaces).flatMap(([host, { rect }]): Array<[string, number]> => {
-    const [left = 0, top = 0, width = 0, height = 0] = rect ?? [];
-    const y = Math.max(top, w.y + 60) + 10;
-    const lies = x > left && x < left + width && y < Math.min(top + height, w.y + w.h - 10);
-    return host !== own && host.startsWith("main.endue-") && lies ? [[host, y]] : [];
-  });
 }
 
 /** The surfaces the windows show, by host: the keys may be with none of them but the one in use. */

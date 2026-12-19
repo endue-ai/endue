@@ -127,17 +127,3 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
     dialog.remove();
   };
 }
-
-/** The same command is reachable from the palette, Eris, or her agents menu in the talk line. */
-export function helpersButton(ctx: ShellCtx) {
-  return h(
-    "button",
-    {
-      class: "menu-item",
-      type: "button",
-      "data-key": "eris-helpers",
-      onClick: () => void ctx.runtime.commands.run(HELPERS),
-    },
-    erisText(ctx.store.get().lang, "helpers.show"),
-  );
-}

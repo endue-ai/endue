@@ -259,15 +259,6 @@ export class Voice {
   }
 }
 
-/** The ring a wave front is on: where |displacement| peaks. For tests and the render digest. */
-export function peakRing(frame: Pick<RingFrame, "disp">): number {
-  let best = 0;
-  frame.disp.forEach((d, k) => {
-    if (Math.abs(d) > Math.abs(frame.disp[best] ?? 0)) best = k;
-  });
-  return best;
-}
-
 /** The user's bands: the host's capture, or the turn's own ear where it is louder. */
 export function louder(host: Bands, heard: Bands): number[] {
   return Array.from({ length: 9 }, (_, k) => Math.max(host[k] ?? 0, heard[k] ?? 0));

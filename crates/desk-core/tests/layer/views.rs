@@ -105,20 +105,6 @@ pub fn rewrite_manifest(dir: &Path, text: &str) {
     fs::rename(staged, dir.join("app.json")).unwrap();
 }
 
-/// The next `count` view.changed deliveries, as a set of (recipients, id, change).
-pub fn next_changes(desk: &Desk, count: usize) -> BTreeSet<(String, String, String)> {
-    (0..count)
-        .map(|_| {
-            let (to, data) = desk.wait_for("view.changed");
-            let (id, change) = (
-                data["id"].as_str().unwrap(),
-                data["change"].as_str().unwrap(),
-            );
-            (to.unwrap().join(","), id.to_owned(), change.to_owned())
-        })
-        .collect()
-}
-
 pub fn set(changes: &[(&str, &str)]) -> BTreeSet<(String, String, String)> {
     changes
         .iter()

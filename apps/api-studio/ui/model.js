@@ -197,12 +197,6 @@ export function methodClass(/** @type {string} */ method) {
   return METHODS.some((known) => known.toLowerCase() === m) ? m : "other";
 }
 
-/** A method's short form for narrow places: DELETE → DEL, OPTIONS → OPT. */
-export function methodShort(/** @type {string} */ method) {
-  const short = /** @type {Record<string, string>} */ ({ DELETE: "DEL", OPTIONS: "OPT" });
-  return short[method] ?? method;
-}
-
 /** The pairs that count: switched on, with a name. @param {Pair[]} list */
 export function active(list) {
   return list.filter((p) => p.on && p.key.trim() !== "");

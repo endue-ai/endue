@@ -5,7 +5,7 @@
  * pointer where the hand points, and anything else is a desk command run with `args`. An empty
  * action takes the gesture's default away. The settings' hands section writes the personal list.
  */
-import { CONTINUOUS, GESTURES, type Gesture, isGesture } from "./types";
+import { CONTINUOUS, type Gesture, isGesture } from "./types";
 
 export const HANDS_ENABLED = "desk.hands.enabled";
 export const HANDS_BINDINGS = "desk.hands.bindings";
@@ -108,6 +108,3 @@ export function rebind(
   if (same) return rest;
   return [...rest, args === undefined ? { gesture, action } : { gesture, action, args }];
 }
-
-/** Every gesture, in the table's order, for the settings. */
-export const ALL_GESTURES: readonly Gesture[] = GESTURES;

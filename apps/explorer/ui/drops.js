@@ -289,13 +289,11 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     if (answer === null) return "none";
     /** @type {string[]} */
     const placed = [];
-    let wanted = 0;
     /** Why a copy failed: said after what went before it is listed again. */
     let failed;
     for (const file of files) {
       const clash = taken.has(file.name);
       if (clash && answer === "skip") continue;
-      wanted++;
       // Keep both: the copy gets a name of its own, which docker cp writes it under.
       const name = clash && answer === "keep" ? freeName(file.name, taken) : file.name;
       taken.add(name);

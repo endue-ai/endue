@@ -20,11 +20,3 @@ export function portUrl(port) {
   const host = any ? "localhost" : port.ip.includes(":") ? `[${port.ip}]` : port.ip;
   return `${TLS.has(port.container) ? "https" : "http"}://${host}:${port.host}/`;
 }
-
-/** Whether a URL is one this app made for a port: http(s), a host, a port, nothing else. */
-export function isPortUrl(/** @type {unknown} */ value) {
-  return (
-    typeof value === "string" &&
-    /^https?:\/\/(localhost|\d{1,3}(\.\d{1,3}){3}|\[[0-9a-fA-F:]+\]):\d{1,5}\/$/.test(value)
-  );
-}

@@ -86,16 +86,5 @@ export function withFolders(entries) {
   return [...byPath.values()];
 }
 
-/** An archive with details only: nothing to list or read. @param {string} format @param {Detail[]} details @param {string} note */
-export function detailsOnly(format, details, note) {
-  return /** @type {Archive} */ ({
-    format,
-    entries: [],
-    details,
-    note,
-    read: () => Promise.reject(new Error(note)),
-  });
-}
-
 /** A detail row. @param {string} label @param {unknown} value */
 export const row = (label, value) => ({ label, value: String(value) });

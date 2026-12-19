@@ -130,10 +130,3 @@ export async function eraseMetrics(ctx: MetricsCtx): Promise<void> {
   for (const listener of kept.listeners) listener();
   await saveMetrics(ctx);
 }
-
-/** Hear every change to the desk's tally; answers what stops it. */
-export function onMetrics(ctx: MetricsCtx, listener: () => void): () => void {
-  const kept = keptOf(ctx);
-  kept.listeners.add(listener);
-  return () => kept.listeners.delete(listener);
-}

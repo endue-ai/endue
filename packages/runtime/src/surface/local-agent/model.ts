@@ -46,13 +46,6 @@ export function ago(lang: Lang, at: string | undefined, now: number): string {
   return localText(lang, "daysAgo", { n: Math.floor(hours / 24) });
 }
 
-/** The line under a session's title: folder · branch · when. */
-export function sessionMeta(lang: Lang, session: LocalAgentSession, now: number): string {
-  return [folderOf(session.cwd), session.branch, ago(lang, session.updatedAt, now)]
-    .filter(Boolean)
-    .join(" · ");
-}
-
 /** A session's title, or its id's start when its program gave none and nobody asked anything. */
 export const titleOf = (session: LocalAgentSession) =>
   session.title.trim() || session.id.slice(0, 8);

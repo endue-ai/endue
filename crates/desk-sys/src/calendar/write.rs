@@ -123,10 +123,3 @@ pub(crate) fn read_only(calendar: &str) -> Error {
 pub(crate) fn no_entry(id: &str) -> Error {
     Error::new(ErrorCode::NotFound, format!("no event or reminder {id}"))
 }
-
-impl Change {
-    /// Whether it deletes an event or a reminder.
-    pub fn is_deletion(&self) -> bool {
-        matches!(self, Self::DeleteEvent { .. } | Self::DeleteReminder { .. })
-    }
-}

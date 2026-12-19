@@ -25,7 +25,6 @@ import { Said, spoken, t, worded } from "./words.js";
  *   opened from (none for the file itself)
  */
 
-export const NOT_ARCHIVE = "This is not an archive, package or disk image that Archives reads.";
 const NOT_ARCHIVE_SAID = new Said("sentence.notArchive");
 
 const aborted = (/** @type {unknown} */ error) =>

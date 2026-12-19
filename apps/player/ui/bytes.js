@@ -112,12 +112,6 @@ export const utf16 = (bytes, little = true) => {
   return new TextDecoder(little ? "utf-16le" : "utf-16be").decode(bytes);
 };
 
-/** Text up to the first NUL, and what is left of a string field. */
-export const trimNul = (/** @type {string} */ text) => {
-  const nul = text.indexOf("\0");
-  return (nul < 0 ? text : text.slice(0, nul)).trim();
-};
-
 /** @param {string} text */
 export function fromBase64(text) {
   const binary = atob(text.replace(/\s+/g, ""));
