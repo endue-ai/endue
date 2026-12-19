@@ -9,7 +9,6 @@ mod support;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use desk_bridge::{LocalAgentAccess, LocalAgentId, ProcSpawnParams};
 use desk_confine::Decision;
@@ -326,7 +325,9 @@ fn the_desks_ask_for_an_agents_invocation_is_that_agents_run() {
 }
 
 /// Wait until `what` holds.
+#[cfg(target_os = "macos")]
 fn until(why: &str, mut what: impl FnMut() -> bool) {
+    use std::time::{Duration, Instant};
     let start = Instant::now();
     while !what() {
         assert!(start.elapsed() < Duration::from_secs(20), "{why}");
@@ -335,6 +336,7 @@ fn until(why: &str, mut what: impl FnMut() -> bool) {
 }
 
 /// Eris's read-only `agents.ask` of the script, in `~/Documents`, reading `path`: how it ended.
+#[cfg(target_os = "macos")]
 fn agent_ask(core: &Core, path: &Path) -> Value {
     let manage = json!({ "permission": "agents:manage" });
     let ask = json!({ "agent": "claude", "prompt": format!("read:{}", path.display()),

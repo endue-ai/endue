@@ -12,6 +12,8 @@ use crate::volumes::Volume;
 use crate::{Error, ErrorCode};
 
 const DISKUTIL: &str = "/usr/sbin/diskutil";
+// Only `MacVolumes::info` runs it, so only a macOS build holds it.
+#[cfg(target_os = "macos")]
 const PLUTIL: &str = "/usr/bin/plutil";
 const OSASCRIPT: &str = "/usr/bin/osascript";
 /// Where macOS mounts every disk but the startup one.
