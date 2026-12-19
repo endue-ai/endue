@@ -1,8 +1,7 @@
 # endue.computer
 
 Eris uses your computer (ADR 0123). The app offers her computer-use tools as agent commands
-(ADR 0088), which she runs in her agentic loop (ADR 0089), and it holds the Computer page: what macOS
-allows, the apps she may operate, Stop and what she did lately. Off until the person opens it.
+(ADR 0088), which she runs in her agentic loop (ADR 0089), and it holds the Computer page: what macOS allows, the apps she may operate, Stop and what she did lately. Off until the person opens it.
 
 ## Tools
 
@@ -14,6 +13,7 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | `endue.computer.apps` | `apps.list` | the running apps; reads only |
 | `endue.computer.click` | `input.click`, or `ax.perform` for an element | answers where it pressed in the window (ADR 0792) |
 | `endue.computer.type` / `keys` / `scroll` | `input.type` / `input.keys` / `input.scroll` | typing answers the field she last pressed |
+| `endue.computer.fill` | `ax.set` | a field's text by its element, behind the person's window too; undo `unfill` (ADR 0826) |
 | `endue.computer.move` / `drag` | `input.move` / `input.drag` | points on the screen |
 | `endue.computer.quit` / `hide` | `apps.quit` / `apps.hide` | quit always asks; hide never (ADR 0662) |
 | `endue.computer.volumes` / `eject` / `empty-trash` | `volumes.list` / `volumes.eject` / `trash.empty` | disks (reads only), eject with no card; emptying the Trash is irreversible, asked every time |

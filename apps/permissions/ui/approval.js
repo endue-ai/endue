@@ -37,7 +37,7 @@ const ACTIONS = {
   "computer.input.type": ["approval.title.type", "approval.action.type"],
   "computer.input.keys": ["approval.title.keys", "approval.action.keys"],
   "computer.ax.perform": ["approval.title.ax", "approval.action.ax"],
-  // A field's text put in without the keyboard, also behind the person's window (ADR 0824).
+  // A field's text put in without the keyboard, also behind the person's window (ADR 0826).
   "computer.ax.set": ["approval.title.fill", "approval.action.fill"],
   "computer.apps.launch": ["approval.title.launch", "approval.action.launch"],
   "computer.apps.activate": ["approval.title.activate", "approval.action.activate"],
@@ -180,7 +180,7 @@ function said(data, t) {
   return { ...preview, text: t("approval.offline") };
 }
 
-/** How the core starts the preview of an act that borrows the person's hands (ADR 0824). */
+/** How the core starts the preview of an act that borrows the person's hands (ADR 0826). */
 const BORROW = "borrow your mouse and keyboard: ";
 
 /**

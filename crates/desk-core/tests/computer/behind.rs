@@ -1,4 +1,4 @@
-//! Working behind the person (ADR 0824): an element's text is set without the keyboard or the
+//! Working behind the person (ADR 0826): an element's text is set without the keyboard or the
 //! pointer in an app that is not in front; while the person works, an agent's click, typing or keys
 //! borrows their hands only on a card, and a yes lends them for a while; an act in an app behind
 //! says so on `computer.activity`, and a window that is mostly covered is pictured for the runtime.

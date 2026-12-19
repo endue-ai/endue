@@ -4,7 +4,7 @@
 //! newer than `Hands::still` is the person's: the event waits until they have let go for `still`.
 //! A button or key the act holds would mix with theirs, so then the act stops instead, and so
 //! does a wait longer than `Hands::give_up`. A computer that cannot say when input came never
-//! waits. `busy` tells by the same rule whether the person worked within a span (ADR 0824).
+//! waits. `busy` tells by the same rule whether the person worked within a span (ADR 0826).
 
 use std::time::Duration;
 
@@ -103,7 +103,7 @@ impl Control {
         Ok(())
     }
 
-    /// Whether the person is working now (ADR 0824): their own keyboard or pointer input came
+    /// Whether the person is working now (ADR 0826): their own keyboard or pointer input came
     /// within `within`, as `touched` tells it. `None` where the computer cannot say when input came.
     pub fn busy(&self, within: Duration) -> Option<bool> {
         let age = self.computer.input_age().ok()?;

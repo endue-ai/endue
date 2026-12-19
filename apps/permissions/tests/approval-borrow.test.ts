@@ -1,4 +1,4 @@
-// Working behind the person (ADR 0824): an agent putting text into a field without the keyboard has
+// Working behind the person (ADR 0826): an agent putting text into a field without the keyboard has
 // a card of its own, and a card that borrows the person's mouse and keyboard says so in their
 // language, its preview the act alone.
 import { describe, expect, it } from "vitest";

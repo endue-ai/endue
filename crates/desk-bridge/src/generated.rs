@@ -10265,7 +10265,7 @@ pub struct ComputerAxPerformParams {
 /// Result of computer.ax.perform: the element as it was before.
 pub type ComputerAxPerformResult = ComputerDone;
 
-/// Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0824): invalid_params when its value cannot be set.
+/// Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0826): invalid_params when its value cannot be set.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerAxSetRequest {
@@ -10700,7 +10700,7 @@ pub enum ComputerActivityState {
     Resumed,
 }
 
-/// Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0824).
+/// Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0826).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerActivityData {
@@ -10718,7 +10718,7 @@ pub struct ComputerActivityData {
     pub behind: Option<bool>,
 }
 
-/// Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0824). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds.
+/// Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0826). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerBehindData {

@@ -1,5 +1,5 @@
 //! What the person sees of the computer's use (ADR 0123): `computer.activity` for the banner (with
-//! `behind` for an act in an app that is not in front, ADR 0824), and
+//! `behind` for an act in an app that is not in front, ADR 0826), and
 //! every act of an agent on its run (ADR 0100) with a screenshot of the main display after it, kept
 //! as a PNG in the screenshots folder (the newest `MAX_SHOTS`). The run's `raw.computer.steps`
 //! holds the steps, its body says them in words, and its deep link opens the latest screenshot.

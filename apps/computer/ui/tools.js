@@ -139,7 +139,7 @@ export function createTools(bridge, scopes) {
         throw new Error(`${args.app} is not running. Open it first.`);
       const root = found ? { root: { pid: found.pid, path: [] } } : {};
       const tree = await see("computer.ax.tree", { ...root, depth: args.depth ?? 8, nodes: 300 });
-      // An app behind the person's is pictured through its own window (ADR 0824).
+      // An app behind the person's is pictured through its own window (ADR 0826).
       const behind = found && !found.active ? { behind: true, hint: BEHIND_HINT } : {};
       const answer = {
         app: tree.app
