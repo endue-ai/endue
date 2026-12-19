@@ -195,3 +195,26 @@ impl SizeRect for Rect {
         Rect::new(0.0, 0.0, self.width, self.height)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_window_owned_by_this_process_is_refused_before_ax_lookup() {
+        let window = Window {
+            id: 1,
+            pid: i32::try_from(std::process::id()).unwrap(),
+            app: String::new(),
+            bundle_id: None,
+            title: None,
+            bounds: Rect::default(),
+            layer: 0,
+            on_screen: true,
+            alpha: 1.0,
+        };
+        let error = element_of(&window).unwrap_err();
+        assert_eq!(error.code, ErrorCode::PermissionDenied);
+        assert!(error.message.contains("other apps"), "{error:?}");
+    }
+}
