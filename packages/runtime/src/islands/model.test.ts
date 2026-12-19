@@ -1,6 +1,7 @@
 // Her work's islands as the desk shows them (ADR 0800): which lines of her work are islands, what
 // each card says, and when an ended one goes.
 import { describe, expect, it } from "vitest";
+import type { Helper } from "../eris/delegation";
 import { emptyState } from "../shell/state";
 import { helper, row, task, tr, win } from "./fixtures";
 import { islandsOf, LINGER_MS, nextChange, waitingWindows } from "./model";
@@ -135,6 +136,37 @@ describe("her work's islands", () => {
     // The desk draws again when it goes.
     expect(nextChange(without, 12_000)).toBe(10_000 + LINGER_MS);
     expect(nextChange(without, 10_000 + LINGER_MS)).toBeUndefined();
+  });
+
+  it("keeps an island a minute after its handed work ended, however long after her turn", () => {
+    const s = {
+      ...desk(["notes"]),
+      erisTasks: [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })],
+      helpers: [helper("h1", { state: "done" as const, endedAt: 200_000 })],
+    };
+    expect(islandsOf(s, tr, 200_000 + LINGER_MS - 1)).toMatchObject([{ status: "done" }]);
+    expect(islandsOf(s, tr, 200_000 + LINGER_MS)).toEqual([]);
+    expect(nextChange(s, 200_000)).toBe(200_000 + LINGER_MS);
+    // While the work goes, nothing changes by time alone.
+    const going = { ...s, helpers: [helper("h1")] };
+    expect(nextChange(going, 200_000)).toBeUndefined();
+  });
+
+  it("says an island failed when its handed work failed, though her turn ended well", () => {
+    const line = [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })];
+    const ended = (helpers: Helper[]) => ({ ...desk(["notes"]), erisTasks: line, helpers });
+    const done = helper("h1", { state: "done" as const, endedAt: 900 });
+    const failed = helper("h2", { state: "failed" as const, text: "No network", endedAt: 900 });
+    expect(islandsOf(ended([done, failed]), tr, 1_000)).toMatchObject([{ status: "failed" }]);
+    expect(islandsOf(ended([done]), tr, 1_000)).toMatchObject([{ status: "done" }]);
+    // Work handed over from what failed, that then ended well, is what the island says.
+    const over = helper("h3", {
+      batch: "b2",
+      state: "done" as const,
+      endedAt: 950,
+      follows: { task: "h2", how: "hand" as const },
+    });
+    expect(islandsOf(ended([over, done, failed]), tr, 1_000)).toMatchObject([{ status: "done" }]);
   });
 
   it("says on its row that she closed a place's window, and counts what she closed (ADR 0802)", () => {
