@@ -52,8 +52,7 @@ describe("her acks", () => {
       })),
     };
     const play = vi.fn((_format: string, _data: string, _text: string) => speech());
-    const local = vi.fn(() => speech());
-    const voice = ackVoice({ host, on: () => true, local, play, storage: kept, random: () => 0 });
+    const voice = ackVoice({ host, on: () => true, play, storage: kept, random: () => 0 });
     // Nothing kept yet: no ack, and the acks are fetched in the background.
     expect(voice.say("ko")).toBeNull();
     await vi.waitFor(() => expect(kept.data.size).toBe(ACK_COUNT));
@@ -66,19 +65,25 @@ describe("her acks", () => {
     expect(data).toBe(`clip:${text}`);
     expect(acks("ko")).toContain(text);
     expect(host.speech).toHaveBeenCalledTimes(ACK_COUNT);
-    expect(local).not.toHaveBeenCalled();
 
     // After a restart the kept acks are read back, not fetched.
-    const again = ackVoice({ host, on: () => true, local, play, storage: kept });
+    const again = ackVoice({ host, on: () => true, play, storage: kept });
     await again.warm("ko");
     expect(host.speech).toHaveBeenCalledTimes(ACK_COUNT);
     expect(again.say("ko")).not.toBeNull();
   });
 
-  it("with the desk's own voice, says the ack as it is", () => {
-    const local = vi.fn((_text: string, _lang: string) => speech());
-    const voice = ackVoice({ on: () => false, local, play: () => null });
-    expect(voice.say("en")).not.toBeNull();
-    expect(acks("en")).toContain(local.mock.calls[0]?.[0]);
+  it("while endue AI does not speak for her, there is no ack in any other voice (ADR 0827)", () => {
+    const play = vi.fn(() => speech());
+    const host: CloudVoiceHost = {
+      ready: vi.fn(async () => true),
+      dictate: vi.fn(async () => ({ ok: true as const, text: "" })),
+      speech: vi.fn(async () => ({ ok: true as const, format: "mp3", data: "clip" })),
+    };
+    expect(ackVoice({ host, on: () => false, play }).say("en")).toBeNull();
+    expect(ackVoice({ on: () => true, play }).say("ko")).toBeNull();
+    expect(ackVoice({ host, on: () => true, play }).say("ja")).toBeNull();
+    expect(play).not.toHaveBeenCalled();
+    expect(host.speech).not.toHaveBeenCalled();
   });
 });

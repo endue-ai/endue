@@ -1,12 +1,11 @@
 // Her local and system voices through the desk's own output (#1484, ADR 0759): the shell's pieces
-// play as one line there, so the person can cut in on these voices too, and the cut reaches whoever
-// said the line through the reply voice, the line queue and endue AI's fallback.
-import { describe, expect, it, vi } from "vitest";
-import { cloudVoices } from "./cloud-voice";
-import { type ErisVoiceHost, replyVoice } from "./local-voice";
-import { queueOf } from "./speech-queue";
+// play as one line there, so the person can cut in on these voices too. Since ADR 0827 none of her
+// lines is made that way: endue AI is her only voice.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CloudVoiceHost } from "./cloud-voice";
+import { type ErisVoiceHost, erisVoices } from "./local-voice";
 import type { Speech } from "./talk-types";
-import type { CutSpeech, VoiceOutHost, VoicePlayed } from "./voice-out";
+import type { VoiceOutHost, VoicePlayed } from "./voice-out";
 import { type Piece, pipedLine } from "./voice-piped";
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -160,108 +159,30 @@ describe("a line of her local voice through the desk", () => {
   });
 });
 
-/** A host whose lines the test cuts: each `speak` is a cut-able line, or fails. */
-function cutHost(cuts: boolean) {
-  const lines: { text: string; cut(heard: string): void }[] = [];
-  const speak = vi.fn((text: string): CutSpeech => {
-    let end: () => void = () => {};
-    const listeners: ((heard: string) => void)[] = [];
-    const done = new Promise<void>((resolve) => {
-      end = resolve;
-    });
-    lines.push({
-      text,
-      cut: (heard) => {
-        for (const listener of listeners) listener(heard);
-        end();
-      },
-    });
-    return { done, stop: () => end(), onCut: (listener) => listeners.push(listener) };
-  });
-  const host = {
-    status: vi.fn(),
-    choose: vi.fn(),
-    later: vi.fn(),
-    retry: vi.fn(),
-    speak,
-    ...(cuts ? { cuts: true } : {}),
-  } as unknown as ErisVoiceHost;
-  return { host, speak, lines };
-}
-
-describe("a cut on her local voice reaches whoever said the line", () => {
-  it("the reply voice can be cut in on only where the host's lines can", async () => {
-    const plain = replyVoice(cutHost(false).host)("안녕", "ko");
-    expect(plain?.onCut).toBeUndefined();
-
-    const { host, lines, speak } = cutHost(true);
-    const line = replyVoice(host)("오늘 일정을 알려 드릴게요.", "ko");
-    const heard: string[] = [];
-    line?.onCut?.((words) => heard.push(words));
-    lines[0]?.cut("잠깐 그거 말고");
-    await line?.done;
-    expect(heard).toEqual(["잠깐 그거 말고"]);
-    expect(speak).toHaveBeenCalledOnce();
+describe("her lines never become a line of her local voice (ADR 0827)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
-  it("a cut ends a streamed reply on her local voice, and nothing after it is said", async () => {
-    expect(queueOf(() => null).onCut).toBeUndefined();
-    const { host, lines } = cutHost(true);
-    const say = replyVoice(host);
-    const queue = queueOf((text) => say(text, "ko"), true);
-    const heard: string[] = [];
-    queue.onCut?.((words) => heard.push(words));
-    queue.push("첫 문장.");
-    await flush();
-    queue.push("둘째 문장.");
-    lines[0]?.cut("내일 일정");
-    await queue.done;
-    await flush();
-    expect(heard).toEqual(["내일 일정"]);
-    expect(lines.map((l) => l.text)).toEqual(["첫 문장."]);
-  });
-
-  it("with endue AI off, her local voice's reply passes the cut on as endue AI's would", async () => {
-    const { host, lines } = cutHost(true);
-    const voices = cloudVoices({
-      on: () => false,
-      local: replyVoice(host),
-      localCuts: true,
-    });
-    const reply = voices.reply("오늘은 맑아요.", "ko");
-    // A whole reply goes straight to the desk's voice, which can be cut in on.
-    const heard: string[] = [];
-    reply?.onCut?.((words) => heard.push(words));
-    lines[0]?.cut("고마워 그만");
-    expect(heard).toEqual(["고마워 그만"]);
-    const queue = voices.queue("ko");
-    const cut: string[] = [];
-    queue.onCut?.((words) => cut.push(words));
-    queue.push("하나.");
-    await flush();
-    lines[1]?.cut("멈춰");
-    await queue.done;
-    expect(cut).toEqual(["멈춰"]);
-  });
-
-  it("endue AI's reply handed to her local voice after a miss can be cut in on there", async () => {
-    const { host, lines } = cutHost(true);
-    const voices = cloudVoices({
-      host: {
-        ready: async () => true,
-        dictate: async () => ({ ok: false, reason: "failed" }),
-        speech: async () => ({ ok: false, reason: "failed" }),
-      },
-      on: () => true,
-      local: replyVoice(host),
-      localCuts: true,
-    });
-    const reply = voices.reply("첫 문장입니다. 둘째 문장입니다.", "ko");
-    const heard: string[] = [];
-    reply?.onCut?.((words) => heard.push(words));
-    await vi.waitFor(() => expect(lines).toHaveLength(1));
-    lines[0]?.cut("잠깐만");
+  it("a reply endue AI fails, or one with endue AI off, makes no line of the shell's", async () => {
+    vi.useFakeTimers();
+    const { out } = output();
+    const speak = vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() }));
+    const failing: CloudVoiceHost = {
+      ready: async () => true,
+      dictate: async () => ({ ok: false, reason: "failed" }),
+      speech: async () => ({ ok: false, reason: "failed" }),
+    };
+    // A host whose lines play through the desk and can be cut in on: the shell's piped voice.
+    const host = { status: vi.fn(), choose: vi.fn(), later: vi.fn(), retry: vi.fn(), speak };
+    const piped = { ...host, cuts: true, cloud: failing } as unknown as ErisVoiceHost;
+    const reply = erisVoices(piped, () => undefined, undefined, out).aloud("하나. 둘.", "ko");
+    expect(reply?.onCut).toBeTypeOf("function");
+    await vi.advanceTimersByTimeAsync(2_000);
     await reply?.done;
-    expect(heard).toEqual(["잠깐만"]);
+    const off = { ...host, cuts: true } as unknown as ErisVoiceHost;
+    expect(erisVoices(off, () => undefined, undefined, out).aloud("하나.", "ko")).toBeNull();
+    expect(speak).not.toHaveBeenCalled();
+    expect(out.play).not.toHaveBeenCalled();
   });
 });

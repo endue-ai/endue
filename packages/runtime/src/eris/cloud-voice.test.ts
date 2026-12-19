@@ -1,6 +1,6 @@
 // Eris spoken through endue AI while signed in (ADR 0515): her reply goes sentence by sentence, the
-// next one fetched while one plays; any miss (closed, failed, slow) hands the rest to the desk's
-// own voice, and a stop ends it at once.
+// next one fetched while one plays, and a stop ends it at once. endue AI is her only voice
+// (ADR 0827): a sentence it does not say stays as soul text, and no voice of the desk's says it.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type CloudSpoken,
@@ -79,11 +79,9 @@ describe("cloudReply", () => {
     const { host, asked, give } = cloud();
     const played: string[] = [];
     const clips: ReturnType<typeof clip>[] = [];
-    const local = vi.fn(() => clip().speech);
     const speak = cloudReply({
       host,
       on: () => true,
-      local,
       play: (_format, data) => {
         played.push(data);
         const c = clip();
@@ -112,102 +110,144 @@ describe("cloudReply", () => {
     clips[2]?.end();
     await speech?.done;
     expect(played).toEqual(["clip-0", "clip-1", "clip-2"]);
-    expect(local).not.toHaveBeenCalled();
   });
 
-  it("hands the rest to the desk's voice after a miss", async () => {
-    const said = clip();
-    const local = vi.fn(() => said.speech);
-    const speak = cloudReply({
-      host: cloud(async (_text, seq) =>
-        seq === 0
-          ? { ok: true, format: "mp3", data: "a" }
-          : { ok: false, reason: "failed" as const },
-      ).host,
-      on: () => true,
-      local,
-      play: () => ({ done: Promise.resolve(), stop: () => {} }),
+  it("asks for a failed sentence once more, and plays it in her voice when it comes", async () => {
+    let failures = 1;
+    const { host, asked } = cloud(async (_text, seq) => {
+      if (seq === 1 && failures-- > 0) return { ok: false, reason: "failed" as const };
+      return { ok: true, format: "mp3", data: `clip-${seq}` };
     });
-    const speech = speak("One. Two. Three.", "en");
-    await vi.waitFor(() => expect(local).toHaveBeenCalledWith("Two. Three.", "en"));
-    said.end();
-    await speech?.done;
-  });
-
-  it("hands the rest to the desk's voice when endue AI is slow", async () => {
-    vi.useFakeTimers();
-    const said = clip();
-    const local = vi.fn(() => said.speech);
-    const { host } = cloud();
-    const speak = cloudReply({ host, on: () => true, local, play: () => clip().speech });
-    const speech = speak("하나. 둘.", "ko");
-    await vi.advanceTimersByTimeAsync(SPEECH_DEADLINE_MS + 1);
-    expect(local).toHaveBeenCalledWith("하나. 둘.", "ko");
-    said.end();
-    await speech?.done;
-  });
-
-  it("a closed voice rests endue AI for the next replies", async () => {
-    const local = vi.fn(() => ({ done: Promise.resolve(), stop: () => {} }));
-    const { host } = cloud(async () => ({ ok: false, reason: "closed" as const }));
-    const speak = cloudReply({ host, on: () => true, local, play: () => clip().speech });
-    await speak("One.", "en")?.done;
-    await speak("Two.", "en")?.done;
-    expect(host.speech).toHaveBeenCalledTimes(1);
-    expect(local).toHaveBeenCalledTimes(2);
-  });
-
-  it("a line endue AI began or missed in passing goes on in the voice standing in for hers (ADR 0773)", async () => {
-    const own = vi.fn(() => clip().speech);
-    const near = vi.fn((_text: string, _lang: TalkLang) => ({
-      done: Promise.resolve(),
-      stop: () => {},
-    }));
-    const failing = cloud(async (_text, seq) =>
-      seq === 0 ? { ok: true, format: "mp3", data: "a" } : { ok: false, reason: "failed" as const },
-    );
-    const played = () => ({ done: Promise.resolve(), stop: () => {} });
-    await cloudReply({
-      host: failing.host,
+    const played: string[] = [];
+    const speech = cloudReply({
+      host,
       on: () => true,
-      local: own,
-      standIn: near,
-      play: played,
-    })("One. Two.", "en")?.done;
-    expect(near).toHaveBeenCalledWith("Two.", "en");
-    // Slow from the first sentence: the same.
-    const slow = cloud(async () => ({ ok: false, reason: "timeout" as const }));
-    await cloudReply({ host: slow.host, on: () => true, local: own, standIn: near, play: played })(
-      "하나.",
-      "ko",
-    )?.done;
-    expect(near).toHaveBeenCalledWith("하나.", "ko");
-    expect(own).not.toHaveBeenCalled();
+      play: (_format, data) => {
+        played.push(data);
+        return { done: Promise.resolve(), stop: () => {} };
+      },
+    })("One. Two. Three.", "en");
+    await speech?.done;
+    expect(played).toEqual(["clip-0", "clip-1", "clip-2"]);
+    // The next sentence is fetched while the failed one is asked for again.
+    expect(asked.map((a) => a.seq)).toEqual([0, 1, 2, 1]);
   });
 
-  it("closed or signed out, the desk's own voice says it, and the voices rest", async () => {
-    const own = vi.fn((_text: string, _lang: TalkLang) => ({
-      done: Promise.resolve(),
-      stop: () => {},
-    }));
-    const near = vi.fn(() => clip().speech);
+  it("a sentence endue AI still does not say stays as soul text while it is read, then she goes on", async () => {
+    const { host, asked } = cloud(async (_text, seq) =>
+      seq === 1 ? { ok: false, reason: "failed" as const } : { ok: true, format: "mp3", data: "a" },
+    );
+    const waits: number[] = [];
+    const played = vi.fn(() => ({ done: Promise.resolve(), stop: () => {} }));
+    const speech = cloudReply({
+      host,
+      on: () => true,
+      play: played,
+      now: () => 0,
+      wait: async (ms) => void waits.push(ms),
+    })("One. Two. Three.", "en");
+    const begins: [number, string, boolean][] = [];
+    speech?.onBegin?.((i, text, exact) => begins.push([i, text, exact]));
+    await speech?.done;
+    // Asked once more, then shown: the third sentence is endue AI's again.
+    expect(asked.map((a) => a.seq)).toEqual([0, 1, 2, 1]);
+    expect(played).toHaveBeenCalledTimes(2);
+    expect(begins).toEqual([
+      [0, "One.", true],
+      [1, "Two.", false],
+      [2, "Three.", true],
+    ]);
+    expect(waits).toEqual(["Two.".length * 62]);
+  });
+
+  it("a slow sentence is not asked again: it shows as text, and the reply goes on in her voice", async () => {
+    vi.useFakeTimers();
+    const { host, asked, give } = cloud();
+    const played: string[] = [];
+    const speech = cloudReply({
+      host,
+      on: () => true,
+      play: (_format, data) => {
+        played.push(data);
+        return { done: Promise.resolve(), stop: () => {} };
+      },
+    })("하나. 둘.", "ko");
+    give(1);
+    await vi.advanceTimersByTimeAsync(SPEECH_DEADLINE_MS + 1);
+    await vi.advanceTimersByTimeAsync("하나.".length * 140);
+    await speech?.done;
+    expect(played).toEqual(["clip-1"]);
+    expect(asked.map((a) => a.seq)).toEqual([0, 1]);
+  });
+
+  it("a clip that will not play leaves its sentence as text, read before the next plays", async () => {
+    const waits: number[] = [];
+    const { host } = cloud(async (_text, seq) => ({ ok: true, format: "mp3", data: `${seq}` }));
+    const played: string[] = [];
+    await cloudReply({
+      host,
+      on: () => true,
+      now: () => 0,
+      wait: async (ms) => void waits.push(ms),
+      play: (_format, data) => {
+        played.push(data);
+        if (data === "0") return null;
+        if (data === "1") return { done: Promise.reject(Error("no")), stop: () => {} };
+        return { done: Promise.resolve(), stop: () => {} };
+      },
+    })("One. Two. Three.", "en")?.done;
+    expect(played).toEqual(["0", "1", "2"]);
+    expect(waits).toEqual(["One.".length * 62, "Two.".length * 62]);
+  });
+
+  it("closed or signed out, the rest of her lines are soul text only, and endue AI rests", async () => {
     let at = 0;
-    const { host } = cloud(async () => ({ ok: false, reason: "signed_out" as const }));
-    const voices = cloudVoices({ host, on: () => true, local: own, standIn: near, now: () => at });
+    const { host } = cloud(async (_text, seq) =>
+      seq === 0
+        ? { ok: true, format: "mp3", data: "a" }
+        : { ok: false, reason: "signed_out" as const },
+    );
+    const play = vi.fn(() => ({ done: Promise.resolve(), stop: () => {} }));
+    const voices = cloudVoices({ host, on: () => true, play, now: () => at, wait: async () => {} });
     expect(voices.resting()).toBe(false);
-    await voices.reply("One.", "en")?.done;
-    expect(own).toHaveBeenCalledWith("One.", "en");
-    expect(near).not.toHaveBeenCalled();
+    const reply = voices.reply("One. Two. Three.", "en");
+    const begins: [number, boolean][] = [];
+    reply?.onBegin?.((i, _text, exact) => begins.push([i, exact]));
+    await reply?.done;
+    expect(begins).toEqual([
+      [0, true],
+      [1, false],
+      [2, false],
+    ]);
+    // Nothing more is asked of endue AI while it rests: her next lines have no voice.
+    expect(host.speech).toHaveBeenCalledTimes(2);
     expect(voices.resting()).toBe(true);
+    expect(voices.reply("Four.", "en")).toBeNull();
+    expect(voices.queue("en")).toBeNull();
+    expect(play).toHaveBeenCalledTimes(1);
     at = 60_001;
     expect(voices.resting()).toBe(false);
+    expect(voices.reply("Five.", "en")).not.toBeNull();
+  });
+
+  it("a streamed reply that endue AI stops speaking still shows each sentence that comes", async () => {
+    const { host } = cloud(async () => ({ ok: false, reason: "closed" as const }));
+    const queue = cloudVoices({ host, on: () => true, wait: async () => {} }).queue("ko");
+    const begins: string[] = [];
+    queue?.onBegin?.((_i, text) => begins.push(text));
+    queue?.push("첫 문장.");
+    await flush();
+    queue?.push("둘째 문장.");
+    queue?.end();
+    await queue?.done;
+    expect(begins).toEqual(["첫 문장.", "둘째 문장."]);
+    expect(host.speech).toHaveBeenCalledTimes(1);
   });
 
   it("a stop ends playback and asks for nothing more", async () => {
     const { host, asked, give } = cloud();
     const playing = clip();
-    const local = vi.fn(() => clip().speech);
-    const speak = cloudReply({ host, on: () => true, local, play: () => playing.speech });
+    const speak = cloudReply({ host, on: () => true, play: () => playing.speech });
     const speech = speak("One. Two. Three.", "en");
     give(0);
     await flush();
@@ -217,17 +257,15 @@ describe("cloudReply", () => {
     give(1);
     await flush();
     expect(asked.map((a) => a.seq)).toEqual([0, 1]);
-    expect(local).not.toHaveBeenCalled();
   });
 
-  it("off, without a host, or in a language endue AI does not speak, the desk's voice says it", () => {
-    const local = vi.fn(() => clip().speech);
+  it("off, without a host, or in a language endue AI does not speak, she has no voice (ADR 0827)", () => {
     const { host } = cloud();
-    cloudReply({ host, on: () => false, local })("One.", "en");
-    cloudReply({ on: () => true, local })("One.", "en");
-    cloudReply({ host, on: () => true, local })("こんにちは。", "ja" as TalkLang);
+    expect(cloudReply({ host, on: () => false })("One.", "en")).toBeNull();
+    expect(cloudReply({ on: () => true })("One.", "en")).toBeNull();
+    expect(cloudReply({ host, on: () => true })("こんにちは。", "ja" as TalkLang)).toBeNull();
+    expect(cloudVoices({ host, on: () => false }).queue("en")).toBeNull();
     expect(host.speech).not.toHaveBeenCalled();
-    expect(local).toHaveBeenCalledTimes(3);
   });
 
   it("speaks through the desk's output where it has one", async () => {
@@ -247,9 +285,8 @@ describe("cloudReply", () => {
       for (const listener of [...listeners]) listener(p);
     };
     const decode = async () => ({ samples: new Float32Array(2400), sampleRate: 24_000 });
-    const local = vi.fn(() => clip().speech);
     const { host, give } = cloud();
-    const speech = cloudReply({ host, on: () => true, local, out, decode })("하나. 둘.", "ko");
+    const speech = cloudReply({ host, on: () => true, out, decode })("하나. 둘.", "ko");
     // The speech says the desk can hear past it.
     expect(speech?.onCut).toBeTypeOf("function");
     give(0, { ok: true, format: "mp3", data: btoa("one") });
@@ -264,7 +301,6 @@ describe("cloudReply", () => {
     played({ line: lines[1]?.line ?? "", reason: "cut", heard: "잠깐" });
     await speech?.done;
     expect(order).toEqual(["잠깐", "done"]);
-    expect(local).not.toHaveBeenCalled();
 
     // Without the desk's output, the clips play in the page as before, and nothing hears past them.
     const sources: string[] = [];
@@ -285,7 +321,7 @@ describe("cloudReply", () => {
       },
     );
     const page = cloud();
-    const inPage = cloudReply({ host: page.host, on: () => true, local })("하나.", "ko");
+    const inPage = cloudReply({ host: page.host, on: () => true })("하나.", "ko");
     expect(inPage?.onCut).toBeUndefined();
     page.give(0, { ok: true, format: "mp3", data: btoa("one") });
     await inPage?.done;
@@ -297,11 +333,9 @@ describe("cloudReply", () => {
     const { host, asked, give } = cloud();
     const clips: ReturnType<typeof clip>[] = [];
     const played: string[] = [];
-    const local = vi.fn(() => clip().speech);
     const queue = cloudVoices({
       host,
       on: () => true,
-      local,
       play: (_format, data) => {
         played.push(data);
         const c = clip();
@@ -309,6 +343,7 @@ describe("cloudReply", () => {
         return c.speech;
       },
     }).queue("ko");
+    if (!queue) throw Error("endue AI speaks for her");
     const begins: [number, string, boolean][] = [];
     queue.onBegin?.((i, text, exact) => begins.push([i, text, exact]));
     // The first sentence is asked for the moment it comes.
@@ -334,6 +369,5 @@ describe("cloudReply", () => {
     await flush();
     expect(ended).toBe(true);
     expect(begins.map(([i]) => i)).toEqual([0, 1]);
-    expect(local).not.toHaveBeenCalled();
   });
 });
