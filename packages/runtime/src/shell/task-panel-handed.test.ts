@@ -51,7 +51,9 @@ describe("Eris's task panel: handed work", () => {
     expect(row().querySelector(".task-step-name svg")).not.toBeNull();
     expect(row().querySelector(".task-step-name")?.textContent).toBe("Claude Code");
     // A long name ends in an ellipsis on its label and reads whole on hover.
-    expect(row().querySelector(".task-step-name .task-step-label")?.textContent).toBe("Claude Code");
+    expect(row().querySelector(".task-step-name .task-step-label")?.textContent).toBe(
+      "Claude Code",
+    );
     expect(row().querySelector<HTMLElement>(".task-step-name")?.title).toBe("Claude Code");
     const session = row().querySelector<HTMLElement>(".task-handed-session");
     expect(session?.textContent).toContain("taskSession");
