@@ -36,6 +36,7 @@ use desk_computer::{
 
 pub(crate) use act::{Act, Reach};
 pub(crate) use allowances::AppApprovals;
+pub(crate) use runs::told;
 
 use crate::handler::{error, sys_error};
 
