@@ -4,25 +4,32 @@
 //! text cut. A run that ended without quitting leaves nothing to write with, so the next start
 //! writes its `exit` report (`Report::exit`, ADR 0187). A start that cannot go on leaves a `start`
 //! report (`Report::start`). `desk doctor --last-crash` prints the newest; the next start takes it
-//! once (`take_unseen`) to show a notice. Nothing is uploaded (ADR 0007).
+//! once (`take_unseen`) to show a notice. A report also says what the computer is (`Device`, ADR
+//! 0826). Nothing leaves the computer until the person allows it on that notice; from then on the
+//! app sends each new report to endue (`upload`, `specs/crash/v0`).
 
+mod device;
+mod id;
 mod redact;
 #[cfg(test)]
 mod storage_tests;
 mod time;
+mod upload;
 
 use std::fs;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::time::SystemTime;
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+pub use device::{Device, Live};
 pub use redact::{BACKTRACE_MAX, MESSAGE_MAX, cut, redact};
+pub use upload::{ENDPOINT, Outcome, Sent, Upload};
 
-/// The report format; it becomes a spec with the upload task (ADR 0007).
+/// The report format, `Report` in `specs/crash/v0`.
 pub const SCHEMA: u32 = 1;
 /// The most reports kept; older ones go when a new one is written.
 pub const KEEP: usize = 20;
@@ -34,6 +41,10 @@ const SEEN: &str = ".seen";
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Report {
     pub schema: u32,
+    /// 32 hex digits no other report shares, so the platform stores a report sent twice once. A
+    /// report written before reports had one has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<String>,
     /// `panic` (the Rust side), `webview` (an uncaught error in the shell's window), `exit` (a run
     /// that ended without quitting, written by the next start) or `start` (a start that could not
     /// go on).
@@ -51,9 +62,13 @@ pub struct Report {
     pub thread: Option<String>,
     pub backtrace: Vec<String>,
     pub apps: Vec<String>,
+    /// The computer, when the app had read it by then.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub device: Option<Device>,
 }
 
-/// What a report says about the desk, set once at start; the apps are refreshed as they change.
+/// What a report says about the desk, set once at start; the apps are refreshed as they change,
+/// and the computer is read once, after start.
 #[derive(Debug, Default)]
 pub struct Context {
     pub version: String,
@@ -61,6 +76,8 @@ pub struct Context {
     /// The person's home folder, which reports never name.
     pub home: Option<String>,
     apps: Mutex<Vec<String>>,
+    device: Mutex<Option<Device>>,
+    live: OnceLock<Live>,
 }
 
 impl Context {
@@ -69,7 +86,7 @@ impl Context {
             version: version.to_owned(),
             commit: commit.map(str::to_owned),
             home: home.map(|h| h.display().to_string()),
-            apps: Mutex::default(),
+            ..Self::default()
         }
     }
 
@@ -84,6 +101,31 @@ impl Context {
     fn apps_now(&self) -> Vec<String> {
         self.apps.try_lock().map(|p| p.clone()).unwrap_or_default()
     }
+
+    /// What the computer is, as the app read it.
+    pub fn set_device(&self, device: Device) {
+        if let Ok(mut kept) = self.device.lock() {
+            *kept = Some(device);
+        }
+    }
+
+    pub fn has_device(&self) -> bool {
+        self.device.try_lock().is_ok_and(|kept| kept.is_some())
+    }
+
+    /// What reads the fields that change into the device as each report is written; set once.
+    pub fn set_live(&self, live: Live) {
+        let _ = self.live.set(live);
+    }
+
+    /// The device as it is now, without waiting: none while it is being set.
+    fn device_now(&self) -> Option<Device> {
+        let mut device = self.device.try_lock().ok()?.clone()?;
+        if let Some(live) = self.live.get() {
+            live(&mut device);
+        }
+        Some(device)
+    }
 }
 
 impl Report {
@@ -91,6 +133,7 @@ impl Report {
         let home = context.home.as_deref();
         Self {
             schema: SCHEMA,
+            id: Some(id::random()),
             kind: kind.to_owned(),
             at: time::rfc3339(SystemTime::now()),
             version: context.version.clone(),
@@ -107,6 +150,7 @@ impl Report {
                 .map(|line| cut(&redact(line, home), MESSAGE_MAX))
                 .collect(),
             apps: context.apps_now(),
+            device: context.device_now(),
         }
     }
 

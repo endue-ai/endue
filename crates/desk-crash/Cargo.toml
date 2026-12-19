@@ -12,5 +12,9 @@ publish.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 
+[dev-dependencies]
+# Judges the specs/crash/v0 vectors, and the reports this crate writes, by the schema (tests/spec.rs).
+jsonschema.workspace = true
+
 [lints]
 workspace = true

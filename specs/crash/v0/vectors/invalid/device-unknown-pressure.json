@@ -1,0 +1,8 @@
+{
+  "target": "CrashDevice",
+  "description": "memory pressure is the OS's own level: normal, warning or critical",
+  "instance": {
+    "osName": "macOS",
+    "memoryPressure": "high"
+  }
+}
