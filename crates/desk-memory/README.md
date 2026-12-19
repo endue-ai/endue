@@ -22,6 +22,7 @@ files' fingerprint (name, size, time) differs from the one it was built from. La
   append to `lessons/<device>.jsonl` and merge with another computer's files (ADR 0443); scores stay
   in `local/`. `forgotten(dir)` lists the tombstones `forget` leaves in `gone/`.
 - `MemoryError`: `NotFound`, `Invalid`, `Io`.
+- `seen::Seen::open(dir)` (ADR 0834): what was on screen, `seen.sqlite` in a folder of its own: `keep`, `search` (FTS5 `trigram`, Korean inside words), `get`, `forget_since`, `forget_all`, `prune`, `status`; 7 days after last seen. `seen::amounts`, `cheapest`.
 
 desk-core serves it on the bridge (`Core::with_memory_dir`, `memory.*`, `record_episode`).
 
@@ -35,3 +36,4 @@ cargo test -p desk-memory
 store, a hand edit of `facts.yaml`, episodes by month and a lost index rebuilt from the files.
 `tests/recall.rs` covers recall by meaning across Korean and English and its order.
 `tests/learned.rs` covers lessons, trust, tombstones, a merge of two folders and path rankings.
+`tests/seen.rs` covers Korean inside sentences, one moment per unchanged window, the week, forgetting and prices.

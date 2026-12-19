@@ -2,6 +2,7 @@
 //! (facts and preferences a person reads and edits), `episodes/<YYYY-MM>.jsonl` (what was asked, done
 //! and answered) and `index.sqlite` (full-text search, derived from both). The files are the truth:
 //! a hand edit or a file another desk synced is read on the next call, and the index follows.
+//! What was on screen (`seen`, ADR 0834) is a store of its own, in a folder of its own, never synced.
 
 mod concepts;
 mod facts;
@@ -10,6 +11,7 @@ mod ids;
 mod index;
 pub mod learned;
 mod recall;
+pub mod seen;
 mod time;
 
 use std::fmt;
