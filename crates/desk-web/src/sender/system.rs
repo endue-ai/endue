@@ -175,8 +175,8 @@ pub const PARTS: &[SystemPart] = &[
     },
     SystemPart {
         id: "desk.sweep-marks",
-        holds: "a sweep's area and the rings of the windows it selected (ADR 0296), one box each: \
-                drawn over the windows, they hear nothing",
+        holds: "a sweep's area while it is drawn (ADR 0296): drawn over the windows, it hears \
+                nothing; the compositor rings the windows it selected itself (ADR 0565)",
         level: Level::Bar,
     },
     SystemPart {

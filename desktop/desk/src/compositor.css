@@ -29,6 +29,12 @@ html.desk-compositor .surface[data-surface] {
 html.desk-compositor .surface.is-eris-visiting {
   outline: none;
 }
+/* A window a sweep picked is ringed by the compositor, where it draws the window and in the same
+   frame (`picked`, ADR 0565): the page's own ring reached the screen frames after a zoom or a pan
+   had moved the window, and trailed it. */
+html.desk-compositor .sweep-ring {
+  display: none;
+}
 html.desk-compositor .surface-name,
 html.desk-compositor .surface-sub,
 html.desk-compositor .surface-resize,

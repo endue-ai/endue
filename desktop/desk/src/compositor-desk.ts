@@ -7,11 +7,11 @@
 // compositor draws itself (placeholders, the spread, the canvas map), whether the map is folded and
 // how wide (#54), each view's icon, which it draws in the map's windows (ADR 0273), the windows
 // Eris is at, which glow (ADR 0271), whether a light may run round the rim of one she uses (ADR
-// 0760), each agent's links to the windows it looks at (ADR 0460), and
-// the window manager's seam (ADR 0153): the last desk desk-wm published that the page took and the
-// window the page lays out where a gesture holds it (`compositor-wm.ts`). The page
-// itself draws only its system layer and its own views; `compositor.css` leaves the rest to the
-// compositor. It looks on every frame while the desk changes, and stops after `QUIET` frames that
+// 0760), each agent's links to the windows it looks at (ADR 0460), the windows a sweep picked, which
+// it rings (ADR 0565), and the window manager's seam (ADR 0153): the last desk desk-wm published
+// that the page took and the window the page lays out where a gesture holds it (`compositor-wm.ts`).
+// The page itself draws only its system layer and its own views; `compositor.css` leaves the rest
+// to the compositor. It looks on every frame while the desk changes, and stops after `QUIET` frames that
 // changed nothing (ADR 0164): a change to the page (`BRIEF` frames, unless the report shows it), a
 // new size, the compositor's word (`wake`) or a look every `SAFETY_MS` start it again, so a desk at
 // rest runs no frame loop here.
@@ -105,6 +105,12 @@ export interface DeskReport {
    * draws each to its window where it draws it. None, while no agent looks at a window.
    */
   talkLinks?: TalkLinkReport[];
+  /**
+   * The windows a sweep picked on the desktop in front (ADR 0565): the compositor rings each where
+   * it draws it, in the frame that draws the window there, so a zoom or a pan never leaves the ring
+   * behind as the page's own did. None, while nothing is picked.
+   */
+  picked?: string[];
   /** The last desk desk-wm published that the page took. */
   applied: number;
   /** The window the page lays out where desk-wm's gesture holds it. */
@@ -221,6 +227,12 @@ function litOf(s: ReturnType<Desk["store"]["get"]>): DeskReport["lit"] {
   ];
 }
 
+/** The windows a sweep picked that are on the desktop in front, in the selection's order. */
+function pickedOf(s: ReturnType<Desk["store"]["get"]>): string[] {
+  const here = new Set(s.wm.front.map((w) => w.id));
+  return s.sweep.selected.filter((id) => here.has(id));
+}
+
 /** Whether the light may run round a rim she uses: see `DeskReport.light`. */
 export function lightRuns(desk: Pick<Desk, "runtime"> & Partial<Pick<Desk, "attention">>): boolean {
   const reduced = desk.runtime.theme?.().reducedMotion === true;
@@ -285,6 +297,7 @@ export function startCompositorDesk(
     const live = settings.get<unknown>("desk.surfaces.live", 8);
     const after = settings.get<unknown>("desk.display.unload-after", 300);
     const { parts, talkLinks } = systemParts(doc);
+    const picked = pickedOf(s);
     const body = {
       width: win.innerWidth,
       height: win.innerHeight,
@@ -306,6 +319,7 @@ export function startCompositorDesk(
       },
       lit: litOf(s),
       ...(lightRuns(desk) ? { light: true as const } : {}),
+      ...(picked.length ? { picked } : {}),
       ...wm(),
     };
     const json = JSON.stringify(body);
@@ -337,8 +351,8 @@ export function startCompositorDesk(
     characterData: true,
   });
   win.addEventListener("resize", wake);
-  // A window's glow changes nothing in the page where the compositor draws the windows.
-  const offLit = desk.store.watch((s) => [s.erisWindows, s.agentWindows], wake);
+  // A window's glow, or a sweep's ring, changes nothing in the page where the compositor draws them.
+  const offLit = desk.store.watch((s) => [s.erisWindows, s.agentWindows, s.sweep.selected], wake);
   // Sharing the screen starts or ends: the light stops, or may run again.
   const offRoom = desk.attention?.watch(wake);
   const safety = win.setInterval(() => {
