@@ -11,6 +11,7 @@ import { fill, h } from "./dom.js";
 import { createMenus } from "./menus.js";
 import { confirm, menu } from "./overlay.js";
 import { shown } from "./own-settings.js";
+import { openGit } from "./pair.js";
 import { createStatusbar, createToolbar, welcome } from "./view-chrome.js";
 import { createDetail } from "./view-detail.js";
 import { createDiffView } from "./view-diff.js";
@@ -75,8 +76,10 @@ export function createStudio(ctx, doc) {
     history: (path) => extra.history(path),
   });
 
+  const pair = openGit(ctx.commands, app);
   const toolbar = createToolbar(app, $("toolbar"), {
     onTool: (action, event) => void tool(action, event),
+    onPair: pair,
     onOpen: (path) => void openRepo(path),
     onSearch: (query, mode) =>
       app.set({ query, searchMode: mode, deep: mode === "text" ? null : app.get().deep }),
@@ -317,7 +320,7 @@ export function createStudio(ctx, doc) {
       const typed = $("welcome").querySelector("input")?.value;
       fill(
         $("welcome"),
-        welcome(app, (path) => void openRepo(path)),
+        welcome(app, (path) => void openRepo(path), pair),
       );
       const field = $("welcome").querySelector("input");
       if (typed && field) field.value = typed;

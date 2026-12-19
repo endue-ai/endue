@@ -76,6 +76,7 @@ describe("app.json", () => {
           "desk.buffers.update",
           "endue.git.discard-patch",
           "endue.git.discard-files",
+          "desk.apps.open",
         ],
       },
     ]);

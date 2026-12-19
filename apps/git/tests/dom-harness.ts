@@ -5,9 +5,14 @@ import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import type { Language } from "../../../packages/bridge/src/index";
 import { createGit } from "../ui/git.js";
 import { createView } from "../ui/view.js";
-import { catalogs, fakeGit, repository, type Script } from "./harness";
+import { type Commands, catalogs, fakeGit, repository, type Script } from "./harness";
 
-export async function mountDom(script: Script = repository(), logCount = 2, language?: Language) {
+export async function mountDom(
+  script: Script = repository(),
+  logCount = 2,
+  language?: Language,
+  commands: Commands = {},
+) {
   document.documentElement.innerHTML = readFileSync("apps/git/ui/index.html", "utf8");
   HTMLElement.prototype.scrollIntoView = () => {};
   const git = fakeGit(script);
@@ -24,6 +29,7 @@ export async function mountDom(script: Script = repository(), logCount = 2, lang
     commands: {
       "desk.buffers.open": () => "endue.git:1",
       "desk.buffers.update": () => true,
+      ...commands,
     },
   });
   git.attach(host);

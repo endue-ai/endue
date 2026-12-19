@@ -1,7 +1,8 @@
 // The window's frame: the toolbar (repository, branch, undo, the remote operations, branch and
-// stash, search, AI), the status bar, and the welcome page that opens a repository.
+// stash, search, AI, Open Git), the status bar, and the welcome page that opens a repository.
 
 import { fill, h, icon } from "./dom.js";
+import { pairButton } from "./pair.js";
 import { nameOf } from "./repo.js";
 import { operationName, t } from "./words.js";
 
@@ -11,7 +12,8 @@ import { operationName, t } from "./words.js";
  *   | "pop" | "ai" | "sidebar" | "refresh" | "search" | "origin"} ToolAction
  * @typedef {"text" | "code" | "path"} SearchMode
  * @typedef {{ onTool(action: ToolAction, event: MouseEvent): void, onOpen(path: string): void,
- *   onSearch(query: string, mode: SearchMode): void, onJump?(step: number): void }} Hooks
+ *   onSearch(query: string, mode: SearchMode): void, onJump?(step: number): void,
+ *   onPair(): void }} Hooks
  */
 
 const MODES = /** @type {const} */ (["text", "code", "path"]);
@@ -77,6 +79,9 @@ export function createToolbar(app, host, hooks) {
   push.append(pushBadge);
   const originButton = tool("origin", "cloud", "tool.origin", "tool.originTitle");
   originButton.setAttribute("aria-pressed", "false");
+  // The toolbar is the window's header: its last group is the header's actions.
+  const pair = pairButton(hooks.onPair);
+  worded.push([pair, "pair.open", undefined]);
   host.replaceChildren(
     h(
       "div.tool-group.pickers",
@@ -113,6 +118,7 @@ export function createToolbar(app, host, hooks) {
       tool("ai", "sparkle", "tool.ai", "tool.aiTitle"),
       tool("refresh", "refresh", "tool.refresh"),
     ),
+    h("div.tool-group.desk-header-actions", null, pair),
   );
 
   /** The words of what is built once: labels, titles, the search box. */
@@ -242,7 +248,12 @@ export function createStatusbar(app, host) {
 }
 
 /** The page shown while no repository is open: a path to type and the recent ones. */
-export function welcome(/** @type {App} */ app, /** @type {(path: string) => void} */ onOpen) {
+/**
+ * @param {App} app
+ * @param {(path: string) => void} onOpen
+ * @param {() => void} onPair The header's Open Git.
+ */
+export function welcome(app, onOpen, onPair) {
   const { recent, error } = app.get();
   const field = h("input.desk-field.welcome-field", {
     type: "text",
@@ -283,6 +294,7 @@ export function welcome(/** @type {App} */ app, /** @type {(path: string) => voi
           h("h1.desk-header-title", null, "Git Studio"),
           h("p.desk-header-desc", null, t("welcome.intro")),
         ),
+        h("div.desk-header-actions", null, pairButton(onPair)),
       ),
       form,
       error ? h("p.welcome-error", { role: "alert" }, error) : null,

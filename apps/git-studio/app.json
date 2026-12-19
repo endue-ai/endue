@@ -22,6 +22,10 @@
     },
     {
       "permission": "brain:ask"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.apps.open"]
     }
   ],
   "surfaces": [

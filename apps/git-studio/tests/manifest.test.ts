@@ -25,8 +25,9 @@ function validator() {
 
 type Manifest = {
   id: string;
-  permissions: { permission: string; commands?: string[] }[];
+  permissions: { permission: string; commands?: string[]; ids?: string[] }[];
   contributes: {
+    keys: { key: string; command: string }[];
     commands: {
       id: string;
       description?: string;
@@ -37,6 +38,48 @@ type Manifest = {
   };
 };
 const manifest = readJson(join(folder, "app.json")) as Manifest;
+
+/** Its commands as they were before Git Studio opened Git. */
+const COMMANDS = [
+  "open",
+  "state",
+  "log",
+  "refresh",
+  "fetch",
+  "pull",
+  "push",
+  "stage",
+  "commit",
+  "branch",
+  "switch",
+  "search",
+  "history",
+  "blame",
+  "graph",
+  "diff",
+  "show",
+  "blame-data",
+  "file-log",
+  "unstage",
+  "stash",
+  "stash-apply",
+  "stash-pop",
+  "drop-stash",
+  "discard",
+  "merge",
+  "rebase",
+  "cherry-pick",
+  "revert",
+  "tag",
+  "rename-branch",
+  "set-upstream",
+  "delete-branch",
+  "reset",
+  "reset-hard",
+  "proceed",
+  "undo",
+  "redo",
+];
 
 describe("app.json", () => {
   it("is a valid manifest", () => {
@@ -113,5 +156,21 @@ describe("app.json", () => {
       });
     }
     expect(command("reset")).not.toHaveProperty("irreversible");
+  });
+
+  it("opens Git through the desk, with a cmd:invoke grant for desk.apps.open alone", () => {
+    expect(manifest.permissions.filter((p) => p.permission === "cmd:invoke")).toEqual([
+      { permission: "cmd:invoke", ids: ["desk.apps.open"] },
+    ]);
+  });
+
+  it("keeps its commands and its key", () => {
+    expect(manifest.id).toBe("endue.git-studio");
+    expect(manifest.contributes.keys).toEqual([
+      { key: "Mod+Alt+Shift+G", command: "endue.git-studio.open" },
+    ]);
+    expect(manifest.contributes.commands.map(({ id }) => id)).toEqual(
+      COMMANDS.map((name) => `endue.git-studio.${name}`),
+    );
   });
 });
