@@ -79,6 +79,11 @@
 .island-card[data-status="failed"] {
   border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
 }
+.island-card[data-status="partial"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border));
+}
+/* Partly failed (ADR 0826): the cross of failed, on the warning's colour. */
+.task-status[data-status="partial"] { background: var(--desk-warning); color: var(--desk-warning-foreground); }
 
 .island-head { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
 .island-head > .task-status { flex: none; }
@@ -236,6 +241,12 @@
   white-space: normal;
 }
 .islands-map .island-tile[aria-current="true"] { border-color: var(--desk-accent); }
+/* What ended (ADR 0826): under its heading, with the one button that puts it all away. */
+.islands-map-ended { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+.islands-map-ended:empty { display: none; }
+.islands-map-ended-head { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-xs); }
+.islands-map-part { flex: 1; margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.islands-map-put-away { flex: none; }
 .island-tile[data-status="waiting"] .desk-map {
   border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
 }
@@ -249,6 +260,39 @@
 }
 .island-tile-name > :first-child { flex: none; }
 .island-tile-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Where the person is, in words beside the border (ADR 0826). */
+.island-tile-here { flex: none; margin-left: auto; color: var(--desk-text); font-size: var(--text-xs); font-weight: 600; }
+/* The work an island with no window handed off, drawn in its box: one line each, then the plan. */
+.island-tile-rows {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-2);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.island-tile-row {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.island-tile-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-tile-row[data-state="failed"] .island-tile-who { color: var(--desk-danger-text); }
+.island-tile-row[data-state="waiting"] .island-tile-who { color: var(--desk-warning-text); }
+.island-tile-more { color: var(--desk-text-muted); font-size: var(--text-xs); line-height: 16px; }
+.island-tile-progress {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  width: auto;
+}
 .island-tile-meta {
   height: 16px;
   overflow: hidden;

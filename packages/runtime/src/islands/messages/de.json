@@ -17,6 +17,7 @@
   "islands.stateWaiting": "Wartet auf Sie",
   "islands.stateQueued": "Wartet, bis es dran ist",
   "islands.stateDone": "Fertig",
+  "islands.statePartial": "Teilweise fehlgeschlagen",
   "islands.stateFailed": "Fehlgeschlagen",
   "islands.stateStopped": "Angehalten",
   "islands.close": "Fenster schließen, die Eris nicht mehr braucht",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "Arbeitskarte",
   "islands.mapHint": "Wähle, wohin es geht. Pfeiltasten bewegen, Esc schließt.",
   "islands.mapHere": "du bist hier",
+  "islands.mapEnded": "Beendet",
+  "islands.mapPutAway": "Beendete Arbeit wegräumen",
+  "islands.hereTag": "Du bist hier",
   "islands.mapEmpty": "Es gibt noch keine Arbeitsinsel",
   "islands.mapSharing": "Die Karte bleibt zu, solange der Bildschirm geteilt wird",
-  "islands.noWindows": "kein Fenster"
+  "islands.noWindows": "kein Fenster",
+  "islands.handed": "{n} übergeben",
+  "islands.handedFailed": "{n} fehlgeschlagen"
 }
