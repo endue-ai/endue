@@ -77,6 +77,8 @@ legt (ADR 0160): die eigene Seite des Desktops (die Leisten, Eris, Mitteilungen,
 die Studios, jeder Teil ganz gezeichnet) und das Fenster der Suche. Beide verwenden die Identität
 ihres eigenen Fensters. Die Shell verbindet den App-Host des Desktops mit dem Browser jeder App.
 Option+Enter bringt den Desktop nach vorn und öffnet das Eingabefeld für Eris (ADR 0280).
+Solange eine andere App vorn ist, ruht Eris als kleine Insel oben am Bildschirm, und ein Druck
+darauf öffnet den Desktop von dort aus (ADR 0832).
 Berechtigungsanfragen und Freigaben für Agenten werden im Desktop beantwortet. Angezeigte Mitteilungen
 können gemäß `desk.notify.system` auch das Betriebssystem erreichen (ADR 0240).
 

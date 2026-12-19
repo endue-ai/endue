@@ -118,6 +118,8 @@
   "settingsUi.erisHud": "HUD au-dessus des autres apps",
   "settingsUi.erisHudHint": "Quand l’écoute est activée et que vous travaillez dans une autre app, un petit panneau montre ce qu’Eris a entendu et fait, le numéro à dire et les choix. Faites-le glisser où vous voulez ; sa place est gardée pour chaque écran.",
   "settingsUi.erisHudReset": "Remettre en haut",
+  "settingsUi.erisIsland": "Rester en île au-dessus des autres apps",
+  "settingsUi.erisIslandHint": "Pendant que vous travaillez dans une autre app, Eris reste en haut de l’écran, comme une petite île. Elle indique quand elle travaille ou qu’une question vous attend, et un appui dessus ouvre endue depuis cet endroit. Désactivé, le HUD ne s’affiche que lorsqu’il se passe quelque chose.",
   "settingsUi.erisSees": "Ce que voit Eris",
   "settingsUi.erisContext": "Lire l'app au premier plan",
   "settingsUi.erisContextHint": "À chaque phrase, Eris lit l'app au premier plan : son nom, le titre de sa fenêtre, la page d'un navigateur et le texte sélectionné, pour que « ceci » désigne ce que vous regardez. Les champs de mot de passe et les gestionnaires de mots de passe ne sont jamais lus, et rien n'est conservé.",

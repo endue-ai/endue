@@ -82,5 +82,10 @@
   "hud.behind.picture": "Das Fenster hinter Ihrem, in dem Eris arbeitet",
   "hud.marks": "Markierungen",
   "hud.marksCount": "{count} Markierungen auf dem Bildschirm",
-  "hud.unmark": "Löschen"
+  "hud.unmark": "Löschen",
+  "hud.rest": "Eris ruht",
+  "hud.atWork": "Eris arbeitet",
+  "hud.waiting": "Fragen, die auf Sie warten: {count}",
+  "hud.open": "endue öffnen",
+  "hud.restHint": "Drücken öffnet endue. Zum Verschieben ziehen."
 }

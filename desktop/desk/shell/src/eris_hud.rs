@@ -4,7 +4,10 @@
 //! keeps out of the desk's way, hidden while the desk's own window has the focus. Its page has no
 //! bridge: in its window it may only use the `hud_*` commands answered here. It moves its own window
 //! when dragged; where the person left it is kept per display (`place`). It asks to be left out of
-//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit.
+//! screen captures, which macOS 15.4 and later no longer honour for ScreenCaptureKit. At rest it is
+//! her island (ADR 0832): the runtime keeps a view on it, a press on it brings the desk forward
+//! (`hud_open`) and tells the desk's page where she stood, and it keeps out of the search
+//! window's way as out of the desk's.
 
 pub mod place;
 
@@ -121,25 +124,52 @@ pub fn command(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
             desk.pump.run(|_, _| float::give_back_focus());
         }
         "hud_reset" => reset(desk),
+        "hud_open" => desk.pump.run(|shell, _| open_desk(shell)),
         other => return Err(format!("the HUD has no command {other}")),
     }
     Ok(Value::Null)
 }
 
-/// The window of `role` got or lost the focus: the HUD keeps out of the desk's way.
+/// The window of `role` got or lost the focus: the HUD keeps out of the desk's way, and out of
+/// the search window's, which passes in front of the desk and goes (ADR 0832).
 pub fn focused(shell: &mut Shell, event_loop: &ActiveEventLoop, role: Role, focused: bool) {
-    if role != Role::Main {
-        return;
+    match role {
+        Role::Main => state().desk_in_front = focused,
+        Role::Palette => {}
+        _ => return,
     }
-    state().desk_in_front = focused;
     update(shell, event_loop);
+}
+
+/// A press on her at rest (ADR 0832): the desk comes forward, and its page hears where she stood,
+/// in its own points, so that it opens from there.
+fn open_desk(shell: &mut Shell) {
+    let points = |window: &Window, at: winit::dpi::PhysicalPosition<i32>| {
+        let at = at.to_logical::<f64>(window.scale_factor());
+        (at.x, at.y)
+    };
+    let from = shell.pane(Role::Hud).and_then(|hud| {
+        let main = shell.pane(Role::Main)?;
+        let page = points(&main.window, main.window.inner_position().ok()?);
+        let at = points(&hud.window, hud.window.outer_position().ok()?);
+        Some(place::seen_from(page, at, (SIZE.0, state().height)))
+    });
+    crate::palette::reveal_main(shell);
+    let from = from.map_or(Value::Null, |(x, y)| json!({ "x": x, "y": y }));
+    shell
+        .desk
+        .pages
+        .emit(Role::Main, EVENT, json!({ "act": "open", "from": from }));
 }
 
 /// Show what the runtime asked for, or hide it.
 fn update(shell: &mut Shell, event_loop: &ActiveEventLoop) {
+    let searching = shell
+        .pane(Role::Palette)
+        .is_some_and(|palette| palette.window.has_focus());
     let wanted = {
         let state = state();
-        state.view.is_object() && !state.desk_in_front
+        state.view.is_object() && !state.desk_in_front && !searching
     };
     if shell.pane(Role::Hud).is_none() {
         if !wanted {

@@ -66,6 +66,12 @@ pub fn display_at(displays: &[Display], at: (f64, f64), size: (f64, f64)) -> Opt
         .min_by(|a, b| distance(a).total_cmp(&distance(b)))
 }
 
+/// The centre of a HUD of `size` with its top left at `at`, from `page`: the top left of the
+/// desk's page, in the same points. Where she stood, as the desk's page sees it (ADR 0832).
+pub fn seen_from(page: (f64, f64), at: (f64, f64), size: (f64, f64)) -> (f64, f64) {
+    (at.0 + size.0 / 2.0 - page.0, at.1 + size.1 / 2.0 - page.1)
+}
+
 /// `at` moved so that a HUD of `size` lies within `display`.
 fn inside(display: &Display, at: (f64, f64), size: (f64, f64)) -> (f64, f64) {
     let right = display.x + (display.width - size.0).max(0.0);

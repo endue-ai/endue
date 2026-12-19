@@ -126,6 +126,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "erisFollowUp",
     "erisEarcons",
     "erisHud",
+    "erisIsland",
     "erisSees",
     "erisContext",
     "erisContextSkip",

@@ -77,6 +77,7 @@ import { mountAgentLinks } from "./agent-links";
 import { appIconsFrom } from "./app-icons";
 import { mountAway } from "./away";
 import { mountBottom } from "./Bottom";
+import { mountBloom } from "./bloom";
 import { defineCommands, dismiss } from "./commands";
 import type { ShellCtx } from "./context";
 import { type Lang, t } from "./copy";
@@ -306,6 +307,8 @@ export function mountDesk(options: DeskOptions): Desk {
   // A window that fills the app sends the desk's chrome past its edges (ADR 0221); on them, each
   // thing keeps one place (ADR 0816), and a new desk's first week names their buttons (ADR 0817).
   parts.push(mountAway(root, ctx), mountEdges(root, settings), mountNames(root, ctx, options.core));
+  // A press on Eris's island over another app opens the desk from where she stood (ADR 0832).
+  parts.push(mountBloom(root, ctx.bridge.hud, () => ctx.reduced()));
   // desk.language chosen while the desk runs: the shell's words follow at once.
   // The page says it too, for screen readers and @endue-ai/ui's own words (DS-25).
   parts.push(

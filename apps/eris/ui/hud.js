@@ -8,13 +8,15 @@
 // window while it is covered (ADR 0830). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
-// has nothing to drag by; a double-click puts it back at the top centre.
+// has nothing to drag by; a double-click puts it back at the top centre. At rest it is her island
+// (ADR 0832): one sentence says she rests, is at work, or how many questions wait, and a press on
+// it, or on Open endue, opens the desk from where it stands (`hud_open`).
 
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
  * @typedef {{ text: string, picture?: string }} Behind
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number }} View
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number, rest?: boolean, waiting?: number }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -31,6 +33,7 @@ const RINGS = [
   "timer",
   "due",
   "marks",
+  "rest",
 ];
 /** A press becomes a drag once the pointer moved this far, in CSS pixels. */
 const SLOP = 4;
@@ -94,6 +97,7 @@ export function mountHud(doc, send, words, options = {}) {
   const heard = pick("hud-heard");
   const line = pick("hud-line");
   const close = pick("hud-close");
+  const open = pick("hud-open");
   const choices = pick("hud-choices");
   const progress = pick("hud-progress");
   const progressText = pick("hud-progress-text");
@@ -169,7 +173,19 @@ export function mountHud(doc, send, words, options = {}) {
     }
     const ring = RINGS.includes(view.ring) ? view.ring : "done";
     root.dataset.ring = ring;
-    state.textContent = words.t(`hud.${ring}`);
+    // At rest she is an island: one sentence, and a press on it opens the desk (ADR 0832).
+    const rest = view.rest === true;
+    root.toggleAttribute("data-rest", rest);
+    if (rest) root.title = words.t("hud.restHint");
+    close.hidden = rest;
+    open.hidden = !rest;
+    open.textContent = words.t("hud.open");
+    const waiting = view.waiting ?? 0;
+    state.textContent = !rest
+      ? words.t(`hud.${ring}`)
+      : waiting > 0
+        ? words.t("hud.waiting", { count: waiting })
+        : words.t(ring === "working" ? "hud.atWork" : "hud.rest");
     heard.textContent = view.heard;
     heard.hidden = !view.heard;
     line.replaceChildren(
@@ -235,6 +251,7 @@ export function mountHud(doc, send, words, options = {}) {
     send("hud_close");
   });
   unmark.addEventListener("click", () => send("hud_unmark"));
+  open.addEventListener("click", () => send("hud_open"));
   choices.addEventListener("click", (event) => {
     const button = /** @type {HTMLElement | null} */ (event.target)?.closest?.("button");
     const n = Number(button?.dataset.n);
@@ -270,15 +287,19 @@ export function mountHud(doc, send, words, options = {}) {
   });
   const letGo = (/** @type {MouseEvent} */ e) => {
     const end = press?.moving ? placeOf(e) : null;
+    // A press on her at rest that never became a drag opens the desk.
+    const pressed = press !== null && !press.moving && e.type === "pointerup";
     press = null;
     at = null;
     if (end) send("hud_drop", end);
+    else if (pressed && view?.rest) send("hud_open");
   };
   root.addEventListener("pointerup", letGo);
   root.addEventListener("pointercancel", letGo);
   root.addEventListener("dblclick", (e) => {
     const target = /** @type {HTMLElement | null} */ (e.target);
-    if (!target?.closest?.("button")) send("hud_reset");
+    // At rest the first press already opened the desk: the second moves nothing.
+    if (!view?.rest && !target?.closest?.("button")) send("hud_reset");
   });
 
   draw();

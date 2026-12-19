@@ -54,6 +54,7 @@ const DRAWN = new Set([
   "desk.eris.follow-up",
   "desk.eris.earcons",
   "desk.eris.hud",
+  "desk.eris.island",
   // Settings › Eris voice › When she speaks (attention/rows.ts).
   ...Object.keys(ATTENTION_SETTINGS),
   // Settings › Eris voice's Speaking first (eris-feed.ts, ADR 0625).

@@ -30,6 +30,7 @@ import "../surface/endue/board.css";
 import "../arrange/arrange.css";
 import "../sweep/sweep.css";
 import "./away.css";
+import "./bloom.css";
 import "./edges.css";
 import "./names.css";
 import "../theme-studio/studio.css";
