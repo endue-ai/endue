@@ -4,9 +4,10 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { Attention } from "../attention/state";
 import { panOf } from "../shell/Pan";
-import { islandDesk, row, task } from "./fixtures";
+import { helper, islandDesk, row, task } from "./fixtures";
 import { mountIslandCards } from "./Islands";
 import { fitted, MAP } from "./MapPanel";
+import { LINGER_MS } from "./model";
 import { panFor } from "./place";
 
 async function desk() {
@@ -170,6 +171,90 @@ describe("the map of the islands on the desk", () => {
     await d.press(d.tiles()[1]);
     expect(d.store.get().taskPanel).toBe(true);
     expect(d.store.get().erisThreadPicked?.task).toBe(1);
+    d.end();
+  });
+
+  it("says where the person is in words on their tile, wherever they go", async () => {
+    const d = await desk();
+    await d.two();
+    await d.press(d.root.querySelector(".island-map-button"));
+    const here = () => d.tiles().map((t) => t.querySelector(".island-tile-here")?.textContent ?? null);
+    expect(here()).toEqual(["You are here", null, null]);
+    await d.press(d.tiles()[2]);
+    await d.press(d.root.querySelector(".island-map-button"));
+    expect(here()).toEqual([null, null, "You are here"]);
+    d.end();
+  });
+
+  it("draws the work an island with no window handed off in its tile, and counts it", async () => {
+    const d = await desk();
+    d.tasks(task(1, [], { state: "done", endedAt: d.clock.now(), batches: ["b1"] }));
+    d.store.set({
+      helpers: [
+        helper("h1"),
+        helper("h2", { name: "Codex", agent: "codex", state: "failed", text: "No network" }),
+      ],
+    });
+    await d.settle();
+    await d.commands.run(MAP);
+    const tile = d.tiles()[1];
+    expect(tile?.querySelectorAll(".desk-map-window")).toHaveLength(0);
+    const rows = [...(tile?.querySelectorAll<HTMLElement>(".island-tile-row") ?? [])];
+    expect(rows.map((r) => [r.dataset.state, r.textContent])).toEqual([
+      ["working", "Claude Code"],
+      ["failed", "Codex"],
+    ]);
+    expect(tile?.querySelector(".island-tile-meta")?.textContent).toBe(
+      "No. 1 · Working · Handed: 2 · Failed: 1",
+    );
+    expect(tile?.getAttribute("aria-label")).toBe(
+      "Work island 1: request 1, Working, Handed: 2, Failed: 1",
+    );
+    // Her plan's progress while it works: how much of the handed work is over.
+    const progress = tile?.querySelector<HTMLProgressElement>("progress");
+    expect([progress?.max, progress?.value]).toEqual([2, 1]);
+    d.end();
+  });
+
+  it("keeps what ended under Ended until the person puts it away", async () => {
+    const d = await desk();
+    d.tasks(task(1, [], { state: "done", endedAt: d.clock.now(), batches: ["b1"] }));
+    d.store.set({
+      helpers: [
+        helper("h1", { state: "done", endedAt: d.clock.now() }),
+        helper("h2", { name: "Codex", agent: "codex", state: "failed", text: "No network" }),
+      ],
+    });
+    await d.settle();
+    d.clock.advance(LINGER_MS + 1);
+    await d.settle();
+    // The card at the edge went; the map keeps the island, and its button stays.
+    expect(d.root.querySelector(".island-card")).toBeNull();
+    await d.press(d.root.querySelector(".island-map-button"));
+    const ended = d.panel()?.querySelector<HTMLElement>(".islands-map-ended");
+    expect(ended?.querySelector(".islands-map-part")?.textContent).toBe("Ended");
+    expect(d.tiles().map((t) => [t.dataset.tile, ended?.contains(t) ?? false])).toEqual([
+      ["home", false],
+      ["1", true],
+    ]);
+    // No number: a request has it while it runs, and a new one may have it now.
+    const tile = d.tiles()[1];
+    expect(tile?.querySelector(".island-tile-meta")?.textContent).toBe(
+      "Partly failed · Handed: 2 · Failed: 1",
+    );
+    expect(tile?.getAttribute("aria-label")).toBe("request 1, Partly failed, Handed: 2, Failed: 1");
+    expect(tile?.dataset.status).toBe("partial");
+    // The arrow keys go on from the work going on to what ended.
+    d.key("ArrowRight");
+    expect(document.activeElement).toBe(tile);
+    d.key("ArrowLeft");
+    expect(document.activeElement).toBe(d.tiles()[0]);
+    const away = ended?.querySelector<HTMLElement>('[data-act="put-away"]');
+    expect(away?.textContent).toBe("Put the ended work away");
+    await d.press(away);
+    expect(d.store.get().islands.gone).toEqual([1]);
+    expect(d.panel()).toBeNull();
+    expect(d.root.querySelector(".island-map-button")).toBeNull();
     d.end();
   });
 
