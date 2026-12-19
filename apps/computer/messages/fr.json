@@ -130,5 +130,8 @@
   "banner.failedIn": "Échec : {what} dans {app}",
   "banner.waiting": "En attente : reprend dès que vous lâchez la souris et le clavier",
   "banner.hold": "Maintenez Esc pour arrêter",
-  "banner.key": "{key} pour arrêter"
+  "banner.key": "{key} pour arrêter",
+  "banner.watching": "Eris regarde",
+  "banner.watchingDetail": "Faites-le une fois, puis dites « fini » ou appuyez sur Terminé. Les mots de passe ne sont jamais notés.",
+  "banner.done": "Terminé"
 }

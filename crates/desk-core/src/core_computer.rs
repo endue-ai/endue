@@ -252,7 +252,7 @@ impl Core {
     /// ADR 0694: an app computer use starts runs as the person, so it must be one no agent behind
     /// the call could have put in place. Refused when the caller, or the agent whose invocation it
     /// serves, holds `fs:write` reaching the bundle named or the folders launches start apps from.
-    fn launch_unwritten(
+    pub(crate) fn launch_unwritten(
         &self,
         caller: &str,
         invocation: Option<&str>,

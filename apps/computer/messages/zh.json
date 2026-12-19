@@ -110,5 +110,8 @@
   "banner.failedIn": "未能完成：在 {app} 中 {what}",
   "banner.waiting": "正在等你：松开鼠标和键盘后继续",
   "banner.hold": "按住 Esc 停止",
-  "banner.key": "按 {key} 停止"
+  "banner.key": "按 {key} 停止",
+  "banner.watching": "Eris 正在看",
+  "banner.watchingDetail": "做一遍，然后说“好了”或按完成。密码从不记下。",
+  "banner.done": "完成"
 }

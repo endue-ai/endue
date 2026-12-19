@@ -110,5 +110,8 @@
   "banner.failedIn": "실패: {app}에서 {what}",
   "banner.waiting": "기다리는 중: 마우스와 키보드에서 손을 떼면 이어서 합니다",
   "banner.hold": "Esc를 길게 눌러 중지",
-  "banner.key": "{key} 키로 중단"
+  "banner.key": "{key} 키로 중단",
+  "banner.watching": "Eris가 보고 있어요",
+  "banner.watchingDetail": "한 번 해 보이고 “다 했어”라고 말하거나 완료를 누르세요. 비밀번호는 적지 않아요.",
+  "banner.done": "완료"
 }

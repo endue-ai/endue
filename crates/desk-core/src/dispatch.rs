@@ -392,6 +392,10 @@ impl Core {
             | R::ComputerWindowsAct(_)
             | R::ComputerFilesOpen(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
+            R::ComputerStepsTrail(r) => (r.id, self.computer_steps_trail(caller, r.params)),
+            R::ComputerStepsRun(r) => (r.id, self.computer_steps_run(caller, r.params)),
+            R::ComputerWatchStart(r) => (r.id, self.computer_watch_start(caller, r.params)),
+            R::ComputerWatchStop(r) => (r.id, self.computer_watch_stop(caller, r.params)),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),
             R::WebLoad(r) => (r.id, self.web_load(caller, r.params)),

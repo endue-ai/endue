@@ -125,5 +125,8 @@
   "banner.failedIn": "Fehlgeschlagen: {what} in {app}",
   "banner.waiting": "Wartet auf Sie: macht weiter, sobald Sie Maus und Tastatur loslassen",
   "banner.hold": "Zum Stoppen Esc halten",
-  "banner.key": "Stoppen mit {key}"
+  "banner.key": "Stoppen mit {key}",
+  "banner.watching": "Eris schaut zu",
+  "banner.watchingDetail": "Machen Sie es einmal vor und sagen Sie dann „fertig“ oder drücken Sie Fertig. Passwörter werden nie notiert.",
+  "banner.done": "Fertig"
 }

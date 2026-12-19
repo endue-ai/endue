@@ -110,5 +110,8 @@
   "banner.failedIn": "失敗: {app} で {what}",
   "banner.waiting": "待機中: マウスとキーボードから手を離すと続けます",
   "banner.hold": "Esc を長押しで停止",
-  "banner.key": "{key} で停止"
+  "banner.key": "{key} で停止",
+  "banner.watching": "Eris が見ています",
+  "banner.watchingDetail": "一度やってみせてから「できた」と言うか、完了を押してください。パスワードは書き留めません。",
+  "banner.done": "完了"
 }

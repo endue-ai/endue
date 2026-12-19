@@ -65,6 +65,10 @@ contained! { wrap_request_handler:
                     core.resume_computer();
                     1
                 }
+                Some(Ask::Done) => {
+                    core.watch_done();
+                    1
+                }
                 None => 0,
             }
         }

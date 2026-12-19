@@ -4,7 +4,8 @@
 //! `read` the see methods, `point` the ring that shows where something is (ADR 0635), `runs` the
 //! record on the runs board and the activity events, `verbs` a verb down its app's ladder
 //! (`ladders`, shared with hands-free use), `volumes` the disks to eject and the Trash (ADR 0662),
-//! `map` the bridge's shapes.
+//! `map` the bridge's shapes. A task kept as steps (ADR 0833): `trail` writes an agent's acts in a
+//! turn as steps, `watching` watches the person do a task once, `steps_run` does steps again.
 
 mod act;
 mod allowances;
@@ -14,8 +15,11 @@ mod open;
 mod point;
 mod read;
 mod runs;
+mod steps_run;
+mod trail;
 mod verbs;
 mod volumes;
+mod watching;
 mod windows;
 
 use std::cell::RefCell;
@@ -62,6 +66,9 @@ pub(crate) struct Seat {
     taken: AtomicU64,
     /// The disks to eject and the Trash (`volumes`, ADR 0662).
     disks: volumes::Disks,
+    /// The steps agents' acts in recent turns came to, and the watch of the person (ADR 0833).
+    trails: trail::Trails,
+    watching: watching::Watching,
 }
 
 impl Seat {
@@ -102,6 +109,14 @@ impl Seat {
 
     pub(crate) fn stop_flag(&self) -> &StopFlag {
         &self.stop
+    }
+
+    pub(crate) fn trails(&self) -> &trail::Trails {
+        &self.trails
+    }
+
+    pub(crate) fn watching(&self) -> &watching::Watching {
+        &self.watching
     }
 }
 

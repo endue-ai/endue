@@ -99,6 +99,17 @@ pub(super) fn input_age() -> Result<std::time::Duration, Error> {
     Ok(std::time::Duration::from_secs_f64(seconds))
 }
 
+/// How many left-button presses reached the window server since it started, the desk's own
+/// posted ones included (ADR 0833). A count of one event type, like `input_age`'s time: it says
+/// nothing of where or of any key, and needs no permission (no event tap, no Input Monitoring).
+pub(super) fn presses() -> u64 {
+    let count = CGEventSource::counter_for_event_type(
+        CGEventSourceStateID::HIDSystemState,
+        CGEventType::LeftMouseDown,
+    );
+    u64::from(count)
+}
+
 /// The CGEvents of one event: one for the mouse and keys, a press and a release for text.
 fn build(event: &Event, source: Option<&CGEventSource>) -> Result<Vec<CFRetained<CGEvent>>, Error> {
     let mouse = |kind: CGEventType, at: Point, button: CGMouseButton| {

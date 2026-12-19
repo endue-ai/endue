@@ -90,6 +90,8 @@ struct State {
     touches: Vec<Duration>,
     /// Whether the desk's own posted input counts as input too, as on most systems.
     counts_own: bool,
+    /// How many presses of the pointer's button the person made (`presses`, ADR 0833).
+    presses: u64,
     calls: Vec<(Duration, Call)>,
 }
 
@@ -224,6 +226,32 @@ impl FakeComputer {
     pub fn touch(&self) {
         let at = self.clock.as_ref().map(|c| c.now()).unwrap_or_default();
         self.state().touches.push(at);
+    }
+
+    /// The person presses the pointer's button at `at`, as watching counts it (ADR 0833): the
+    /// pointer moves there and the count of presses goes up.
+    pub fn press_at(&self, at: Point) {
+        let mut state = self.state();
+        state.pointer = at;
+        state.presses += 1;
+    }
+
+    /// The focus moves, as the person moves it: the active app's window and element by path.
+    pub fn move_focus(&self, window: Option<Vec<u32>>, element: Option<Vec<u32>>) {
+        self.state().focus = (window, element);
+    }
+
+    /// The person types into the element at `path` of `pid`'s tree: its value is `value` now.
+    pub fn type_into(&self, pid: i32, path: &[u32], value: &str) {
+        let mut state = self.state();
+        let node = state.trees.get_mut(&pid).and_then(|root| {
+            path.iter().try_fold(root, |node, &i| {
+                node.children.get_mut(usize::try_from(i).ok()?)
+            })
+        });
+        if let Some(node) = node {
+            node.element.value = Some(value.to_owned());
+        }
     }
 
     /// Stamp every call with this clock's time (see `timeline`).

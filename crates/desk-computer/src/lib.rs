@@ -6,6 +6,8 @@
 //!   (Accessibility, CGEvent, ScreenCaptureKit, NSWorkspace) or Windows (UI Automation, SendInput,
 //!   GDI); elsewhere every call answers `unsupported`. `front` is what an app shows in front (its
 //!   window title, selection, page and document, ADR 0615). `fake::FakeComputer` records calls and returns scripted screens and trees.
+//!   `steps` writes a task as steps by app, role and title, and `watch` turns looks at the
+//!   person's work into them (ADR 0833).
 //! - `Control` is the only way to act. Every action passes a caller-supplied `Guard` first (the
 //!   core's approval flow, ADR 0078), then the `StopFlag` and the input `RateLimit`, one action at
 //!   a time. A `Computer`'s acting methods take a `Permit`, which only `Control` can make.
@@ -37,10 +39,12 @@ pub mod open;
 mod pace;
 pub mod permissions;
 pub mod screen;
+pub mod steps;
 #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 mod unsupported;
 /// The Windows driver; its pure parts (key codes, roles, integrity levels) build and test everywhere.
 mod windows;
+pub mod watch;
 
 pub use computer::{Computer, Focus, Permit, os};
 pub use control::{Action, Control, Done, Guard, Hands, HandsState, Verdict};

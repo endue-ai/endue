@@ -15,7 +15,7 @@ use desk_computer::apps::{App, AppOp};
 use desk_computer::screen::WindowAct;
 use desk_computer::{Action, Computer, Done, HandsState, Point};
 
-use super::{app_at, app_of, frontmost, label, map, run};
+use super::{app_at, app_of, frontmost, label, map, run, trail};
 use crate::agent_runs::RUNS;
 use crate::agents::agent_of;
 use crate::approvals::{Action as Approval, in_task};
@@ -58,7 +58,7 @@ pub(super) struct Acting {
     pub(super) agent: String,
     pub(super) run: Option<String>,
     pub(super) delegated: bool,
-    turn: Option<String>,
+    pub(super) turn: Option<String>,
 }
 
 impl Core {
@@ -222,12 +222,12 @@ impl Core {
             });
             Ok(())
         };
+        let trail = trail::Pending::of(acting.as_ref(), computer.as_ref(), &act.actions);
         let mut events = 0;
         let mut last: Option<Done> = None;
         for action in act.actions {
-            // Each step reaches the app that was checked and approved, or none runs: the person
-            // may have brought another app to the front while the card waited, or an earlier
-            // step may have.
+            // Each step reaches the approved app or none runs: the person, or a step before, may
+            // have brought another app to the front while the card waited.
             let moved = still(computer.as_ref(), &act.reach, (&app, &end))
                 .and_then(|()| run(&control, action, &watch));
             match moved {
@@ -247,6 +247,7 @@ impl Core {
         tell(ComputerActivityState::Done);
         if let Some(acting) = &acting {
             self.act_ended(acting, &summary, &label, Ok(()));
+            self.trail_act(trail, app.as_ref(), last.as_ref());
         }
         let (element, reached) = last.as_ref().map_or((None, None), |done| {
             (done.element.clone(), done.app.clone())

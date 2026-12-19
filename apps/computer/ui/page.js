@@ -139,9 +139,12 @@ export function createPage(
     shown.banner = bannerModel(shown.banner, data, t);
     clearTimeout(idle);
     // The banner stays up while an agent keeps acting, and goes LINGER ms after its last act;
-    // an act waiting for the person's hands keeps it until it goes on or ends (ADR 0784).
+    // an act waiting for the person's hands keeps it until it goes on or ends (ADR 0784), and Eris
+    // watching the person keeps it until she is done (ADR 0833), which is no act and no row.
     const going = data.state === "acting" || data.state === "waiting";
-    if (shown.banner.visible && !shown.banner.stopped && data.state !== "waiting") {
+    const watches = data.state === "watching" || data.state === "watched";
+    const stays = data.state === "waiting" || data.state === "watching";
+    if (shown.banner.visible && !shown.banner.stopped && !stays) {
       idle = setTimeout(() => {
         shown.banner = HIDDEN;
         draw();
@@ -149,7 +152,7 @@ export function createPage(
     }
     if (data.state === "stopped" || data.state === "resumed") {
       shown.stopped = data.state === "stopped";
-    } else if (!going) {
+    } else if (!going && !watches) {
       const row = {
         when: now(),
         who: data.agent ? agentName(data.agent, t) : data.caller,

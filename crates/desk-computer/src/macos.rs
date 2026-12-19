@@ -68,6 +68,10 @@ impl Computer for MacOs {
         events::input_age()
     }
 
+    fn presses(&self) -> Result<u64, Error> {
+        Ok(events::presses())
+    }
+
     fn permissions(&self) -> Result<Permissions, Error> {
         Ok(Permissions {
             accessibility: tcc::accessibility(false),

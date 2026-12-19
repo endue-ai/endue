@@ -270,6 +270,10 @@ impl Computer for FakeComputer {
         Ok(last.map_or(std::time::Duration::from_secs(3600), |at| now - at))
     }
 
+    fn presses(&self) -> Result<u64, Error> {
+        Ok(self.state().presses)
+    }
+
     fn front_app(&self) -> Result<Option<App>, Error> {
         let state = self.record(Call::FrontApp);
         Ok(state.apps.iter().find(|app| app.active).cloned())

@@ -107,6 +107,16 @@ pub trait Computer: Send + Sync {
         ))
     }
 
+    /// How many times the pointer's main button went down since the OS started, the desk's own
+    /// posted presses included, for watching the person (ADR 0833). It says nothing of where or of
+    /// any key, so it needs no permission. `unsupported` where the OS cannot say.
+    fn presses(&self) -> Result<u64, Error> {
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "the computer driver cannot count the pointer's presses",
+        ))
+    }
+
     /// Post one input event.
     fn post(&self, event: &Event, permit: &Permit) -> Result<(), Error>;
     /// Perform an AX action. Answers the element as it was before; `invalid_params` when it does

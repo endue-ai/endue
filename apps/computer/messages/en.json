@@ -125,5 +125,8 @@
   "banner.failedIn": "Could not {what} in {app}",
   "banner.waiting": "Waiting for you: it goes on once you let go of the mouse and keys",
   "banner.hold": "Hold Esc to stop",
-  "banner.key": "{key} stops"
+  "banner.key": "{key} stops",
+  "banner.watching": "Eris is watching",
+  "banner.watchingDetail": "Do it once, then say “done” or press Done. Passwords are never written down.",
+  "banner.done": "Done"
 }

@@ -1,15 +1,16 @@
 // The banner over every app while an agent operates the computer (ADR 0123): who, what it is
-// doing now, and Stop; after a stop, that nothing acts until Resume. The desk shows it in a small
-// window of its own above other apps and hands it computer.activity with `deskBanner.show`; Stop
-// and Resume go back to the desk as a navigation to `?stop` or `?resume`, which the desk answers
-// and cancels. The app's page draws the same model.
+// doing now, and Stop; after a stop, that nothing acts until Resume; while Eris watches the person
+// do a task (ADR 0833), that she watches, with Done, the whole time. The desk shows it in a small
+// window of its own above other apps and hands it computer.activity with `deskBanner.show`; Stop,
+// Resume and Done go back to the desk as a navigation to `?stop`, `?resume` or `?done`, which the
+// desk answers and cancels. The app's page draws the same model.
 import { actText } from "./acts.js";
 import { agentName } from "./invocations.js";
 
 /** @typedef {import("./words.js").Say} Say */
 
 /**
- * @typedef {{ visible: boolean, stopped: boolean, title: string, detail: string }} Banner
+ * @typedef {{ visible: boolean, stopped: boolean, title: string, detail: string, watching?: boolean }} Banner
  * @typedef {{ state: string, caller: string, agent?: string, action?: string, app?: string }} Activity
  */
 
@@ -36,6 +37,16 @@ export function bannerModel(before, data, t) {
     };
   }
   if (data.state === "resumed") return HIDDEN;
+  // Eris watches the person do a task once (ADR 0833): said the whole time, ended with Done.
+  if (data.state === "watching")
+    return {
+      visible: true,
+      stopped: false,
+      watching: true,
+      title: t("banner.watching"),
+      detail: t("banner.watchingDetail"),
+    };
+  if (data.state === "watched") return before.stopped ? before : HIDDEN;
   if (!data.agent || before.stopped) return before;
   const who = agentName(data.agent, t);
   const [plain, inApp] = ACTS[data.state] ?? [];
@@ -135,15 +146,20 @@ export function mountBanner(doc, navigate, words) {
   /** @type {Activity | undefined} */
   let last;
   let chord = "";
-  stop.addEventListener("click", () => navigate(banner.stopped ? "?resume" : "?stop"));
+  stop.addEventListener("click", () =>
+    navigate(banner.watching ? "?done" : banner.stopped ? "?resume" : "?stop"),
+  );
   const draw = () => {
     root.hidden = !banner.visible;
     root.dataset.stopped = String(banner.stopped);
     title.textContent = banner.title;
     detail.textContent = banner.detail;
-    stop.textContent = words.t(banner.stopped ? "resume" : "stop");
+    stop.textContent = words.t(
+      banner.watching ? "banner.done" : banner.stopped ? "resume" : "stop",
+    );
     key.textContent = chord ? words.t("banner.key", { key: chord }) : words.t("banner.hold");
-    key.hidden = banner.stopped;
+    // While she watches, no key stops anything: the person's keys are theirs.
+    key.hidden = banner.stopped || !!banner.watching;
     doc.title = words.t("banner.window");
   };
   draw();

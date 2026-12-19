@@ -3,8 +3,9 @@
 //! operates the computer the person sees it and can stop it from any app. A small window above every
 //! app and Space shows endue.computer's banner (`ui/banner.html`) with Stop, without taking the focus
 //! from the app in front; Stop and Resume come back as a navigation to `?stop` or `?resume`, which
-//! the banner's browser never makes (`client.rs`). The stop key (Escape held, or the chord
-//! `endue.computer.stop-key` names) is the desk's only while an agent acts.
+//! the banner's browser never makes (`client.rs`), and so does Done as `?done` while Eris watches
+//! the person do a task (ADR 0833). The stop key (Escape held, or the chord
+//! `endue.computer.stop-key` names) is the desk's only while an agent acts, never while she watches.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -36,11 +37,12 @@ const LINGER: Duration = Duration::from_secs(10);
 const HOLD: Duration = Duration::from_millis(500);
 const DEFAULT_KEY: &str = "Escape";
 
-/// What the banner's Stop and Resume ask for.
+/// What the banner's Stop, Resume and, while Eris watches the person (ADR 0833), Done ask for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ask {
     Stop,
     Resume,
+    Done,
 }
 
 /// What a navigation of the banner's browser to `url` asks for, if anything.
@@ -51,6 +53,8 @@ pub fn asked(url: &str) -> Option<Ask> {
         Some(Ask::Stop)
     } else if query.starts_with("resume") {
         Some(Ask::Resume)
+    } else if query.starts_with("done") {
+        Some(Ask::Done)
     } else {
         None
     }
@@ -100,7 +104,7 @@ pub fn attach(core: &Arc<Core>, pump: &Pump, data: &Path) -> Watching {
                     Err(RecvTimeoutError::Disconnected) => return,
                 }
                 let idle = last.is_some_and(|at| at.elapsed() >= LINGER);
-                if idle && !core.computer_stopped() {
+                if idle && !core.computer_stopped() && !core.computer_watching() {
                     last = None;
                     quiet(&pump, &watching);
                 }
@@ -168,6 +172,16 @@ fn heard(
             *last = None;
             show(pump);
             hold_key(pump, core, watch);
+        }
+        // While Eris watches the person (ADR 0833) the banner stays up the whole time, and holds
+        // no key: the person's keys are theirs. A stop raised meanwhile keeps its banner.
+        S::Watching => {
+            *last = None;
+            show(pump);
+        }
+        S::Watched if !core.computer_stopped() => {
+            *last = None;
+            quiet(pump, watch);
         }
         _ => {}
     }
@@ -297,6 +311,7 @@ mod tests {
         let page = "desk-app-surface://localhost/endue.computer/ui/banner.html";
         assert_eq!(asked(&format!("{page}?stop")), Some(Ask::Stop));
         assert_eq!(asked(&format!("{page}?resume")), Some(Ask::Resume));
+        assert_eq!(asked(&format!("{page}?done")), Some(Ask::Done));
         assert_eq!(asked(&format!("{page}?stop#x")), Some(Ask::Stop));
         assert_eq!(asked(page), None);
         assert_eq!(asked(&format!("{page}#?stop")), None);
