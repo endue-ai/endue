@@ -15,7 +15,7 @@ import { modeMenu } from "./mode-menu";
 export function mountModes(root: HTMLElement, ctx: ShellCtx): () => void {
   const row = h("div", { class: "modes-row" });
   const menuSlot = h("div", { class: "modes-menu-slot" });
-  const el = h("nav", { class: "modes", "aria-label": ctx.tr("modes") }, row, menuSlot);
+  const el = h("nav", { class: "modes" }, row, menuSlot);
   const dialogSlot = h("div", { class: "dialog-slot" });
   root.append(el, dialogSlot);
   /** The chip as drawn now: a draw replaces its element. */
@@ -65,6 +65,8 @@ export function mountModes(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const draw = () => {
     const s = ctx.store.get();
+    // Drawn again on a change of the desk's language, which may come after the bar was (issue 1680).
+    el.setAttribute("aria-label", ctx.tr("modes"));
     const changed = dirty(s);
     const current = modeOf(s);
     render(row, () => [chip(current, changed)]);

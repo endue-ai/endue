@@ -37,6 +37,7 @@ import { sendControl, whoLead } from "./talk-choices";
 import { mountTalkList, type OwnChoice } from "./talk-list";
 import { sendToAgent } from "./talk-send";
 import { mountTalkTry } from "./talk-try";
+import { inLanguage, labelled } from "./words";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
@@ -305,6 +306,11 @@ export function mountComposer(
 
   const offs = [
     useLines(ctx.store, (text) => converse(text)), // a protocol's line step (ADR 0622)
+    // Its words follow the desk's language, which may come after the line was made (issue 1680).
+    inLanguage(ctx, () => {
+      hint.textContent = ctx.tr("composerHint");
+    }),
+    labelled(ctx, sendButton, () => ctx.tr("send"), { title: true }),
     ctx.store.watch(
       (s) => s.composer.open,
       (open) => {

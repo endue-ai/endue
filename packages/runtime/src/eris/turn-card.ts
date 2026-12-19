@@ -13,7 +13,7 @@
  */
 import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
-import { h } from "../shell/dom";
+import { attr, h } from "../shell/dom";
 import { icon } from "../shell/icons";
 import type { Part } from "./check";
 import { erisText } from "./copy";
@@ -105,7 +105,7 @@ export function mountTurnCard(
   const label = h("span", { class: "turn-line-label" });
   const words = h("span", { class: "turn-line-words" });
   const line = h("p", { class: "turn-line" }, label, " ", words);
-  const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
+  const rows = h("ul", { class: "turn-rows", hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
   const helpers = mountTurnHelpers(lang, (url, e) => act.openConversation(url, e), face);
   const checks = mountTurnChecked(lang);
@@ -115,7 +115,6 @@ export function mountTurnCard(
   const bar = h("progress", {
     class: "desk-progress turn-progress",
     max: "100",
-    "aria-label": tr("progress.label"),
     hidden: true,
   });
   const working = h(
@@ -144,13 +143,7 @@ export function mountTurnCard(
     checks.el,
     helpers.el,
   );
-  const el = h(
-    "div",
-    { class: "turn-card", role: "group", "aria-label": tr("turn.label"), hidden: true },
-    body,
-    working,
-    told,
-  );
+  const el = h("div", { class: "turn-card", role: "group", hidden: true }, body, working, told);
   /** Whether the body follows what comes last: until the person scrolls up from its foot. */
   let stuck = true;
   body.addEventListener("scroll", () => {
@@ -272,6 +265,12 @@ export function mountTurnCard(
     const t = turn;
     el.hidden = !visible(t);
     if (!t) return;
+    // In the desk's language of this turn, not the one the card was made in (issue 1680).
+    const stopWord = tr("turn.stop");
+    if (stop.textContent !== stopWord) stop.textContent = stopWord;
+    attr(el, "aria-label", tr("turn.label"));
+    attr(rows, "aria-label", tr("turn.rows"));
+    attr(bar, "aria-label", tr("progress.label"));
     const key = t.key();
     if (force || key !== announced) {
       const list = t.rows();
@@ -303,7 +302,6 @@ export function mountTurnCard(
     follow();
   };
 
-  stop.textContent = tr("turn.stop");
   stop.addEventListener("click", () => act.stop());
 
   return {

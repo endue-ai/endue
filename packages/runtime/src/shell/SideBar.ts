@@ -49,10 +49,7 @@ function barPresence(agent: Agent, tasks: readonly A2ATask[]): Presence {
 }
 
 export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
-  const el = h("aside", {
-    class: "sidebar float-bar",
-    "aria-label": `${ctx.tr("agents")} · ${ctx.tr("spaces")}`,
-  });
+  const el = h("aside", { class: "sidebar float-bar" });
   const more = h("div", { class: "agents-more-slot" });
   root.append(el, more);
   const tip = mountBarTip(root, el, { id: "agents-tooltip", edge: "left", controls: "button" });
@@ -206,6 +203,8 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const draw = () => {
     const s = ctx.store.get();
+    // Drawn again on a change of the desk's language, which may come after the bar was (issue 1680).
+    el.setAttribute("aria-label", `${ctx.tr("agents")} · ${ctx.tr("spaces")}`);
     // Signed in, the person's endue agents and spaces take the directory's place (ADR 0129).
     const groups = s.endue.state === "off" ? directoryGroups(s) : endueGroups(ctx, s);
     render(el, () => [

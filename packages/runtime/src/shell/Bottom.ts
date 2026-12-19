@@ -14,18 +14,24 @@ import { icon } from "./icons";
 import { mountMapStrip } from "./MapStrip";
 import { mountRunning } from "./Running";
 import { mountTalkChrome } from "./TalkChrome";
+import { inLanguage } from "./words";
 
 export function mountBottom(root: HTMLElement, ctx: ShellCtx, core?: BridgeClient): () => void {
   const el = h("footer", { class: "bottom" });
+  const dropText = h("span", {});
   const drop = h(
     "div",
     { class: "drop-zone", hidden: true, "aria-hidden": "true" },
     icon("sparkle", 20),
-    h("span", {}, ctx.tr("dropHere")),
+    dropText,
   );
   root.append(el);
   const attached = new Attachments();
   const parts = [
+    // In the desk's language, which may come after the edge was made (issue 1680).
+    inLanguage(ctx, () => {
+      dropText.textContent = ctx.tr("dropHere");
+    }),
     mountComposer(el, ctx, attached, core),
     mountRunning(el, ctx),
     mountTalkChrome(el, ctx, attached),

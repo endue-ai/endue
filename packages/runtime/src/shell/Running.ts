@@ -41,10 +41,11 @@ export function countTimes(root: HTMLElement, time: string, ctx: ShellCtx): () =
 }
 
 export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
-  const el = h("ul", { class: "running", "aria-label": ctx.tr("running") });
+  const el = h("ul", { class: "running" });
   root.append(el);
   const draw = () => {
     const s = ctx.store.get();
+    el.setAttribute("aria-label", ctx.tr("running"));
     const tasks = s.tasks.filter((t) => t.status === "working");
     el.hidden = tasks.length === 0;
     render(el, () =>
@@ -89,7 +90,8 @@ export function mountRunning(root: HTMLElement, ctx: ShellCtx): () => void {
   draw();
   const offs = [
     ctx.store.watch(
-      (s) => [s.tasks, s.agents],
+      // In the desk's language, which may come after the list was made (issue 1680).
+      (s) => [s.tasks, s.agents, s.lang],
       () => {
         draw();
         ctx.ticker.wake();

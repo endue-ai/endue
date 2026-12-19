@@ -66,11 +66,7 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
   // `.desktops` is the box that is placed and that a window's title keeps clear of; the pill in it is
   // the list that scrolls.
   const pill = h("div", { class: "desktops-pill" });
-  const el = h(
-    "nav",
-    { class: "desktops", "aria-label": ctx.tr("desktop", { n: "" }).trim() },
-    pill,
-  );
+  const el = h("nav", { class: "desktops" }, pill);
   root.append(el);
   const peek = mountPeek(root, ctx);
   const menus = mountMenus(root, ctx, el);
@@ -110,6 +106,8 @@ export function mountDesktops(root: HTMLElement, ctx: ShellCtx): () => void {
   const draw = () => {
     for (const off of reorders.splice(0)) off();
     const s = ctx.store.get();
+    // Drawn again on a change of the desk's language, which may come after the bar was (issue 1680).
+    el.setAttribute("aria-label", ctx.tr("desktop", { n: "" }).trim());
     const list = desktopsOf(s);
     const here = desktopId(s);
     const empty = emptyDesktop(s);

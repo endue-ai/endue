@@ -75,11 +75,7 @@ export function mountTalkChrome(
   // The key that opens the line, one keycap per key; the launch button says it to assistive tech.
   const shortcut = h("span", { class: "talk-shortcut", "aria-hidden": "true" });
   let shownKeys = "";
-  const grip = h(
-    "span",
-    { class: "talk-grip", "aria-hidden": "true", title: ctx.tr("talkGrip") },
-    "⠿",
-  );
+  const grip = h("span", { class: "talk-grip", "aria-hidden": "true" }, "⠿");
   // FT-02's spoken turn; the words so far show under Eris as she hears them. Held still, it keeps
   // her listening after every line (ADR 0711), and a press ends that.
   const mic = h(
@@ -160,6 +156,8 @@ export function mountTalkChrome(
     launch.setAttribute("aria-expanded", String(open));
     launch.hidden = open;
     fieldFace.title = whoAnswers(ctx);
+    // Drawn again on a change of the desk's language, which may come after the line was (issue 1680).
+    grip.title = ctx.tr("talkGrip");
     input.tabIndex = open ? 0 : -1;
     input.setAttribute("aria-label", label());
     const combos = ctx.runtime.keymap

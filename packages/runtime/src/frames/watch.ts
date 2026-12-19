@@ -53,7 +53,8 @@ export interface FrameResponses {
 export interface WatchDeps {
   host(): { greeted(id: string): boolean; unloaded(id: string, state: unknown): void } | undefined;
   timers: FrameTimers;
-  lang: Lang;
+  /** The desk's language now: a window stops answering long after the desk started (issue 1680). */
+  lang: () => Lang;
   title(id: string): string;
   /** Surface `id`'s frame was stopped: the unload policy leaves it be until it loads again. */
   stopped(id: string): void;
@@ -74,7 +75,7 @@ export function watchFrames(
 ): FrameWatch {
   const { surfaces, win } = ctx;
   const say = (key: FramesCopyKey, vars?: Record<string, string>) =>
-    framesText(deps.lang, key, vars);
+    framesText(deps.lang(), key, vars);
   const listeners = new Set<(id: string, state: Responsiveness) => void>();
   const model = new ResponsivenessModel({
     timers: deps.timers,

@@ -100,6 +100,8 @@ export function installFrames(
   // the shell, `loadedAgain`), unloaded or stopped.
   const mic = ctx.bridge ? appMic(ctx.bridge) : undefined;
   const timers = deps.timers ?? realTimers;
+  /** The desk's language when the words are needed, not when the frames were installed (issue 1680). */
+  const language = (): Lang => ctx.language?.() ?? deps.lang ?? "ko";
   const specs = new Map<string, SurfaceSpec>();
   /** When each frame loaded again, for LOADING_MS. */
   const loaded = new Map<string, number>();
@@ -138,7 +140,7 @@ export function installFrames(
       surfaces.get(id)?.focus();
       frames.wake(id);
     };
-    const reload = framesText(deps.lang ?? "ko", "reload");
+    const reload = framesText(language(), "reload");
     const stand = doc && placeholder(doc, spec?.title ?? id, use, reload);
     if (!stand || !surfaces.unload(id, stand)) return false;
     mic?.gone(id);
@@ -188,7 +190,7 @@ export function installFrames(
   const watch = watchFrames(ctx, {
     host: deps.host,
     timers,
-    lang: deps.lang ?? "ko",
+    lang: language,
     title: (id) => specs.get(id)?.title ?? id,
     // A stopped frame is the person's to load again: the policy neither counts nor loads it.
     stopped: (id) => {
@@ -209,9 +211,7 @@ export function installFrames(
     // The shell loaded the page again by itself (#378): nothing of the old one is left to stop.
     loadedAgain: (id) => mic?.gone(id),
   };
-  offs.push(
-    defineFrameCommands(ctx.hub.commands, responses, () => ctx.language?.() ?? deps.lang ?? "ko"),
-  );
+  offs.push(defineFrameCommands(ctx.hub.commands, responses, language));
   const reloads = frameReloads({
     win,
     timers,
