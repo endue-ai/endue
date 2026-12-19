@@ -10,7 +10,7 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   `request`, `open_settings` (the System Settings pane; `Permission::settings_url`), `displays`,
   `windows(WindowScope)`, `screenshot(&Capture)` (PNG, size, scale, bounds; `Capture::fit`),
   `focused`, `front(pid)` (title, selection, page, document; ADR 0615), `element_at(point)` (ADR 0617),
-  `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`, `input_age` (ADR 0784); acts take a `Permit`:
+  `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`, `input_age` (ADR 0784), `presses` (ADR 0833); acts take a `Permit`:
   `post(Event)`, `perform(AxAction)`, `set(Setting)`, `launch(Launch)`, `app(pid, AppOp)`,
   `window(id, WindowAct)`, `opener(file, app)` and `open(Open)` (ADR 0477; macOS only). `open::check_document`
   refuses programs, folders, links and executable files, before the guard and again before the open.
@@ -28,13 +28,13 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
 - `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget` (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
   over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.
 - `input`: `Mouse`, `Event`, `plan_mouse`, `plan_chord`, `plan_text`, `chunks` (≤ 20 UTF-16 units on
-  grapheme boundaries); `keys`: `Chord::parse("cmd+shift+t")`, `Key`, `Modifiers`, `mac_code`.
+  grapheme boundaries); `keys`: `Chord::parse("cmd+shift+t")`, `Key`, `Modifiers`, `mac_code`. `steps::Writer`
+  writes a task as `Step`s by app, role and title, and `watch::Watcher` turns `Look`s into them (ADR 0833).
 
 ## Testing
 
 `cargo test -p desk-computer`: `tests/fake.rs`, `tests/control.rs` (`Control` over the fake), `tests/open.rs`
-(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/hands.rs`, `tests/unsupported.rs`,
-`tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`.
-Ignored, by hand: `tests/macos.rs` on a Mac (`-- --ignored`; read-only, never posts input),
+(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/hands.rs`, `tests/steps.rs`, `tests/watch.rs`, `tests/unsupported.rs`,
+`tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`. Ignored, by hand: `tests/macos.rs` on a Mac (`-- --ignored`; read-only, never posts input),
 `tests/windows.rs` on Windows (`docs/qa/computer-use-windows.md`), and `tests/linux.rs` in a Wayland
 and an X11 session (`docs/qa/computer-linux.md`).

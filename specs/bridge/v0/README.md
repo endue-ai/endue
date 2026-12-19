@@ -991,7 +991,7 @@ An agent's act, or an app's act on an agent's invocation (`invocationId`), is th
 its allowlist, it waits for a `perm.approval` card (`action` the method, `target` the app, an `input`
 preview), whose "Allow for this task" lets the agent's later acts on the same app through until the
 turn ends, and it is recorded on a run of the runs board (the invocation's, or one of its own) with
-a screenshot after it. No agent operates the desk's own windows. `computer.activity` (`acting`, `done`, `failed`, `stopped`, `resumed`) tells
+a screenshot after it. No agent operates the desk's own windows. `computer.activity` (`acting`, `waiting`, `done`, `failed`, `stopped`, `resumed`, `watching`, `watched`) tells
 the `perm:manage` holders and the holders of `computer:see` without apps, for the banner.
 **computer.verbs** lists the verbs an app answers to (its connector's and the general ladder's, from
 the built-in connectors and those apps bring in `contributes.computerVerbs`), each with its tier, whether
@@ -1022,6 +1022,22 @@ itself; it asks through `endue.computer.empty-trash`, an irreversible command th
 person's approval at every call and is held while they are away (ADR 0500), and the computer app names
 that invocation, good for one emptying. Where the system offers no way (Linux and Windows today) each
 is `unsupported`.
+
+**computer.steps.trail**, **computer.watch.start**, **computer.watch.stop** and **computer.steps.run**
+keep a task as steps (ADR 0833), the desk's alone: an agent's call is `permission_denied`. A step
+(`ComputerStep`) names its app by bundle id and its element by role and title, never a point:
+`open`, `press`, `set` (a `value`) or `keys` (chords). **computer.steps.trail** answers what an
+agent's acts that ended well in one turn came to, for the newest eight turns, and `left` for the
+acts no step can say. **computer.watch.start** watches the person do a task once through the
+Accessibility reads alone (the app in front, its focused element, the OS's count of pointer presses
+and the element under the pointer at one), never a key and never a secure field's value, so it needs
+no Input Monitoring; `computer.activity` says `watching` until **computer.watch.stop** (or the
+banner's Done) says `watched`, and a kept watch is told to the runtime as the event `computer.watched`.
+It is `cancelled` while computer use is stopped and `unsupported` where the OS cannot count presses.
+**computer.steps.run** does kept steps again as Eris's acts under `computer:control`, through the
+pipeline above with her allowlist, the approval card, the runs board, the person's hands and the
+stop; `task` makes one run one task for "Allow for this task", and a step whose element is not there
+answers `failed` with `gone`.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
