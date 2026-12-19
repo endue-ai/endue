@@ -45,15 +45,7 @@ fn flag(element: &AXUIElement, name: &str) -> bool {
 
 /// The app's window that the window list's `window` is.
 fn element_of(window: &Window) -> Result<CFRetained<AXUIElement>, Error> {
-    // AX calls to our own process enter AppKit on the calling thread. A frame change
-    // on a bridge worker traps. Check the live owner before even reading AXWindows.
-    if u32::try_from(window.pid) == Ok(std::process::id()) {
-        return Err(Error::new(
-            ErrorCode::PermissionDenied,
-            "window actions can only control other apps' windows",
-        ));
-    }
-    let app = application(window.pid);
+    let app = application(window.pid)?;
     let all = attribute(&app, "AXWindows").map_err(|e| ax_error(e, "reading the app's windows"))?;
     let all = all
         .downcast::<objc2_core_foundation::CFArray>()

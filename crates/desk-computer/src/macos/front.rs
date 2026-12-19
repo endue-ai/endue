@@ -12,7 +12,7 @@ use objc2_application_services::{AXError, AXUIElement};
 use objc2_core_foundation::{CFRetained, CFType, Type};
 use objc2_foundation::NSURL;
 
-use super::ax::{application, attribute, ax_error, children, role};
+use super::ax::{attribute, ax_error, children, external_application, role};
 use super::cf;
 use crate::Error;
 use crate::front::Front;
@@ -102,7 +102,10 @@ fn web_area(window: Option<&AXUIElement>, focused: Option<&AXUIElement>) -> Opti
 }
 
 pub(super) fn front(pid: i32) -> Result<Front, Error> {
-    let app = application(pid);
+    let Some(app) = external_application(pid) else {
+        // MacOs::front can still get the title from the window list.
+        return Ok(Front::default());
+    };
     hurried(&app);
     let window = element(&app, "AXFocusedWindow")?;
     let focused = element(&app, "AXFocusedUIElement")?;
