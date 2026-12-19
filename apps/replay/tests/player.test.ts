@@ -70,9 +70,10 @@ function setup() {
       for (const run of [...timers]) run();
     }
   };
-  const calls: Array<{ method: string; params: any }> = [];
+  type Params = Record<string, unknown>;
+  const calls: Array<{ method: string; params: Params }> = [];
   const bridge = {
-    call: async (method: string, params: any) => {
+    call: async (method: string, params: Params) => {
       calls.push({ method, params });
       if (method === "computer.replays.list") return { replays: [GOT.replay] };
       if (method === "computer.replays.get") return GOT;
