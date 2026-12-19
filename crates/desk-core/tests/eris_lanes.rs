@@ -79,6 +79,61 @@ fn a_turn_that_comes_while_another_waits_runs_beside_it() {
 }
 
 #[test]
+fn a_finished_lane_is_recorded_and_the_desk_can_speak_again_before_the_first_tool_answers() {
+    let echo = Echo::start();
+    let (core, deliveries) = core_on(errands(&echo, 1), &home("eris-lanes-record"));
+    let first = say(&core, "Check my latest mail");
+    let held = invoked(&deliveries);
+    let second = say(&core, "What is new in the calendar?");
+    assert_eq!(
+        play(&core, &deliveries, &second).last().unwrap()["kind"],
+        "completed"
+    );
+
+    // The recorder receives the same completion asynchronously. Bound even a blocked read
+    // and answer the first tool on timeout so a regression cannot hang the suite.
+    let (send, recv) = std::sync::mpsc::channel();
+    let reader = core.clone();
+    let check = std::thread::spawn(move || {
+        let scope = json!({ "permission": "brain:converse" });
+        let list = call(
+            &reader,
+            "desk",
+            "brain.conversations.list",
+            json!({ "scope": scope }),
+        )
+        .unwrap();
+        let id = &list["conversations"][0]["conversationId"];
+        let params = json!({ "scope": scope, "conversationId": id });
+        loop {
+            let history = call(&reader, "desk", "brain.conversations.get", params.clone()).unwrap();
+            if history["lines"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|line| line["turnId"] == second && line["kind"] == "eris")
+            {
+                let _ = send.send(say(&reader, "Only show this week"));
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    });
+    let ready = recv.recv_timeout(Duration::from_secs(5));
+    if ready.is_err() {
+        answer(&core, &held);
+    }
+    let third = ready.expect("a lane's answer and the next instruction must not wait for mail");
+    check.join().unwrap();
+    assert_eq!(
+        play(&core, &deliveries, &third).last().unwrap()["kind"],
+        "completed"
+    );
+    answer(&core, &held);
+    assert_eq!(ended(&deliveries, &first), "completed");
+}
+
+#[test]
 fn a_turn_after_the_session_is_free_takes_it_again() {
     let echo = Echo::start();
     let home = home("eris-lanes-free");
