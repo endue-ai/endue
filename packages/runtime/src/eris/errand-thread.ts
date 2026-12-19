@@ -31,6 +31,7 @@ export function arc(from: Point, to: Point, t: number, bend = 1): Point {
  * as `arc`'s.
  */
 export function threadOf(doc: Document, from: Point, to: Point, bend = 1): SVGSVGElement {
+  // icon: own: a thread between two places on the desk.
   const svg = doc.createElementNS(SVG, "svg");
   svg.setAttribute("class", "errand-thread");
   svg.setAttribute("aria-hidden", "true");

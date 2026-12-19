@@ -165,8 +165,9 @@ worked out in its CSS.
 - A **dense view** is a table, the terminal or a code editor: it keeps its sizes (12px rows, the
   editor's own), and the chrome around it follows the roles. Mark it in its stylesheet with a
   `type: dense` comment: in the file's first comment for the whole file, else on the rule's line, the
-  line before it or inside the rule. A badge, a count, a rail label or an axis by another name carries
-  `type: label`.
+  line before it or inside the rule. A picture of a page drawn smaller (a theme's card, a design
+  system's specimen, a proposal's ghost window) carries `type: miniature` the same way and keeps its
+  sizes too. A badge, a count, a rail label or an axis by another name carries `type: label`.
 - Icons come from the set (below) at 12, 14, 16 or 20; the control sets the size.
 
 `node scripts/type-lint.mjs` counts, per app (and `_runtime`, `_examples`), a text size derived in page
@@ -175,9 +176,11 @@ less on body text (a rule that sets it and leaves the colour the text's, not `te
 `*-text`), outside a dense view.
 `node scripts/icon-lint.mjs` counts every SVG a page or a script makes: an inline `<svg>` or one made
 with `createElementNS`. A file's own drawing (a chart, a diagram, a logo as supplied) carries an
-`icon: own` comment on its line or the line before, or in the file's first comment. Both are ratchets
-in `just check`: `scripts/type-lint-baseline/<target>.json` and `scripts/icon-lint-baseline/<target>.json`
-hold what a target may still have, only ever lowered (`--update`), and `--list` names each.
+`icon: own` comment on its line or the line before, or in the file's first comment. Both run in
+`just check` and every target, the shell's pages too, has none left: a finding fails. They are
+ratchets still, so a target that has to step back for a while takes a baseline in
+`scripts/type-lint-baseline/<target>.json` or `scripts/icon-lint-baseline/<target>.json`
+(`--update` writes it, only ever lowered), and `--list` names each.
 
 ## Product names
 

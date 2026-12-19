@@ -34,16 +34,18 @@
   font-size: var(--desk-text-xs);
 }
 
-/* A chord's box is fixed, not its text's width, so render trees match across fonts (ADR 0011). */
+/* A chord's box is fixed, not its text's width, so render trees match across fonts (ADR 0011). A
+   keycap, the design system's (.desk-kbd): muted on the sunken surface. */
 .desk-which-key kbd {
   box-sizing: border-box;
   min-width: 40px;
   height: 22px;
   padding: 0 var(--desk-space-1);
   border: 1px solid var(--desk-border);
+  border-bottom-width: 2px;
   border-radius: var(--desk-radius-sm);
-  background: var(--desk-card);
-  color: var(--desk-text);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
   font-family: var(--desk-font-sans);
   font-size: var(--desk-text-xs);
   text-align: center;
@@ -133,7 +135,7 @@
   padding: 0 12px;
   border-top: 1px solid var(--desk-border);
   background: var(--desk-background);
-  color: var(--desk-text);
+  color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
   white-space: nowrap;
 }
@@ -198,11 +200,10 @@
 
 .keys-conflicts summary {
   cursor: pointer;
-  font-size: var(--desk-text-xs);
 }
 
 .keys-conflict.is-error .settings-key-label {
-  color: var(--desk-danger);
+  color: var(--desk-danger-text);
 }
 
 .keys-conflict.is-warning .settings-key-label {
@@ -223,7 +224,6 @@
   align-items: center;
   gap: 6px;
   margin: 0 0 12px;
-  font-size: var(--desk-text-xs);
 }
 
 .desk-which-key-owner {

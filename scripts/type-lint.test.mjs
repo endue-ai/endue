@@ -98,13 +98,19 @@ describe("type-lint", () => {
   });
 
   it("takes type: miniature for a picture of a page drawn smaller", () => {
-    const css = [
+    const file = [
       "/* A theme's card: the desk drawn small. type: miniature */",
+      ".t { font-size: 9px; }",
+    ];
+    assert.deepEqual(rules(file.join("\n")), []);
+    const css = [
+      "/* The studio. */",
+      "/* type: miniature */",
       ".mock-title { font-size: var(--desk-text-2xs); }",
       ".mock-button { font-size: var(--desk-text-2xs); } /* type: miniature */",
       ".page-title { font-size: var(--desk-text-2xs); }",
     ].join("\n");
-    assert.deepEqual(rules(css), ["4 2xs"]);
+    assert.deepEqual(rules(css), ["5 2xs"]);
   });
 
   it("holds no target to a baseline: every page follows the text roles", () => {

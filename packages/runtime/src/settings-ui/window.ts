@@ -94,7 +94,7 @@ export function installSettingsWindow(
       title: tr("openHint"),
       onClick: () => open(),
     },
-    settingsIcon("general", 21),
+    settingsIcon("general", 20),
   );
   const title = h("h1", { id: "desk-settings-title" });
   const subtitle = h("p", { class: "settings-description" });
@@ -133,11 +133,11 @@ export function installSettingsWindow(
           title: tr("close"),
           onClick: close,
         },
-        settingsIcon("close", 13),
+        settingsIcon("close", 14),
       ),
     ),
     h("div", { class: "settings-sidebar-title" }, tr("title")),
-    h("div", { class: "settings-search" }, settingsIcon("search", 15), search),
+    h("div", { class: "settings-search" }, settingsIcon("search", 16), search),
     nav,
   );
   const dialog = h(

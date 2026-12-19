@@ -11,7 +11,8 @@
 //
 // A dense view (a table, the terminal, a code editor) keeps its sizes: a `type: dense` comment marks
 // it, in the file's first comment for the whole file, else on a rule's line, the line before it or
-// inside it. `type: label` marks a rule that is a badge, a count, a rail label or an axis by another
+// inside it. `type: miniature` marks a picture of a page drawn smaller (a theme's card, a design
+// system's specimen, a proposal's ghost window) the same way. `type: label` marks a rule that is a badge, a count, a rail label or an axis by another
 // name. A document's own text (a run of a Word file) lives in scripts and is not read here.
 //
 //   node scripts/type-lint.mjs            check every target against its baseline (just check)
@@ -27,7 +28,7 @@ import { ROOT, targets } from "./ui-lint.mjs";
 
 export const BASELINES = join(ROOT, "scripts/type-lint-baseline");
 export const RULES = ["derived", "2xs", "small"];
-const DENSE = /type:\s*dense/;
+const DENSE = /type:\s*(dense|miniature)/;
 const LABEL = /type:\s*label/;
 /** The colours of secondary text: muted, or a status's own text colour (an error under a field). */
 const SECONDARY =
@@ -122,7 +123,11 @@ export function lintCss(source, offset = 0) {
       const rule = stack.at(-1);
       if (colon > 0 && rule) {
         const prop = decl.slice(0, colon).trim().toLowerCase();
-        const value = decl.slice(colon + 1).trim();
+        // `!important` does not change the size a rule sets.
+        const value = decl
+          .slice(colon + 1)
+          .replace(/!\s*important\s*$/i, "")
+          .trim();
         if (prop === "font-size") rule.size = value;
         else if (prop === "font") rule.size = shorthandSize(value) ?? rule.size;
         else if (prop === "color") rule.color = value;

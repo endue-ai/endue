@@ -29,6 +29,7 @@ export function erisOrb(doc: Document = document): SVGSVGElement {
       .join("");
   const end = (i: number) => at(mesh.dots[i] ?? { h: 0, rho: 0, th: 0 }).point;
   const links = mesh.links.map((l) => `M${end(l.a)}L${end(l.b)}`).join("");
+  // icon: own: Eris's orb, her drawing.
   const svg = doc.createElementNS(SVG, "svg") as SVGSVGElement;
   svg.setAttribute("viewBox", `0 0 ${SIZE} ${SIZE}`);
   svg.setAttribute("class", "talk-orb");

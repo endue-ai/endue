@@ -18,6 +18,7 @@ function pond() {
     for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
     return node;
   };
+  // icon: own: the wallpaper.
   const el = svg("svg", { class: "wallpaper-pond", width: "100%", height: "100%" });
   const defs = svg("defs", {});
   const tile = svg("pattern", {

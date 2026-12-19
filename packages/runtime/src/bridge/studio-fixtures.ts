@@ -91,6 +91,7 @@ const iso = (epoch: number, minutesAgo: number) =>
 /** A sample face as the core hands one over (ADR 0232): a robot on `colour`, as a data: URL. */
 export function sampleFace(colour: string): string {
   const svg =
+    // icon: own: a sample face, a picture the core hands over.
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" fill="${colour}"/>` +
     `<rect x="8" y="12" width="5" height="5" rx="1"/><rect x="19" y="12" width="5" height="5" rx="1"/>` +
     `<rect x="11" y="22" width="10" height="2" rx="1"/></svg>`;
