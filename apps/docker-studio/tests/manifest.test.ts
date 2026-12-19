@@ -27,8 +27,9 @@ function validator() {
 
 type Manifest = {
   id: string;
-  permissions: { permission: string; commands?: string[]; paths?: string[] }[];
+  permissions: { permission: string; commands?: string[]; paths?: string[]; ids?: string[] }[];
   contributes: {
+    keys?: { key: string; command: string }[];
     commands: {
       id: string;
       agent?: boolean;
@@ -58,6 +59,30 @@ describe("app.json", () => {
       { permission: "fs:write", paths: [home] },
       { permission: "fs:read", paths: ["/**"] },
       { permission: "fs:write", paths: ["/**"] },
+    ]);
+  });
+
+  it("opens Docker with the desk's command, its own commands and keys as before (#1762)", () => {
+    const invoke = manifest.permissions.filter((p) => p.permission === "cmd:invoke");
+    // The header's Open Docker, added to the ids it already names.
+    expect(invoke).toEqual([
+      {
+        permission: "cmd:invoke",
+        ids: ["endue.terminal.run", "desk.files.open", "desk.apps.open"],
+      },
+    ]);
+    expect(
+      manifest.contributes.commands.map(({ id }) => id.replace("endue.docker-studio.", "")),
+    ).toEqual([
+      ...["open", "refresh", "state", "containers", "container", "logs", "act", "images", "pull"],
+      ...["run", "stacks", "compose", "compose-down", "diagnose", "ask", "cleanup", "build"],
+      ...["start", "stop", "restart", "pause", "unpause", "kill", "remove", "volumes"],
+      ...["networks", "image", "builds", "contexts", "search", "files", "stats"],
+      ...["volume-create", "volume-remove", "network-create", "network-connect"],
+      ...["network-remove", "tag", "remove-image", "push", "use-context", "compose-up", "prune"],
+    ]);
+    expect(manifest.contributes.keys).toEqual([
+      { key: "Mod+Alt+K", command: "endue.docker-studio.open" },
     ]);
   });
 
