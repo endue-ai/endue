@@ -19,6 +19,7 @@ import { selectionText } from "../sweep/model";
 import { appIcon } from "./app-icons";
 import type { ShellCtx } from "./context";
 import type { IconName } from "./icons";
+import { appFound, appName, appWords } from "./talk-apps";
 import { better, rate } from "./talk-rank";
 
 export type FoundKind =
@@ -166,15 +167,7 @@ export function createFinder(ctx: ShellCtx, deps: FinderDeps, changed: () => voi
       run: () => (ask ? deps.askArgs(c) : gesture(c.id)),
     };
   };
-  const app = (info: AppInfo): Found => ({
-    key: `app:${info.id}`,
-    kind: "app",
-    title: info.manifest?.name ?? info.id,
-    detail: ctx.tr("findApp"),
-    icon: appIcon(info.id),
-    does: ctx.tr("findOpen"),
-    run: () => gesture("desk.apps.open", { app: info.id }),
-  });
+  const app = (info: AppInfo) => appFound(ctx, info);
   /** A provider's result: Enter its first action, Mod+Enter its second. */
   const result = (provider: string, r: PaletteResult, kind: FoundKind, icon: IconName): Found => {
     const [first, second] = r.actions;
@@ -222,7 +215,7 @@ export function createFinder(ctx: ShellCtx, deps: FinderDeps, changed: () => voi
         reportFailure(ctx.runtime.notify, ctx.tr("findFailed", { what: hit.title }), error);
       }
     };
-    const name = apps().find((a) => a.id === hit.app)?.manifest?.name ?? hit.app ?? "";
+    const name = appName(apps(), hit.app);
     return {
       key: `document:${hit.id}`,
       kind: "document",
@@ -270,7 +263,7 @@ export function createFinder(ctx: ShellCtx, deps: FinderDeps, changed: () => voi
   /** What the desk knows at once, rated: the whole matches, and those in pieces. */
   const rateNow = (query: string) => {
     const things = [
-      ...apps().map((a) => ({ found: app(a), others: [a.id] })),
+      ...apps().map((a) => ({ found: app(a), others: appWords(a) })),
       ...offered().map((c) => ({ found: command(c), others: [c.id, ...c.keywords] })),
       ...foundWindows(ctx, query, LIMITS.group).map((r) => ({ found: window_(r), others: [] })),
     ];
