@@ -6,7 +6,8 @@ import { CORE_SETTINGS } from "../core/defaults";
 import { Settings } from "../settings";
 import { mountErisVoiceSettings } from "./eris-voice";
 
-function mount(language: "en" | "ko" = "en") {
+/** Traffic is installed unless a test gives the app list. */
+function mount(language: "en" | "ko" = "en", apps = [{ id: "endue.traffic" }]) {
   const settings = new Settings();
   settings.setDefaults(CORE_SETTINGS);
   const pane = mountErisVoiceSettings({
@@ -14,6 +15,7 @@ function mount(language: "en" | "ko" = "en") {
     commands: { has: () => false, run: async () => {} } as never,
     language,
     navigate: () => {},
+    hub: { apps },
   });
   document.body.replaceChildren(pane.el);
   const q = <T extends Element>(key: string) =>
@@ -54,6 +56,23 @@ describe("Settings › Eris voice › Speaking first", () => {
     settings.set("desk.eris.feed.mail", true);
     expect(q<HTMLInputElement>("eris-feed-mail").checked).toBe(true);
     pane.dispose();
+  });
+
+  it("draws no Traffic switch while Traffic is not installed", () => {
+    const absent = mount("en", [{ id: "endue.fleet" }]);
+    const group = absent.pane.el.querySelector('[data-group="eris-feed"]');
+    expect(group?.querySelector('[data-key="eris-feed-traffic"]')).toBeNull();
+    for (const source of ["calendar", "mail", "system", "usage", "fleet"])
+      expect(group?.querySelector(`[data-key="eris-feed-${source}"]`), source).not.toBeNull();
+    // The setting keeps its value while the switch is not drawn.
+    absent.settings.set("desk.eris.feed.traffic", false);
+    absent.pane.dispose();
+    const present = mount();
+    const traffic = present.q<HTMLInputElement>("eris-feed-traffic");
+    expect(traffic.checked).toBe(true);
+    present.settings.set("desk.eris.feed.traffic", false);
+    expect(traffic.checked).toBe(false);
+    present.pane.dispose();
   });
 
   it("the pace switch is off by default, with its stretch and night hour (ADR 0627)", () => {

@@ -276,10 +276,31 @@ describe("desk.apps.open", () => {
     expect([launched, opened]).toEqual([[], []]);
   });
 
-  it("leaves an app it does not know to the launcher, which says so", async () => {
-    const { open, launched } = await setup([]);
-    await open({ app: "endue.gone" });
-    expect(launched).toEqual([{ id: "endue.gone", wait: false }]);
+  it("says an app the desk does not hold is not installed, and launches nothing", async () => {
+    const { open, openAsEris, opened, launched, focused, enabled, requests } = await setup([]);
+    await expect(open({ app: "endue.docker" })).rejects.toThrow("endue.docker is not installed");
+    await expect(openAsEris({ app: "endue.docker" })).rejects.toThrow(
+      "endue.docker is not installed",
+    );
+    expect({ opened, launched, focused, enabled, requests }).toEqual({
+      opened: [],
+      launched: [],
+      focused: [],
+      enabled: [],
+      requests: [],
+    });
     await expect(open({})).rejects.toThrow("Choose an app to open");
+  });
+
+  it("says the same for another window or a count", async () => {
+    const { open, openAsEris, launched, focused } = await setup([], true);
+    for (const args of [{ another: true }, { count: 2 }]) {
+      for (const run of [open, openAsEris]) {
+        const error = await run({ app: "endue.docker", ...args }).catch((e: unknown) => e);
+        expect(String(error)).toContain("endue.docker is not installed");
+        expect(String(error)).not.toContain("independently");
+      }
+    }
+    expect([launched, focused]).toEqual([[], []]);
   });
 });
