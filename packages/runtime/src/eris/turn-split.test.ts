@@ -52,7 +52,7 @@ function desk() {
     for (const w of watchers) w({ id, args, caller: "agent:eris" });
     return (commands.get(id) as Run)(args);
   };
-  return { t, store, lines, replies, told, call, commands };
+  return { t, ctx, store, lines, replies, told, call, commands };
 }
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
@@ -103,4 +103,61 @@ describe("a request she splits (ADR 0781)", () => {
     expect(answer).toMatchObject({ split: false });
     expect(d.lines).toHaveLength(0);
   });
+});
+
+import * as metrics from "../metrics/count";
+import { answerNow } from "./task-after";
+import { controlTask } from "./task-control";
+
+it("waits for worker results before reporting completion and joining a follow-up", async () => {
+  const d = desk();
+  const count = vi.spyOn(metrics, "countMetric");
+  try {
+    const head = d.t.begin("Prepare the brief");
+    head.hooks.started?.("t1");
+    head.step({ kind: "tool", callId: "c1", command: SPLIT_COMMAND, provider: "desk" });
+    await d.call(SPLIT_COMMAND, {
+      parts: [
+        { title: "Mail", line: "Read mail" },
+        { title: "Calendar", line: "Read calendar" },
+      ],
+    });
+    const worker = {
+      id: "batch-1-1",
+      batch: "batch-1",
+      agent: "codex",
+      source: "local" as const,
+      name: "Codex",
+      task: "Read mail",
+      state: "running" as const,
+      text: "",
+    };
+    d.store.set({
+      helpers: [worker],
+      erisTasks: d.store
+        .get()
+        .erisTasks.map((t) => (t.part?.i === 1 ? { ...t, batches: ["batch-1"] } : t)),
+    });
+    head.end({ text: "I split it" });
+    d.replies[0]?.({ text: "Receipt only" });
+    d.replies[1]?.({ text: "One meeting" });
+    await flush();
+    expect(count.mock.calls.map((c) => c[1])).not.toContain("request.done");
+    expect(answerNow(d.store.get().erisTasks, "t1")).toBeUndefined();
+    expect(d.lines).toHaveLength(2);
+    expect(await controlTask(d.ctx, "1번 끝나면 보고서 만들어 줘")).toBeTruthy();
+    d.store.set({ helpers: [{ ...worker, state: "done", text: "Two messages" }] });
+    await flush();
+    expect(d.lines).toHaveLength(3);
+    expect(d.lines[2]).toContain("Two messages");
+    expect(d.lines[2]).not.toContain("Receipt only");
+    d.replies[2]?.({ text: "Final brief" });
+    await flush();
+    expect(count.mock.calls.filter((c) => c[1] === "request.done")).toHaveLength(1);
+    expect(d.lines[3]).toContain("보고서");
+    expect(d.lines[3]).toContain("Final brief");
+  } finally {
+    count.mockRestore();
+    d.t.dispose();
+  }
 });

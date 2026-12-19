@@ -175,5 +175,5 @@ export function desk(options: DeskOptions = {}) {
   const row = (id: string) => store.get().helpers.find((h) => h.id === id);
   const invoke = (id: string, args: unknown) =>
     Promise.resolve().then(() => commands.get(id)?.run(args, { caller: "agent:eris" }));
-  return { local, run, store, delegate, row, invoke, kept };
+  return { ctx, local, run, store, delegate, row, invoke, kept };
 }

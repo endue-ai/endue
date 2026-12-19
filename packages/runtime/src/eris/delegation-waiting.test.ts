@@ -99,3 +99,47 @@ describe("what a delegated task waits for", () => {
     expect(d.row("batch-1-1")?.waiting).toBeUndefined();
   });
 });
+
+import { updateHelper } from "./delegation";
+
+it("resumes dependencies once after a remote question", async () => {
+  const d = desk();
+  d.run.mockImplementationOnce(async () => ({
+    state: "needsInput",
+    message: "Which day?",
+    conversationUrl: "https://endue.ai/agents/a/conversations/example",
+  }));
+  await d.delegate(
+    { source: "endue", agent: "a", task: "Find schedule" },
+    { agent: "codex", task: "Summarize", after: [1] },
+  );
+  await flush();
+  expect(d.row("batch-1-2")?.state).toBe("queued");
+  updateHelper(d.store, "batch-1-1", { state: "running", text: "" });
+  updateHelper(d.store, "batch-1-1", { state: "done", text: "Monday meeting" });
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(1);
+  expect(d.local.bridge.ask.mock.calls[0]?.[0].prompt).toContain("Monday meeting");
+});
+
+it("frees four approval slots and limits concurrent work after approval", async () => {
+  const d = desk({ settings: { "desk.eris.baton-hold": true } });
+  await d.delegate(
+    { agent: "claude", task: "Plan" },
+    ...[1, 2, 3, 4].map((i) => ({ agent: "codex", task: `Review ${i}`, after: [1] })),
+  );
+  await flush();
+  d.local.end("run-1", { state: "done", text: "Plan ready" });
+  await flush();
+  await d.delegate({ agent: "claude", task: "Independent read" });
+  await flush();
+  expect(d.row("batch-2-1")?.state).toBe("running");
+  const pending = asksFor(d.store).list();
+  expect(pending).toHaveLength(4);
+  for (const ask of pending) ask.yes?.();
+  await flush();
+  expect(d.store.get().helpers.filter((r) => r.state === "running")).toHaveLength(4);
+  d.local.end("run-2", { state: "done", text: "Read" });
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(6);
+});
