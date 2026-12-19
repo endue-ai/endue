@@ -9,6 +9,8 @@
   "command.clearMarks": "Computer: Clear the marks on the screen",
   "command.click": "Computer: Click",
   "command.type": "Computer: Type",
+  "command.fill": "Computer: Fill a field",
+  "command.unfill": "Computer: Put a field's text back",
   "command.keys": "Computer: Press keys",
   "command.scroll": "Computer: Scroll",
   "command.move": "Computer: Move the pointer",

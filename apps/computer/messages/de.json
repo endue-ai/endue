@@ -9,6 +9,8 @@
   "command.clearMarks": "Computer: Markierungen auf dem Bildschirm löschen",
   "command.click": "Computer: klicken",
   "command.type": "Computer: tippen",
+  "command.fill": "Computer: Feld ausfüllen",
+  "command.unfill": "Computer: Text eines Felds zurücksetzen",
   "command.keys": "Computer: Tasten drücken",
   "command.scroll": "Computer: scrollen",
   "command.move": "Computer: Zeiger bewegen",

@@ -8,11 +8,14 @@ import { createTools, PREFIX, TOOLS } from "./tools.js";
 
 const STOP = `${PREFIX}stop`;
 const RESUME = `${PREFIX}resume`;
+/** The undo of fill (ADR 0824), which the desk's undo stack runs, never an agent. */
+const UNFILL = `${PREFIX}unfill`;
 const TITLES = {
   look: "Computer: Look at the screen",
   find: "Computer: Find on the screen",
   click: "Computer: Click",
   type: "Computer: Type",
+  fill: "Computer: Fill a field",
   keys: "Computer: Press keys",
   scroll: "Computer: Scroll",
   move: "Computer: Move the pointer",
@@ -97,6 +100,21 @@ export function createComputer(ctx, view, presence) {
       }
     });
   }
+
+  void bridge
+    .call("cmd.register", { id: UNFILL, title: "Computer: Put a field's text back" })
+    .catch(() => {});
+  commands.on(UNFILL, async (args, from) => {
+    const asker = from?.onBehalfOf ?? from?.caller ?? "desk";
+    if (asker !== "desk")
+      throw new Error(`Only the desk's undo puts a field back; ${asker} may not.`);
+    await loaded;
+    try {
+      return await run(UNFILL, args, undefined);
+    } catch (error) {
+      throw new Error(explain(error));
+    }
+  });
 
   const page = createPage(ctx, view, presence);
   for (const [id, title, act] of [

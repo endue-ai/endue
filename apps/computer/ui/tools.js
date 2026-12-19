@@ -3,6 +3,7 @@
 // the agent's (the person's approval card, the run with its screenshot), and the scope the person's
 // app list allows. Finding, pointing, pressing and typing answer where in the app's window they
 // were (`focus.js`, ADR 0792). Plain functions over a bridge, tested on the SDK's test host.
+import { BEHIND_HINT, behindTools, gaveFront, lookShot } from "./behind.js";
 import { diskTools } from "./disks.js";
 import { nameOf, shownIn, spotAt } from "./focus.js";
 import { outline, point, refOf } from "./outline.js";
@@ -21,6 +22,7 @@ export const TOOLS = [
   "clear-marks",
   "click",
   "type",
+  "fill",
   "keys",
   "scroll",
   "move",
@@ -51,9 +53,6 @@ export const IRREVERSIBLE = new Set([`${PREFIX}empty-trash`]);
 
 /** A bundle id, such as com.apple.Safari. */
 const BUNDLE = /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/;
-
-/** A screenshot an agent reads: at most this many pixels. */
-const SHOT = { maxWidth: 1280, maxHeight: 800 };
 
 /** @param {unknown} raw */
 const argsOf = (raw) =>
@@ -114,10 +113,11 @@ export function createTools(bridge, scopes) {
     /** @type {any} */ frame,
     /** @type {number | undefined} */ pid,
     /** @type {any} */ element,
+    /** @type {Record<string, unknown>} */ extra = {},
   ) => {
     lastPressed = frame ? { frame, pid } : undefined;
     const shown = { frames: frame ? [frame] : [], pid, gist: nameOf(element) };
-    return shownIn(see, done(result), { ...shown, kind: "write" });
+    return shownIn(see, { ...done(result), ...extra }, { ...shown, kind: "write" });
   };
 
   /** The root of a read: the named app's element, or the frontmost app's focused window. */
@@ -132,18 +132,25 @@ export function createTools(bridge, scopes) {
   const run = {
     ...diskTools(act, see, app, done),
     ...windowTools(act, see, running, app),
+    ...behindTools(act, see, done),
     async look(args) {
-      const root = await rootOf(args.app);
+      const found = args.app === undefined ? undefined : await app(args.app);
+      if (args.app !== undefined && !found)
+        throw new Error(`${args.app} is not running. Open it first.`);
+      const root = found ? { root: { pid: found.pid, path: [] } } : {};
       const tree = await see("computer.ax.tree", { ...root, depth: args.depth ?? 8, nodes: 300 });
+      // An app behind the person's is pictured through its own window (ADR 0824).
+      const behind = found && !found.active ? { behind: true, hint: BEHIND_HINT } : {};
       const answer = {
         app: tree.app
           ? { name: tree.app.name, bundleId: tree.app.bundleId, pid: tree.pid }
           : undefined,
         elements: outline(tree.nodes, tree.pid),
         truncated: tree.truncated,
+        ...behind,
       };
       if (args.screenshot === false) return answer;
-      const shot = await see("computer.screenshot", SHOT);
+      const { shot } = await lookShot(see, found);
       const screen = {
         width: shot.width,
         height: shot.height,
@@ -231,8 +238,10 @@ export function createTools(bridge, scopes) {
         ...(args.button ? { button: args.button } : {}),
         count: args.count ?? 1,
       };
+      const front = invocation ? (await running()).find((a) => a.active) : undefined;
       const result = await act("computer.input.click", params, invocation);
-      return pressed(result, spotAt(at), result.app?.pid);
+      const moved = gaveFront(front, result.app);
+      return pressed(result, spotAt(at), result.app?.pid, undefined, moved);
     },
     async type(args, invocation) {
       const params = { text: String(args.text ?? "") };
