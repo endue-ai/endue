@@ -16,6 +16,8 @@ import { showsThePerson } from "../islands/opens";
 import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
 import { CHECK_COMMAND, mergeParts, type Part } from "./check";
+import type { Helper } from "./delegation";
+import { handedGoes } from "./handed";
 import { mergePlan, type Plan, PROGRESS_COMMAND } from "./progress";
 import { workerResults } from "./task-results";
 import { componentOf, type Hint, type Row, TurnModel } from "./turn-model";
@@ -93,22 +95,32 @@ export const isOpen = (t: ErisTask) => t.state === "running" || t.state === "wai
 /** The key of the line `t` is in (ADR 0779): its first task's. */
 export const lineOf = (t: ErisTask): number => t.part?.of ?? t.follows ?? t.key;
 
-/** The smallest number no open task has. */
-export function freeNumber(tasks: readonly ErisTask[]): number {
-  const taken = new Set(tasks.filter(isOpen).map((t) => t.n));
+/** Whether `t` still goes: it is open, or work it handed to other agents is (its island shows). */
+const going = (t: ErisTask, helpers: readonly Helper[]) => isOpen(t) || handedGoes(t, helpers);
+
+/**
+ * The smallest number no task that still goes has: an open one, or one whose handed work goes, as
+ * its island still shows that number (ADR 0800).
+ */
+export function freeNumber(tasks: readonly ErisTask[], helpers: readonly Helper[] = []): number {
+  const taken = new Set(tasks.filter((t) => going(t, helpers)).map((t) => t.n));
   let n = 1;
   while (taken.has(n)) n++;
   return n;
 }
 
 /**
- * The list with `task` added, ended tasks past `KEPT_ENDED` let go; the first task of a line that
- * still runs stays, as the line is named by it.
+ * The list with `task` added, ended tasks past `KEPT_ENDED` let go; the tasks of a line that still
+ * goes, its handed work too, stay, as the line is named by its first.
  */
-export function added(tasks: readonly ErisTask[], task: ErisTask): ErisTask[] {
+export function added(
+  tasks: readonly ErisTask[],
+  task: ErisTask,
+  helpers: readonly Helper[] = [],
+): ErisTask[] {
   const all = [...tasks, task];
-  const going = new Set(all.filter(isOpen).map(lineOf));
-  const ended = all.filter((t) => !isOpen(t) && !going.has(lineOf(t)));
+  const lines = new Set(all.filter((t) => going(t, helpers)).map(lineOf));
+  const ended = all.filter((t) => !going(t, helpers) && !lines.has(lineOf(t)));
   const drop = new Set(ended.slice(0, Math.max(0, ended.length - KEPT_ENDED)).map((t) => t.key));
   return all.filter((t) => !drop.has(t.key));
 }
@@ -183,14 +195,14 @@ export function trackTask(
   joining?: Joining,
   looks?: (command: string) => boolean,
 ): TaskHandle {
-  const tasks = store.get().erisTasks;
+  const { erisTasks: tasks, helpers } = store.get();
   const key = Math.max(0, ...tasks.map((t) => t.key)) + 1;
   const model = new TurnModel(line.trim(), now());
   const waits = new Set<string>();
   const shows = new Set<string>();
   const task: ErisTask = {
     key,
-    n: joining ? joining.n : freeNumber(tasks),
+    n: joining ? joining.n : freeNumber(tasks, helpers),
     line: line.trim(),
     spoken,
     state: "running",
@@ -198,7 +210,7 @@ export function trackTask(
     calls: 0,
     ...(joining ? placeOf(joining) : {}),
   };
-  store.set((s) => ({ erisTasks: added(s.erisTasks, task) }));
+  store.set((s) => ({ erisTasks: added(s.erisTasks, task, s.helpers) }));
   const change = (f: (t: ErisTask) => Partial<ErisTask>) =>
     store.set((s) => ({
       erisTasks: s.erisTasks.map((t) => (t.key === key ? { ...t, ...f(t) } : t)),

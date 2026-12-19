@@ -9,7 +9,8 @@
  * she closed once her work there was done says so (ADR 0802), and the island keeps what she closed
  * and what waits for the person's word before it closes. An island whose work ended lists only
  * what the work left: its results and what failed. It stays while it has windows, and a minute
- * longer without any, so its end is seen. Pure.
+ * longer without any, counted from the end of its last work, handed off or not, so its end is
+ * seen. Pure.
  */
 import { rowGist } from "../eris/agent-steps";
 import type { Helper } from "../eris/delegation";
@@ -176,10 +177,22 @@ function leadOf(line: readonly ErisTask[], helpers: readonly Helper[]): ErisTask
   return by("waiting") ?? by("running") ?? by("handed") ?? (line.at(-1) as ErisTask);
 }
 
-/** How a line listed in `group` stands, by how its lead task ended. */
-function statusOf(group: Group, lead: ErisTask): IslandStatus {
+/**
+ * How a line listed in `group` stands, by how its lead task ended and the work it handed off: a
+ * piece that failed with nothing handed over from it fails the island, though her turn ended well.
+ */
+function statusOf(group: Group, lead: ErisTask, handed: readonly Helper[]): IslandStatus {
   if (group !== "ended") return group;
-  return lead.state === "failed" || lead.state === "stopped" ? lead.state : "done";
+  if (lead.state === "failed" || lead.state === "stopped") return lead.state;
+  const after = new Set(handed.map((h) => h.follows?.task));
+  const failed = handed.some((h) => helperState(h) === "failed" && !after.has(h.id));
+  return failed ? "failed" : "done";
+}
+
+/** When line `line` ended: its last task, or the last of the work its tasks handed off. */
+function endOf(line: readonly ErisTask[], helpers: readonly Helper[]): number {
+  const handed = line.flatMap((t) => handedOf(t, helpers)).map((h) => h.endedAt ?? 0);
+  return Math.max(...line.map((t) => t.endedAt ?? t.startedAt), ...handed);
 }
 
 const ORDER: Group[] = ["waiting", "running", "handed", "ended"];
@@ -238,8 +251,7 @@ export function islandsOf(
       });
     if (!lasting.length) continue;
     const group = lineGroupOf(line, s.helpers);
-    const ended = Math.max(...line.map((t) => t.endedAt ?? t.startedAt));
-    if (group === "ended" && !mine.length && now - ended >= LINGER_MS) continue;
+    if (group === "ended" && !mine.length && now - endOf(line, s.helpers) >= LINGER_MS) continue;
     const kept = group === "ended" ? lasting.filter(left) : lasting;
     const lead = leadOf(line, s.helpers);
     const leadHanded = handedOf(lead, s.helpers);
@@ -251,7 +263,7 @@ export function islandsOf(
       task: lead.key,
       title: first.line,
       group,
-      status: statusOf(group, lead),
+      status: statusOf(group, lead, leadHanded),
       summary: summaryOf(s.lang, tr, lead, leadHanded, now),
       ...(working && standing.total
         ? { progress: { done: standing.done ?? 0, total: standing.total } }
@@ -268,8 +280,8 @@ export function islandsOf(
 /** When the islands change by time alone next: an ended one with no window goes. */
 export function nextChange(s: DeskState, now: number): number | undefined {
   const times = linesIn(s.erisTasks)
-    .filter((line) => line.every((t) => !isOpen(t)))
-    .map((line) => Math.max(...line.map((t) => t.endedAt ?? t.startedAt)) + LINGER_MS)
+    .filter((line) => lineGroupOf(line, s.helpers) === "ended")
+    .map((line) => endOf(line, s.helpers) + LINGER_MS)
     .filter((at) => at > now);
   return times.length ? Math.min(...times) : undefined;
 }

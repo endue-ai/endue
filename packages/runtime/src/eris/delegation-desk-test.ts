@@ -151,6 +151,7 @@ export function desk(options: DeskOptions = {}) {
         },
       },
     },
+    ticker: { now: () => 1_000 },
     runtime: {
       commands: {
         run,

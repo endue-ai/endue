@@ -61,12 +61,25 @@ export interface Helper extends Assignment {
   waiting?: Waiting;
   /** The core's run it went to, once started (JN-02): its steps say what it does. Not kept. */
   runId?: string;
+  /** When it ended, on the desk's clock: its island stays a minute after (ADR 0800). Not kept. */
+  endedAt?: number;
 }
 
-/** `row` with `patch`: a wait goes once the row no longer waits to start. */
-export function patched(row: Helper, patch: Partial<Helper>): Helper {
-  const { waiting, ...next } = { ...row, ...patch };
-  return waiting && next.state === "queued" ? { ...next, waiting } : next;
+const over = (state: HelperState) =>
+  state === "done" || state === "failed" || state === "stopped" || state === "interrupted";
+
+/**
+ * `row` with `patch`: a wait goes once the row no longer waits to start. A row that ends then
+ * keeps `at` as when it ended, one that ended keeps its time, and one that goes on again drops it.
+ */
+export function patched(row: Helper, patch: Partial<Helper>, at?: number): Helper {
+  const { waiting, endedAt, ...next } = { ...row, ...patch };
+  const ended = !over(next.state) ? undefined : over(row.state) ? endedAt : (patch.endedAt ?? at);
+  return {
+    ...next,
+    ...(waiting && next.state === "queued" ? { waiting } : {}),
+    ...(ended === undefined ? {} : { endedAt: ended }),
+  };
 }
 
 /** How a task ended. */

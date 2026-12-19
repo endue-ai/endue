@@ -84,7 +84,9 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   const live = new Map<string, Job>();
   const set = (id: string, patch: Partial<Helper>) =>
     store.set((s) => ({
-      helpers: s.helpers.map((row) => (row.id === id ? patched(row, patch) : row)),
+      helpers: s.helpers.map((row) =>
+        row.id === id ? patched(row, patch, ctx.ticker.now()) : row,
+      ),
     }));
   const update = (id: string, patch: Partial<Helper>) => {
     set(id, patch);
