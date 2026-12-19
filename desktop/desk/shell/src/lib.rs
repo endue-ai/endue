@@ -69,6 +69,7 @@ pub mod resident;
 pub mod run_event;
 pub mod sandbox;
 pub mod scheme;
+pub mod settings_guide;
 pub mod sight;
 mod speaker_model;
 pub mod stall_restart;

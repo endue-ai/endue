@@ -1,6 +1,6 @@
 # What Eris needs, on a Mac
 
-What #1317 (ADR 0643) and #1347 (ADR 0644) check automatically, and what a person checks by hand. The tests run on the
+What #1317 (ADR 0643), #1347 (ADR 0644) and ADR 0827 check automatically, and what a person checks by hand. The tests run on the
 fake system, microphone, camera, calendar and contacts; only a real computer has the system's
 permissions and their pages.
 
@@ -16,6 +16,9 @@ permissions and their pages.
 | Opening a need never asked asks for it; one asked before opens its page | `crates/desk-core/tests/system_access_ask.rs` | `cargo test -p desk-core --test system_access_ask` |
 | A failed command whose permission is off brings one offer after the turn, at most once a day | `packages/runtime/src/eris/access-offer.test.ts` | `pnpm exec vitest run packages/runtime/src/eris/access-offer.test.ts` |
 | "Eris 설정" walks through what is off, skip, yes, later; offered once when Listening is first on | `packages/runtime/src/eris/setup-walk.test.ts` | `pnpm exec vitest run packages/runtime/src/eris/setup-walk.test.ts` |
+| Each page that opens goes to the shell's guide; one asked for, missing or unopened does not | `crates/desk-core/tests/system_access_guide.rs` | `cargo test -p desk-core --test system_access_guide` |
+| The guide's panel: which pages get the icon to drag, its words in six languages, the app bundle, the system's window and whether it is in front, where it docks, when it leaves | `desktop/desk/shell/src/settings_guide/tests.rs` | `cargo test -p desk-shell --lib settings_guide` |
+| The runtime holds its plain microphone; her name and apps still ask | `crates/desk-boot/tests/own_microphone.rs` | `cargo test -p desk-boot --test own_microphone` |
 
 ## By hand: macOS
 
@@ -44,6 +47,18 @@ Contacts never asked.
       "나중에" stops; at the end she says what she can do now.
 - [ ] On a fresh desk, turn Listening on and allow the microphone: she offers to go through the
       other permissions, once.
+- [ ] Remove the desk from Privacy & Security › Accessibility (−), then Open Accessibility in
+      Settings: a dark panel docks under the System Settings window with "Drag endue to the list
+      above" and the desk's icon. Drag the icon into the list: endue appears, switched on; the panel
+      says Accessibility is on and leaves.
+- [ ] The same on Screen Recording (macOS 15: Screen & System Audio Recording).
+- [ ] Open Microphone with the microphone denied: the panel says "Turn endue on in the list above",
+      with no drag; turning it on closes the panel.
+- [ ] With the panel up, click another app: the panel hides; click System Settings: it is back.
+      Move or resize the window: the panel follows. Close the window or press the panel's ×: it
+      leaves. Nothing ever takes the focus from System Settings.
+- [ ] On a desk where the microphone was never allowed in endue, press her orb: only the system's
+      microphone prompt shows, never "endue의 권한 요청 · 마이크 사용".
 
 ## By hand: Windows
 

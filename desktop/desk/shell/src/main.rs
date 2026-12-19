@@ -245,6 +245,8 @@ fn boot(
             *attached.lock().unwrap_or_else(|e| e.into_inner()) = Some(watching);
             // Eris's marks over other apps: hands-free numbers and her ring (ADR 0635).
             desk_shell::eris_overlay::attach(core, &computer_pump);
+            // The desk's icon beside the system's settings, to drag into a list (ADR 0827).
+            desk_shell::settings_guide::attach(core, &computer_pump);
         })),
         // The repository's apps/ in development (DESK_APP_DIRS), else the package's copy.
         app_dirs: paths::app_dirs(),
