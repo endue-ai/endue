@@ -5,7 +5,7 @@
  * stands), with her plan's progress while it works, and the line under it counts the work it
  * handed off and how much of it failed. Under the box: its request and its mark, then its number
  * (none once its work ended: a new request may have it), how it stands and what it holds. The tile
- * the person is at says so in words.
+ * the person is at says so in words, in a corner of its box.
  */
 import type { Language } from "@endue-ai/bridge";
 import { type Child, h } from "../shell/dom";
@@ -69,7 +69,9 @@ function workOf(lang: Language, island: Island): Child[] {
           h("span", { class: "island-tile-who" }, row.who),
         ),
       ),
-      more > 0 ? h("span", { class: "island-tile-more" }, islandsText(lang, "more", { n: more })) : null,
+      more > 0
+        ? h("span", { class: "island-tile-more" }, islandsText(lang, "more", { n: more }))
+        : null,
     ),
     progress
       ? h("progress", {
@@ -81,11 +83,11 @@ function workOf(lang: Language, island: Island): Child[] {
   ];
 }
 
-/** Tile `tile` as a button, in a box of `box`'s proportions; `nameOf` names a window. */
+/** Tile `tile` as a button, in a box of the free area `box`'s proportions; `nameOf` names a window. */
 export function tileOf(
   lang: Language,
   tile: MapTile,
-  box: { w: number; h: number },
+  box: Rect,
   nameOf: (window: string) => string,
 ): HTMLElement {
   const say = (key: IslandsCopyKey, vars?: Record<string, string | number>) =>
@@ -135,15 +137,19 @@ export function tileOf(
     },
     h(
       "span",
-      { class: "desk-map", "aria-hidden": "true", style: { "aspect-ratio": `${box.w} / ${box.h}` } },
+      {
+        class: "desk-map",
+        "aria-hidden": "true",
+        style: { "aspect-ratio": `${box.w} / ${box.h}` },
+      },
       ...drawn,
+      tile.here ? h("span", { class: "island-tile-here" }, say("hereTag")) : null,
     ),
     h(
       "span",
       { class: "island-tile-name" },
       island ? statusMark(island.status) : icon("user", 12),
       h("strong", {}, name),
-      tile.here ? h("span", { class: "island-tile-here" }, say("hereTag")) : null,
     ),
     h(
       "span",

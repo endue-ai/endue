@@ -61,7 +61,10 @@ export function mountIslandsMap(root: HTMLElement, ctx: ShellCtx): IslandsMap {
     islandsText(ctx.store.get().lang, key, vars);
   const grid = h("div", { class: "islands-map-grid" });
   /** What ended, under its heading, with the button that puts it all away. */
-  const ended = h("section", { class: "islands-map-ended", "aria-labelledby": "islands-map-ended" });
+  const ended = h("section", {
+    class: "islands-map-ended",
+    "aria-labelledby": "islands-map-ended",
+  });
   const panel = h(
     "section",
     {

@@ -178,7 +178,8 @@ describe("the map of the islands on the desk", () => {
     const d = await desk();
     await d.two();
     await d.press(d.root.querySelector(".island-map-button"));
-    const here = () => d.tiles().map((t) => t.querySelector(".island-tile-here")?.textContent ?? null);
+    const here = () =>
+      d.tiles().map((t) => t.querySelector(".island-tile-here")?.textContent ?? null);
     expect(here()).toEqual(["You are here", null, null]);
     await d.press(d.tiles()[2]);
     await d.press(d.root.querySelector(".island-map-button"));

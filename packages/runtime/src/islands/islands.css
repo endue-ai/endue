@@ -260,8 +260,20 @@
 }
 .island-tile-name > :first-child { flex: none; }
 .island-tile-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* Where the person is, in words beside the border (ADR 0826). */
-.island-tile-here { flex: none; margin-left: auto; color: var(--desk-text); font-size: var(--text-xs); font-weight: 600; }
+/* Where the person is, in words beside the border (ADR 0826): a label in a corner of the box. */
+.island-tile-here {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-accent);
+  border-radius: var(--radius-sm);
+  background: var(--desk-popover);
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 16px;
+}
 /* The work an island with no window handed off, drawn in its box: one line each, then the plan. */
 .island-tile-rows {
   display: grid;
