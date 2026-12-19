@@ -13,14 +13,11 @@ import { wordTimes } from "../bridge/browser";
 import type { WordTime } from "../bridge/types";
 import { ACK_AFTER_MS } from "./ack";
 import { Barge } from "./barge";
-import { syllablePulses } from "./mouth";
+import { msPerChar, syllablePulses } from "./mouth";
 import { ReplyStream } from "./reply-stream";
 import { Again } from "./talk-again";
 import type { Ear, Measured, Reply, Speech, SpeechQueue, TalkDeps } from "./talk-types";
 
-/** Speaking time per character when the answer has no timestamps (and to time syllables). */
-const MS_PER_CHAR: Partial<Record<Language, number>> = { ko: 140, ja: 120, zh: 180 };
-const LATIN_MS_PER_CHAR = 62;
 /** After the estimated last syllable, the line is still being said for this long. */
 const TAIL_MS = 400;
 /** A voice that never says it finished is given up on this long after the estimate. */
@@ -331,7 +328,7 @@ export class Speaker {
 
   /** Soul text and pulses for `text`; returns when it starts. */
   #show(text: string, given: Reply["words"]): number {
-    const ms = MS_PER_CHAR[this.#lang] ?? LATIN_MS_PER_CHAR;
+    const ms = msPerChar(this.#lang);
     const words = given?.length ? given : wordTimes(text, ms);
     const start = this.#deps.line(text, words, syllablePulses(words, ms));
     const last = words.at(-1);
@@ -342,7 +339,7 @@ export class Speaker {
   /** A whole line: its soul text now, her voice when the soul text starts. */
   #line(reply: Reply): void {
     const start = this.#show(reply.text, reply.words);
-    const ms = MS_PER_CHAR[this.#lang] ?? LATIN_MS_PER_CHAR;
+    const ms = msPerChar(this.#lang);
     this.#saying = { start, words: reply.words?.length ? reply.words : wordTimes(reply.text, ms) };
     this.#reply = undefined;
     this.#voiceAt = { at: start, text: reply.text };

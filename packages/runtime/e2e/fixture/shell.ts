@@ -35,7 +35,6 @@ import erisReply from "../../src/bridge/envelopes/eris-reply.json";
 import userHello from "../../src/bridge/envelopes/user-hello.json";
 import { studioHandlers } from "../../src/bridge/studio";
 import { ManualClock } from "../../src/clock";
-import type { ErisVoiceHost, VoiceStatus } from "../../src/eris/local-voice";
 import { openApps } from "../../src/frames/testing";
 import { proposalFor } from "../../src/propose/fixtures";
 import { mountDesk } from "../../src/shell/Desk";
@@ -243,42 +242,13 @@ if (params.get("endue") === "signed-in")
 const lang = resolveLanguage(params.get("lang") ?? "ko", []);
 // desk-wm as WebAssembly: this page has no compositor (#83).
 const windowManager = await pageWindowManager();
-function voiceFixture(): ErisVoiceHost {
-  let state: VoiceStatus = {
-    version: "test-model",
-    ask: true,
-    neverAsk: false,
-    local: false,
-    phase: params.get("nativeVoice") === "ready" ? "ready" : "idle",
-    size: 2_498_375_584,
-    received: 0,
-  };
-  return {
-    status: async () => state,
-    retry: async () => state,
-    later: async () => {
-      state = { ...state, ask: false };
-      return state;
-    },
-    choose: async (_version, change) => {
-      state = { ...state, ...change, ask: false };
-      // A download that has come half the way.
-      if (change.local !== undefined && state.phase !== "ready")
-        state = change.local
-          ? { ...state, phase: "downloading", received: state.size / 2 }
-          : { ...state, phase: "idle" };
-      return state;
-    },
-    speak: () => ({ done: Promise.resolve(), stop() {} }),
-  };
-}
 // ?hey=1: a wake engine the test wakes by hand (#1120).
 const hey = params.has("hey") ? withHey(bridge) : undefined;
 const shellBridge = hey?.bridge ?? bridge;
 const desk = mountDesk({
   windowManager,
   root,
-  bridge: params.has("nativeVoice") ? { ...shellBridge, voice: voiceFixture() } : shellBridge,
+  bridge: shellBridge,
   core: core.client,
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,

@@ -1,7 +1,8 @@
 # desk-voice
 
 The Mac desktop's local Qwen3-TTS voice, model cache, versioned choice, and system speech fallback.
-Only the main runtime can use it. First-run audio ships in the onboarding app.
+Only the main runtime can use it. First-run audio ships in the onboarding app. Since ADR 0827 none of
+Eris's lines on the desk use it: her voice is endue AI's alone, and Settings no longer offers it.
 
 `Voice` downloads the official 0.6B CustomVoice release once the person has said yes, and looks for
 newer ones after that (ADR 0457). `Player` streams an approved reply locally in the person's pick of `voices::VOICES`
@@ -16,9 +17,8 @@ the person can cut in over her (ADR 0759): the helper started with `--pipe` prin
 them, and the Mac's system voice renders the line to a WAV first.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add
-`-- --include-ignored` to verify the full offline installation. `just test-e2e eris-local-voice.spec.ts`
-covers consent and Settings. `just test-app-e2e --spec e2e/specs/launch.spec.ts` runs the first
-greeting in a fresh offline home (`HF_HUB_OFFLINE=1`).
+`-- --include-ignored` to verify the full offline installation. `just test-app-e2e --spec
+e2e/specs/launch.spec.ts` runs the first greeting in a fresh offline home (`HF_HUB_OFFLINE=1`).
 
 Build the helper with `node scripts/eris-voice/build.mjs <directory>`. Its private stdin takes
 JSON lines with `text`, `lang` and `voice`. Use `eris-voice MODEL --render out.wav` to render one line.

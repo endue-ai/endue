@@ -1,13 +1,13 @@
 // @vitest-environment jsdom
-// Her one voice on the desk (ADR 0773): every line of hers goes through endue AI while it speaks for
-// her, her ack follows her answer, and a line endue AI missed in passing goes on in a woman's voice.
+// Her one voice on the desk (ADR 0773, ADR 0827): every line of hers goes through endue AI while it
+// speaks for her, her ack follows her answer, and no voice of the desk's ever says one of her lines.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import type { ShellCtx } from "../shell/context";
 import type { CloudSpoken, CloudVoiceHost } from "./cloud-voice";
 import { herVoice, herVoices } from "./her-voice";
-import { type ErisVoiceHost, erisVoices, STAND_IN_VOICE } from "./local-voice";
+import { type ErisVoiceHost, erisVoices } from "./local-voice";
 
 const said = () => ({ done: Promise.resolve(), stop: vi.fn() });
 
@@ -52,24 +52,39 @@ describe("her one voice on the desk", () => {
     expect(voice.cloud.speech).toHaveBeenCalledWith("타이머가 끝났어요.", "ko", 0);
   });
 
-  it("while endue AI rests, her ack is the desk's own, as her answer is", async () => {
+  it("while endue AI rests, neither her answer nor her ack has a voice", async () => {
     const voice = native({ ok: false, reason: "closed" });
     const voices = erisVoices(voice, () => undefined);
     await voices.aloud("하나.", "ko")?.done;
-    expect(voice.speak).toHaveBeenCalledWith("하나.", "ko");
-    voice.speak.mockClear();
-    expect(voices.acks.say("ko")).not.toBeNull();
-    expect(voice.speak).toHaveBeenCalledTimes(1);
-    expect(voice.speak.mock.calls[0]?.[2]).toBeUndefined();
+    expect(voices.aloud("둘.", "ko")).toBeNull();
+    expect(voices.acks.say("ko")).toBeNull();
+    expect(voices.queue("ko")).toBeNull();
+    expect(voice.speak).not.toHaveBeenCalled();
   });
 
-  it("a line endue AI missed in passing goes on in the voice standing in for hers", async () => {
-    const voice = native({ ok: false, reason: "failed" });
-    await erisVoices(voice, () => undefined).aloud("하나.", "ko")?.done;
-    expect(voice.speak).toHaveBeenCalledWith("하나.", "ko", STAND_IN_VOICE);
+  it("a line endue AI fails or is slow to say is never said in the desk's voice", async () => {
+    for (const spoken of [
+      { ok: false, reason: "failed" },
+      { ok: false, reason: "timeout" },
+      { ok: false, reason: "unsupported" },
+    ] as const) {
+      const voice = native(spoken);
+      await erisVoices(voice, () => undefined).aloud("하나.", "ko")?.done;
+      expect(voice.speak).not.toHaveBeenCalled();
+    }
   });
 
-  it("no part of the desk says her lines in the desk's voice alone", () => {
+  it("signed out, or without endue AI, she has no voice at all", () => {
+    const { cloud: _cloud, ...without } = native({ ok: true, format: "mp3", data: "clip" });
+    const voices = erisVoices(without, () => undefined);
+    expect(voices.aloud("하나.", "ko")).toBeNull();
+    expect(voices.queue("ko")).toBeNull();
+    expect(voices.acks.say("ko")).toBeNull();
+    expect(erisVoices(undefined, () => undefined).aloud("하나.", "ko")).toBeNull();
+    expect(without.speak).not.toHaveBeenCalled();
+  });
+
+  it("no part of the desk says her lines in the desk's own voice", () => {
     const root = join(__dirname, "..");
     const files = (dir: string): string[] =>
       readdirSync(dir).flatMap((name) => {
@@ -77,9 +92,10 @@ describe("her one voice on the desk", () => {
         if (statSync(path).isDirectory()) return files(path);
         return path.endsWith(".ts") && !path.endsWith(".test.ts") ? [path] : [];
       });
+    // Neither the host's local and system voices, her recordings nor the page's Web Speech.
     const alone = files(root).filter((path) =>
-      /replyVoice\(ctx\b/.test(readFileSync(path, "utf8")),
+      /\.voice\??\.(speak|recording)\(|SpeechSynthesisUtterance/.test(readFileSync(path, "utf8")),
     );
-    expect(alone).toEqual([]);
+    expect(alone.map((path) => path.slice(root.length + 1))).toEqual([]);
   });
 });
