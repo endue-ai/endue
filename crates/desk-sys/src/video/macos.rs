@@ -1,4 +1,4 @@
-//! An H.264 MP4 through AVFoundation (ADR 0827): an AVAssetWriter with one video input fed by a
+//! An H.264 MP4 through AVFoundation (ADR 0831): an AVAssetWriter with one video input fed by a
 //! pixel buffer adaptor. Each picture becomes a BGRA CVPixelBuffer stamped with the time it starts;
 //! the session ends at the sum of the holds, so the last picture shows its whole time.
 // Each unsafe block calls AVFoundation or CoreVideo as their headers say; see its SAFETY line.

@@ -1,4 +1,4 @@
-//! computer.replays.* (ADR 0827): the replays kept, one replay's steps and frames, one frame's PNG,
+//! computer.replays.* (ADR 0831): the replays kept, one replay's steps and frames, one frame's PNG,
 //! saving one as a video and forgetting them. Each needs computer:see without apps, as a replay
 //! pictures any app; saving and forgetting are the person's, never an agent's.
 

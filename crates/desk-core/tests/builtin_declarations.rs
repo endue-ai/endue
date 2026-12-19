@@ -227,6 +227,8 @@ const USES: &str = r#"{
     { "permission": "shell:open", "schemes": ["https"] }, { "permission": "connector:manage" }],
   "endue.reader": [{ "permission": "cmd:invoke", "ids": ["desk.files.open", "desk.files.changed",
     "desk.files.recent-here"] }],
+  "endue.replay": [{ "permission": "computer:see" }, { "permission": "ui:notify" },
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }],
   "endue.screens": [{ "permission": "net:connect", "hosts": ["studio.local:5900"] },
     { "permission": "net:connect", "hosts": ["192.168.1.20:5901"] }],
   "endue.sheets": [{ "permission": "cmd:invoke", "ids": ["desk.files.open", "desk.files.changed",

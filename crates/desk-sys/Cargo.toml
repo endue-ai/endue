@@ -114,7 +114,7 @@ hands = [
   "dep:objc2-foundation",
   "dep:objc2-vision",
 ]
-## Video files (ADR 0827): pictures held for their times, written as an H.264 MP4. AVFoundation's
+## Video files (ADR 0831): pictures held for their times, written as an H.264 MP4. AVFoundation's
 ## AVAssetWriter on macOS, `unsupported` elsewhere.
 video = [
   "dep:block2",

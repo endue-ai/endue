@@ -21,6 +21,8 @@ mod launch;
 mod open;
 #[path = "computer/point.rs"]
 mod point;
+#[path = "computer/replay.rs"]
+mod replay;
 mod support;
 #[path = "computer/verbs.rs"]
 mod verbs;

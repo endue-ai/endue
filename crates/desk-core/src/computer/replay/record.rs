@@ -1,4 +1,4 @@
-//! Recording an act into its replay (ADR 0827): before the act, a picture of the window it reaches
+//! Recording an act into its replay (ADR 0831): before the act, a picture of the window it reaches
 //! (`Core::replay_before`); after it, another, with where the act went and what text to hide, and
 //! the step on the replay (`Core::replay_after`). A picture is at most `PICTURE` pixels; where no
 //! window is known, it is the main display. Nothing is recorded while the setting is off, without a

@@ -1,4 +1,4 @@
-//! What a replay hides when it is shared (ADR 0827): the text of a window that holds an email
+//! What a replay hides when it is shared (ADR 0831): the text of a window that holds an email
 //! address or an amount, found from the window's Accessibility text, never from its pixels. An
 //! amount is a number written with thousands separators (`12,400`), or a number beside a currency
 //! sign or word (`₩3,410,000`, `$12`, `45,900원`, `1849000 KRW`).

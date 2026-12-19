@@ -1,4 +1,4 @@
-//! Video files (ADR 0827): pictures of one size, each held for its time, written as an H.264 MP4.
+//! Video files (ADR 0831): pictures of one size, each held for its time, written as an H.264 MP4.
 //! macOS writes them with AVFoundation's AVAssetWriter (`video/macos.rs`); elsewhere `unsupported`.
 //! The pictures are straight RGBA, `width * 4` bytes a row, top row first.
 

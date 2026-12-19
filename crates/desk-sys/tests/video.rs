@@ -1,4 +1,4 @@
-//! Video files (ADR 0827): pictures held for their times become an H.264 MP4 on macOS; elsewhere
+//! Video files (ADR 0831): pictures held for their times become an H.264 MP4 on macOS; elsewhere
 //! saving a video is `unsupported`.
 #![cfg(feature = "video")]
 

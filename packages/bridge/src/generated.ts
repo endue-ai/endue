@@ -6915,7 +6915,7 @@ export interface ComputerVolume {
   path: string;
 }
 
-/** The replays of agents' errands kept on this computer, newest first (ADR 0827): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps. */
+/** The replays of agents' errands kept on this computer, newest first (ADR 0831): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps. */
 export interface ComputerReplaysListRequest {
   id: RequestId;
   method: "computer.replays.list";

@@ -61,7 +61,7 @@ pub(super) struct Acting {
     pub(super) agent: String,
     pub(super) run: Option<String>,
     pub(super) delegated: bool,
-    turn: Option<String>,
+    pub(super) turn: Option<String>,
 }
 
 impl Core {
@@ -226,6 +226,13 @@ impl Core {
             });
         };
         tell(ComputerActivityState::Acting);
+        // The errand's replay: the window the act reaches, before it and after (ADR 0831).
+        let mut replay = acting.as_ref().and_then(|a| {
+            let id = a.turn.as_deref().or(a.run.as_deref())?;
+            let pid = app.as_ref().map(|app| app.pid).filter(|pid| *pid > 0);
+            let who = (id, agent_of(&a.agent)?);
+            self.replay_before(computer.as_ref(), who, &act.reach, pid)
+        });
         // While the person's hands are on the computer its next input waits; it goes on only
         // into the app it was allowed for (ADR 0784).
         let watch = |hands| {
@@ -255,6 +262,10 @@ impl Core {
                 }
                 Err(failed) => {
                     tell(ComputerActivityState::Failed);
+                    if let Some(pending) = replay.take() {
+                        let said = (summary.as_str(), name);
+                        self.replay_after(computer.as_ref(), pending, said, None, Err(&failed));
+                    }
                     if let Some(acting) = &acting {
                         self.act_ended(acting, &summary, &label, Err(&failed));
                     }
@@ -263,6 +274,11 @@ impl Core {
             }
         }
         tell(ComputerActivityState::Done);
+        if let Some(pending) = replay {
+            let element = last.as_ref().and_then(|d| d.element.as_ref()?.frame);
+            let said = (summary.as_str(), name);
+            self.replay_after(computer.as_ref(), pending, said, element, Ok(()));
+        }
         if let Some(acting) = &acting {
             self.act_ended(acting, &summary, &label, Ok(()));
             if posted && self.lent(&acting.agent) {

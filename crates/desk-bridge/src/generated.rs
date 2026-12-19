@@ -10791,7 +10791,7 @@ pub struct ComputerVolume {
     pub path: String,
 }
 
-/// The replays of agents' errands kept on this computer, newest first (ADR 0827): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps.
+/// The replays of agents' errands kept on this computer, newest first (ADR 0831): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerReplaysListRequest {

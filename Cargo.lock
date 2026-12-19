@@ -2157,6 +2157,7 @@ dependencies = [
  "jiff",
  "jsonschema",
  "libc",
+ "png",
  "proptest",
  "ruzstd",
  "serde",

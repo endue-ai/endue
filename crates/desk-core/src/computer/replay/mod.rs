@@ -1,4 +1,4 @@
-//! Replays of agents' errands (ADR 0827). Each act of an agent leaves two pictures of the window it
+//! Replays of agents' errands (ADR 0831). Each act of an agent leaves two pictures of the window it
 //! reached, before and after it (`record`), with where the act went (`mark`) and the text that holds
 //! an email address or an amount (`masks`), under the replay of the turn it served (or of the run of
 //! an agent acting on its own). A replay is a folder under the screenshots' folder, `replays/<id>`:

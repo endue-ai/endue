@@ -975,7 +975,7 @@ characters of assistant text. The question body is the text the caller supplied 
 **computer.permissions.status**, **.request** and **.open**, **computer.screenshot**,
 **computer.windows**, **computer.apps.list**, **computer.ax.tree**, **computer.ax.find** and **computer.verbs** see the
 computer under `computer:see`; **computer.replays.list**, **.get** and **.frame** read the replays of agents'
-errands under it (the windows each act reached, before and after it, kept 7 days; ADR 0827), and **.export** (an MP4
+errands under it (the windows each act reached, before and after it, kept 7 days; ADR 0831), and **.export** (an MP4
 in the Movies folder, masks filled) and **.forget** are the person's, never an agent's. **computer.point** shows the
 person where something is under it: a ring round a
 frame with a one-line caption, over any app for a few seconds, sent to the runtime as the event `computer.point`

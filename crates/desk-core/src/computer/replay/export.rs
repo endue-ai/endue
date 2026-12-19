@@ -1,4 +1,4 @@
-//! A replay saved as a video to share (ADR 0827): each frame drawn on one canvas (the largest frame,
+//! A replay saved as a video to share (ADR 0831): each frame drawn on one canvas (the largest frame,
 //! within `MOST`), the act's mark outlined in her gold, the masks filled when asked, the frame
 //! before an act held `BEFORE` and the one after `AFTER`, written by desk-sys as an H.264 MP4 in the
 //! Movies folder under a name that is free.
