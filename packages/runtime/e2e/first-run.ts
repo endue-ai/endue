@@ -10,6 +10,7 @@ import { expect, type Frame, type Locator, type Page } from "@playwright/test";
 // load. Start both on frame one and always move by whole frames (#27, #75).
 
 const FRAME = 16;
+const paused = new WeakSet<Page>();
 
 const frames = (ms: number) => Math.max(FRAME, Math.round(ms / FRAME) * FRAME);
 
@@ -25,18 +26,27 @@ export const run = (page: Page, ms: number) => page.clock.runFor(frames(ms));
 export const skip = (page: Page, ms: number) => page.clock.fastForward(frames(ms));
 
 export async function open(page: Page, query = ""): Promise<Frame> {
-  await page.clock.pauseAt(1000);
-  // Read the paused clock in each document before its scripts load. Otherwise a slow iframe
-  // can accumulate a real timer tick before Playwright first applies the pause.
-  await page.addInitScript(() => void performance.now());
+  let start = 0;
+  if (paused.has(page)) {
+    // A second visit on the same page keeps its monotonic clock. Only reset wall time.
+    start = await page.evaluate(() => performance.now());
+    await page.clock.setSystemTime(1000);
+  } else {
+    await page.clock.pauseAt(1000);
+    paused.add(page);
+  }
+  // Read the paused clock before the documents load their scripts. Keep this after all
+  // clock calls for this navigation: a read between two calls would replay real time.
+  const prime = await page.addInitScript(() => void performance.now());
   await page.goto(`/onboarding.html${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   const handle = await page.waitForSelector('[data-surface="endue.onboarding"] iframe');
   const frame = await handle.contentFrame();
   if (!frame) throw new Error("no onboarding frame");
   await frame.waitForFunction(() => document.documentElement.dataset.scene !== undefined);
+  await prime.dispose();
   await page.clock.runFor(FRAME);
-  expect(await frame.evaluate(() => performance.now())).toBe(FRAME);
+  expect(await frame.evaluate(() => performance.now())).toBe(start + FRAME);
   return frame;
 }
 
