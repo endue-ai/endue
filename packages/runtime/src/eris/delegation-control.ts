@@ -15,6 +15,7 @@ import {
   type Job,
   sessionInUse,
 } from "./delegation-tasks";
+import { attachQueue, clearRevision } from "./worker-control";
 
 export const STOP_TASK = "desk.eris.stop-task";
 export const ADD_TO = "desk.eris.add-to-task";
@@ -42,6 +43,7 @@ export interface Queue {
 const idArg = { id: { type: "string", minLength: 1 } };
 
 export function defineControl(ctx: ShellCtx, queue: Queue): () => void {
+  const detach = attachQueue(ctx.store, queue);
   const { commands } = ctx.runtime;
   const { store } = ctx;
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(store.get().lang, key);
@@ -58,6 +60,7 @@ export function defineControl(ctx: ShellCtx, queue: Queue): () => void {
   /** Stop `row`'s work: a queued task never starts; a running local task's program is stopped. */
   const stop = async (row: Helper, job: Job | undefined) => {
     if (!busy(row) || !job) return row.state;
+    clearRevision(job);
     if (queue.unqueue(job)) return "stopped";
     if (row.source === "endue")
       throw bad(`Task ${row.id} went to an endue AI agent: it cannot be stopped from the desk.`);
@@ -164,6 +167,7 @@ export function defineControl(ctx: ShellCtx, queue: Queue): () => void {
     },
   });
   return () => {
+    detach();
     offStop();
     offAdd();
     offHand();

@@ -2,6 +2,8 @@
 import { expect, it, vi } from "vitest";
 import { desk } from "./delegation-desk-test";
 import { spokenAnswer } from "./spoken";
+import { Talk } from "./talk";
+import { controlTask } from "./task-control";
 import { trackTask } from "./tasks";
 import { cutWork, WorkEar, workOf } from "./work-ear";
 
@@ -9,7 +11,14 @@ const flush = () => new Promise((r) => setTimeout(r, 0));
 
 async function workers() {
   const d = desk();
-  d.store.set({ lang: "ko", listening: true });
+  d.store.set({
+    lang: "ko",
+    listening: true,
+    modes: d.store.get().modes.map((m) => ({
+      ...m,
+      eris: { ...m.eris, scope: { ...m.eris.scope, mic: "wake-word" } },
+    })),
+  });
   const task = trackTask(d.store, "Prepare brief", true, () => 1);
   task.named("t1");
   await d.delegate(
@@ -58,7 +67,7 @@ async function speak(d: Awaited<ReturnType<typeof workers>>, text: string) {
     soul: { stop: vi.fn() },
     errands: { step: vi.fn(), finish: vi.fn() },
   });
-  const reply = await answer(await cut.ear.close());
+  const reply = await answer(await talk.cutIn.mock.calls[0]?.[0].close());
   expect(turns.begin).not.toHaveBeenCalled();
   return reply.text;
 }
@@ -97,4 +106,163 @@ it("reserves a number through delegated work and stops only that line", async ()
   expect(d.local.bridge.stop.mock.calls).toEqual([["run-1"], ["run-2"]]);
   expect(d.row("batch-1-3")?.state).toBe("stopped");
   expect(d.store.get().erisTasks.at(-1)?.state).toBe("running");
+});
+
+it("does not guess a worker or retry a late success after a cancellation race", async () => {
+  const d = await workers();
+  for (const words of ["1번 클로드 작업을 조회로 바꿔", "9번 멈춰", "잠깐 멈춰"]) {
+    expect(await speak(d, words)).toBeTruthy();
+    expect(d.local.bridge.stop).not.toHaveBeenCalled();
+  }
+  await speak(d, "아니 1번 코덱스 작업을 메일 확인으로 바꿔");
+  d.local.end("run-1", { state: "done", text: "Obsolete" });
+  d.local.end("run-2", { state: "done", text: "Monday" });
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(2);
+  expect(d.row("batch-1-3")?.state).toBe("failed");
+  expect(d.store.get().erisTasks[0]?.state).toBe("failed");
+});
+
+it("a later stop cancels the pending replacement", async () => {
+  const d = await workers();
+  await speak(d, "1번 코덱스 작업을 월요일 메일로 바꿔");
+  await speak(d, "1번 멈춰");
+  d.local.end("run-1", { state: "stopped" });
+  d.local.end("run-2", { state: "stopped" });
+  await flush();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(2);
+  expect(d.store.get().erisTasks[0]?.state).toBe("stopped");
+});
+
+it("replaces queued work in place, preserving the dependency", async () => {
+  const d = await workers();
+  await speak(d, "1번의 3번째 작업을 표로 정리하는 것으로 바꿔");
+  expect(d.local.bridge.stop).not.toHaveBeenCalled();
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(2);
+  d.local.end("run-2", { state: "done", text: "Calendar" });
+  d.local.end("run-1", { state: "done", text: "Mail" });
+  await flush();
+  expect(d.local.bridge.ask.mock.calls[2]?.[0].prompt).toContain("표로 정리");
+});
+
+it("waits for the final recognition when a cut word arrives before the target", async () => {
+  const d = await workers();
+  const latest = trackTask(d.store, "Other", true, () => 3);
+  latest.named("t2");
+  const stop = vi.fn(async () => true);
+  Object.assign(d.ctx.bridge.brain, { stop });
+  const begin = vi.fn();
+  const answer = vi.fn(
+    spokenAnswer(d.ctx, {
+      turns: { begin },
+      said: { began: vi.fn() },
+      soul: { stop: vi.fn() },
+      errands: { step: vi.fn(), finish: vi.fn() },
+    }),
+  );
+  const talk = new Talk({
+    lang: () => "ko",
+    openEar: async () => "none",
+    answer,
+    hearing: vi.fn(),
+    typeInstead: vi.fn(),
+    failed: vi.fn(),
+    line: () => 0,
+    voice: () => null,
+    ack: () => null,
+    setState: vi.fn(),
+    hush: vi.fn(),
+  });
+  const turns = {
+    card: { running: () => true, at: () => "" },
+    stop: vi.fn(),
+  } as unknown as import("./turn").Turns;
+  let words = "";
+  const ear = new WorkEar(
+    async () => ({
+      live: true,
+      words: true,
+      bands: (at) =>
+        at < 550 ? [0.3, 0.4, 0.4, 0.5, 0.5, 0.4, 0.3, 0.2, 0.1] : [0, 0, 0, 0, 0, 0, 0, 0, 0],
+      interim: () => words,
+      close: async () => words,
+    }),
+    () => "ko",
+    () => true,
+  );
+  ear.update(0, "working");
+  await flush();
+  ear.update(100, "working");
+  words = "아니";
+  const cut = ear.update(120, "working");
+  if (!cut) throw new Error("no cut");
+  cutWork(d.ctx, talk, turns, cut);
+  expect(turns.stop).not.toHaveBeenCalled();
+  words = "아니 1번 코덱스 작업을 이번 주 메일로 바꿔";
+  for (let t = 150; t <= 3000; t += 50) {
+    talk.update(t);
+    await Promise.resolve();
+  }
+  await flush();
+  expect(answer.mock.calls[0]?.[0]).toBe(words);
+  expect(d.local.bridge.stop.mock.calls).toEqual([["run-1"]]);
+  expect(stop).not.toHaveBeenCalled();
+  expect(begin).not.toHaveBeenCalled();
+});
+
+it("refuses to replay an active write and cannot claim a remote stop", async () => {
+  const d = desk();
+  const task = trackTask(d.store, "two jobs", true, () => 0);
+  d.run.mockImplementationOnce(async () => ({
+    state: "needsInput",
+    message: "When?",
+    conversationUrl: "https://endue.ai/agents/a/conversations/c",
+  }));
+  await d.delegate(
+    { agent: "a", source: "endue", task: "Find schedule" },
+    { agent: "codex", task: "Edit files", changeFiles: true, session: "s1" },
+  );
+  task.handed("batch-1");
+  task.end({ text: "Receipt" });
+  await flush();
+  expect(await controlTask(d.ctx, "change task 1 codex to read only")).toContain(
+    "could not confirm",
+  );
+  expect(d.local.bridge.ask).toHaveBeenCalledTimes(1);
+  expect(await controlTask(d.ctx, "stop task 1")).toContain("could not confirm");
+  expect(d.row("batch-1-1")?.state).toBe("needs_input");
+});
+
+it("uses only the latest revision if two corrections precede stop confirmation", async () => {
+  const d = await workers();
+  await speak(d, "1번 코덱스 작업을 받은 메일로 바꿔");
+  await speak(d, "1번 코덱스 작업을 보낸 메일로 바꿔");
+  expect(d.local.bridge.stop).toHaveBeenCalledTimes(1);
+  d.local.end("run-1", { state: "stopped" });
+  await flush();
+  const prompt = d.local.bridge.ask.mock.calls[2]?.[0].prompt;
+  expect(prompt).toContain("보낸 메일");
+  expect(prompt).not.toContain("받은 메일");
+});
+
+it("stops dependants of an uncancellable remote worker without disturbing a sibling", async () => {
+  const d = desk();
+  const task = trackTask(d.store, "three jobs", true, () => 0);
+  d.run.mockImplementationOnce(async () => ({
+    state: "needsInput",
+    message: "When?",
+    conversationUrl: "https://endue.ai/agents/a/conversations/c",
+  }));
+  await d.delegate(
+    { agent: "a", source: "endue", task: "Schedule" },
+    { agent: "codex", task: "Review", after: [1] },
+    { agent: "claude", task: "Read mail" },
+  );
+  task.handed("batch-1");
+  task.end({ text: "Receipt" });
+  await flush();
+  expect(await controlTask(d.ctx, "1번의 1번째 작업만 멈춰")).toContain("could not confirm");
+  expect(d.row("batch-1-2")?.state).toBe("stopped");
+  expect(d.row("batch-1-3")?.state).toBe("running");
+  expect(d.local.bridge.stop).not.toHaveBeenCalled();
 });

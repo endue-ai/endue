@@ -2,8 +2,10 @@
 // task, the person's yes on its baton, or their approval to change files. The row says it while
 // it waits, never keeps it, and drops it once the task starts or ends.
 
+import type { BridgeEvent } from "@endue-ai/bridge";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LocalAsk } from "../bridge/local-agent-types";
+import { watchInput } from "./ask-input";
 import { asksFor } from "./asks";
 import { desk } from "./delegation-desk-test";
 
@@ -100,8 +102,6 @@ describe("what a delegated task waits for", () => {
   });
 });
 
-import { updateHelper } from "./delegation";
-
 it("resumes dependencies once after a remote question", async () => {
   const d = desk();
   d.run.mockImplementationOnce(async () => ({
@@ -115,8 +115,37 @@ it("resumes dependencies once after a remote question", async () => {
   );
   await flush();
   expect(d.row("batch-1-2")?.state).toBe("queued");
-  updateHelper(d.store, "batch-1-1", { state: "running", text: "" });
-  updateHelper(d.store, "batch-1-1", { state: "done", text: "Monday meeting" });
+  const asks = asksFor(d.store);
+  let emit = (_: BridgeEvent) => {};
+  const send = vi.fn(async () => ({ conversationId: "example", runId: "current" }));
+  const off = watchInput(
+    d.ctx,
+    {
+      onEvent: (listen) => {
+        emit = listen;
+        return () => {};
+      },
+      call: send as unknown as Parameters<typeof watchInput>[1]["call"],
+    },
+    asks,
+  );
+  await asks.list()[0]?.reply?.("Monday");
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(d.row("batch-1-1")?.state).toBe("running");
+  const event = {
+    event: "studio.chat.event" as const,
+    data: {
+      kind: "completed" as const,
+      conversationId: "example",
+      runId: "current",
+      text: "Monday meeting",
+    },
+  };
+  emit({ ...event, data: { ...event.data, runId: "stale" } });
+  expect(d.row("batch-1-2")?.state).toBe("queued");
+  emit(event);
+  emit(event);
+  off();
   await flush();
   expect(d.local.bridge.ask).toHaveBeenCalledTimes(1);
   expect(d.local.bridge.ask.mock.calls[0]?.[0].prompt).toContain("Monday meeting");

@@ -32,6 +32,7 @@ import type { TurnWatch } from "./progress-board";
 import { pressRow } from "./row-press";
 import type { Avoid, Box } from "./said";
 import { AFTER_COMMAND, mountAfter, turnOf } from "./task-after";
+import { completed, firstAction, followTurns } from "./task-completion";
 import { followOf } from "./task-follow";
 import { joinOf, lineOf } from "./task-lines";
 import { RunMatcher, type RunSlot } from "./task-runs";
@@ -43,7 +44,7 @@ import { type Component, type Hint, learnedOf, type Row } from "./turn-model";
 /** Who runs a command of the desk's as Eris's tool call (`system/local-agent-commands.ts`). */
 const ERIS = "agent:eris";
 /** Her hand-off of work to other agents; its receipt names the batch (`delegation.ts`). */
-const DELEGATE = "desk.eris.delegate";
+const DELEGATE = new Set(["desk.eris.delegate", "desk.eris.add-to-task", "desk.eris.hand-over"]);
 
 /** What a run's answer tells the turn and its task. */
 interface Said {
@@ -72,7 +73,7 @@ export interface Turns {
    * A new turn of `line`; `about` are the windows it names (FT-04), each a waiting row. `spoken`: she
    * heard the line. The card is this turn's from now on: what an older turn sends is dropped (ER-01).
    */
-  begin(line: string, about?: string[], spoken?: boolean): TurnHandle;
+  begin(line: string, about?: string[], spoken?: boolean, lastFrame?: number): TurnHandle;
   /** What her card keeps clear of now, in `root`'s coordinates. */
   avoid(root: HTMLElement, resting: boolean): Avoid;
   /** Ask the core to stop the turn in flight; false when none runs. */
@@ -189,7 +190,7 @@ export function mountTurns(
     const { batch, conversationUrl } = (result ?? {}) as Record<string, unknown>;
     const app = osAnsweredOf(id, result);
     return {
-      ...(id === DELEGATE && typeof batch === "string" ? { batch } : {}),
+      ...(DELEGATE.has(id) && typeof batch === "string" ? { batch } : {}),
       ...(typeof conversationUrl === "string" && hint.agent ? { url: conversationUrl } : {}),
       failed: ASKS.has(id) && hint.agent ? refusal(result) : undefined,
       // A computer call's answer names the app it reached (ADR 0792).
@@ -262,7 +263,7 @@ export function mountTurns(
     const step = (s: BrainStep) => {
       task.step(s);
       if (s.kind === "tool") runs.call(task, s.command, s.callId);
-      else runs.ended(s.callId);
+      else runs.ended(s.callId, task);
     };
     return ctx.bridge.brain
       .say(text, step, undefined, {
@@ -283,6 +284,7 @@ export function mountTurns(
         },
       );
   };
+  const offFollow = followTurns(ctx, quietly);
   const offSplit = mountSplit(ctx, {
     caller: () => {
       const slot = splitting;
@@ -302,7 +304,7 @@ export function mountTurns(
 
   return {
     card,
-    begin(line, about = [], spoken = false) {
+    begin(line, about = [], spoken = false, lastFrame) {
       const mine = ++newest;
       const live = () => mine === newest;
       turnId = undefined;
@@ -326,11 +328,13 @@ export function mountTurns(
       const follow = followOf(line);
       const joined = follow ? joinOf(ctx.store.get().erisTasks, follow) : undefined;
       const task = trackOn(ctx, line, spoken, joined);
+      let ended = false;
+      if (lastFrame !== undefined) firstAction(ctx, task.key, lastFrame);
       return {
         step: (step) => {
           task.step(step);
           if (step.kind === "tool") runs.call(task, step.command, step.callId);
-          else runs.ended(step.callId);
+          else runs.ended(step.callId, task);
           // Her word on how far along she is shows as the card's progress, and her check as the
           // parts she checked, not as rows.
           const own = step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND;
@@ -356,14 +360,11 @@ export function mountTurns(
           },
         },
         end: (reply) => {
+          if (ended) return;
+          ended = true;
           task.end(reply);
           runs.drop(task);
-          // Each request's end is counted, done, stopped or failed (ADR 0666).
-          const reason = reply.reason;
-          countMetric(
-            ctx,
-            !reason ? "request.done" : reason === "stopped" ? "request.stopped" : "request.failed",
-          );
+          completed(ctx, task.key);
           if (!live()) return;
           // Her check is counted once per turn, and once more when it found a gap (ADR 0671).
           if (checked.length) countMetric(ctx, "check.done");
@@ -391,6 +392,7 @@ export function mountTurns(
       offRuns?.();
       offWork();
       offAfter();
+      offFollow();
       offSplit();
     },
   };

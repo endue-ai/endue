@@ -9,7 +9,9 @@
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
 import { captureEar } from "./ear-capture";
+import { haltIntent } from "./halt-intent";
 import type { Ear, Speech, TalkDeps } from "./talk-types";
+import { taskIntent } from "./task-intent";
 
 const lead = (text: string) => text.replace(/^[\s,.!?;:、。，！？…]+/u, "").trim();
 
@@ -75,7 +77,8 @@ export class Barge {
       if (line !== this.#line || !ear) return;
       this.#ear = undefined;
       this.#line++;
-      cut(past(ear, heard));
+      // When the person named a task before the cut word, keep the target too.
+      cut(taskIntent(heard) || haltIntent(heard) ? ear : past(ear, heard));
     });
   }
 

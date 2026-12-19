@@ -64,3 +64,17 @@ describe("a task's input, asked in words", () => {
     expect(conversationOf(undefined)).toBeUndefined();
   });
 });
+
+it("ignores a stale run and never sends another task's correction as input", async () => {
+  const d = askDesk();
+  offs.push(d.off);
+  d.store.set({ helpers: [task()] });
+  expect(answerAsk(d.ctx, "1번 코덱스 작업을 일정 요약으로 바꿔")).toBeUndefined();
+  expect(answerAsk(d.ctx, "2번 멈춰")).toBeUndefined();
+  expect(d.calls("studio.chat.send")).toHaveLength(0);
+  await answerAsk(d.ctx, "Documents");
+  d.emit(event("completed", { runId: "older", text: "Old answer" }));
+  expect(row(d)?.state).toBe("running");
+  d.emit(event("completed", { text: "Current answer" }));
+  expect(row(d)?.text).toBe("Current answer");
+});

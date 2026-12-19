@@ -134,7 +134,12 @@ export interface TalkDeps {
    * The brain's answer; `soFar` hears the answer so far while it streams (ADR 0611); `voice` is
    * the line's audio, for the voice check of a spoken approval (ADR 0613).
    */
-  answer(heard: string, soFar?: (text: string) => void, voice?: Int16Array): Promise<Reply>;
+  answer(
+    heard: string,
+    soFar?: (text: string) => void,
+    voice?: Int16Array,
+    lastFrame?: number,
+  ): Promise<Reply>;
   /**
    * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
    * the line's last words, "" when none came (ADR 0666 counts such a wake as false).

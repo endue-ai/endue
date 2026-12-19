@@ -34,7 +34,7 @@ export interface AnswerParts {
 /** Her answer to a spoken line; `soFar` hears it while it streams. */
 export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answer"] {
   const { said, soul, turns, errands } = parts;
-  return async (text, soFar, voice) => {
+  return async (text, soFar, voice, ...clock) => {
     // What she asked or offered, a line about her promises, or her timing (ADR 0621-0650, 0632); a
     // spoken number for a tier 3 question in the person's own voice only (ADR 0613).
     const answered = answerSpoken(ctx, text, voice) ?? answerTiming(ctx, text);
@@ -51,7 +51,7 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
     }
     said.began(true);
     soul.stop(ctx.ticker.now());
-    const turn = turns.begin(text, [], true);
+    const turn = turns.begin(text, [], true, ...clock);
     const hooks = {
       ...turn.hooks,
       answer: (so: string) => {

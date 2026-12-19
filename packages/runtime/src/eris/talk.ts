@@ -307,7 +307,7 @@ export class Talk {
       if (line) this.#sent = turn;
       const reply: Reply = line
         ? await this.#deps
-            .answer(line, (soFar) => this.#speaker.soFar(said, soFar), ear?.voice?.())
+            .answer(line, (soFar) => this.#speaker.soFar(said, soFar), ear?.voice?.(), end)
             .catch((): Reply => ({ text: lines.FAILED_LINES[lang], reason: "failed" }))
         : { text: lines.NOTHING_LINES[lang] };
       if (turn === this.#turn) this.#speaker.answered(said, reply);

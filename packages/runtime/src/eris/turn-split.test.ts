@@ -3,8 +3,11 @@
 // lines of that turn's line, and once they all ended the sum runs and she says its answer.
 import { describe, expect, it, vi } from "vitest";
 import type { BrainReply, BrainTurnHooks } from "../bridge/types";
+import * as metrics from "../metrics/count";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
+import { answerNow } from "./task-after";
+import { controlTask } from "./task-control";
 import { SPLIT_COMMAND } from "./task-split";
 import { mountTurns } from "./turn";
 
@@ -105,10 +108,6 @@ describe("a request she splits (ADR 0781)", () => {
   });
 });
 
-import * as metrics from "../metrics/count";
-import { answerNow } from "./task-after";
-import { controlTask } from "./task-control";
-
 it("waits for worker results before reporting completion and joining a follow-up", async () => {
   const d = desk();
   const count = vi.spyOn(metrics, "countMetric");
@@ -158,6 +157,45 @@ it("waits for worker results before reporting completion and joining a follow-up
     expect(d.lines[3]).toContain("Final brief");
   } finally {
     count.mockRestore();
+    d.t.dispose();
+  }
+});
+
+it("measures the first work after speech and withholds a dependent action on partial failure", async () => {
+  const d = desk();
+  const timed = vi.spyOn(metrics, "timeMetric");
+  const counted = vi.spyOn(metrics, "countMetric");
+  let now = 1100;
+  d.ctx.ticker.now = () => now;
+  try {
+    const head = d.t.begin("Prepare the brief", [], true, 100);
+    head.hooks.started?.("h");
+    head.step({ kind: "tool", callId: "c", command: SPLIT_COMMAND, provider: "desk" });
+    await d.call(SPLIT_COMMAND, {
+      parts: [
+        { title: "Mail", line: "Read mail" },
+        { title: "Calendar", line: "Read calendar" },
+      ],
+    });
+    head.end({ text: "Receipt" });
+    expect(timed).not.toHaveBeenCalled();
+    now = 1500;
+    const say = vi.mocked(d.ctx.bridge.brain.say);
+    say.mock.calls[0]?.[1]?.({ kind: "tool", callId: "a", command: "mail.read", provider: "mail" });
+    expect(timed.mock.calls.map((c) => c.slice(1))).toEqual([["first-action", 1400]]);
+    expect(await controlTask(d.ctx, "1번 끝나면 보내 줘")).toBeTruthy();
+    d.replies[0]?.({ text: "Failed", reason: "failed" });
+    d.replies[1]?.({ text: "Monday" });
+    await flush();
+    expect(d.lines[2]).toContain("failed");
+    d.replies[2]?.({ text: "Partial result" });
+    await flush();
+    expect(d.lines).toHaveLength(3);
+    expect(counted.mock.calls.map((c) => c[1])).not.toContain("request.done");
+    expect(counted.mock.calls.map((c) => c[1])).toContain("request.failed");
+  } finally {
+    timed.mockRestore();
+    counted.mockRestore();
     d.t.dispose();
   }
 });

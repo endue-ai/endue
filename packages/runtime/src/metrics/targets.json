@@ -17,7 +17,7 @@
     "check.done",
     "check.gap"
   ],
-  "times": ["first-sound"],
+  "times": ["first-sound", "first-action", "request-elapsed"],
   "measures": [
     {
       "id": "missedCalls",

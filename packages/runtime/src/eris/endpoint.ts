@@ -141,7 +141,11 @@ const endsInB = (char: string | undefined) => {
   return code >= 0 && code < 11172 && code % 28 === 17;
 };
 
-function korean(word: string): LineEnd {
+function korean(word: string, text: string): LineEnd {
+  // A short time-qualified schedule lookup is a whole question. Leave objects and
+  // connectors ("일정을", "보고", "말고") to the ordinary continuation rules.
+  if (/^(?:오늘|내일|모레|어제)\s+(?:아침|오전|점심|오후|저녁|밤)\s+일정$/u.test(text))
+    return "complete";
   if (OPEN_WORDS.ko?.has(word)) return "unfinished";
   if (KO_NOUNS.has(word)) return "unsure";
   // 합니까 asks; 하니까 goes on.
@@ -167,7 +171,7 @@ export function lineEnd(heard: string, lang: Language): LineEnd {
   if (joins) return joined(text, joins.open, joins.done);
   const word = (text.split(/\s+/).at(-1) ?? "").toLowerCase().replace(/[^\p{L}\p{N}'’]+/gu, "");
   const ending = BY_ENDING[lang];
-  if (ending) return ending(word);
+  if (ending) return ending(word, text);
   return OPEN_WORDS[lang]?.has(word) ? "unfinished" : "complete";
 }
 
@@ -177,7 +181,9 @@ const JOINED: Partial<Record<Language, { open: string[]; done: string[] }>> = {
   zh: { open: ZH_OPEN, done: ZH_DONE },
 };
 /** The languages whose last word's ending says it. */
-const BY_ENDING: Partial<Record<Language, (word: string) => LineEnd>> = { ko: korean };
+const BY_ENDING: Partial<Record<Language, (word: string, text: string) => LineEnd>> = {
+  ko: korean,
+};
 
 /** The pause after the last word that ends a line whose words so far are `heard` (ms). */
 export function endSilence(heard: string, lang: Language): number {

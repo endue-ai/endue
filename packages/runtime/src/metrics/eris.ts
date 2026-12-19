@@ -27,9 +27,9 @@ export function countTalk(ctx: Ctx, deps: TalkDeps): TalkDeps {
     ...deps,
     // The answer so far and the line's voice go on: her reply is spoken as it streams (ADR 0611)
     // and a spoken number is checked against the person's voice (ADR 0613).
-    answer: (heard, soFar, voice) => {
+    answer: (heard, soFar, voice, ...clock) => {
       const own = answerOnHerOwn(ctx, heard);
-      return own ? own.then((text) => ({ text })) : deps.answer(heard, soFar, voice);
+      return own ? own.then((text) => ({ text })) : deps.answer(heard, soFar, voice, ...clock);
     },
     shown: (line, mark) => {
       countMark(ctx, mark);
