@@ -8,6 +8,7 @@ import { readCommits, readStatus, repositoryAt, wireRepositoryTools } from "./ag
 import { findBranches, listBranches } from "./branches.js";
 import { hints } from "./keys.js";
 import { trustByPick } from "./own-settings.js";
+import { openStudio } from "./pair.js";
 import { diffArgs, parseDiff } from "./parse-diff.js";
 import { layoutGraph } from "./parse-log.js";
 import { emptyStatus } from "./parse-status.js";
@@ -380,6 +381,7 @@ export function createGit({ bridge, commands, state, messages }, view, options =
     toggleAll: guard(() => showLog({ all: !(logView?.all ?? false) })),
     more: guard(more),
     diff: guard(showDiff),
+    openStudio: guard(() => openStudio(commands)),
   };
 }
 

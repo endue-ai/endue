@@ -222,6 +222,8 @@ export function createView(doc, act, messages) {
     else void act("cancelCommit");
   });
   form.addEventListener("submit", (event) => event.preventDefault());
+  // The header's button opens Git Studio.
+  byId("pair").addEventListener("click", () => void act("openStudio"));
 
   /** @type {Parameters<View["header"]>[0] | undefined} */
   let head;
