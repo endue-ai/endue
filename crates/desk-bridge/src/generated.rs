@@ -9682,7 +9682,7 @@ pub struct ComputerDisplay {
     pub builtin: bool,
 }
 
-/// One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows.
+/// One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerWindow {
@@ -9697,6 +9697,8 @@ pub struct ComputerWindow {
     pub layer: i64,
     #[serde(rename = "onScreen")]
     pub on_screen: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub desk: Option<bool>,
 }
 
 /// One running application. active is the frontmost one, which receives keyboard input; regular is an ordinary app with a Dock icon and a menu bar.
@@ -10542,7 +10544,7 @@ pub struct ComputerDoResult {
     pub run_id: Option<String>,
 }
 
-/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
+/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerWindowsActRequest {
@@ -10551,7 +10553,7 @@ pub struct ComputerWindowsActRequest {
     pub params: ComputerWindowsActParams,
 }
 
-/// What to do to a window.
+/// What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ComputerWindowAct {
     #[serde(rename = "frame")]
@@ -10560,6 +10562,8 @@ pub enum ComputerWindowAct {
     Minimize,
     #[serde(rename = "restore")]
     Restore,
+    #[serde(rename = "raise")]
+    Raise,
     #[serde(rename = "full-screen")]
     FullScreen,
     #[serde(rename = "exit-full-screen")]

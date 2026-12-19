@@ -1001,8 +1001,10 @@ line does, the kind that worked there before first, and answers whether a path w
 `confirm` and `code` show one at every call that offers only once or deny.
 **computer.windows.act** acts on another app's window by its id (ADR 0476): its frame (a rectangle,
 or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
-restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
-For an agent, close asks at every call; the rest pass under the app's allowance as any act.
+restore, raise (in front of every other window, its app with it, as a click on it would), full screen
+on and off, close. A window that refuses answers `unsupported` with the reason. For an agent, close
+asks at every call; the rest pass under the app's allowance as any act. `computer.windows` marks the
+desk's own windows `desk: true`, so a list of the person's other windows leaves them out.
 **computer.files.open** opens a document (`file`, an absolute path) in the app named by bundle id, or in
 the default app for its type (ADR 0477, amending ADR 0047). It never starts a program: a folder (an app
 bundle is one), a symbolic link, a file with an execute bit, and executables, scripts, shortcuts, disk

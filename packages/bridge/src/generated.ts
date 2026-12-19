@@ -6203,7 +6203,7 @@ export interface ComputerDisplay {
   builtin: boolean;
 }
 
-/** One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. */
+/** One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's. */
 export interface ComputerWindow {
   id: number;
   pid: number;
@@ -6213,6 +6213,7 @@ export interface ComputerWindow {
   bounds: ComputerRect;
   layer: number;
   onScreen: boolean;
+  desk?: boolean;
 }
 
 /** One running application. active is the frontmost one, which receives keyboard input; regular is an ordinary app with a Dock icon and a menu bar. */
@@ -6756,18 +6757,19 @@ export interface ComputerDoResult {
   runId?: string;
 }
 
-/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
 export interface ComputerWindowsActRequest {
   id: RequestId;
   method: "computer.windows.act";
   params: ComputerWindowsActParams;
 }
 
-/** What to do to a window. */
+/** What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first. */
 export type ComputerWindowAct =
   | "frame"
   | "minimize"
   | "restore"
+  | "raise"
   | "full-screen"
   | "exit-full-screen"
   | "close";

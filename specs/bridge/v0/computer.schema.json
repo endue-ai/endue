@@ -41,7 +41,7 @@
       "additionalProperties": false
     },
     "ComputerWindow": {
-      "description": "One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows.",
+      "description": "One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's.",
       "type": "object",
       "properties": {
         "id": { "type": "integer", "minimum": 0 },
@@ -51,7 +51,8 @@
         "title": { "type": "string" },
         "bounds": { "$ref": "#/$defs/ComputerRect" },
         "layer": { "type": "integer" },
-        "onScreen": { "type": "boolean" }
+        "onScreen": { "type": "boolean" },
+        "desk": { "type": "boolean" }
       },
       "required": ["id", "pid", "app", "bounds", "layer", "onScreen"],
       "additionalProperties": false
@@ -906,7 +907,7 @@
       "additionalProperties": false
     },
     "ComputerWindowsActRequest": {
-      "description": "Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.",
+      "description": "Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -917,9 +918,9 @@
       "additionalProperties": false
     },
     "ComputerWindowAct": {
-      "description": "What to do to a window.",
+      "description": "What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first.",
       "type": "string",
-      "enum": ["frame", "minimize", "restore", "full-screen", "exit-full-screen", "close"]
+      "enum": ["frame", "minimize", "restore", "raise", "full-screen", "exit-full-screen", "close"]
     },
     "ComputerPlace": {
       "description": "A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre).",

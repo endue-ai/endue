@@ -1,0 +1,51 @@
+{
+  "title": "Mac-Fenster",
+  "intro": "Die Fenster aller anderen Apps dieses Macs, live. Drücken Sie eines, um es vor den Desk zu holen; klicken Sie auf den Desk, um zurückzukehren.",
+  "keep": "Plätze merken",
+  "putBack": "Zurücksetzen",
+  "allow": "Erlauben",
+  "loading": "Die Fenster des Macs werden gelesen…",
+  "empty.title": "Keine anderen Fenster sind offen",
+  "empty.body": "Fenster der Mac-Apps erscheinen hier, sobald Sie sie öffnen.",
+  "os.screen": "Bilder und Titel brauchen die Bildschirmaufnahme",
+  "os.screenBody": "Erlauben Sie endue in Systemeinstellungen › Datenschutz & Sicherheit › Bildschirmaufnahme. Bis dahin zeigen die Karten nur den Namen jeder App.",
+  "os.access": "Ein Fenster nach vorn zu holen braucht die Bedienungshilfen",
+  "os.accessBody": "Erlauben Sie endue in Systemeinstellungen › Datenschutz & Sicherheit › Bedienungshilfen. Bis dahin bewirkt ein Drücken nichts.",
+  "os.allow": "Systemeinstellungen öffnen",
+  "problem.unsupported": "Die Fenster des Computers können hier nicht gelesen werden",
+  "problem.unsupportedBody": "Dieser Computer gibt dem Desk noch keine Liste seiner Fenster.",
+  "problem.denied": "Die Seite darf die Fenster nicht sehen",
+  "problem.deniedBody": "Sie braucht Ihre Erlaubnis, um die Fenster des Macs aufzulisten und Bilder davon zu machen. Drücken Sie Erlauben, um erneut gefragt zu werden.",
+  "problem.failed": "Die Fenster konnten gerade nicht gelesen werden",
+  "problem.failedBody": "Die Seite versucht es gleich noch einmal.",
+  "card.untitled": "Fenster ohne Titel",
+  "card.away": "Im Dock oder auf einem anderen Schreibtisch",
+  "card.press": "{title} von {app} nach vorn holen",
+  "why.see": "um die Fenster des Macs als Live-Karten zu zeigen",
+  "why.control": "um ein Fenster, das Sie drücken, vor den Desk zu holen",
+  "press.done": "{app} ist vorn. Klicken Sie auf den Desk, um zurückzukehren.",
+  "press.gone": "Dieses Fenster von {app} wurde geschlossen.",
+  "press.denied": "Die Seite darf keine Fenster nach vorn holen. Drücken Sie erneut, um gefragt zu werden.",
+  "press.failed": "{app} kam nicht nach vorn. Klicken Sie es im Dock an.",
+  "press.access": "{app} kam nicht nach vorn: endue braucht die Bedienungshilfen in den Systemeinstellungen.",
+  "keep.done": {
+    "one": "Platz von 1 Fenster gemerkt.",
+    "other": "Plätze von {count} Fenstern gemerkt."
+  },
+  "back.none": "Noch keine Plätze gemerkt. Drücken Sie zuerst Plätze merken.",
+  "back.done": {
+    "one": "1 Fenster zurückgesetzt.",
+    "other": "{count} Fenster zurückgesetzt."
+  },
+  "back.missing": {
+    "one": "1 Fenster ist nicht mehr offen.",
+    "other": "{count} Fenster sind nicht mehr offen."
+  },
+  "back.refused": {
+    "one": "1 Fenster ließ sich nicht bewegen.",
+    "other": "{count} Fenster ließen sich nicht bewegen."
+  },
+  "command.open": "Mac-Fenster: Die Fenster des Macs zeigen",
+  "command.keep": "Mac-Fenster: Merken, wo die Fenster sind",
+  "command.putBack": "Mac-Fenster: Die Fenster an die gemerkten Plätze setzen"
+}

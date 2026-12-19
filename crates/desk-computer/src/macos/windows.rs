@@ -1,7 +1,8 @@
 //! Other apps' windows over Accessibility (ADR 0476): the window list's window is the app's
 //! `AXWindows` entry with the same frame (and title, when both have one), and each act sets one of
-//! its attributes (`AXPosition` and `AXSize`, `AXMinimized`, `AXFullScreen`) or presses its
-//! `AXCloseButton`. No private interface: a window the app does not let be set refuses, saying why.
+//! its attributes (`AXPosition` and `AXSize`, `AXMinimized`, `AXFullScreen`), performs `AXRaise` or
+//! presses its `AXCloseButton`. No private interface: a window the app does not let be set refuses,
+//! saying why.
 
 use std::ptr::NonNull;
 
@@ -118,6 +119,26 @@ fn place(element: &AXUIElement, frame: Rect) -> Result<(), Error> {
     Ok(())
 }
 
+/// Bring the window in front of every other: back from the Dock when minimised, raised in its app
+/// and made its main window, then its app activated without its other windows (a click on the
+/// window does the same).
+fn raise(element: &AXUIElement, pid: i32) -> Result<(), Error> {
+    if flag(element, "AXMinimized") {
+        set(element, "AXMinimized", CFBoolean::new(false))?;
+    }
+    let press = CFString::from_str("AXRaise");
+    // SAFETY: a live element and an action name.
+    let error = unsafe { element.perform_action(&press) };
+    if error != AXError::Success {
+        return Err(ax_error(error, "raising the window"));
+    }
+    // A window that cannot be main (a panel) is still raised.
+    if settable(element, "AXMain") {
+        let _ = set(element, "AXMain", CFBoolean::new(true));
+    }
+    super::apps::bring(pid)
+}
+
 /// Act on the window `id`; the window as it is after, `None` once closed.
 pub(super) fn act(id: u32, act: &WindowAct) -> Result<Option<Window>, Error> {
     let titles = super::screen_recording();
@@ -140,6 +161,7 @@ pub(super) fn act(id: u32, act: &WindowAct) -> Result<Option<Window>, Error> {
                 CFBoolean::new(*act == WindowAct::Minimize),
             )?;
         }
+        WindowAct::Raise => raise(&element, window.pid)?,
         WindowAct::FullScreen(on) => {
             if !settable(&element, "AXFullScreen") {
                 return Err(refuse("this window has no full-screen space"));

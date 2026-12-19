@@ -367,6 +367,13 @@ impl Computer for FakeComputer {
             WindowAct::Frame(frame) => state.windows[index].bounds = *frame,
             WindowAct::Minimize => state.windows[index].on_screen = false,
             WindowAct::Restore => state.windows[index].on_screen = true,
+            WindowAct::Raise => {
+                // The window list is front to back: the raised window leads it, on screen.
+                let mut window = state.windows.remove(index);
+                window.on_screen = true;
+                state.windows.insert(0, window);
+                return Ok(Some(state.windows[0].clone()));
+            }
             WindowAct::FullScreen(on) => {
                 state.full_screen.retain(|w| *w != id);
                 if *on {

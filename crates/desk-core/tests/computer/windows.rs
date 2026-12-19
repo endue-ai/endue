@@ -1,6 +1,7 @@
 //! computer.windows.act (ADR 0476): another app's window by its id, under computer:control and
-//! the scope's apps; a named place from the work area of its display or the one named; an agent's
-//! move passes under the app's allowance and close asks every time; a refusing window says why.
+//! the scope's apps; a named place from the work area of its display or the one named; raise brings
+//! a window to the front; an agent's move passes under the app's allowance and close asks every
+//! time; a refusing window says why. computer.windows marks the desk's own windows.
 
 use std::sync::Arc;
 
@@ -66,6 +67,53 @@ fn each_window_act_needs_control_and_its_app() {
         control(Some(&[SAFARI])),
     );
     assert_eq!(bare.unwrap_err().code, ErrorCode::InvalidParams);
+}
+
+#[test]
+fn raise_brings_a_window_to_the_front_from_the_dock_too() {
+    let (home, fake) = (home("windows-raise"), fake());
+    let core = core(&home, &fake);
+    grant(&core, APP, control(None));
+    let minimise = json!({ "window": 9, "act": "minimize" });
+    act(&core, APP, minimise, control(None)).unwrap();
+    let raised = act(
+        &core,
+        APP,
+        json!({ "window": 9, "act": "raise" }),
+        control(None),
+    )
+    .unwrap();
+    assert_eq!(raised["window"]["id"], 9);
+    assert_eq!(raised["window"]["onScreen"], true);
+    assert!(
+        raised["summary"].as_str().unwrap_or("").contains("front"),
+        "{raised}"
+    );
+    let front = fake.windows(WindowScope::OnScreen).unwrap();
+    assert_eq!(front.first().map(|w| w.id), Some(9), "TextEdit's leads");
+    assert!(fake.posted().is_empty(), "no click stands in");
+}
+
+#[test]
+fn the_desks_own_windows_say_so_and_no_other_does() {
+    let mine = i32::try_from(std::process::id()).unwrap();
+    let fake = Arc::new(fake_computer().with_windows(vec![
+        window(3, mine, "endue", "ai.endue.desktop", 0.0),
+        window(7, 412, "Safari", SAFARI, 0.0),
+    ]));
+    let home = home("windows-desk");
+    let core = core(&home, &fake);
+    grant(&core, APP, see(None));
+    let listed = call(
+        &core,
+        APP,
+        "computer.windows",
+        json!({ "scope": see(None) }),
+    )
+    .unwrap();
+    let windows = listed["windows"].as_array().unwrap();
+    assert_eq!(windows[0]["desk"], true);
+    assert!(windows[1].get("desk").is_none(), "{}", windows[1]);
 }
 
 #[test]
