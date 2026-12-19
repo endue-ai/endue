@@ -1,0 +1,21 @@
+{
+  "title": "Replays",
+  "command.open": "Replays: Watch what Eris did",
+  "empty.title": "No replay yet",
+  "empty.body": "When Eris works on the computer, each errand is kept here for 7 days.",
+  "loading": "Loading the replay",
+  "gone": "This replay is gone: replays are kept for 7 days.",
+  "speed": "Speed",
+  "mask": "Hide addresses and amounts",
+  "play": "Play",
+  "pause": "Pause",
+  "steps": "Steps",
+  "step.failed": "Did not work: {error}",
+  "time": "Playing {at} s of {length} s · the work took {took} s",
+  "save": "Save a video to share",
+  "saving": "Saving the video",
+  "saved": "Saved {name}, {seconds} s, addresses and amounts hidden",
+  "saved.plain": "Saved {name}, {seconds} s",
+  "saveFailed": "The video could not be saved: {error}",
+  "picture": "The window at step {n}: {action}"
+}

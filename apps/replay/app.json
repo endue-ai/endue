@@ -1,0 +1,41 @@
+{
+  "id": "endue.replay",
+  "name": "Replays",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "autoload": true,
+  "description": "Watch again what Eris did on the computer: each errand as pictures of the windows she worked in, before and after each step, played at 1×, 2× or 4×, step by step, with what each step changed outlined and email addresses and amounts hidden. Save one as a video to share. Kept on this Mac for 7 days.",
+  "icon": "play",
+  "permissions": [
+    { "permission": "computer:see" },
+    { "permission": "ui:notify" },
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Replays",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 1040, "height": 680 } }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.replay.open",
+        "title": "Replays: Watch what Eris did",
+        "titleMessage": "command.open",
+        "description": "Open the replay of an errand of Eris's by its id (the turn it served), or the newest without one.",
+        "keywords": ["replay", "eris", "watch", "video", "다시보기", "에리스", "작업", "영상"],
+        "args": {
+          "type": "object",
+          "properties": { "id": { "type": "string", "minLength": 1, "maxLength": 128 } },
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}

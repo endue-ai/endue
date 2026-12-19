@@ -1,0 +1,21 @@
+{
+  "title": "Rediffusions",
+  "command.open": "Rediffusions : voir ce qu'a fait Eris",
+  "empty.title": "Aucune rediffusion pour l'instant",
+  "empty.body": "Quand Eris travaille sur l'ordinateur, chaque tâche est gardée ici 7 jours.",
+  "loading": "Chargement de la rediffusion",
+  "gone": "Cette rediffusion n'existe plus : elles sont gardées 7 jours.",
+  "speed": "Vitesse",
+  "mask": "Masquer adresses et montants",
+  "play": "Lire",
+  "pause": "Pause",
+  "steps": "Étapes",
+  "step.failed": "N'a pas marché : {error}",
+  "time": "Lecture {at} s sur {length} s · le travail a pris {took} s",
+  "save": "Enregistrer une vidéo à partager",
+  "saving": "Enregistrement de la vidéo",
+  "saved": "{name} enregistrée · {seconds} s · adresses et montants masqués",
+  "saved.plain": "{name} enregistrée · {seconds} s",
+  "saveFailed": "La vidéo n'a pas pu être enregistrée : {error}",
+  "picture": "La fenêtre à l'étape {n} : {action}"
+}

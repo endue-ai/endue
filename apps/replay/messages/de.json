@@ -1,0 +1,21 @@
+{
+  "title": "Wiedergaben",
+  "command.open": "Wiedergaben: ansehen, was Eris getan hat",
+  "empty.title": "Noch keine Wiedergabe",
+  "empty.body": "Wenn Eris am Computer arbeitet, wird jede Aufgabe hier 7 Tage aufbewahrt.",
+  "loading": "Wiedergabe wird geladen",
+  "gone": "Diese Wiedergabe gibt es nicht mehr: Wiedergaben bleiben 7 Tage.",
+  "speed": "Tempo",
+  "mask": "Adressen und Beträge verbergen",
+  "play": "Abspielen",
+  "pause": "Pause",
+  "steps": "Schritte",
+  "step.failed": "Hat nicht geklappt: {error}",
+  "time": "Wiedergabe {at} s von {length} s · die Arbeit dauerte {took} s",
+  "save": "Video zum Teilen speichern",
+  "saving": "Video wird gespeichert",
+  "saved": "{name} gespeichert · {seconds} s · Adressen und Beträge verborgen",
+  "saved.plain": "{name} gespeichert · {seconds} s",
+  "saveFailed": "Das Video konnte nicht gespeichert werden: {error}",
+  "picture": "Das Fenster bei Schritt {n}: {action}"
+}

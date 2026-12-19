@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title"></h1>
+        <p id="meta" class="desk-header-desc"></p>
+      </div>
+      <div class="desk-header-actions">
+        <div id="speeds" class="desk-tabs" role="tablist" data-t-label="speed">
+          <button class="desk-tab" type="button" role="tab" data-speed="1">1×</button>
+          <button class="desk-tab" type="button" role="tab" data-speed="2">2×</button>
+          <button class="desk-tab" type="button" role="tab" data-speed="4">4×</button>
+        </div>
+        <label class="rp-check">
+          <input id="mask" class="desk-check" type="checkbox" checked />
+          <span data-t="mask"></span>
+        </label>
+      </div>
+    </header>
+    <main>
+      <p id="loading" class="desk-muted" hidden>
+        <span class="desk-spinner" aria-hidden="true"></span>
+        <span data-t="loading"></span>
+      </p>
+      <div id="empty" class="desk-empty" hidden>
+        <p class="desk-empty-title" data-t="empty.title"></p>
+        <p data-t="empty.body"></p>
+      </div>
+      <p id="gone" class="desk-callout" data-tone="warning" hidden>
+        <span class="desk-callout-body" data-t="gone"></span>
+      </p>
+      <div id="stage" hidden>
+        <!-- ds: own (a picture of another app's window, as she saw it) -->
+        <figure id="frame" class="rp-frame">
+          <img id="picture" alt="" />
+          <div id="boxes" class="rp-boxes" aria-hidden="true"></div>
+        </figure>
+        <aside class="rp-steps">
+          <h2 class="rp-steps-title" data-t="steps"></h2>
+          <ol id="steps"></ol>
+        </aside>
+      </div>
+    </main>
+    <footer id="controls" hidden>
+      <div id="bar" class="rp-bar" aria-hidden="true">
+        <div id="played" class="rp-played"></div>
+      </div>
+      <div class="rp-row">
+        <button id="play" class="desk-btn desk-btn-quiet" type="button">
+          <desk-icon name="play" size="16"></desk-icon>
+          <span id="play-label"></span>
+        </button>
+        <p id="time" class="desk-muted"></p>
+        <p id="status" class="desk-muted" role="status"></p>
+        <button id="save" class="desk-btn" type="button" data-t="save"></button>
+      </div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

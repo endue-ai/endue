@@ -1,0 +1,21 @@
+{
+  "title": "다시보기",
+  "command.open": "다시보기: Eris가 한 일 보기",
+  "empty.title": "아직 다시보기가 없어요",
+  "empty.body": "Eris가 컴퓨터에서 일하면 일마다 여기 7일 동안 남아요.",
+  "loading": "다시보기를 불러오는 중",
+  "gone": "이 다시보기는 없어졌어요. 다시보기는 7일 동안만 남아요.",
+  "speed": "속도",
+  "mask": "메일 주소·금액 가리기",
+  "play": "재생",
+  "pause": "일시정지",
+  "steps": "단계",
+  "step.failed": "안 됐어요: {error}",
+  "time": "재생 {at}초 / {length}초 · 실제 걸린 시간 {took}초",
+  "save": "공유용 영상 만들기",
+  "saving": "영상을 만드는 중",
+  "saved": "{name} 저장했어요 · {seconds}초 · 가림 적용",
+  "saved.plain": "{name} 저장했어요 · {seconds}초",
+  "saveFailed": "영상을 만들지 못했어요: {error}",
+  "picture": "{n}단계의 창: {action}"
+}

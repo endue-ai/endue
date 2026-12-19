@@ -1,0 +1,21 @@
+{
+  "title": "リプレイ",
+  "command.open": "リプレイ: Eris がしたことを見る",
+  "empty.title": "まだリプレイはありません",
+  "empty.body": "Eris がコンピュータで作業すると、作業ごとにここに 7 日間残ります。",
+  "loading": "リプレイを読み込み中",
+  "gone": "このリプレイはもうありません。リプレイは 7 日間だけ残ります。",
+  "speed": "速度",
+  "mask": "メールアドレスと金額を隠す",
+  "play": "再生",
+  "pause": "一時停止",
+  "steps": "ステップ",
+  "step.failed": "うまくいきませんでした: {error}",
+  "time": "再生 {at} 秒 / {length} 秒 · 実際の作業 {took} 秒",
+  "save": "共有用の動画を作る",
+  "saving": "動画を作成中",
+  "saved": "{name} を保存しました · {seconds} 秒 · 隠して保存",
+  "saved.plain": "{name} を保存しました · {seconds} 秒",
+  "saveFailed": "動画を保存できませんでした: {error}",
+  "picture": "ステップ {n} のウィンドウ: {action}"
+}

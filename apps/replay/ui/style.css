@@ -1,0 +1,137 @@
+/* Replays (ADR 0831): the window's picture on the left with the act's outline and the hidden text,
+   the steps on the right, the time line and its controls below. Layout only; the kit draws the
+   controls. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--desk-space-4);
+}
+
+#stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) calc(var(--desk-space-4) * 17);
+  gap: var(--desk-space-4);
+  height: 100%;
+}
+
+#stage[hidden] {
+  display: none;
+}
+
+.rp-frame {
+  position: relative;
+  margin: 0;
+  align-self: start;
+  max-height: 100%;
+}
+
+.rp-frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+}
+
+.rp-boxes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.rp-mark {
+  position: absolute;
+  outline: calc(var(--desk-border-width) * 3) solid var(--desk-accent);
+  outline-offset: var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+}
+
+.rp-mask {
+  position: absolute;
+  background: var(--desk-text-muted);
+  border-radius: var(--desk-radius-sm);
+}
+
+.rp-steps {
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.rp-steps-title {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+#steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#steps .desk-row {
+  width: 100%;
+  text-align: start;
+}
+
+#steps .rp-step-app {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+footer {
+  padding: var(--desk-space-2) var(--desk-space-4) var(--desk-space-4);
+}
+
+footer[hidden] {
+  display: none;
+}
+
+.rp-bar {
+  position: relative;
+  height: var(--desk-space-1);
+  margin-bottom: var(--desk-space-2);
+  background: var(--desk-tabs-bg);
+  border-radius: var(--desk-radius-sm);
+}
+
+.rp-played {
+  height: 100%;
+  background: var(--desk-accent);
+  border-radius: var(--desk-radius-sm);
+}
+
+.rp-tick {
+  position: absolute;
+  top: 0;
+  width: var(--desk-border-width);
+  height: 100%;
+  background: var(--desk-text);
+}
+
+.rp-row {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+}
+
+.rp-row #status {
+  flex: 1;
+}
+
+.rp-check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+}

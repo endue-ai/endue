@@ -1,0 +1,21 @@
+{
+  "title": "回放",
+  "command.open": "回放：查看 Eris 做了什么",
+  "empty.title": "还没有回放",
+  "empty.body": "Eris 在电脑上工作时，每项工作都会在这里保留 7 天。",
+  "loading": "正在载入回放",
+  "gone": "这个回放已不在了：回放只保留 7 天。",
+  "speed": "速度",
+  "mask": "隐藏邮箱地址和金额",
+  "play": "播放",
+  "pause": "暂停",
+  "steps": "步骤",
+  "step.failed": "没有成功：{error}",
+  "time": "播放 {at} 秒 / {length} 秒 · 实际用时 {took} 秒",
+  "save": "生成可分享的视频",
+  "saving": "正在生成视频",
+  "saved": "已保存 {name} · {seconds} 秒 · 已隐藏",
+  "saved.plain": "已保存 {name} · {seconds} 秒",
+  "saveFailed": "无法保存视频：{error}",
+  "picture": "第 {n} 步的窗口：{action}"
+}
