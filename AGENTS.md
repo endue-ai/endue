@@ -54,6 +54,11 @@ installs the commit identity and its hooks on a machine (see Boundaries).
    copy from there.
 9. Built-in features in `apps/` keep the same folder format as community apps. Two formats would
    leave holes in the API.
+10. Tests hunt the odd cases, not only the one the task names. Every change's tests cover the shapes
+    real data takes on a person's computer (a harness's own sessions, a title missing, text from the
+    core), the edges of every count and limit, repeats, overlong text in the layout and Korean on
+    screen, time passing (stale, midnight, restart) and a program that dies mid-work. The checklist
+    is "Odd cases" in `docs/qa/TESTING.md`; a rule kept in two places is one shared function first.
 
 ## Boundaries
 

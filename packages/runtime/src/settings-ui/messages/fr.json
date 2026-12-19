@@ -617,5 +617,19 @@
   "settingsUi.namesHint": "Un mot sous chaque bouton des barres de gauche et sous Ranger, pour apprendre les icônes de vue. Les infobulles les nomment de toute façon.",
   "settingsUi.namesWeek": "Première semaine",
   "settingsUi.namesAlways": "Toujours",
-  "settingsUi.namesOff": "Désactivé"
+  "settingsUi.namesOff": "Désactivé",
+  "settingsUi.failure.permission_denied": "Le bureau n’a pas l’autorisation de faire cela.",
+  "settingsUi.failure.invalid_params": "Cette valeur ne peut pas être utilisée.",
+  "settingsUi.failure.not_found": "Introuvable.",
+  "settingsUi.failure.already_exists": "Cela existe déjà.",
+  "settingsUi.failure.io_error": "Le fichier n’a pas pu être lu ou écrit.",
+  "settingsUi.failure.timeout": "La réponse a pris trop de temps.",
+  "settingsUi.failure.cancelled": "Annulé.",
+  "settingsUi.failure.unsupported": "Ce n’est pas pris en charge ici.",
+  "settingsUi.failure.invalid_value": "Cette valeur ne peut pas être utilisée.",
+  "settingsUi.failure.internal": "Un problème est survenu dans le bureau.",
+  "settingsUi.failure.signed_out": "Vous êtes déconnecté. Connectez-vous, puis réessayez.",
+  "settingsUi.failure.offline": "Aucune connexion réseau.",
+  "settingsUi.failure.forbidden": "Ce n’est pas autorisé.",
+  "settingsUi.failure.other": "Cela n’a pas abouti."
 }

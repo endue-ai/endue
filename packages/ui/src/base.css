@@ -32,6 +32,15 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Korean breaks a line between words, never inside one ("알려 드려요", not "알려 드려 / 요"); a
+   word longer than its line still breaks rather than spill out. Chinese and Japanese break
+   between characters, so the rule is Korean's alone; it is inherited, so a part that says how
+   it breaks keeps its own. */
+html:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
 /* The theme's grain (material.noise) over the page: invisible at the default of 0. */
 html::after {
   content: "";

@@ -613,5 +613,19 @@
   "settingsUi.namesHint": "왼쪽 바의 버튼과 창 정리 아래에 이름을 적어 아이콘을 눈으로 익히게 해요. 이름은 툴팁에도 늘 나와요.",
   "settingsUi.namesWeek": "처음 7일",
   "settingsUi.namesAlways": "항상",
-  "settingsUi.namesOff": "끄기"
+  "settingsUi.namesOff": "끄기",
+  "settingsUi.failure.permission_denied": "이 작업을 할 권한이 없습니다.",
+  "settingsUi.failure.invalid_params": "쓸 수 없는 값입니다.",
+  "settingsUi.failure.not_found": "찾을 수 없습니다.",
+  "settingsUi.failure.already_exists": "이미 있습니다.",
+  "settingsUi.failure.io_error": "파일을 읽거나 쓰지 못했습니다.",
+  "settingsUi.failure.timeout": "응답이 너무 오래 걸렸습니다.",
+  "settingsUi.failure.cancelled": "취소되었습니다.",
+  "settingsUi.failure.unsupported": "여기서는 지원하지 않습니다.",
+  "settingsUi.failure.invalid_value": "쓸 수 없는 값입니다.",
+  "settingsUi.failure.internal": "데스크 내부에서 문제가 생겼습니다.",
+  "settingsUi.failure.signed_out": "로그아웃되어 있습니다. 로그인한 뒤 다시 시도하세요.",
+  "settingsUi.failure.offline": "네트워크에 연결되어 있지 않습니다.",
+  "settingsUi.failure.forbidden": "허용되지 않는 작업입니다.",
+  "settingsUi.failure.other": "완료하지 못했습니다."
 }

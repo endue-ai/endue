@@ -5,8 +5,9 @@
 //! recently active; after it, a change reads only what was appended (`session`) and where each
 //! session stands (`marks`) goes to the board as its run (`Board`, the core's runs under
 //! `desk.agents.observed`). One check a minute, while a followed run is open, finds the runs whose
-//! turn ended a minute ago done; nothing else runs on a timer. Nothing here writes to a program's
-//! files, starts a program or signals one.
+//! turn ended a minute ago done, and stops the ones whose program went away mid-work; nothing else
+//! runs on a timer. The first look stops the board's open runs of sessions no longer at work.
+//! Nothing here writes to a program's files, starts a program or signals one.
 
 mod follow;
 pub(crate) mod marks;
@@ -72,6 +73,11 @@ pub(crate) trait Board: Send + Sync {
     fn forget(&self, session: &str, n: u32);
     /// Say that a session is not followed, since more are active than the watch follows.
     fn left_out(&self, agent: LocalAgentId, session: &str, path: &Path);
+    /// Whether a process of `agent`'s program works in `cwd`; none when the process table cannot
+    /// tell (it cannot be read, or does not say where a process of the program works).
+    fn alive(&self, agent: LocalAgentId, cwd: Option<&str>) -> Option<bool>;
+    /// Stop every open run on the board whose session is not one of `kept`.
+    fn stop_others(&self, kept: &[String]);
 }
 
 /// How the watch went: the watches it holds, the checks it ran, lines it skipped and sessions it

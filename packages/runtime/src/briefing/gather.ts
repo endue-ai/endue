@@ -1,7 +1,7 @@
 /**
  * What the briefing is made of (ADR 0626), gathered on the computer: events and important unread
- * mail from the desk's index (asked once, `feed/reads.ts`), runs of the index and of routines that
- * ended in its window, what waits on the person, and in the evening the routines due tonight and
+ * mail from the desk's index (asked once, `feed/reads.ts`), runs of the index (work, never one
+ * command an agent called) and of routines that ended in its window, what waits on the person, and in the evening the routines due tonight and
  * what still runs. A part switched off is not read; a read that fails is empty, never an error. A
  * question to the person (may Eris read the calendar, the mail) and the weather are waited for at
  * most `wait`: a part still unanswered then is left out and named in `late`, and the question stays
@@ -20,7 +20,15 @@ import { type Given, midnight, sinceOf, timeOn } from "./when";
 const HOUR = 3600_000;
 /** How far back unread mail is looked for. */
 const MAIL_DAYS = 3;
-const LIMIT = 50;
+/**
+ * The most events, unread mail and ended runs read, page after page: what is counted or picked
+ * from is never one page's worth. Past it, the count says "more than".
+ */
+const MANY = 1000;
+/** The most routine runs `routines.runs` answers. */
+const ROUTINE_RUNS = 200;
+/** One command an agent called is a step of its work, not work of its own (ADR 0100). */
+const WORK = { field: "command", op: "exists", value: false } as const;
 
 type Ctx = Pick<ShellCtx, "store" | "runtime">;
 
@@ -71,48 +79,60 @@ export async function gather(
 
   const events = async (): Promise<EventItem[]> => {
     if (!on("schedule") || !(await allowed("event", "schedule"))) return [];
-    return reads.query<EventItem>("event", {
-      where: [
-        { field: "start", op: "gte", value: iso(today) },
-        { field: "start", op: "lt", value: iso(midnight(now, morning ? 1 : 2)) },
-      ],
-      sort: [{ field: "start", dir: "asc" }],
-      limit: LIMIT,
-    });
+    const found = await reads.queryMany<EventItem>(
+      "event",
+      {
+        where: [
+          { field: "start", op: "gte", value: iso(today) },
+          { field: "start", op: "lt", value: iso(midnight(now, morning ? 1 : 2)) },
+        ],
+        sort: [{ field: "start", dir: "asc" }],
+      },
+      MANY,
+    );
+    return found.items;
   };
 
   const mail = async (): Promise<MessageItem[]> => {
     if (!on("mail") || !(await allowed("message", "mail"))) return [];
-    const unread = await reads.query<MessageItem>("message", {
-      where: [
-        { field: "unread", op: "eq", value: true },
-        { field: "receivedAt", op: "gt", value: iso(now - MAIL_DAYS * 24 * HOUR) },
-      ],
-      sort: [{ field: "receivedAt", dir: "desc" }],
-      limit: LIMIT,
-    });
+    // Importance is read from each message (flagged, a named sender, urgent words), so every unread
+    // one of the window is read: a busy inbox's newest page would hide the important ones.
+    const unread = await reads.queryMany<MessageItem>(
+      "message",
+      {
+        where: [
+          { field: "unread", op: "eq", value: true },
+          { field: "receivedAt", op: "gt", value: iso(now - MAIL_DAYS * 24 * HOUR) },
+        ],
+        sort: [{ field: "receivedAt", dir: "desc" }],
+      },
+      MANY,
+    );
     const vip = vipOf(settings);
-    return unread.filter((message) => important(message, vip));
+    return unread.items.filter((message) => important(message, vip));
   };
 
-  const ended = async (): Promise<Ended[]> => {
-    if (!on("overnight")) return [];
+  const ended = async (): Promise<{ ended: Ended[]; more: boolean }> => {
+    if (!on("overnight")) return { ended: [], more: false };
     const since = morning ? sinceOf(options.given, now) : today;
     const [runs, routines] = await Promise.all([
-      quiet(
-        reads.query<RunItem>("run", {
-          where: [{ field: "endedAt", op: "gt", value: iso(since) }],
-          sort: [{ field: "endedAt", dir: "desc" }],
-          limit: LIMIT,
-        }),
-      ),
-      core.call("routines.runs", { since: iso(since), limit: LIMIT }).then(
+      reads
+        .queryMany<RunItem>(
+          "run",
+          {
+            where: [{ field: "endedAt", op: "gt", value: iso(since) }, WORK],
+            sort: [{ field: "endedAt", dir: "desc" }],
+          },
+          MANY,
+        )
+        .catch(() => ({ items: [] as RunItem[], more: false })),
+      core.call("routines.runs", { since: iso(since), limit: ROUTINE_RUNS }).then(
         ({ runs }) => runs,
         () => [],
       ),
     ]);
     const out: Ended[] = [];
-    for (const run of runs) {
+    for (const run of runs.items) {
       if (run.state !== "done" && run.state !== "failed") continue;
       out.push({ name: run.title, state: run.state, at: Date.parse(run.endedAt ?? run.updatedAt) });
     }
@@ -125,7 +145,8 @@ export async function gather(
             : undefined;
       if (state && run.endedAt) out.push({ name: run.name, state, at: Date.parse(run.endedAt) });
     }
-    return out.sort((a, b) => b.at - a.at);
+    const more = runs.more || routines.length >= ROUTINE_RUNS;
+    return { ended: out.sort((a, b) => b.at - a.at), more };
   };
 
   const tonight = async (): Promise<{ tonight: Upcoming[]; running: string[] }> => {
@@ -138,7 +159,7 @@ export async function gather(
       ),
       quiet(
         reads.query<RunItem>("run", {
-          where: [{ field: "state", op: "eq", value: "running" }],
+          where: [{ field: "state", op: "eq", value: "running" }, WORK],
           limit: 20,
         }),
       ),
@@ -159,7 +180,7 @@ export async function gather(
   const [e, m, r, t, w] = await Promise.all([
     quiet(events()),
     quiet(mail()),
-    quiet(ended()),
+    ended().catch(() => ({ ended: [], more: false })),
     tonight().catch(() => ({ tonight: [], running: [] })),
     on("weather")
       ? within(options.weather(window.from, window.to), options.wait, undefined, () =>
@@ -175,7 +196,8 @@ export async function gather(
     ...(w ? { weather: w } : {}),
     events: e,
     mail: m,
-    ended: r,
+    ended: r.ended,
+    ...(r.more ? { endedMore: true } : {}),
     waiting: on("waiting") ? waitingNow(ctx.store) : [],
     tonight: t.tonight,
     running: t.running,

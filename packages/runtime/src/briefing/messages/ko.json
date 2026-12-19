@@ -63,5 +63,7 @@
   "briefing.clear.evening": "오늘은 정리할 일이 없어요.",
   "briefing.command.show": "Eris: 브리핑",
   "briefing.command.find": "Eris: 브리핑 장소 찾기",
-  "briefing.ask.net": "설정한 곳의 날씨를 MET Norway에, 그 장소를 이름으로 찾는 일을 OpenStreetMap에 물어봐요. 장소 이름과 소수점 두 자리 좌표만 보내요."
+  "briefing.ask.net": "설정한 곳의 날씨를 MET Norway에, 그 장소를 이름으로 찾는 일을 OpenStreetMap에 물어봐요. 장소 이름과 소수점 두 자리 좌표만 보내요.",
+  "briefing.ended.many": "{span} 작업이 {count}개 넘게 끝났어요.",
+  "briefing.list.others": "{list} 외 {count}개"
 }

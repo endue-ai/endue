@@ -96,6 +96,16 @@ impl Board for Observed {
         fields.insert("path".to_owned(), json!(path.display().to_string()));
         core.log(LogLevel::Info, message, Some(fields));
     }
+
+    fn alive(&self, agent: LocalAgentId, cwd: Option<&str>) -> Option<bool> {
+        crate::agent_observed_open::works_in(&self.table()?, agent, cwd)
+    }
+
+    fn stop_others(&self, kept: &[String]) {
+        if let Some(core) = self.core.upgrade() {
+            core.observed_stop_others(kept);
+        }
+    }
 }
 
 impl Core {
@@ -246,7 +256,14 @@ impl Core {
         table: &dyn Fn() -> Option<Arc<Vec<ProcessInfo>>>,
     ) {
         let id = format!("{}.{}", run.session, run.n);
-        let mut item = observed_item(run, id.clone(), self.now_text());
+        let named = match run.agent {
+            LocalAgentId::Codex if run.title.is_none() => self
+                .local_agents
+                .as_ref()
+                .and_then(|agents| agents.codex_title(&run.session)),
+            _ => None,
+        };
+        let mut item = observed_item(run, named, id.clone(), self.now_text());
         let at = key(OBSERVED, &id);
         let before = self.runs().by_key.get(&at).map(|r| r.item.clone());
         item.open = match &before {
@@ -282,8 +299,8 @@ impl Core {
     }
 }
 
-/// The run item of `run`, updated `now`.
-fn observed_item(run: &Shown, id: String, now: String) -> RunItem {
+/// The run item of `run`, updated `now`; `named` is its session's title where its lines gave none.
+fn observed_item(run: &Shown, named: Option<String>, id: String, now: String) -> RunItem {
     let (state, waiting, question, result) = match &run.standing {
         Standing::Running => (RunState::Running, None, None, None),
         Standing::Answer(q) => (
@@ -303,8 +320,20 @@ fn observed_item(run: &Shown, id: String, now: String) -> RunItem {
             let limit = run.resets_at.is_some().then_some(RunWaitingFor::Limit);
             (RunState::Failed, limit, None, Some(why))
         }
+        Standing::Stopped => (RunState::Cancelled, None, None, run.said.as_ref()),
     };
-    let title = run.title.clone().unwrap_or_else(|| untitled(run.agent));
+    let cwd = run.cwd.clone().filter(|c| c.len() <= 4096);
+    let tree = cwd.as_deref().and_then(|cwd| work_tree(Path::new(cwd)));
+    let folder = cwd
+        .as_deref()
+        .and_then(|cwd| Path::new(cwd).file_name())
+        .map(|name| name.to_string_lossy().into_owned());
+    let place = tree.as_ref().map(|(project, _)| project.clone()).or(folder);
+    let title = run
+        .title
+        .clone()
+        .or(named)
+        .unwrap_or_else(|| untitled(run.agent, place.as_deref()));
     let mut item = run_item(
         id,
         source(OBSERVED),
@@ -314,11 +343,7 @@ fn observed_item(run: &Shown, id: String, now: String) -> RunItem {
         time(run.started_at),
         now,
     );
-    item.cwd = run.cwd.clone().filter(|c| c.len() <= 4096);
-    let tree = item
-        .cwd
-        .as_deref()
-        .and_then(|cwd| work_tree(Path::new(cwd)));
+    item.cwd = cwd;
     item.project = tree.as_ref().map(|(project, _)| project.clone());
     item.branch = tree
         .and_then(|(_, branch)| branch)

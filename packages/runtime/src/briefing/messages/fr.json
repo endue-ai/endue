@@ -87,5 +87,7 @@
   "briefing.clear.evening": "Rien à résumer aujourd'hui.",
   "briefing.command.show": "Eris : faire le point",
   "briefing.command.find": "Eris : trouver le lieu du point du jour",
-  "briefing.ask.net": "Eris demande à MET Norway la météo du lieu choisi, et à OpenStreetMap de trouver ce lieu par son nom. Seuls le nom du lieu et ses coordonnées à deux décimales sont envoyés."
+  "briefing.ask.net": "Eris demande à MET Norway la météo du lieu choisi, et à OpenStreetMap de trouver ce lieu par son nom. Seuls le nom du lieu et ses coordonnées à deux décimales sont envoyés.",
+  "briefing.ended.many": "{span}, plus de {count} tâches se sont terminées.",
+  "briefing.list.others": "{list} et {count} de plus"
 }

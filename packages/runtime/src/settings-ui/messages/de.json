@@ -613,5 +613,19 @@
   "settingsUi.namesHint": "Ein Wort unter jeder Schaltfläche der linken Leisten und unter Ordnen, damit man die Symbole auf einen Blick lernt. Die Tooltips nennen sie ohnehin.",
   "settingsUi.namesWeek": "Erste Woche",
   "settingsUi.namesAlways": "Immer",
-  "settingsUi.namesOff": "Aus"
+  "settingsUi.namesOff": "Aus",
+  "settingsUi.failure.permission_denied": "Dafür fehlt die Berechtigung.",
+  "settingsUi.failure.invalid_params": "Dieser Wert kann nicht verwendet werden.",
+  "settingsUi.failure.not_found": "Nicht gefunden.",
+  "settingsUi.failure.already_exists": "Das gibt es bereits.",
+  "settingsUi.failure.io_error": "Die Datei konnte nicht gelesen oder geschrieben werden.",
+  "settingsUi.failure.timeout": "Die Antwort hat zu lange gedauert.",
+  "settingsUi.failure.cancelled": "Abgebrochen.",
+  "settingsUi.failure.unsupported": "Das wird hier nicht unterstützt.",
+  "settingsUi.failure.invalid_value": "Dieser Wert kann nicht verwendet werden.",
+  "settingsUi.failure.internal": "Im Desk ist ein Fehler aufgetreten.",
+  "settingsUi.failure.signed_out": "Sie sind abgemeldet. Melden Sie sich an und versuchen Sie es erneut.",
+  "settingsUi.failure.offline": "Keine Netzwerkverbindung.",
+  "settingsUi.failure.forbidden": "Das ist nicht erlaubt.",
+  "settingsUi.failure.other": "Das hat nicht geklappt."
 }

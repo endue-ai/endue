@@ -7,18 +7,18 @@
  * the endue account's own connectors with a key of the desk's (ADR 0407, `endue-connectors.ts`). Below
  * them, the local MCP servers (ADR 0560, `local-mcp.ts`).
  */
-import {
-  BridgeCallError,
-  type BridgeClient,
-  type ConnectorInfo,
-  type ConnectorInstance,
-  type ConnectorSetting,
+import type {
+  BridgeClient,
+  ConnectorInfo,
+  ConnectorInstance,
+  ConnectorSetting,
 } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { mountEndueConnectors } from "./endue-connectors";
+import { showFailure } from "./failure";
 import { mountLocalMcp } from "./local-mcp";
 
 const SCOPE = { permission: "connector:manage" } as const;
@@ -82,8 +82,7 @@ export function mountConnections(options: {
       try {
         await work();
       } catch (error) {
-        if (alert)
-          alert.textContent = error instanceof BridgeCallError ? error.message : String(error);
+        if (alert) showFailure(alert, language, error);
       }
       await load();
     });

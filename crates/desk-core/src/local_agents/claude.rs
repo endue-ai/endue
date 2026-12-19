@@ -149,8 +149,8 @@ impl Summary {
     }
 }
 
-/// What the person asked in a `user` line: its text, unless it is the desk's own (meta lines,
-/// slash commands and their output, tool results).
+/// What the person asked in a `user` line: its text without what a harness put into it, unless it
+/// is the harness's own (meta lines, slash commands and their output, tool results, instructions).
 pub(super) fn prompt(line: &Value) -> Option<String> {
     if line["isMeta"] == true {
         return None;
@@ -168,15 +168,7 @@ pub(super) fn prompt(line: &Value) -> Option<String> {
         }
         _ => return None,
     };
-    let said = said.trim();
-    let own = [
-        "<command-",
-        "<local-command",
-        "<system-reminder>",
-        "Caveat:",
-        "<bash-",
-    ];
-    (!said.is_empty() && !own.iter().any(|p| said.starts_with(p))).then(|| said.to_owned())
+    super::asked::asked(&said)
 }
 
 /// Every turn of the session file, to `turns`.

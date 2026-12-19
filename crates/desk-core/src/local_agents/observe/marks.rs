@@ -10,15 +10,17 @@
 //! - Codex: `response_item` messages and tool calls, `request_user_input` being its question and a
 //!   shell call that asks for `require_escalated` its request for permission, and their outputs;
 //!   `event_msg` `task_complete` and `turn_aborted` end the turn, `error` is an error; `session_meta`
-//!   and `turn_context` name the folder and branch, and a spawned sub-agent's rollout is no run.
+//!   and `turn_context` name the folder and branch, and a rollout Codex ran for itself (a spawned
+//!   sub-agent's, an approval guardian's, a review's) is no run.
 //!
 //! A line that is not JSON is `Broken`, and its session goes on from the next.
 
 use desk_bridge::LocalAgentId;
 use serde_json::Value;
 
+use crate::local_agents::asked::asked;
 use crate::local_agents::claude::{describe, prompt};
-use crate::local_agents::codex::said;
+use crate::local_agents::codex::{harness_run, said};
 use crate::local_agents::lines::text;
 use crate::local_agents::output::question;
 use crate::local_agents::{clip, title_of};
@@ -44,6 +46,8 @@ pub(crate) enum Last {
     TurnEnd,
     Error(String),
     Limit(String),
+    /// The watch stopped the run: its program went away, or it was silent too long, mid-work.
+    Stopped,
 }
 
 /// What a session's lines said so far.
@@ -64,7 +68,7 @@ pub(crate) struct Heard {
     pub(crate) began_at: Option<i64>,
     pub(crate) open: Vec<(String, Open)>,
     pub(crate) last: Last,
-    /// A rollout Codex spawned for one of its own sub-agents: never a run.
+    /// A rollout Codex ran for itself (a sub-agent, an approval guardian, a review): never a run.
     pub(crate) spawned: bool,
 }
 
@@ -104,9 +108,12 @@ pub(crate) fn hear(agent: LocalAgentId, bytes: &[u8], heard: &mut Heard, limit: 
     match step {
         Step::Quiet => Line::Quiet,
         Step::Mark(last) => {
+            let stopped = heard.last == Last::Stopped;
             let began = at.and_then(|at| begins(heard, at, &last));
             let prompt = heard.prompt.take();
-            if began.is_some() || heard.asked.is_none() {
+            // Work heard again after the watch stopped its run goes on with what was asked.
+            let kept = stopped && prompt.is_none();
+            if (began.is_some() || heard.asked.is_none()) && !kept {
                 heard.asked = prompt;
             }
             if let Some(at) = at {
@@ -122,11 +129,12 @@ pub(crate) fn hear(agent: LocalAgentId, bytes: &[u8], heard: &mut Heard, limit: 
 }
 
 /// Whether a step at `at` that leaves the session at `now` begins new work: the first step, or a
-/// step of work after the turn ended and the session was quiet for a minute, or after an error.
+/// step of work after the turn ended and the session was quiet for a minute, after an error, or
+/// after the watch stopped its run.
 fn begins(heard: &mut Heard, at: i64, now: &Last) -> Option<i64> {
     let after_end =
         heard.last == Last::TurnEnd && heard.last_at.is_some_and(|last| at - last >= QUIET_MS);
-    let after_error = matches!(heard.last, Last::Error(_) | Last::Limit(_));
+    let after_error = matches!(heard.last, Last::Error(_) | Last::Limit(_) | Last::Stopped);
     let again = *now == Last::Work && (after_end || after_error);
     if heard.began_at.is_none() || again {
         heard.began_at = Some(at);
@@ -241,7 +249,7 @@ fn codex(line: &Value, heard: &mut Heard, limit: IsLimit) -> Step {
     let payload = &line["payload"];
     match text(line, &["type"]) {
         Some("session_meta") => {
-            heard.spawned |= payload["source"]["subagent"]["thread_spawn"].is_object();
+            heard.spawned |= harness_run(payload);
             latest(&mut heard.cwd, text(payload, &["cwd"]));
             latest(&mut heard.branch, text(payload, &["git", "branch"]));
             Step::Quiet
@@ -263,7 +271,9 @@ fn codex(line: &Value, heard: &mut Heard, limit: IsLimit) -> Step {
                 Step::Mark(Last::Work)
             }
             Some("user_message") => {
-                heard.prompt = text(payload, &["message"]).map(title_of);
+                heard.prompt = text(payload, &["message"])
+                    .and_then(asked)
+                    .map(|asked| title_of(&asked));
                 Step::Mark(Last::Work)
             }
             Some("error") => {

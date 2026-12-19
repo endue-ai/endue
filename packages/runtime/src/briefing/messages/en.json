@@ -67,13 +67,15 @@
   "briefing.left.both": "Still left: {waiting} and {mail}.",
   "briefing.left.waiting": "Still left: {waiting}.",
   "briefing.left.mail": "Still left: {mail}.",
-  "briefing.tonight.both": "Tonight, {routines} will run and {running} keeps going.",
+  "briefing.tonight.both": "Tonight, {routines} will run; still running: {running}.",
   "briefing.tonight.routines": "Tonight, {routines} will run.",
-  "briefing.tonight.running": "{running} keeps going tonight.",
+  "briefing.tonight.running": "Still running tonight: {running}.",
   "briefing.tonight.none": "Nothing runs tonight.",
   "briefing.clear.morning": "Nothing on the calendar and nothing waiting today.",
   "briefing.clear.evening": "Nothing to wrap up today.",
   "briefing.command.show": "Eris: give the briefing",
   "briefing.command.find": "Eris: find the briefing's place",
-  "briefing.ask.net": "Eris asks MET Norway for the weather where you set, and OpenStreetMap to find that place by name. Only the place's name and its coordinates at two decimals are sent."
+  "briefing.ask.net": "Eris asks MET Norway for the weather where you set, and OpenStreetMap to find that place by name. Only the place's name and its coordinates at two decimals are sent.",
+  "briefing.ended.many": "{span}, more than {count} runs ended.",
+  "briefing.list.others": "{list} and {count} more"
 }
