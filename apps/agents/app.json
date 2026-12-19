@@ -21,7 +21,7 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.account.sign-in"]
+      "ids": ["desk.account.sign-in", "desk.apps.open"]
     }
   ],
   "surfaces": [

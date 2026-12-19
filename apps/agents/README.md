@@ -24,13 +24,13 @@ activity, laid out after the endue.ai web. On the public SDK and bridge only; au
 | `studio:manage` | The endue agents, their facets, conversations and the catalog (`studio.*`) |
 | `agents:manage` | The local agents, their sessions and runs; asked for when refused |
 | `shell:open` (https) | Links in answers, an endue conversation |
-| `cmd:invoke` (`desk.account.sign-in`) | Sign in from the signed-out Home |
+| `cmd:invoke` (`desk.account.sign-in`, `desk.apps.open`) | Sign in from the signed-out Home; the header's "Open Local agents" |
 
 | File | Purpose |
 | --- | --- |
 | `ui/studio-api.js`, `local-api.js` | The only doors to `studio.*` and `agents.*`: names, shapes, errors |
 | `ui/cards.js`, `home.js`, `studio.js`, `studio-endue.js`, `create.js` | Card, Home, Studio, New agent models |
-| `ui/app.js`, `sides.js`, `studio-actions.js`, `local-chat.js` | Controller, reads, endue changes, chat |
+| `ui/app.js`, `sides.js`, `studio-actions.js`, `local-chat.js`, `pair.js` | Controller, reads, endue changes, chat, Open Local agents |
 | `ui/view*.js`, `dom.js`, `ask.js`, `*.css` | The DOM, `@endue-ai/ui` elements and kit classes, tokens only |
 
 ```bash
