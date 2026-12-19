@@ -21,7 +21,8 @@ import { DESK_PAGE, talk } from "../support/talk";
 import { deskNow, inUse, openApps, rectOf, run, windowUntil } from "../support/windows";
 
 const PERMISSIONS = "endue.permissions";
-const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
+const MOD: Record<string, boolean> =
+  process.platform === "darwin" ? { meta: true } : { ctrl: true };
 
 interface Stats {
   surfaces: Record<string, { app: string; rect: number[] | null; pieces: number[][] }>;

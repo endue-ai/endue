@@ -116,6 +116,7 @@ check:
     pnpm exec biome ci .
     pnpm exec tsc -p tsconfig.json
     pnpm exec tsc -p tsconfig.apps.json
+    pnpm exec tsc -p e2e/tsconfig.json
     @if command -v actionlint >/dev/null; then actionlint; else echo "actionlint not installed: skipped here, CI runs it"; fi
     node scripts/spec-lint.mjs
     node scripts/ui-lint.mjs

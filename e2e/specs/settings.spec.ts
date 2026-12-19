@@ -41,6 +41,7 @@ describe("settings: values that fail their settings fall back to the defaults", 
       { timeout: 10_000, timeoutMsg: "store.json never held the settings notice" },
     );
     const [notice, ...again] = told(dataFile("store.json"));
+    if (!notice) throw new Error("store.json never held the settings notice");
     expect(again).toHaveLength(0);
     expect(notice.caller).toBe("core");
     expect(notice.level).toBe("warning");

@@ -1,7 +1,10 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["node", "@wdio/globals/types", "@wdio/mocha-framework"]
+    "types": ["node", "@wdio/globals/types", "@wdio/mocha-framework"],
+    "allowJs": true,
+    "checkJs": false,
+    "allowImportingTsExtensions": true
   },
   "include": ["**/*.ts"]
 }
