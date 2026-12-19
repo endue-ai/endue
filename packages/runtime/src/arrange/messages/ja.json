@@ -59,5 +59,8 @@
   "arrange.pileTidy": "並べる",
   "arrange.pileLeave": "そのまま",
   "arrange.pileTidied": "ウィンドウ{count}個を並べました",
-  "arrange.pileAlways": "次から聞かずに並べる"
+  "arrange.pileAlways": "次から聞かずに並べる",
+  "arrange.body": "ウィンドウが描かれている位置",
+  "arrange.notYours": "アプリが尋ねられるのは自分のウィンドウの位置だけです",
+  "arrange.bodyOut": "そのウィンドウは独立した OS のウィンドウにあります。先にデスクに戻してください"
 }

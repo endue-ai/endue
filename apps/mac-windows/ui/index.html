@@ -70,6 +70,26 @@
       </div>
     </main>
     <footer><p id="status" class="desk-muted" role="status"></p></footer>
+    <section id="picture-page">
+      <!-- ds: own (the Mac window's live picture itself: a press lifts the real window into it) -->
+      <button id="picture" class="mw-picture" type="button">
+        <img id="picture-img" alt="" hidden />
+        <span id="picture-blank" class="mw-blank"></span>
+      </button>
+      <div id="picture-strip">
+        <div class="mw-strip-text">
+          <p id="picture-name" class="mw-title"></p>
+          <p id="picture-hint" class="mw-meta" data-t="picture.hint"></p>
+          <p id="picture-status" class="mw-meta" role="status"></p>
+        </div>
+        <button
+          id="picture-list"
+          class="desk-btn desk-btn-quiet"
+          type="button"
+          data-t="picture.list"
+        ></button>
+      </div>
+    </section>
     <script type="module" src="./main.js"></script>
   </body>
 </html>

@@ -1,7 +1,9 @@
 // The Mac's windows, live: the list again every LIST_MS while the page is seen, a picture of one
 // window at a time in turn, a press that brings the real window in front of the desk, and the
 // windows' places kept and put back. The calls are the core's computer.* under the app's own
-// computer:see and computer:control; the first refused one asks the person once.
+// computer:see and computer:control; the first refused one asks the person once. A card can also stay
+// on the desk as a picture window of its own (`picture.js`).
+import { pictureOf, readQueue } from "./pictures.js";
 import { placesOf, putBack, readPlaces } from "./places.js";
 import { allCards, cardsOf } from "./windows.js";
 
@@ -13,6 +15,8 @@ export const LIST_MS = 2000;
 export const GAP_MS = 250;
 /** A card's picture: twice a card's width, so it is sharp on a Retina display. */
 export const SHOT = { maxWidth: 480, maxHeight: 360 };
+/** The desk's command that opens another window of the app, for a picture. */
+export const OPEN = "desk.apps.open";
 
 /**
  * @typedef {import("./windows.js").Group} Group
@@ -33,6 +37,31 @@ export const SHOT = { maxWidth: 480, maxHeight: 360 };
 /** The error code of a refused bridge call, or "". */
 export const codeOf = (/** @type {unknown} */ error) =>
   error && typeof error === "object" && "code" in error ? String(error.code) : "";
+
+/**
+ * A bridge call that asks the person for its scope the first time it is refused, then tries once
+ * more; `asked` holds the permissions asked in this run, each asked once.
+ * @param {any} ctx
+ * @param {Set<string>} asked
+ */
+export function asker(ctx, asked) {
+  return async (
+    /** @type {string} */ method,
+    /** @type {object} */ params,
+    /** @type {{ permission: string }} */ scope,
+  ) => {
+    try {
+      return await ctx.bridge.call(method, params);
+    } catch (error) {
+      if (codeOf(error) !== "permission_denied" || asked.has(scope.permission)) throw error;
+      asked.add(scope.permission);
+      const why = ctx.messages.t(scope === SEE ? "why.see" : "why.control");
+      const { granted } = await ctx.perm.request(scope, why, "always");
+      if (!granted) throw error;
+      return ctx.bridge.call(method, params);
+    }
+  };
+}
 
 /**
  * @param {any} ctx the app's context
@@ -63,23 +92,7 @@ export function createLive(ctx, view, options = {}) {
   /** The desk permissions asked for in this run: each is asked once, until the person presses Allow. */
   const asked = new Set();
 
-  /** A call that asks the person for `scope` the first time it is refused, then tries once more. */
-  const call = async (
-    /** @type {string} */ method,
-    /** @type {object} */ params,
-    /** @type {{ permission: string }} */ scope,
-  ) => {
-    try {
-      return await ctx.bridge.call(method, params);
-    } catch (error) {
-      if (codeOf(error) !== "permission_denied" || asked.has(scope.permission)) throw error;
-      asked.add(scope.permission);
-      const why = t(scope === SEE ? "why.see" : "why.control");
-      const { granted } = await ctx.perm.request(scope, why, "always");
-      if (!granted) throw error;
-      return ctx.bridge.call(method, params);
-    }
-  };
+  const call = asker(ctx, asked);
 
   const list = async () => {
     const answer = await call("computer.windows", { all: true, scope: SEE }, SEE);
@@ -247,6 +260,22 @@ export function createLive(ctx, view, options = {}) {
       view.status(text, refused > 0);
       listedAt = Number.NEGATIVE_INFINITY;
       return { moved, missing: missing.length, refused, text };
+    },
+    /**
+     * Keep a window on the desk as a picture: queue it for the next window of this app and open
+     * one, which takes it (`pictures.js`).
+     */
+    async pin(/** @type {number} */ id) {
+      const card = allCards(groups).find((c) => c.id === id);
+      if (!card) return;
+      try {
+        const queue = readQueue(await ctx.settings.get("opening"), now());
+        await ctx.settings.set("opening", [...queue, { ...pictureOf(card), at: now() }]);
+        await ctx.commands.run(OPEN, { app: ctx.appId, another: true });
+        view.status(t("pin.done", { app: card.app }));
+      } catch {
+        view.status(t("pin.failed", { app: card.app }), true);
+      }
     },
     /** What the page shows now, for the view after the language changes. */
     groups: () => groups,
