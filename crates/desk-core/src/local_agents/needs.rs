@@ -77,6 +77,16 @@ pub(crate) fn env(agent: LocalAgentId) -> &'static [(&'static str, &'static str)
             ("DISABLE_AUTOUPDATER", "1"),
             ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
         ],
+        // On macOS the platform verifier can fail inside the sandbox without keychain
+        // access. Use the OS CA bundle, keeping explicit trust settings and HTTPS checks.
+        #[cfg(target_os = "macos")]
+        LocalAgentId::Codex
+            if desk_env::CODEX_CA_CERTIFICATE.os().is_none()
+                && desk_env::SSL_CERT_FILE.os().is_none()
+                && Path::new("/etc/ssl/cert.pem").is_file() =>
+        {
+            &[("CODEX_CA_CERTIFICATE", "/etc/ssl/cert.pem")]
+        }
         LocalAgentId::Codex => &[],
     }
 }

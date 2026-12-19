@@ -75,6 +75,7 @@ export function loadAll(root = ROOT) {
     market: app,
     init,
     update: loadSchemas(root, "update/v0"),
+    crash: loadSchemas(root, "crash/v0"),
     surface: loadSchemas(root, "surface/v0"),
     brain: [loadBrain(root).bundle],
   };

@@ -7,11 +7,14 @@
 import type { Language } from "@endue-ai/bridge";
 import { erisText } from "../eris/copy";
 import { type Helper, helperLabel } from "../eris/delegation";
+import { busy, handedOf } from "../eris/handed";
 import { type Standing, shownOf, standing } from "../eris/progress";
 import { linesIn } from "../eris/task-lines";
 import { type ErisTask, isOpen } from "../eris/tasks";
 import type { Row } from "../eris/turn-model";
 import type { CopyKey } from "./copy";
+
+export { busy, handedOf };
 
 export type Tr = (key: CopyKey, vars?: Record<string, string | number>) => string;
 
@@ -26,28 +29,11 @@ export interface Summary {
   working?: boolean;
 }
 
-export const busy = (h: Pick<Helper, "state">) => h.state === "queued" || h.state === "running";
 const over = (h: Pick<Helper, "state">) => !busy(h) && h.state !== "needs_input";
 /** Handed work that waits for the person: their yes on its baton or to change files (JN-04), or
  * their answer in its conversation. Its task is listed with what waits for the person. */
 export const asksPerson = (h: Pick<Helper, "state" | "waiting">) =>
   (busy(h) && (h.waiting === "baton" || h.waiting === "approval")) || h.state === "needs_input";
-
-/** The work `t` handed to other agents, as the store has it now: each task with what follows it
- * right after it, a follow-up or work handed over from it (ADR 0764). */
-export function handedOf(t: ErisTask, helpers: readonly Helper[]): Helper[] {
-  const batches = t.batches;
-  if (!batches?.length) return [];
-  const out: Helper[] = [];
-  const add = (row: Helper) => {
-    if (out.includes(row)) return;
-    out.push(row);
-    // The store lists newest first; what follows a task comes in the order it was given.
-    for (const next of helpers.filter((h) => h.follows?.task === row.id).reverse()) add(next);
-  };
-  for (const row of helpers.filter((h) => batches.includes(h.batch))) add(row);
-  return out;
-}
 
 const DAY = 24 * 60 * 60 * 1000;
 const dayOf = (ms: number) => {

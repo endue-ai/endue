@@ -4,7 +4,8 @@
  * card (`card.ts`) is a part the compositor draws over windows (`desk.floats`): at the right edge
  * of the app, one under another, while the island is out of sight, and in the island's own column
  * while the person is at it, where a button goes back to their own work. A bar over the cards
- * holds that button and the one that opens the map of every island (`MapPanel.ts`, ADR 0804). A press
+ * holds that button and the one that opens the map of every island (`MapPanel.ts`, ADR 0804), which
+ * stays while the map keeps an island whose card went (ADR 0826). A press
  * on a card's request brings its island into sight (`go.ts`); one with no window opens its task
  * in the task panel. The cards are not shown while the screen is shared: they say what was asked. A card's
  * buttons also close the windows her work is done with and bring back those she closed
@@ -80,7 +81,11 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
       return;
     }
     const sharing = !!ctx.attention && !showsOverApps(ctx.attention.now());
-    listed = sharing ? [] : islandsOf(s, ctx.tr, now, (id) => windowName(ctx, id));
+    const name = (id: string) => windowName(ctx, id);
+    listed = sharing ? [] : islandsOf(s, ctx.tr, now, name);
+    // The map keeps what ended until it is put away: its button stays while it has something.
+    const mapped =
+      listed.length > 0 || (!sharing && islandsOf(s, ctx.tr, now, name, { keep: true }).length > 0);
     const [pan, zoom, screen] = [panOf(s), zoomOf(s), screenOf(s)];
     const lines = new Set(listed.map((i) => i.line));
     for (const [line, entry] of entries) {
@@ -110,7 +115,7 @@ export function mountIslandCards(root: HTMLElement, layer: HTMLElement, ctx: She
       render(bar, () => [at && s.islands.away ? homeButton(s.lang) : null, mapButton(s.lang)]);
     }
     const lead = at ? entryOf(at.line).dock : edge;
-    if (!listed.length) bar.remove();
+    if (!mapped) bar.remove();
     else if (lead.firstElementChild !== bar) lead.prepend(bar);
     const skip = bar.parentElement === edge ? 1 : 0;
     let others = 0;
