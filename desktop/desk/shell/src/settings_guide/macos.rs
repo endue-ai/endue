@@ -14,7 +14,7 @@ use objc2::rc::Retained;
 use objc2::{DefinedClass, MainThreadOnly, sel};
 use objc2_app_kit::{
     NSAutoresizingMaskOptions, NSBackingStoreType, NSButton, NSColor, NSFloatingWindowLevel,
-    NSFont, NSImageScaling, NSImageView, NSPanel, NSScreen, NSTextField,
+    NSFont, NSImageScaling, NSImageView, NSPanel, NSScreen, NSTextField, NSView,
     NSWindowCollectionBehavior, NSWindowStyleMask, NSWorkspace,
 };
 use objc2_foundation::{MainThreadMarker, NSPoint, NSRect, NSSize, NSString, NSURL};
@@ -77,7 +77,14 @@ fn make(mtm: MainThreadMarker, look: &Look) -> Panel {
             | NSWindowCollectionBehavior::FullScreenAuxiliary
             | NSWindowCollectionBehavior::IgnoresCycle,
     );
-    let content = window.contentView().expect("a panel has a content view");
+    let content = window.contentView().unwrap_or_else(|| {
+        let view = NSView::initWithFrame(
+            NSView::alloc(mtm),
+            NSRect::new(NSPoint::new(0.0, 0.0), size),
+        );
+        window.setContentView(Some(&view));
+        view
+    });
     let whole = NSRect::new(NSPoint::new(0.0, 0.0), size);
     let back = plate(
         mtm,
