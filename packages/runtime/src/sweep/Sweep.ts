@@ -11,6 +11,7 @@
  * holds moves all of it (`group.ts`).
  */
 import { MOVE, RESIZE } from "../arrange/frame";
+import { releaseControl } from "../input";
 import { putAway } from "../shell/agent-floats";
 import type { ShellCtx } from "../shell/context";
 import { type Child, h, listen, render } from "../shell/dom";
@@ -256,6 +257,8 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
     draggable(root, {
       accept: (e) => (isMod(e) || plain(e)) && empty(e),
       press: (e) => {
+        // The press lets go of the focus a bar's button kept, which its cancelled default would.
+        releaseControl(root.ownerDocument);
         if (!plain(e) && mode() === "pan")
           void ctx.wm.grab({ kind: "pan" }, { x: e.clientX, y: e.clientY });
       },

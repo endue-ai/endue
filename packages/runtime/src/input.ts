@@ -14,6 +14,20 @@ const PRESS_KEYS = new Set(["Enter", " "]);
 /** A control that does something when Enter or Space presses it, or a row of a list that does. */
 const CONTROL =
   'button, a[href], summary, [role="button"], [role="link"], [role="menuitem"], [role="option"], [role="tab"], [role="checkbox"], [role="radio"], [role="switch"], [role="treeitem"], [role="row"], [role="gridcell"], [tabindex]:not([tabindex="-1"])';
+/** A field: it keeps plain keys, and the focus a press elsewhere on the desk leaves it. */
+const EDITABLE = "input, textarea, select, [contenteditable]:not([contenteditable=false])";
+
+/**
+ * Take the focus off the control of `doc` that holds it, as a press on a page's empty background
+ * does: the desk's sweep cancels that press's default (no native selection may start), so without
+ * this the button pressed last would keep Enter on the desk instead of the talk line (ADR 0771). A
+ * field keeps its focus.
+ */
+export function releaseControl(doc: Document): void {
+  const active = doc.activeElement;
+  if (active instanceof HTMLElement && active.matches(CONTROL) && !active.closest(EDITABLE))
+    active.blur();
+}
 
 /** Route window keys while leaving composition, plain text editing and a control's own Enter and
  * Space to their controls. */
@@ -23,9 +37,7 @@ export function listenForShortcuts(win: Window, shortcuts: ShortcutRouter): () =
     // The element with the focus, also inside a component's shadow root, where the window sees
     // only the component (a session group's button in a local agent's view).
     const target = (event.composedPath()[0] ?? event.target) as Element | null;
-    const editable = target?.closest?.(
-      "input, textarea, select, [contenteditable]:not([contenteditable=false])",
-    );
+    const editable = target?.closest?.(EDITABLE);
     // While a prefix is pending the next key is the desk's, typed in a field or not.
     const pending = shortcuts.sequences.pending.length > 0;
     const plain = !(event.metaKey || event.ctrlKey || event.altKey);
