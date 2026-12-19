@@ -195,6 +195,26 @@ fn the_supervisor_reads_desired_state_and_reports_status() {
 }
 
 #[test]
+fn a_replacement_does_not_inherit_the_previous_launch_status() {
+    let dir = folder("replacement");
+    let core = core(&dir);
+    call(&core, "desk", "mcp.save", catalog()).unwrap();
+    let enabled = json!({ "id": "catalog", "enabled": true });
+    call(&core, "desk", "mcp.setEnabled", enabled).unwrap();
+    core.mcp_report("catalog", McpState::Ready, Some(3), None);
+    let mut change = catalog();
+    change["label"] = json!("Renamed");
+    call(&core, "desk", "mcp.save", change.clone()).unwrap();
+    assert_eq!(server(&list(&core), "catalog")["state"], "ready");
+    change["args"] = json!(["serve", "--other"]);
+    call(&core, "desk", "mcp.save", change).unwrap();
+    let listed = list(&core);
+    let next = server(&listed, "catalog");
+    assert_eq!(next["state"], "connecting");
+    assert!(next.get("tools").is_none());
+}
+
+#[test]
 fn a_loopback_url_is_saved_and_others_are_refused() {
     let dir = folder("url");
     let core = core(&dir);
