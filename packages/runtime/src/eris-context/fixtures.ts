@@ -4,6 +4,7 @@
  * over when desk.apps.open runs and takes it back when its window closes, and the commands the
  * module defines.
  */
+import { notInstalled } from "../apps-absent";
 import { Buffers } from "../buffers";
 import type { CommandInfo, CommandSpec } from "../commands";
 import type { ShellCtx } from "../shell/context";
@@ -68,7 +69,7 @@ export function fakeDesk(options: FakeOptions = {}) {
         ran.push({ id, args });
         const app = (args as { app?: unknown } | undefined)?.app;
         if (id === "desk.apps.open" && typeof app === "string") {
-          if (app === "endue.gone") throw new Error(`No launchable app ${app}`);
+          if (app === "endue.gone") throw notInstalled(app);
           adopt(app);
         }
       },

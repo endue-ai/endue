@@ -5,10 +5,11 @@
  * has no frame: it opens what its own `<id>.open` command shows (desk.today's day). That command is
  * an alias (policies/aliases.ts), run here by its target, since an app just turned on has no alias
  * yet. An app with neither has nothing to show. Every windowed app can open a fresh window
- * (ADR 0441).
+ * (ADR 0441). An app the desk does not hold is not installed (ADR 0828).
  */
 import type { AppInfo, BridgeClient, CommandCall } from "@endue-ai/bridge";
 import { OPEN_APP } from "./agent-specs";
+import { notInstalled } from "./apps-absent";
 import { hasSurface } from "./apps-launch";
 import { CommandError, type Commands } from "./commands";
 
@@ -47,7 +48,7 @@ export function shownByOpen(info: AppInfo | undefined): string | undefined {
 export interface OpenAppDeps {
   commands: Commands;
   bridge: BridgeClient;
-  /** Launch a UI app (AppHost.launch); it says when there is no such app. */
+  /** Launch a UI app (AppHost.launch); it says when the app cannot launch. */
   launch(id: string, waitForReady: boolean, beforeEnable?: () => Promise<void>): Promise<void>;
   focus(id: string): unknown;
   /** Whether the desk places this app's surface in a window. */
@@ -122,8 +123,10 @@ export function defineOpenApp(deps: OpenAppDeps): () => void {
       const askScope = caller === ERIS ? () => requestOpenScope(bridge, id) : undefined;
       const { apps } = await bridge.call("app.list", { scope: MANAGE });
       const info = apps.find((p) => p.id === id);
+      // Nothing to launch, turn on or ask a scope for.
+      if (!info) throw notInstalled(id);
       if (another === true || count !== undefined) {
-        if (!info || !hasSurface(info, true) || !deps.windowed(info))
+        if (!hasSurface(info, true) || !deps.windowed(info))
           throw new CommandError("failed", `${id} has no app window to open independently`);
         if (!info.enabled) await askScope?.();
         const openOne = () => deps.openWindow(id, waitForReady === true, askScope);
@@ -143,7 +146,7 @@ export function defineOpenApp(deps: OpenAppDeps): () => void {
         }
         return { windows };
       }
-      if (info?.status !== "ready" || !info.manifest || hasSurface(info, true)) {
+      if (info.status !== "ready" || !info.manifest || hasSurface(info, true)) {
         const shows = shownByOpen(info);
         await launch(id, waitForReady === true || shows !== undefined, askScope);
         if (!shows) {
