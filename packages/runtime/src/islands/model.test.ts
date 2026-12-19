@@ -1,6 +1,7 @@
 // Her work's islands as the desk shows them (ADR 0800): which lines of her work are islands, what
 // each card says, and when an ended one goes.
 import { describe, expect, it } from "vitest";
+import type { Helper } from "../eris/delegation";
 import { emptyState } from "../shell/state";
 import { helper, row, task, tr, win } from "./fixtures";
 import { islandsOf, LINGER_MS, nextChange, waitingWindows } from "./model";
@@ -137,6 +138,41 @@ describe("her work's islands", () => {
     expect(nextChange(without, 10_000 + LINGER_MS)).toBeUndefined();
   });
 
+  it("keeps an island a minute after its handed work ended, however long after her turn", () => {
+    const s = {
+      ...desk(["notes"]),
+      erisTasks: [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })],
+      helpers: [helper("h1", { state: "done" as const, endedAt: 200_000 })],
+    };
+    expect(islandsOf(s, tr, 200_000 + LINGER_MS - 1)).toMatchObject([{ status: "done" }]);
+    expect(islandsOf(s, tr, 200_000 + LINGER_MS)).toEqual([]);
+    expect(nextChange(s, 200_000)).toBe(200_000 + LINGER_MS);
+    // While the work goes, nothing changes by time alone.
+    const going = { ...s, helpers: [helper("h1")] };
+    expect(nextChange(going, 200_000)).toBeUndefined();
+  });
+
+  it("says an island partly failed when a handed piece failed and another ended well", () => {
+    const line = [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })];
+    const ended = (helpers: Helper[]) => ({ ...desk(["notes"]), erisTasks: line, helpers });
+    const done = helper("h1", { state: "done" as const, endedAt: 900 });
+    const failed = helper("h2", { state: "failed" as const, text: "No network", endedAt: 900 });
+    const stopped = helper("h4", { state: "stopped" as const, endedAt: 900 });
+    expect(islandsOf(ended([done, failed]), tr, 1_000)).toMatchObject([{ status: "partial" }]);
+    // Failed when no piece ended well, though her turn did.
+    expect(islandsOf(ended([failed]), tr, 1_000)).toMatchObject([{ status: "failed" }]);
+    expect(islandsOf(ended([stopped, failed]), tr, 1_000)).toMatchObject([{ status: "failed" }]);
+    expect(islandsOf(ended([done]), tr, 1_000)).toMatchObject([{ status: "done" }]);
+    // Work handed over from what failed, that then ended well, is what the island says.
+    const over = helper("h3", {
+      batch: "b2",
+      state: "done" as const,
+      endedAt: 950,
+      follows: { task: "h2", how: "hand" as const },
+    });
+    expect(islandsOf(ended([over, done, failed]), tr, 1_000)).toMatchObject([{ status: "done" }]);
+  });
+
   it("says on its row that she closed a place's window, and counts what she closed (ADR 0802)", () => {
     const s = desk(["notes", "sheet"], { sheet: 1 });
     const closed = [
@@ -166,7 +202,7 @@ describe("her work's islands", () => {
     ]);
   });
 
-  it("lists only what the work left once it ended: its results and what failed (ADR 0802)", () => {
+  it("lists only what the work left once it ended: its results, the answers it was handed and what failed (ADR 0802)", () => {
     const s = desk(["notes", "sheet"], { sheet: 1 });
     const ended = {
       ...s,
@@ -191,8 +227,25 @@ describe("her work's islands", () => {
     };
     const [island] = islandsOf(ended, tr, 10_000);
     expect(island?.group).toBe("ended");
-    expect(island?.rows.map((r) => r.key)).toEqual(["app:sheet", "app:endue.mail"]);
+    // The agent's answer stays, with the button that opens it.
+    expect(island?.rows.map((r) => r.key)).toEqual(["app:sheet", "app:endue.mail", "handed:h1"]);
+    expect(island?.rows[2]).toMatchObject({ state: "done", view: "local:claude" });
     expect(island?.closed).toEqual(["endue.browser"]);
+  });
+
+  it("keeps an ended island past its minute for the map, until the person puts it away", () => {
+    const s = {
+      ...desk(["notes"]),
+      erisTasks: [task(1, [], { state: "done" as const, endedAt: 500, batches: ["b1"] })],
+      helpers: [helper("h1", { state: "done" as const, endedAt: 900 })],
+    };
+    const later = 900 + LINGER_MS * 10;
+    expect(islandsOf(s, tr, later)).toEqual([]);
+    expect(islandsOf(s, tr, later, (id) => id, { keep: true })).toMatchObject([
+      { line: 1, group: "ended", status: "done" },
+    ]);
+    const gone = { ...s, islands: { ...s.islands, gone: [1] } };
+    expect(islandsOf(gone, tr, later, (id) => id, { keep: true })).toEqual([]);
   });
 
   it("shows no island the person put away, and only the windows of the desktop in front", () => {

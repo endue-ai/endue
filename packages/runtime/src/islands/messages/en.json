@@ -17,6 +17,7 @@
   "islands.stateWaiting": "Waiting for you",
   "islands.stateQueued": "Waiting its turn",
   "islands.stateDone": "Done",
+  "islands.statePartial": "Partly failed",
   "islands.stateFailed": "Failed",
   "islands.stateStopped": "Stopped",
   "islands.close": "Close the windows Eris is done with",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "Work map",
   "islands.mapHint": "Choose where to go. Arrow keys move, Esc closes.",
   "islands.mapHere": "you are here",
+  "islands.mapEnded": "Ended",
+  "islands.mapPutAway": "Put the ended work away",
+  "islands.hereTag": "You are here",
   "islands.mapEmpty": "There is no work island yet",
   "islands.mapSharing": "The map stays closed while the screen is shared",
-  "islands.noWindows": "no window"
+  "islands.noWindows": "no window",
+  "islands.handed": "Handed: {n}",
+  "islands.handedFailed": "Failed: {n}"
 }

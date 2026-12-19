@@ -17,6 +17,7 @@
   "islands.stateWaiting": "나를 기다림",
   "islands.stateQueued": "차례 기다림",
   "islands.stateDone": "끝남",
+  "islands.statePartial": "일부 실패",
   "islands.stateFailed": "실패",
   "islands.stateStopped": "멈춤",
   "islands.close": "다 쓴 창 닫기",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "작업 지도",
   "islands.mapHint": "갈 곳을 고르세요. 화살표 키로 옮기고 Esc로 닫아요.",
   "islands.mapHere": "지금 여기",
+  "islands.mapEnded": "끝난 일",
+  "islands.mapPutAway": "끝난 일 모두 치우기",
+  "islands.hereTag": "지금 여기",
   "islands.mapEmpty": "아직 작업 섬이 없어요",
   "islands.mapSharing": "화면을 공유하는 동안에는 지도를 열지 않아요",
-  "islands.noWindows": "창 없음"
+  "islands.noWindows": "창 없음",
+  "islands.handed": "맡긴 일 {n}개",
+  "islands.handedFailed": "{n}개 실패"
 }

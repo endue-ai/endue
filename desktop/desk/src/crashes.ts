@@ -2,9 +2,11 @@
 // desk_crash command, which writes a redacted report in the data folder (crates/desk-crash); the
 // same message once, five at most per run. At start the newest report not shown yet comes back from
 // take_last_crash, and one card says so: Show report, Copy, close. App frames are sandboxed and
-// cross-origin, so only the shell's own errors are seen. Nothing is uploaded (ADR 0007). An error
-// before the desk is ready is not a crash (#566): it goes to the console, the app's dev log; a start
-// that never gets ready says so itself, and a process that dies leaves its exit report.
+// cross-origin, so only the shell's own errors are seen. Nothing leaves the computer until the person
+// allows it on that card (ADR 0826): crash_upload says whether reports go to endue and keeps the
+// answer, and from then on the app sends this report and every later one; the same button stops it.
+// An error before the desk is ready is not a crash (#566): it goes to the console, the app's dev log;
+// a start that never gets ready says so itself, and a process that dies leaves its exit report.
 
 import { type Lang, words } from "./words";
 
@@ -58,10 +60,18 @@ export function reportCrashes(win: Window, invoke: Invoke, ready?: Promise<unkno
 /** How long Copy says Copied before it is Copy again. */
 export const COPIED_MS = 2000;
 
+/** Whether reports go to endue, as crash_upload answers; null when the shell has no such command. */
+async function uploading(invoke: Invoke, on?: boolean): Promise<boolean | null> {
+  const answer = await (on === undefined ? invoke("crash_upload") : invoke("crash_upload", { on }));
+  const said = (answer as { on?: unknown } | null)?.on;
+  return typeof said === "boolean" ? said : null;
+}
+
 /**
  * The card for last time's crash, when there is a report not shown yet, in the desk's language:
- * Show report (the redacted JSON), Copy and Close. It is a dialog (SH-14): focus goes to it, Escape
- * closes it and focus goes back where it was. Resolves with whether it showed.
+ * Show report (the redacted JSON), Copy, Send reports automatically (or Stop sending, once allowed)
+ * and Close. It is a dialog (SH-14): focus goes to it, Escape closes it and focus goes back where it
+ * was. Resolves with whether it showed.
  */
 export async function showLastCrash(
   root: HTMLElement,
@@ -73,6 +83,7 @@ export async function showLastCrash(
     words(lang, `desk.crash.${id}`, params);
   const report = await invoke("take_last_crash").catch(() => null);
   if (!report) return false;
+  let on = await uploading(invoke).catch(() => null);
   const doc = root.ownerDocument;
   const json = JSON.stringify(report, null, 2);
   const el = <K extends keyof HTMLElementTagNameMap>(
@@ -92,13 +103,14 @@ export async function showLastCrash(
   });
   card.setAttribute("aria-describedby", "crash-detail");
   const title = el("p", { id: "crash-title", class: "crash-title" }, say("title"));
-  const detail = el("p", { id: "crash-detail", class: "crash-detail" }, say("detail"));
+  const detail = el("p", { id: "crash-detail", class: "crash-detail" });
   const show = el(
     "button",
     { type: "button", class: "btn btn-outline", "aria-expanded": "false" },
     say("show"),
   );
   const copyButton = el("button", { type: "button", class: "btn btn-outline" }, say("copy"));
+  const send = el("button", { type: "button", class: "btn btn-outline crash-send" });
   const close = el("button", {
     type: "button",
     class: "icon-button crash-close",
@@ -107,6 +119,31 @@ export async function showLastCrash(
   close.innerHTML =
     '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.5"><path d="m4 4 8 8M12 4l-8 8"/></svg>';
   const copyNote = el("p", { class: "crash-detail", role: "status" });
+  // What the card says about endue: nothing sent, or sent as allowed; a shell without crash_upload
+  // sends nothing and offers nothing.
+  const showUpload = () => {
+    detail.textContent = say(on ? "sending" : "detail");
+    send.textContent = say(on ? "stop" : "allow");
+  };
+  showUpload();
+  send.addEventListener("click", () => {
+    send.disabled = true;
+    copyNote.textContent = "";
+    void uploading(invoke, !on)
+      .then(
+        (answer) => {
+          on = answer ?? on;
+        },
+        (error: unknown) => {
+          const r = error instanceof Error ? error.message : String(error);
+          copyNote.textContent = say("uploadFailed", { r: r.replace(/\.$/u, "") });
+        },
+      )
+      .finally(() => {
+        send.disabled = false;
+        showUpload();
+      });
+  });
   const body = el("pre", { class: "crash-report", tabindex: "0" }, json);
   body.hidden = true;
   show.addEventListener("click", () => {
@@ -147,6 +184,7 @@ export async function showLastCrash(
   });
   const actions = el("div", { class: "crash-actions" });
   actions.append(show, copyButton);
+  if (on !== null) actions.append(send);
   card.append(close, title, detail, actions, copyNote, body);
   root.append(card);
   show.focus();

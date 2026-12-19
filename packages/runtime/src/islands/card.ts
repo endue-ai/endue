@@ -34,6 +34,10 @@ const STATE: Record<RowState, IslandsCopyKey> = {
 /** The order a card lists its rows in: what waits for the person, what works, then the rest. */
 const FIRST: RowState[] = ["waiting", "working", "queued", "failed", "stopped", "done"];
 
+/** `island`'s rows in the order its card and its tile on the map list them. */
+export const rowsInOrder = (island: Pick<Island, "rows">): IslandRow[] =>
+  [...island.rows].sort((a, b) => FIRST.indexOf(a.state) - FIRST.indexOf(b.state));
+
 /** Whose a row is: an app's icon, a window's panel, the program's mark of a local agent. */
 function whoMark(row: IslandRow): Child {
   if (row.kind === "app")
@@ -43,7 +47,7 @@ function whoMark(row: IslandRow): Child {
 }
 
 /** How a row stands: the star while it works, a warning dot while it waits for the person. */
-function stateMark(lang: Language, state: RowState): Child {
+export function stateMark(lang: Language, state: RowState): Child {
   const label = islandsText(lang, STATE[state]);
   const inner =
     state === "working"
@@ -70,14 +74,17 @@ function stateMark(lang: Language, state: RowState): Child {
   );
 }
 
-/** An island's state, as the task panel marks a task's (`shell/task-marks.ts`). */
+/**
+ * An island's state, as the task panel marks a task's (`shell/task-marks.ts`); partly failed is the
+ * cross of failed on the warning's colour (`islands.css`).
+ */
 export function statusMark(status: IslandStatus): Child {
   const inner =
     status === "running"
       ? h("span", { class: "task-mark", "data-state": "working" })
       : status === "done"
         ? icon("check", 12)
-        : status === "failed"
+        : status === "failed" || status === "partial"
           ? icon("close", 12)
           : status === "stopped"
             ? icon("minus", 12)
@@ -163,7 +170,7 @@ function note(
 
 /** What a card says of `island`, at most `rows` rows of it. */
 export function cardOf(lang: Language, island: Island, rows: number): Child[] {
-  const listed = [...island.rows].sort((a, b) => FIRST.indexOf(a.state) - FIRST.indexOf(b.state));
+  const listed = rowsInOrder(island);
   const shown = listed.slice(0, rows);
   const more = listed.length - shown.length;
   const { summary, progress } = island;

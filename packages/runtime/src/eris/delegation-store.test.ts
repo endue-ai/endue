@@ -49,6 +49,7 @@ function desk(kept: KeptWork) {
   const ctx = {
     store,
     bridge: { brain: { kept } },
+    ticker: { now: () => 1_000 },
     runtime: {
       commands: { run, define },
       notify: vi.fn(),

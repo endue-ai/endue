@@ -248,6 +248,67 @@ test("calm, the thread stands still; pointing at its task lights it, and a press
   await expect(page.locator('.surface[data-surface="calendar"] .eris-window-tag')).toBeVisible();
 });
 
+test("a line's chip that reaches over a window stays hidden frame after frame, not blinking", async ({
+  page,
+}) => {
+  const line = "3 events this week, the first on Monday at nine in the morning";
+  await brainOf(
+    page,
+    [
+      { kind: "tool", ...call("c1"), title: "Read the week" },
+      { kind: "tool-result", ...call("c1"), ok: true, focus: FOCUS, gist: line },
+      { kind: "tool", ...call("c2"), title: "Read tomorrow" },
+    ],
+    { text: "Three events this week." },
+  );
+  await tell(page, "what is on my calendar");
+  await step(page, 16);
+  // The calendar just right of where her threads start (errand-targets.ts erisAt): the way is
+  // short, so at its last fifth the long line's chip reaches over the window's edge, though the
+  // point it stands above does not.
+  await page.evaluate(() => {
+    const host = document.querySelector("canvas.eris-threads")?.parentElement;
+    const box = (
+      host?.querySelector(".eris-body") ?? host?.querySelector(".eris")
+    )?.getBoundingClientRect();
+    if (!box) throw new Error("no Eris");
+    const [x, y] = [box.x + box.width / 2 + 140, box.y + box.height / 2 - 60];
+    window.__shell.wm.place("calendar", { x: Math.round(x), y: Math.round(y), w: 300, h: 240 });
+  });
+  await step(page, 16);
+  await go(page);
+  await step(page, FLIGHT + 32);
+  await step(page, READ + 32);
+  await step(page, OUT + 32);
+  await go(page);
+  // The line rides back from the window (thread-chips.ts RIDE_MS) and stands.
+  await step(page, 720 + 64);
+  const chip = page.locator(".eris-thread-chip");
+  await expect(chip).toHaveText(line);
+  // A hidden chip is laid out as nothing (display: none): measured so, it showed the next frame.
+  const seen = await page.evaluate(() => {
+    const chip = () => document.querySelector<HTMLElement>(".eris-thread-chip");
+    const hidden: boolean[] = [];
+    for (let frame = 0; frame < 6; frame++) {
+      window.__shell.step(16);
+      hidden.push(chip()?.hidden === true);
+    }
+    // Where it stands, a copy of it shown in its place lies over the calendar.
+    const copy = chip()?.cloneNode(true) as HTMLElement | undefined;
+    if (!copy) return { hidden, over: false };
+    copy.hidden = false;
+    chip()?.after(copy);
+    const a = copy.getBoundingClientRect();
+    copy.remove();
+    const b = document.querySelector('.surface[data-surface="calendar"]')?.getBoundingClientRect();
+    const over =
+      !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+    return { hidden, over };
+  });
+  expect(seen.over, "the chip reaches over the calendar").toBe(true);
+  expect(seen.hidden).toEqual([true, true, true, true, true, true]);
+});
+
 test("no line chip while the screen is shared, and it comes back once sharing ends (ADR 0632)", async ({
   page,
 }) => {
@@ -294,7 +355,8 @@ test("no line chip while the screen is shared, and it comes back once sharing en
   await step(page, 32);
   await expect(chip).toHaveCount(0);
   await share(true);
-  await step(page, 32);
+  // It rides back from the window again, hidden while it lies over it, and stands over open desk.
+  await step(page, 720 + 64);
   await expect(chip).toHaveText("3 events");
   await expect(chip).toBeVisible();
 });

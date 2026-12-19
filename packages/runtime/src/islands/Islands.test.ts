@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { Attention } from "../attention/state";
 import { watchClosed } from "../eris-context/closed";
 import { panOf } from "../shell/Pan";
-import { islandDesk, row, task } from "./fixtures";
+import { helper, islandDesk, row, task } from "./fixtures";
 import { mountIslandCards } from "./Islands";
 import { GAP, panFor } from "./place";
 import { ISLANDS_CLOSING } from "./settings";
@@ -155,6 +155,31 @@ describe("the islands on the desk", () => {
     expect(d.card(2)?.dataset.status).toBe("failed");
     d.clock.advance(60_001);
     expect(d.card(2)).toBeUndefined();
+    d.end();
+  });
+
+  it("marks a card partly failed, and keeps the answer that came back with its button", async () => {
+    const d = await desk();
+    d.tasks(task(1, [], { state: "done", endedAt: d.clock.now(), batches: ["b1"] }));
+    d.store.set({
+      helpers: [
+        helper("h1", { state: "done", endedAt: d.clock.now() }),
+        helper("h2", { name: "Codex", agent: "codex", state: "failed", text: "No network" }),
+      ],
+    });
+    await d.settle();
+    expect(d.card()?.dataset.status).toBe("partial");
+    expect(d.card()?.querySelector(".island-head .task-status")?.getAttribute("data-status")).toBe(
+      "partial",
+    );
+    const rows = [...(d.card()?.querySelectorAll<HTMLElement>(".island-row") ?? [])];
+    expect(rows.map((r) => [r.dataset.row, r.dataset.state])).toEqual([
+      ["handed:h2", "failed"],
+      ["handed:h1", "done"],
+    ]);
+    expect(rows[1]?.querySelector(".island-row-open")?.getAttribute("aria-label")).toBe(
+      "Claude Code: Open",
+    );
     d.end();
   });
 
