@@ -1,6 +1,7 @@
 /* Sweep (ADR 0296): the area Cmd+drag draws, the rings of the windows Select picked, and the bar
-   with the modes, the selection's commands and what the next line to Eris carries. The marks and
-   the bar are drawn above the windows (the compositor's parts desk.sweep-marks and desk.sweep). */
+   with the modes, the selection's commands and what the next line to Eris carries. The area and
+   the bar are drawn above the windows (the compositor's parts desk.sweep-marks and desk.sweep); in
+   the app the compositor rings the picked windows itself, in the frame that draws them (ADR 0565). */
 .sweep-layer {
   position: absolute;
   inset: 0;

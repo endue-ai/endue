@@ -47,8 +47,12 @@ sweep's area, rings, bar and state, and the windows move live with the pointer.
   replaces the selection whatever the sweep's mode is. Cmd + drag keeps the modes, and in Select
   Cmd + Shift + drag still adds. Escape or a plain click on the empty canvas clears the selection.
   A window that leaves the desktop in front and a profile put away leave it.
-* **Showing it.** A picked window has the sweep's ring (`desk.sweep-marks`), placed where it is
-  drawn; a picked profile is marked on its own box (`data-picked`, in `desk.floats`). The bar
+* **Showing it.** A picked window has the sweep's ring, placed where it is drawn. In the app the
+  compositor draws it in the window's own group, 2 px outside its frame and 2 px wide on screen at
+  any zoom, from the page's report (`picked`): it is drawn in the same frame as the window, so a
+  zoom, a pan or a move never leaves it behind, as the page's ring in `desk.sweep-marks` was a few
+  frames late and trailed a Command + wheel zoom (ADR 0550). The page drawn alone keeps its own
+  ring. A picked profile is marked on its own box (`data-picked`, in `desk.floats`). The bar
   counts both. Arrange, Snapshot, Ask Eris and Close show while a window is picked; Put away puts
   windows and profiles away.
 * **Moving it.** A press on a picked window's title bar grabs `group { window, with }` instead of
@@ -79,4 +83,5 @@ sweep's area, rings, bar and state, and the windows move live with the pointer.
 
 Issue #1224. `crates/desk-wm/src/interact/gesture/group.rs`, `interact/pointer.rs`;
 `packages/runtime/src/sweep/{Sweep,picked,group}.ts`, `shell/agent-floats.ts`,
-`surface/host-gestures.ts`.
+`surface/host-gestures.ts`; the ring in `crates/desk-compositor/src/chrome/picked.rs` and
+`desktop/desk/shell/src/compositor_window/draw_glow.rs`.

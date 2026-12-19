@@ -56,7 +56,8 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
     "every",
   ],
   // The theme studio docked to the side while it edits dims nothing (`editor.css`).
-  // A sweep's area and the rings of the windows it selected hear nothing; its bar does (ADR 0296).
+  // A sweep's area hears nothing; its bar does (ADR 0296). The windows it selected the compositor
+  // rings itself, where it draws them (`picked`, ADR 0565): `compositor.css` hides the page's rings.
   ["desk.sweep-marks", ".sweep-mark", "every"],
   ["desk.sweep", ".sweep-bar"],
   ["desk.scrim", ".scrim:not(.is-editing), .desk-describe, dialog[open]", "scrim"],

@@ -22,9 +22,10 @@ function runtime(adopted: string[]) {
     lang: "en",
     adopted: adopted.map((id, slot) => ({ id, title: id, slot })),
     drawer: [],
-    wm: { here: "1", windows: { "1": [launcher] } },
+    wm: { here: "1", windows: { "1": [launcher] }, front: [{ id: "window-1" }] },
     erisWindows: [] as { id: string; glow: number }[],
     agentWindows: [] as { id: string; glow: number }[],
+    sweep: { mode: "select", selected: [] as string[], floats: [] as string[], context: null },
   };
   // The store's watch, as far as the reporter uses it: told of every change.
   const watching = new Set<() => void>();
@@ -50,7 +51,9 @@ function runtime(adopted: string[]) {
   const lit = (erisWindows: typeof state.erisWindows) => desk.store.set({ erisWindows });
   /** The agents at work use these windows (`shell/agent-glow.ts`). */
   const used = (agentWindows: typeof state.agentWindows) => desk.store.set({ agentWindows });
-  return { desk: desk as never, asleep, states, release, lit, used, watching };
+  /** A sweep picks these windows, or lets them all go (`sweep/Sweep.ts`). */
+  const pick = (selected: string[]) => desk.store.set({ sweep: { ...state.sweep, selected } });
+  return { desk: desk as never, asleep, states, release, lit, used, pick, watching };
 }
 
 /** The runtime's surface pages, played by the test: each surface's place in its section. */
@@ -149,7 +152,8 @@ describe("the desk the page publishes", () => {
     const terminal = { id: "endue.terminal", app: "endue.terminal", panes: null };
     const launcher = { id: "window-1", panes: { id: "p1", kind: "view", view: "launcher" } };
     const windows = { "1": [terminal, launcher] };
-    store.set({ mapFolded: false, mapWidth: null, wm: { here: "1", windows } });
+    const front = [{ id: "endue.terminal" }, { id: "window-1" }];
+    store.set({ mapFolded: false, mapWidth: null, wm: { here: "1", windows, front } });
     const reports: DeskReport[] = [];
     const stop = startCompositorDesk(win, r.desk, pages(), (report) => reports.push(report));
     tick();
@@ -286,6 +290,26 @@ describe("the desk the page publishes", () => {
       { window: "endue.mail", level: 1 },
       { window: "local:codex", level: 0.6, by: "agent" },
     ]);
+    stop();
+  });
+
+  it("names the windows a sweep picked on the desktop in front, and looks again as the selection changes (ADR 0565)", () => {
+    const { win, tick, pending } = frames();
+    const r = runtime([]);
+    const reports: DeskReport[] = [];
+    const stop = startCompositorDesk(win, r.desk, pages(), (report) => reports.push(report));
+    for (let i = 0; i < 40; i++) tick();
+    expect(reports[0]?.picked, "nothing picked: none named").toBeUndefined();
+    expect(pending(), "the desk is still").toBe(0);
+    // The compositor rings them where it draws them: the store's word starts the look. A window no
+    // longer on the desktop in front is not named.
+    r.pick(["window-1", "window-gone"]);
+    expect(pending()).toBe(1);
+    tick();
+    expect(reports.at(-1)?.picked).toEqual(["window-1"]);
+    r.pick([]);
+    tick();
+    expect(reports.at(-1)?.picked).toBeUndefined();
     stop();
   });
 

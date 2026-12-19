@@ -6,8 +6,9 @@
  * commands and Ask Eris; what the next line to Eris carries is a chip over the talk line
  * (`shell/talk-context.ts`, ADR 0729). The area and the
  * picked windows' rings are drawn above the windows and hear nothing (the compositor's part
- * `desk.sweep-marks`); a picked profile is marked on itself; the bar hears its own presses
- * (`desk.sweep`). Escape or a click on the empty canvas lets the selection go; a drag on what it
+ * `desk.sweep-marks`); in the app the compositor rings the picked windows itself, where it draws
+ * them and in the same frame (the page's report, ADR 0565), so a zoom or a pan never leaves a ring
+ * behind. A picked profile is marked on itself; the bar hears its own presses (`desk.sweep`). Escape or a click on the empty canvas lets the selection go; a drag on what it
  * holds moves all of it (`group.ts`).
  */
 import { MOVE, RESIZE } from "../arrange/frame";
