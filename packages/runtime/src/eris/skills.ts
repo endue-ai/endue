@@ -18,8 +18,8 @@ import { CommandError } from "../commands";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { OFFER_MS, offersFor } from "./offer";
-import { refusalOf } from "./protocol-teach";
 import { takeProtocol } from "./protocol-run";
+import { refusalOf } from "./protocol-teach";
 import {
   MAX_PHRASES,
   PROTOCOLS,

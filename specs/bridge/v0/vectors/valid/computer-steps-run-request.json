@@ -30,9 +30,7 @@
           "act": "keys",
           "app": "com.apple.Numbers",
           "name": "Numbers",
-          "keys": [
-            "cmd+s"
-          ]
+          "keys": ["cmd+s"]
         }
       ],
       "task": "skill-1",

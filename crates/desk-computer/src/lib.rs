@@ -42,9 +42,9 @@ pub mod screen;
 pub mod steps;
 #[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 mod unsupported;
+pub mod watch;
 /// The Windows driver; its pure parts (key codes, roles, integrity levels) build and test everywhere.
 mod windows;
-pub mod watch;
 
 pub use computer::{Computer, Focus, Permit, os};
 pub use control::{Action, Control, Done, Guard, Hands, HandsState, Verdict};

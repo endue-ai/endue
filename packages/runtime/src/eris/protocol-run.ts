@@ -22,8 +22,6 @@ import { erisText } from "./copy";
 import { admitTask } from "./delegation";
 import { runLine } from "./lines";
 import { progressFor } from "./progress-mount";
-import { skillRun, type SkillRun } from "./skill-run";
-import { takeSkill } from "./skill-take";
 import { keepRun, LISTED, ledgerOf, runRequests } from "./protocol-acts";
 import {
   type Known,
@@ -46,6 +44,8 @@ import {
   type Step,
   VOICE_KNOWS,
 } from "./protocols";
+import { type SkillRun, skillRun } from "./skill-run";
+import { takeSkill } from "./skill-take";
 
 const ROUTINES_RUN = "desk.routines.run";
 
