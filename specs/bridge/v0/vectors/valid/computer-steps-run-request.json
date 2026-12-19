@@ -1,0 +1,44 @@
+{
+  "target": "BridgeRequest",
+  "description": "a kept skill is done again as one task",
+  "instance": {
+    "id": 2,
+    "method": "computer.steps.run",
+    "params": {
+      "steps": [
+        {
+          "act": "open",
+          "app": "com.apple.Numbers",
+          "name": "Numbers"
+        },
+        {
+          "act": "set",
+          "app": "com.apple.Numbers",
+          "name": "Numbers",
+          "role": "AXTextField",
+          "title": "Week",
+          "value": "51"
+        },
+        {
+          "act": "press",
+          "app": "com.apple.Numbers",
+          "name": "Numbers",
+          "role": "AXButton",
+          "title": "Export"
+        },
+        {
+          "act": "keys",
+          "app": "com.apple.Numbers",
+          "name": "Numbers",
+          "keys": [
+            "cmd+s"
+          ]
+        }
+      ],
+      "task": "skill-1",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/computer-steps.schema.json",
+  "title": "endue bridge v0: computer steps",
+  "description": "A task on the computer kept as steps by app, role and title, never by points on the screen (ADR 0833). computer.steps.trail reads the steps an agent's acts in one turn came to, as they ran; computer.watch.start and computer.watch.stop watch the person do a task once between \"watch this\" and \"done\" through the Accessibility reads alone, never their keys and never a secure field's value; computer.steps.run does kept steps again as Eris's acts, through the computer pipeline with its approvals and its runs (ADR 0123). Only the desk calls them: an agent's call is permission_denied.",
+  "$defs": {
+    "ComputerStepAct": {
+      "description": "What a step does: open brings the app forward (launching it when it does not run), press presses the element (AXPress), set puts value into the field, keys presses the chords in the app in front.",
+      "type": "string",
+      "enum": ["open", "press", "set", "keys"]
+    },
+    "ComputerStep": {
+      "description": "One step of a task. app is the bundle id and name the app's name. press and set name their element by role (AXButton) and title, the words a person reads on it: its title, else its description, never a field's contents; an element with neither has role alone. set holds value, keys the chords (cmd+s). A step names no point and no path, so it finds its element again after windows move.",
+      "type": "object",
+      "properties": {
+        "act": { "$ref": "#/$defs/ComputerStepAct" },
+        "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "value": { "type": "string", "maxLength": 2000 },
+        "keys": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      },
+      "required": ["act", "app", "name"],
+      "additionalProperties": false
+    },
+    "ComputerStepsTrailRequest": {
+      "description": "The steps an agent's acts in turn came to, oldest first: each act that ended well, written by app, role and title (a click into a field and the typing after it are one set). Kept in memory for the newest eight turns.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.steps.trail" },
+        "params": { "$ref": "#/$defs/ComputerStepsTrailParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerStepsTrailParams": {
+      "description": "Parameters of computer.steps.trail: the turn, as brain.turn names it.",
+      "type": "object",
+      "properties": {
+        "turn": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["turn", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerStepsTrailResult": {
+      "description": "Result of computer.steps.trail: the steps, none for a turn that acted on nothing; left counts the acts no step can say (a point with nothing named under it, a drag, a scroll, a window moved, a document opened, a secure field typed into).",
+      "type": "object",
+      "properties": {
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/ComputerStep" }, "maxItems": 50 },
+        "left": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["steps", "left"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStartRequest": {
+      "description": "Begin watching the person do a task (ADR 0833): until computer.watch.stop, the banner says that Eris watches, over every app, with Done; the core looks at the app in front, its focused element and the pointer presses the OS counts, and writes what it sees as steps. It reads no key and never a secure field's value. cancelled while computer use is stopped; unsupported where the OS cannot count presses (anything but macOS today).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.watch.start" },
+        "params": { "$ref": "#/$defs/ComputerWatchStartParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStartParams": {
+      "description": "Parameters of computer.watch.start. A watch already running goes on.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStartResult": {
+      "description": "Result of computer.watch.start: whether a watch runs now.",
+      "type": "object",
+      "properties": { "watching": { "type": "boolean" } },
+      "required": ["watching"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStopRequest": {
+      "description": "Stop watching: the person said done (keep), or never mind. A kept watch is also told to the runtime as computer.watched, as the banner's Done tells it; the stop of computer use ends a watch kept by no one. Stopping when nothing is watched answers no steps.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.watch.stop" },
+        "params": { "$ref": "#/$defs/ComputerWatchStopParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStopParams": {
+      "description": "Parameters of computer.watch.stop. keep is true by default; false drops what was seen.",
+      "type": "object",
+      "properties": {
+        "keep": { "type": "boolean" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerWatchStopResult": {
+      "description": "Result of computer.watch.stop: what was seen.",
+      "$ref": "#/$defs/ComputerWatched"
+    },
+    "ComputerWatched": {
+      "description": "What a watch saw: its steps, oldest first; left counts what it saw but wrote no step for (a press with nothing named under it, a secure field), and seconds how long it watched.",
+      "type": "object",
+      "properties": {
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/ComputerStep" }, "maxItems": 50 },
+        "left": { "type": "integer", "minimum": 0 },
+        "seconds": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["steps", "left", "seconds"],
+      "additionalProperties": false
+    },
+    "ComputerWatchedEvent": {
+      "description": "A watch ended with done (computer.watch.stop, or the banner's Done), for the runtime alone: the card that shows the steps follows.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.watched" },
+        "data": { "$ref": "#/$defs/ComputerWatched" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerStepsRunRequest": {
+      "description": "Do kept steps again, in order, as Eris's acts (agent:eris): each finds its app by bundle id and its element by role and exact title, and goes through the pipeline every act of hers takes, with the person's approval card unless an allowance or the task's \"Allow for this task\" covers it, a run on the runs board, the person's hands winning (ADR 0784) and the stop. A step whose element is not there ends the run with gone, for the caller to find it again.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.steps.run" },
+        "params": { "$ref": "#/$defs/ComputerStepsRunParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerStepsRunParams": {
+      "description": "Parameters of computer.steps.run: the steps with every value filled, and task, the id one run of a skill shares so \"Allow for this task\" covers its later steps.",
+      "type": "object",
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ComputerStep" },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "task": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["steps", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerStepsRunResult": {
+      "description": "Result of computer.steps.run: how many steps were done, and the step that stopped the run, if one did.",
+      "type": "object",
+      "properties": {
+        "done": { "type": "integer", "minimum": 0 },
+        "failed": { "$ref": "#/$defs/ComputerStepFailure" }
+      },
+      "required": ["done"],
+      "additionalProperties": false
+    },
+    "ComputerStepFailure": {
+      "description": "Why a step stopped the run: at is its index from 0; gone is true when its app runs but no element with its role and title is there, which a look at the app may find again; message says it in words; code is the act's error code.",
+      "type": "object",
+      "properties": {
+        "at": { "type": "integer", "minimum": 0 },
+        "gone": { "type": "boolean" },
+        "code": { "$ref": "bridge.schema.json#/$defs/ErrorCode" },
+        "message": { "type": "string" }
+      },
+      "required": ["at", "gone", "message"],
+      "additionalProperties": false
+    }
+  }
+}

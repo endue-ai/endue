@@ -5553,6 +5553,10 @@ export type BridgeRequest =
   | ComputerDoRequest
   | ComputerWindowsActRequest
   | ComputerStopRequest
+  | ComputerStepsTrailRequest
+  | ComputerStepsRunRequest
+  | ComputerWatchStartRequest
+  | ComputerWatchStopRequest
   | WebOpenRequest
   | WebPlaceRequest
   | WebLoadRequest
@@ -5707,6 +5711,7 @@ export type BridgeEvent =
   | ComputerActivityEvent
   | ComputerPointEvent
   | ComputerPointClearEvent
+  | ComputerWatchedEvent
   | WebChangedEvent
   | RoutinesChangedEvent
   | McpChangedEvent
@@ -6177,6 +6182,113 @@ export interface CmdUndoneData {
   by: CallerId;
   /** true for cmd.redo, false for cmd.undo. */
   redo: boolean;
+}
+
+/** What a step does: open brings the app forward (launching it when it does not run), press presses the element (AXPress), set puts value into the field, keys presses the chords in the app in front. */
+export type ComputerStepAct = "open" | "press" | "set" | "keys";
+
+/** One step of a task. app is the bundle id and name the app's name. press and set name their element by role (AXButton) and title, the words a person reads on it: its title, else its description, never a field's contents; an element with neither has role alone. set holds value, keys the chords (cmd+s). A step names no point and no path, so it finds its element again after windows move. */
+export interface ComputerStep {
+  act: ComputerStepAct;
+  app: string;
+  name: string;
+  role?: string;
+  title?: string;
+  value?: string;
+  keys?: string[];
+}
+
+/** The steps an agent's acts in turn came to, oldest first: each act that ended well, written by app, role and title (a click into a field and the typing after it are one set). Kept in memory for the newest eight turns. */
+export interface ComputerStepsTrailRequest {
+  id: RequestId;
+  method: "computer.steps.trail";
+  params: ComputerStepsTrailParams;
+}
+
+/** Parameters of computer.steps.trail: the turn, as brain.turn names it. */
+export interface ComputerStepsTrailParams {
+  turn: string;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.steps.trail: the steps, none for a turn that acted on nothing; left counts the acts no step can say (a point with nothing named under it, a drag, a scroll, a window moved, a document opened, a secure field typed into). */
+export interface ComputerStepsTrailResult {
+  steps: ComputerStep[];
+  left: number;
+}
+
+/** Begin watching the person do a task (ADR 0833): until computer.watch.stop, the banner says that Eris watches, over every app, with Done; the core looks at the app in front, its focused element and the pointer presses the OS counts, and writes what it sees as steps. It reads no key and never a secure field's value. cancelled while computer use is stopped; unsupported where the OS cannot count presses (anything but macOS today). */
+export interface ComputerWatchStartRequest {
+  id: RequestId;
+  method: "computer.watch.start";
+  params: ComputerWatchStartParams;
+}
+
+/** Parameters of computer.watch.start. A watch already running goes on. */
+export interface ComputerWatchStartParams {
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.watch.start: whether a watch runs now. */
+export interface ComputerWatchStartResult {
+  watching: boolean;
+}
+
+/** Stop watching: the person said done (keep), or never mind. A kept watch is also told to the runtime as computer.watched, as the banner's Done tells it; the stop of computer use ends a watch kept by no one. Stopping when nothing is watched answers no steps. */
+export interface ComputerWatchStopRequest {
+  id: RequestId;
+  method: "computer.watch.stop";
+  params: ComputerWatchStopParams;
+}
+
+/** Parameters of computer.watch.stop. keep is true by default; false drops what was seen. */
+export interface ComputerWatchStopParams {
+  keep?: boolean;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.watch.stop: what was seen. */
+export type ComputerWatchStopResult = ComputerWatched;
+
+/** What a watch saw: its steps, oldest first; left counts what it saw but wrote no step for (a press with nothing named under it, a secure field), and seconds how long it watched. */
+export interface ComputerWatched {
+  steps: ComputerStep[];
+  left: number;
+  seconds: number;
+}
+
+/** A watch ended with done (computer.watch.stop, or the banner's Done), for the runtime alone: the card that shows the steps follows. */
+export interface ComputerWatchedEvent {
+  event: "computer.watched";
+  data: ComputerWatched;
+}
+
+/** Do kept steps again, in order, as Eris's acts (agent:eris): each finds its app by bundle id and its element by role and exact title, and goes through the pipeline every act of hers takes, with the person's approval card unless an allowance or the task's "Allow for this task" covers it, a run on the runs board, the person's hands winning (ADR 0784) and the stop. A step whose element is not there ends the run with gone, for the caller to find it again. */
+export interface ComputerStepsRunRequest {
+  id: RequestId;
+  method: "computer.steps.run";
+  params: ComputerStepsRunParams;
+}
+
+/** Parameters of computer.steps.run: the steps with every value filled, and task, the id one run of a skill shares so "Allow for this task" covers its later steps. */
+export interface ComputerStepsRunParams {
+  steps: ComputerStep[];
+  task?: string;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.steps.run: how many steps were done, and the step that stopped the run, if one did. */
+export interface ComputerStepsRunResult {
+  done: number;
+  failed?: ComputerStepFailure;
+}
+
+/** Why a step stopped the run: at is its index from 0; gone is true when its app runs but no element with its role and title is there, which a look at the app may find again; message says it in words; code is the act's error code. */
+export interface ComputerStepFailure {
+  at: number;
+  gone: boolean;
+  code?: ErrorCode;
+  message: string;
 }
 
 /** A point in global display points. */
@@ -6823,14 +6935,16 @@ export interface ComputerStopResult {
   stopped: boolean;
 }
 
-/** acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered. */
+/** acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered. watching and watched: Eris began and ended watching the person do a task (computer.watch.start, ADR 0833). */
 export type ComputerActivityState =
   | "acting"
   | "waiting"
   | "done"
   | "failed"
   | "stopped"
-  | "resumed";
+  | "resumed"
+  | "watching"
+  | "watched";
 
 /** Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. */
 export interface ComputerActivityData {
@@ -15913,6 +16027,10 @@ export interface BridgeMethodMap {
   "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
   "computer.windows.act": { params: ComputerWindowsActParams; result: ComputerWindowsActResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
+  "computer.steps.trail": { params: ComputerStepsTrailParams; result: ComputerStepsTrailResult };
+  "computer.steps.run": { params: ComputerStepsRunParams; result: ComputerStepsRunResult };
+  "computer.watch.start": { params: ComputerWatchStartParams; result: ComputerWatchStartResult };
+  "computer.watch.stop": { params: ComputerWatchStopParams; result: ComputerWatchStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
   "web.load": { params: WebLoadParams; result: WebLoadResult };
@@ -16305,6 +16423,10 @@ export const BRIDGE_METHODS = [
   "computer.do",
   "computer.windows.act",
   "computer.stop",
+  "computer.steps.trail",
+  "computer.steps.run",
+  "computer.watch.start",
+  "computer.watch.stop",
   "web.open",
   "web.place",
   "web.load",

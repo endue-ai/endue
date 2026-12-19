@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the trail names its turn",
+  "instance": {
+    "id": 6,
+    "method": "computer.steps.trail",
+    "params": {
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

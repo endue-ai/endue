@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "the banner says Eris watches",
+  "instance": {
+    "event": "computer.activity",
+    "data": {
+      "state": "watching",
+      "caller": "desk",
+      "agent": "eris"
+    }
+  }
+}

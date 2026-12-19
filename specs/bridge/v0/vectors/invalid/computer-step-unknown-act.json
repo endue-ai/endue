@@ -1,0 +1,9 @@
+{
+  "target": "ComputerStep",
+  "description": "a step's act is a closed list",
+  "instance": {
+    "act": "drag",
+    "app": "com.apple.Numbers",
+    "name": "Numbers"
+  }
+}

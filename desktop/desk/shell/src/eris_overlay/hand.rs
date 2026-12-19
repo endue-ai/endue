@@ -19,7 +19,8 @@ pub(super) fn heard(follow: &mut Follow, event: &BridgeEvent, now: Instant) -> b
         S::Acting => Doing::Acting,
         S::Waiting => Doing::Waiting,
         S::Done | S::Failed => Doing::Ended,
-        S::Resumed => return false,
+        // Watching the person (ADR 0833) is no act of hers: her hand stays off the pointer.
+        S::Resumed | S::Watching | S::Watched => return false,
     };
     match data.agent.as_deref() {
         Some(agent) => follow.heard(doing, &name_of(agent), now),

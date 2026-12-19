@@ -1,0 +1,33 @@
+{
+  "target": "BridgeEvent",
+  "description": "the person said done after showing a task once",
+  "instance": {
+    "event": "computer.watched",
+    "data": {
+      "steps": [
+        {
+          "act": "open",
+          "app": "com.apple.Numbers",
+          "name": "Numbers"
+        },
+        {
+          "act": "set",
+          "app": "com.apple.Numbers",
+          "name": "Numbers",
+          "role": "AXTextField",
+          "title": "Week",
+          "value": "51"
+        },
+        {
+          "act": "press",
+          "app": "com.apple.Numbers",
+          "name": "Numbers",
+          "role": "AXButton",
+          "title": "Export"
+        }
+      ],
+      "left": 0,
+      "seconds": 42
+    }
+  }
+}

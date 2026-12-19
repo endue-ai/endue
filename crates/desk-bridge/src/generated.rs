@@ -8739,6 +8739,10 @@ pub enum BridgeRequest {
     ComputerDo(ComputerDoRequest),
     ComputerWindowsAct(ComputerWindowsActRequest),
     ComputerStop(ComputerStopRequest),
+    ComputerStepsTrail(ComputerStepsTrailRequest),
+    ComputerStepsRun(ComputerStepsRunRequest),
+    ComputerWatchStart(ComputerWatchStartRequest),
+    ComputerWatchStop(ComputerWatchStopRequest),
     WebOpen(WebOpenRequest),
     WebPlace(WebPlaceRequest),
     WebLoad(WebLoadRequest),
@@ -8923,6 +8927,7 @@ pub enum BridgeEvent {
     ComputerActivity(ComputerActivityEvent),
     ComputerPoint(ComputerPointEvent),
     ComputerPointClear(ComputerPointClearEvent),
+    ComputerWatched(ComputerWatchedEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
@@ -9649,6 +9654,161 @@ pub struct CmdUndoneData {
     pub by: CallerId,
     /// true for cmd.redo, false for cmd.undo.
     pub redo: bool,
+}
+
+/// What a step does: open brings the app forward (launching it when it does not run), press presses the element (AXPress), set puts value into the field, keys presses the chords in the app in front.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerStepAct {
+    #[serde(rename = "open")]
+    Open,
+    #[serde(rename = "press")]
+    Press,
+    #[serde(rename = "set")]
+    Set,
+    #[serde(rename = "keys")]
+    Keys,
+}
+
+/// One step of a task. app is the bundle id and name the app's name. press and set name their element by role (AXButton) and title, the words a person reads on it: its title, else its description, never a field's contents; an element with neither has role alone. set holds value, keys the chords (cmd+s). A step names no point and no path, so it finds its element again after windows move.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStep {
+    pub act: ComputerStepAct,
+    pub app: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<Vec<String>>,
+}
+
+/// The steps an agent's acts in turn came to, oldest first: each act that ended well, written by app, role and title (a click into a field and the typing after it are one set). Kept in memory for the newest eight turns.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsTrailRequest {
+    pub id: RequestId,
+    pub method: ComputerStepsTrailRequestMethod,
+    pub params: ComputerStepsTrailParams,
+}
+
+/// Parameters of computer.steps.trail: the turn, as brain.turn names it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsTrailParams {
+    pub turn: String,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.steps.trail: the steps, none for a turn that acted on nothing; left counts the acts no step can say (a point with nothing named under it, a drag, a scroll, a window moved, a document opened, a secure field typed into).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsTrailResult {
+    pub steps: Vec<ComputerStep>,
+    pub left: u64,
+}
+
+/// Begin watching the person do a task (ADR 0833): until computer.watch.stop, the banner says that Eris watches, over every app, with Done; the core looks at the app in front, its focused element and the pointer presses the OS counts, and writes what it sees as steps. It reads no key and never a secure field's value. cancelled while computer use is stopped; unsupported where the OS cannot count presses (anything but macOS today).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchStartRequest {
+    pub id: RequestId,
+    pub method: ComputerWatchStartRequestMethod,
+    pub params: ComputerWatchStartParams,
+}
+
+/// Parameters of computer.watch.start. A watch already running goes on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchStartParams {
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.watch.start: whether a watch runs now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchStartResult {
+    pub watching: bool,
+}
+
+/// Stop watching: the person said done (keep), or never mind. A kept watch is also told to the runtime as computer.watched, as the banner's Done tells it; the stop of computer use ends a watch kept by no one. Stopping when nothing is watched answers no steps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchStopRequest {
+    pub id: RequestId,
+    pub method: ComputerWatchStopRequestMethod,
+    pub params: ComputerWatchStopParams,
+}
+
+/// Parameters of computer.watch.stop. keep is true by default; false drops what was seen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchStopParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keep: Option<bool>,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.watch.stop: what was seen.
+pub type ComputerWatchStopResult = ComputerWatched;
+
+/// What a watch saw: its steps, oldest first; left counts what it saw but wrote no step for (a press with nothing named under it, a secure field), and seconds how long it watched.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatched {
+    pub steps: Vec<ComputerStep>,
+    pub left: u64,
+    pub seconds: u64,
+}
+
+/// A watch ended with done (computer.watch.stop, or the banner's Done), for the runtime alone: the card that shows the steps follows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWatchedEvent {
+    pub event: ComputerWatchedEventEvent,
+    pub data: ComputerWatched,
+}
+
+/// Do kept steps again, in order, as Eris's acts (agent:eris): each finds its app by bundle id and its element by role and exact title, and goes through the pipeline every act of hers takes, with the person's approval card unless an allowance or the task's "Allow for this task" covers it, a run on the runs board, the person's hands winning (ADR 0784) and the stop. A step whose element is not there ends the run with gone, for the caller to find it again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsRunRequest {
+    pub id: RequestId,
+    pub method: ComputerStepsRunRequestMethod,
+    pub params: ComputerStepsRunParams,
+}
+
+/// Parameters of computer.steps.run: the steps with every value filled, and task, the id one run of a skill shares so "Allow for this task" covers its later steps.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsRunParams {
+    pub steps: Vec<ComputerStep>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub task: Option<String>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.steps.run: how many steps were done, and the step that stopped the run, if one did.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepsRunResult {
+    pub done: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub failed: Option<ComputerStepFailure>,
+}
+
+/// Why a step stopped the run: at is its index from 0; gone is true when its app runs but no element with its role and title is there, which a look at the app may find again; message says it in words; code is the act's error code.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerStepFailure {
+    pub at: u64,
+    pub gone: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<ErrorCode>,
+    pub message: String,
 }
 
 /// A point in global display points.
@@ -10654,7 +10814,7 @@ pub struct ComputerStopResult {
     pub stopped: bool,
 }
 
-/// acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered.
+/// acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered. watching and watched: Eris began and ended watching the person do a task (computer.watch.start, ADR 0833).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ComputerActivityState {
     #[serde(rename = "acting")]
@@ -10669,6 +10829,10 @@ pub enum ComputerActivityState {
     Stopped,
     #[serde(rename = "resumed")]
     Resumed,
+    #[serde(rename = "watching")]
+    Watching,
+    #[serde(rename = "watched")]
+    Watched,
 }
 
 /// Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on.
@@ -25432,6 +25596,46 @@ pub enum CmdUndoneEventEvent {
     CmdUndone,
 }
 
+/// The `method` of [`ComputerStepsTrailRequest`]: always `"computer.steps.trail"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerStepsTrailRequestMethod {
+    #[default]
+    #[serde(rename = "computer.steps.trail")]
+    ComputerStepsTrail,
+}
+
+/// The `method` of [`ComputerWatchStartRequest`]: always `"computer.watch.start"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWatchStartRequestMethod {
+    #[default]
+    #[serde(rename = "computer.watch.start")]
+    ComputerWatchStart,
+}
+
+/// The `method` of [`ComputerWatchStopRequest`]: always `"computer.watch.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWatchStopRequestMethod {
+    #[default]
+    #[serde(rename = "computer.watch.stop")]
+    ComputerWatchStop,
+}
+
+/// The `event` of [`ComputerWatchedEvent`]: always `"computer.watched"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWatchedEventEvent {
+    #[default]
+    #[serde(rename = "computer.watched")]
+    ComputerWatched,
+}
+
+/// The `method` of [`ComputerStepsRunRequest`]: always `"computer.steps.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerStepsRunRequestMethod {
+    #[default]
+    #[serde(rename = "computer.steps.run")]
+    ComputerStepsRun,
+}
+
 /// The `method` of [`ComputerPermissionsStatusRequest`]: always `"computer.permissions.status"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerPermissionsStatusRequestMethod {
@@ -28410,6 +28614,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/cmd.schema.json",
         include_str!("../../../specs/bridge/v0/cmd.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/computer-steps.schema.json",
+        include_str!("../../../specs/bridge/v0/computer-steps.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/computer.schema.json",

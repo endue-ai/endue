@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person said watch this",
+  "instance": {
+    "id": 3,
+    "method": "computer.watch.start",
+    "params": {
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}
