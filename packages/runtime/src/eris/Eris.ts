@@ -377,9 +377,16 @@ export function mountEris(
       },
       end: (dx, dy) => {
         dragging = { x: start.x + dx, y: start.y + dy };
+        // She stays where she was let go until the window manager publishes her new place, a frame
+        // or more later: let go at once, she flashed back to her old place on every drop.
         const p = position();
-        dragging = null;
-        moveEris(ctx, p);
+        dragging = p;
+        const settle = () => {
+          if (dragging !== p) return; // a drag that took her again meanwhile holds her now
+          dragging = null;
+          wake();
+        };
+        moveEris(ctx, p).then(settle, settle);
       },
       cancel: () => {
         dragging = null;
