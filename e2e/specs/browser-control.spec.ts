@@ -282,7 +282,7 @@ describe("the Browser, read and operated by the desk's assistant (ADR 0272)", ()
     for (const [step, path] of [
       ["back", "/b"],
       ["forward", "/"],
-    ]) {
+    ] as const) {
       await tell(step);
       await browser.waitUntil(
         async () => (await does("read")).url === `${origin}${path}` && (await finished()),

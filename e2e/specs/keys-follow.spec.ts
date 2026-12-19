@@ -27,7 +27,8 @@ const PERMISSIONS = "endue.permissions";
 /** A 1×1 PNG: the images the Images app walks. */
 const PNG =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
-const MOD = process.platform === "darwin" ? { meta: true } : { ctrl: true };
+const MOD: Record<string, boolean> =
+  process.platform === "darwin" ? { meta: true } : { ctrl: true };
 
 const home = () => {
   const dir = process.env[HOME_VAR];

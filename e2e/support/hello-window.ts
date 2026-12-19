@@ -50,7 +50,9 @@ export async function pageIs(size: { w: number; h: number }): Promise<void> {
 /** Press Count in its page `n` times, and wait for the count. */
 export async function countTo(n: number): Promise<void> {
   for (let i = Number(await count()); i < n; i++)
-    await inFrame(APP, () => browser.execute(() => document.querySelector("desk-button")?.click()));
+    await inFrame(APP, () =>
+      browser.execute(() => document.querySelector<HTMLElement>("desk-button")?.click()),
+    );
   await browser.waitUntil(async () => (await count()) === String(n), {
     timeoutMsg: `its count never reached ${n}`,
   });

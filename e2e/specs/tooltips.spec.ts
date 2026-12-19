@@ -30,7 +30,7 @@ const DELAY = 500;
 const tooltip = async () => ((await inputState()) as unknown as { tooltip: Tooltip }).tooltip;
 
 /** The pointer comes to `at` as a hand does, from a little way off. */
-const arrive = (at: [number, number]) =>
+const arrive = (at: readonly [number, number, ...unknown[]]) =>
   feed([
     { type: "pointerMoved", x: at[0] - 14, y: at[1] - 9 },
     { type: "pointerMoved", x: at[0], y: at[1] },
@@ -75,7 +75,7 @@ const tooltipColour = () =>
   });
 
 /** The share of `rect`'s pixels (CSS px, inset by 3) of colour `rgb`, and how many are light. */
-function inks(img: Image, [x, y, w, h]: number[], rgb: number[]) {
+function inks(img: Image, [x, y, w, h]: readonly [number, number, number, number], rgb: number[]) {
   let [fill, light, all] = [0, 0, 0];
   for (let py = Math.ceil((y + 3) * img.scale); py < (y + h - 3) * img.scale; py++) {
     for (let px = Math.ceil((x + 3) * img.scale); px < (x + w - 3) * img.scale; px++) {
