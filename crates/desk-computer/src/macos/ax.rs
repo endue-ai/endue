@@ -352,3 +352,6 @@ pub(super) fn focused() -> Result<Focus, Error> {
         app,
     })
 }
+
+#[cfg(test)]
+mod tests;
