@@ -4,14 +4,17 @@
 //! `read` the see methods, `point` the ring that shows where something is (ADR 0635), `runs` the
 //! record on the runs board and the activity events, `verbs` a verb down its app's ladder
 //! (`ladders`, shared with hands-free use), `volumes` the disks to eject and the Trash (ADR 0662),
-//! `map` the bridge's shapes.
+//! `map` the bridge's shapes; `reach` where an act goes, `behind` working behind the person
+//! (ADR 0824).
 
 mod act;
 mod allowances;
+mod behind;
 mod ladders;
 pub(crate) mod map;
 mod open;
 mod point;
+mod reach;
 mod read;
 mod runs;
 mod verbs;
@@ -62,6 +65,8 @@ pub(crate) struct Seat {
     taken: AtomicU64,
     /// The disks to eject and the Trash (`volumes`, ADR 0662).
     disks: volumes::Disks,
+    /// The person's hands lent to an agent, and the runtime's last picture (ADR 0824).
+    lend: behind::Lend,
 }
 
 impl Seat {

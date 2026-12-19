@@ -1,4 +1,5 @@
-//! What the person sees of the computer's use (ADR 0123): `computer.activity` for the banner, and
+//! What the person sees of the computer's use (ADR 0123): `computer.activity` for the banner (with
+//! `behind` for an act in an app that is not in front, ADR 0824), and
 //! every act of an agent on its run (ADR 0100) with a screenshot of the main display after it, kept
 //! as a PNG in the screenshots folder (the newest `MAX_SHOTS`). The run's `raw.computer.steps`
 //! holds the steps, its body says them in words, and its deep link opens the latest screenshot.
@@ -35,6 +36,7 @@ impl Core {
         action: Option<&str>,
         app: Option<&str>,
         run: Option<&str>,
+        behind: bool,
     ) {
         let see = Permission::ComputerSee(ComputerSeePermission {
             permission: Default::default(),
@@ -51,6 +53,7 @@ impl Core {
             action: action.map(str::to_owned),
             app: app.map(str::to_owned),
             run_id: run.map(str::to_owned),
+            behind: behind.then_some(true),
         };
         let event = BridgeEvent::ComputerActivity(ComputerActivityEvent {
             event: Default::default(),
@@ -190,6 +193,7 @@ pub(crate) fn method_name(method: ApprovalAction) -> &'static str {
         ApprovalAction::ComputerInputType => "computer.input.type",
         ApprovalAction::ComputerInputKeys => "computer.input.keys",
         ApprovalAction::ComputerAxPerform => "computer.ax.perform",
+        ApprovalAction::ComputerAxSet => "computer.ax.set",
         ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
         ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
         ApprovalAction::ComputerAppsQuit => "computer.apps.quit",

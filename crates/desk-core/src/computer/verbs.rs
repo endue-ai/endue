@@ -135,7 +135,7 @@ impl Core {
         let run_id = acting.as_ref().and_then(|a| a.run.clone());
         let tell = |state| {
             let (action, name) = (Some(summary.as_str()), Some(app.name.as_str()));
-            self.activity(state, caller, agent, action, name, run_id.as_deref());
+            self.activity(state, caller, agent, action, name, run_id.as_deref(), false);
         };
         tell(ComputerActivityState::Acting);
         let climbing = Control::new(

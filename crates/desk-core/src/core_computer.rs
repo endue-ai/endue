@@ -15,6 +15,7 @@ use desk_bridge::{
     ComputerStopResult, ErrorCode, Permission, RequestId,
 };
 use desk_computer::apps::{AppOp, Launch};
+use desk_computer::ax::Setting;
 use desk_computer::input::Mouse;
 use desk_computer::keys::Chord;
 use desk_computer::{Action, Computer};
@@ -58,7 +59,7 @@ impl Core {
         flag.raise();
         if !was {
             self.clear_computer_approvals();
-            self.activity(ComputerActivityState::Stopped, CORE, None, None, None, None);
+            self.activity(ComputerActivityState::Stopped, CORE, None, None, None, None, false);
         }
         !was
     }
@@ -68,7 +69,7 @@ impl Core {
         let flag = self.computer.stop_flag();
         if flag.is_raised() {
             flag.clear();
-            self.activity(ComputerActivityState::Resumed, CORE, None, None, None, None);
+            self.activity(ComputerActivityState::Resumed, CORE, None, None, None, None, false);
         }
     }
 
@@ -146,6 +147,25 @@ impl Core {
                     };
                     let act = Act {
                         method: ApprovalAction::ComputerAxPerform,
+                        actions: vec![action],
+                        reach: Reach::Pid(pid),
+                        scope: p.scope,
+                        invocation: p.invocation_id,
+                    };
+                    self.computer_act(caller, act)
+                });
+                (r.id, answer)
+            }
+            R::ComputerAxSet(r) => {
+                let p = r.params;
+                let answer = map::element_ref(&p.element).and_then(|element| {
+                    let pid = element.pid;
+                    let action = Action::Set {
+                        element,
+                        setting: Setting::Value(p.value),
+                    };
+                    let act = Act {
+                        method: ApprovalAction::ComputerAxSet,
                         actions: vec![action],
                         reach: Reach::Pid(pid),
                         scope: p.scope,
@@ -339,6 +359,7 @@ impl Core {
                     None,
                     None,
                     None,
+                    false,
                 );
             }
         } else if !flag.is_raised() {
@@ -351,6 +372,7 @@ impl Core {
                 None,
                 None,
                 None,
+                false,
             );
         }
         json(ComputerStopResult {
