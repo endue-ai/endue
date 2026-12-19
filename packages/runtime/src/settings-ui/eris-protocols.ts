@@ -5,7 +5,9 @@
  * empty card, kept once it holds a phrase and its steps. An edit or a new phrase is read
  * as a teaching is (`stepOf`) and kept only as a teaching would be: a phrase under 60 characters
  * that is none of her own words and no other phrase, 1 to 16 steps, and no clash unless it wins.
- * What the setting holds that is not well formed is not listed, and goes at the next write.
+ * What the setting holds that is not well formed is not listed, and goes at the next write. A
+ * skill's steps on the computer (ADR 0833) are listed as words and kept as they are: only its
+ * phrase is edited here.
  */
 import type { Commands } from "../commands";
 import { type Known, refusalOf, stepOf, stepText } from "../eris/protocol-teach";
@@ -51,6 +53,8 @@ export function mountProtocolSettings(
   /** A phrase's card; with no phrase yet, a new one that Forget only closes. */
   const card = (kept: Protocol) => {
     const key = phraseKey(kept.phrase);
+    const original = kept;
+    const skill = original.steps.some((s) => s.kind === "act");
     const note = h("p", { class: "settings-protocol-note", role: "status" });
     const phrase = h("input", {
       class: "input",
@@ -68,6 +72,7 @@ export function mountProtocolSettings(
       onChange: () => void save(),
     });
     steps.value = kept.steps.map((s) => stepText(s, language)).join("\n");
+    steps.readOnly = skill;
     const wins = h("input", {
       type: "checkbox",
       class: "desk-check",
@@ -98,10 +103,12 @@ export function mountProtocolSettings(
     const save = async () => {
       const protocols = list();
       const text = phrase.value.trim();
-      const lines = steps.value
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean);
+      const lines = skill
+        ? [text]
+        : steps.value
+            .split("\n")
+            .map((line) => line.trim())
+            .filter(Boolean);
       if (!text || refusalOf({ phrase: text, steps: lines, wins: false })) {
         note.textContent = tr("erisProtocolBad");
         return;
@@ -120,8 +127,9 @@ export function mountProtocolSettings(
       const known = knownOf(protocols);
       const edited: Protocol = {
         phrase: text,
-        steps: lines.map((line) => stepOf(line, known)),
+        steps: skill ? original.steps : lines.map((line) => stepOf(line, known)),
         ...(clash ? { wins: true } : {}),
+        ...(original.blanks ? { blanks: original.blanks } : {}),
       };
       const kept = protocols.some((p) => phraseKey(p.phrase) === key);
       settings.set(

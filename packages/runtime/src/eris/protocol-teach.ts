@@ -16,6 +16,7 @@ import {
   routinesNamed,
   type Step,
 } from "./protocols";
+import { actText } from "./skill-words";
 
 export interface Teaching {
   phrase: string;
@@ -137,8 +138,12 @@ export function stepOf(raw: string, known: Known): Step {
   return { kind: "line", text: said, ...more };
 }
 
-/** A step in words of `lang`, as Settings lists it and she reads it back; `stepOf` reads it again. */
+/**
+ * A step in words of `lang`, as Settings lists it and she reads it back; `stepOf` reads it again,
+ * but for a step on the computer (ADR 0833), which is said and never read back.
+ */
 export function stepText(step: Step, lang: Language): string {
+  if (step.kind === "act") return actText(step, lang);
   const { name } = step.kind === "line" ? { name: "" } : step;
   const routine: Record<Language, string> = {
     ko: `${name} 실행`,

@@ -399,6 +399,42 @@
 }
 .eris-voice-offer .dialog-actions { flex-wrap: wrap; }
 
+/* The card before a skill is kept (ADR 0833): the steps she wrote, a blank's switch beside a value. */
+.eris-skill-card {
+  pointer-events: auto;
+  margin: auto;
+  inline-size: min(32rem, calc(100% - var(--desk-space-4)));
+  max-block-size: 80vh;
+  overflow: auto;
+  color: var(--desk-text);
+}
+.eris-skill-steps {
+  display: grid;
+  gap: var(--desk-space-2);
+  margin: 0;
+  padding-inline-start: var(--desk-space-5);
+}
+.eris-skill-steps li {
+  display: grid;
+  gap: var(--desk-space-1);
+  overflow-wrap: anywhere;
+}
+.eris-skill-blank {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.eris-skill-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+.eris-skill-note { margin: 0; color: var(--desk-text-muted); }
+.eris-skill-note:empty { display: none; }
+
 .eris-helpers-panel {
   pointer-events: auto;
   margin: auto;

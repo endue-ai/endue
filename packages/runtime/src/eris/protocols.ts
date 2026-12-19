@@ -3,7 +3,9 @@
  * the desk setting `desk.eris.protocols` on this computer. A step is a line for Eris (a spoken
  * command runs through her short-line path with no brain), a routine, or a task for an agent; any
  * step may go on when it fails. This reads what the setting holds, finds the phrase a line says,
- * and finds "<routine name> 실행" and its like. It touches no bridge.
+ * and finds "<routine name> 실행" and its like. It touches no bridge. A skill (ADR 0833) is a
+ * protocol of steps on the computer (`act`), learned from one demonstration or from a way of
+ * Eris's own that worked, with blanks for the values that change each time.
  */
 
 export const PROTOCOLS = "desk.eris.protocols";
@@ -12,19 +14,56 @@ export const VOICE_KNOWS = "desk.voice.knows";
 export const MAX_PHRASES = 50;
 export const MAX_STEPS = 16;
 export const MAX_PHRASE = 60;
+/** A skill's steps on the computer (ADR 0833): as many as computer.steps.run takes. */
+export const MAX_ACTS = 50;
 const MAX_TEXT = 2000;
+
+/** What a step on the computer does (`ComputerStepAct`). */
+export type Act = "open" | "press" | "set" | "keys";
+const ACTS: readonly Act[] = ["open", "press", "set", "keys"];
+
+/**
+ * A step on the computer (ADR 0833), as computer.steps.run takes it: its app by bundle id and
+ * name, its element by role and title, never a point. `blank` names the blank whose value fills
+ * `value` each time it runs; `value` is then the one shown.
+ */
+export interface ActStep {
+  kind: "act";
+  act: Act;
+  app: string;
+  name: string;
+  role?: string;
+  title?: string;
+  value?: string;
+  keys?: string[];
+  blank?: string;
+}
 
 export type Step = (
   | { kind: "line"; text: string }
   | { kind: "routine"; id: string; name: string }
   | { kind: "agent"; source: "local" | "endue"; agent: string; name: string; task: string }
+  | ActStep
 ) & { goOn?: boolean };
+
+/** What a blank holds: a date and a week fill themselves from today; the rest are asked. */
+export type BlankKind = "date" | "week" | "number" | "amount" | "text";
+const BLANK_KINDS: readonly BlankKind[] = ["date", "week", "number", "amount", "text"];
+
+/** A value that changes each time a skill runs (ADR 0833): its name, kind and the value shown. */
+export interface Blank {
+  name: string;
+  kind: BlankKind;
+  example: string;
+}
 
 export interface Protocol {
   phrase: string;
   steps: Step[];
   /** The person let it win over a built-in command or a shortcut phrase that says the same. */
   wins?: boolean;
+  /** A skill's blanks (ADR 0833). */
+  blanks?: Blank[];
 }
 
 const text = (value: unknown, max = MAX_TEXT) =>
@@ -42,6 +81,7 @@ function stepOf(raw: unknown): Step | undefined {
     const [id, name] = [text(r.id, 200), text(r.name, 200)];
     return id && name ? { kind: "routine", id, name, ...goOn } : undefined;
   }
+  if (r.kind === "act") return actOf(r, goOn);
   if (r.kind === "agent" && (r.source === "local" || r.source === "endue")) {
     const [agent, name, task] = [text(r.agent, 128), text(r.name, 200), text(r.task)];
     return agent && name && task
@@ -49,6 +89,46 @@ function stepOf(raw: unknown): Step | undefined {
       : undefined;
   }
   return undefined;
+}
+
+/** A step on the computer, well formed, or undefined. */
+function actOf(r: Record<string, unknown>, goOn: { goOn?: boolean }): ActStep | undefined {
+  const act = ACTS.find((a) => a === r.act);
+  const [app, name] = [text(r.app, 255), text(r.name, 200)];
+  if (!act || !app || !name) return undefined;
+  const role = text(r.role, 64);
+  const title = text(r.title, 500);
+  const blank = text(r.blank, 40);
+  const value = typeof r.value === "string" && r.value.length <= MAX_TEXT ? r.value : undefined;
+  const keys = Array.isArray(r.keys)
+    ? r.keys.filter((k): k is string => typeof k === "string" && !!k.trim() && k.length <= 64)
+    : [];
+  return {
+    kind: "act",
+    act,
+    app,
+    name,
+    ...(role ? { role } : {}),
+    ...(title ? { title } : {}),
+    ...(value !== undefined ? { value } : {}),
+    ...(keys.length > 0 ? { keys: keys.slice(0, 16) } : {}),
+    ...(blank ? { blank } : {}),
+    ...goOn,
+  };
+}
+
+/** A skill's blanks that are well formed, each named once. */
+function blanksOf(value: unknown): Blank[] {
+  if (!Array.isArray(value)) return [];
+  const kept: Blank[] = [];
+  for (const raw of value) {
+    const r = (raw ?? {}) as Record<string, unknown>;
+    const name = text(r.name, 40);
+    const kind = BLANK_KINDS.find((k) => k === r.kind);
+    const example = typeof r.example === "string" ? r.example.slice(0, MAX_TEXT) : "";
+    if (name && kind && !kept.some((b) => b.name === name)) kept.push({ name, kind, example });
+  }
+  return kept;
 }
 
 /** What `desk.eris.protocols` holds that is well formed; the rest is left out. */
@@ -60,9 +140,16 @@ export function protocolsOf(value: unknown): Protocol[] {
     const r = (raw ?? {}) as Record<string, unknown>;
     const phrase = text(r.phrase, MAX_PHRASE);
     const steps = Array.isArray(r.steps) ? r.steps.map(stepOf) : [];
-    if (!phrase || steps.length === 0 || steps.length > MAX_STEPS) continue;
+    const most = steps.some((s) => s?.kind === "act") ? MAX_ACTS : MAX_STEPS;
+    if (!phrase || steps.length === 0 || steps.length > most) continue;
     if (steps.some((s) => !s)) continue;
-    kept.push({ phrase, steps: steps as Step[], ...(r.wins === true ? { wins: true } : {}) });
+    const blanks = blanksOf(r.blanks);
+    kept.push({
+      phrase,
+      steps: steps as Step[],
+      ...(r.wins === true ? { wins: true } : {}),
+      ...(blanks.length > 0 ? { blanks } : {}),
+    });
   }
   return kept;
 }

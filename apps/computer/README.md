@@ -30,11 +30,11 @@ stop computer use or change conversations (ADR 0375).
 
 ## Banner and stop
 
-`ui/banner.html` is shown above every app while an agent acts (`computer.activity`), with Stop; the
-stop key is Escape held, or `endue.computer.stop-key`; `stop` and `resume` do the same from the palette.
+`ui/banner.html` is shown above every app while an agent acts (`computer.activity`), with Stop, and while
+Eris watches the person (ADR 0833), with Done; the stop key is Escape held, or `endue.computer.stop-key`.
 
 ## Testing
 
 `pnpm exec vitest run apps/computer`: `tools.test.ts`, `point.test.ts` (a ring by title or frame),
 `focus.test.ts` (where in another app's window a tool worked), `banner*.test.ts` (shown while she
-operates, Stop), `page.test.ts` (OS status, asking, settings, the app list), `approval-card`, `manifest`.
+operates or watches, Stop, Done), `page.test.ts` (OS status, asking, settings, the app list), `approval-card`, `manifest`.

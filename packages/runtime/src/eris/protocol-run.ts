@@ -9,7 +9,9 @@
  * A teaching line ("작업 모드라고 하면 …") is read back and asked about before it is kept, and
  * refused when the phrase clashes with a built-in command, a shortcut phrase or a routine's name,
  * unless the person says theirs wins.
- * "<routine name> 실행" runs that routine. `takeProtocol` answers at once, or leaves the line.
+ * "<routine name> 실행" runs that routine. `takeProtocol` answers at once, or leaves the line,
+ * after a line about watching the person (`skill-take.ts`). A skill's steps on the computer (ADR
+ * 0833) run through `skill-run.ts`, its blanks filled first, and are not said one by one.
  */
 import type { BridgeClient, Language } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
@@ -20,6 +22,8 @@ import { erisText } from "./copy";
 import { admitTask } from "./delegation";
 import { runLine } from "./lines";
 import { progressFor } from "./progress-mount";
+import { skillRun, type SkillRun } from "./skill-run";
+import { takeSkill } from "./skill-take";
 import { keepRun, LISTED, ledgerOf, runRequests } from "./protocol-acts";
 import {
   type Known,
@@ -53,7 +57,7 @@ const takers = new WeakMap<Store, Taker>();
 
 /** Run, teach or start what `line` says: her reply, or undefined at once when it says none. */
 export function takeProtocol(ctx: { store: Store }, line: string): Promise<string> | undefined {
-  return takers.get(ctx.store)?.(line);
+  return takeSkill(ctx, line) ?? takers.get(ctx.store)?.(line);
 }
 
 export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "call">): () => void {
@@ -107,13 +111,17 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
       if (!reply || reply.reason) throw new Error(reply?.reason ?? "failed");
     } else if (step.kind === "routine") {
       await ctx.runtime.commands.run(ROUTINES_RUN, { id: step.id });
-    } else {
+    } else if (step.kind === "agent") {
       const task = { source: step.source, agent: step.agent, task: step.task };
       if ((await admitTask(store, task)) === undefined) throw new Error("no queue");
     }
   };
 
-  const steps = async (p: Protocol, moved: (done: number, words: string, step: Step) => void) => {
+  const steps = async (
+    p: Protocol,
+    moved: (done: number, words: string, step: Step) => void,
+    skill: SkillRun,
+  ) => {
     const started = halts;
     const count = p.steps.length;
     const phrase = p.phrase;
@@ -127,9 +135,10 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
       if (step.kind === "line" && critical(step.text) && !(await confirm(p, n, step)))
         return ctx.eris.say(t("protocol.declined", { phrase, n, count, done: i }));
       moved(i, words, step);
-      ctx.eris.say(t("protocol.step", { phrase, n, count, step: words }));
+      // A skill's steps on the computer take a moment each: only its start and end are said.
+      if (step.kind !== "act") ctx.eris.say(t("protocol.step", { phrase, n, count, step: words }));
       try {
-        await runStep(step);
+        await (step.kind === "act" ? skill.act(p, i, step) : runStep(step));
       } catch {
         if (!step.goOn)
           return ctx.eris.say(t("protocol.failed", { phrase, n, count, step: words, done: i }));
@@ -145,16 +154,24 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
    * Run `p`, followed on her progress board so "how far along?" names its count (ADR 0670), and
    * kept with the requests it made so "되돌려" takes the run back as one (issue 1395).
    */
-  const run = async (p: Protocol) => {
+  const run = async (kept: Protocol) => {
     runs += 1;
+    const skill = skillRun(ctx, core, `skill-${runs}`);
+    const p = kept.steps.some((s) => s.kind === "act") ? await skill.prepare(kept) : kept;
+    if (!p) return;
     const seen = { id: `protocol:${runs}`, phrase: p.phrase, total: p.steps.length };
     const names: string[] = [];
     const before = await ledger();
     try {
-      await steps(p, (done, words, step) => {
-        if (step.kind !== "agent") names.push(step.kind === "line" ? step.text : step.name);
-        progressFor(store)?.protocol({ ...seen, done, step: words });
-      });
+      await steps(
+        p,
+        (done, words, step) => {
+          if (step.kind === "line" || step.kind === "routine")
+            names.push(step.kind === "line" ? step.text : step.name);
+          progressFor(store)?.protocol({ ...seen, done, step: words });
+        },
+        skill,
+      );
     } finally {
       progressFor(store)?.protocol({ ...seen, done: seen.total, ended: true });
     }

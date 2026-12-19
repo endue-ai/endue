@@ -29,6 +29,7 @@ import { mountMarks } from "../eris/marks";
 import { mountOutside } from "../eris/outside-threads";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
+import { mountSkills } from "../eris/skills";
 import { mountSetupGuide } from "../eris/setup-guide";
 import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
@@ -374,6 +375,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountAsks(ctx, options.core),
     // The person's phrases for runs of steps, taught in words or in Settings (ADR 0622).
     mountProtocols(ctx, options.core),
+    // Skills: a task shown once ("watch this"), or a way of hers that worked, kept (ADR 0833).
+    mountSkills(modeLayer, ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
     // Apps and sketches she makes with the desk's own tools, whatever brain answers (ADR 0807).
