@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "Untertitel für diesen Anruf oder dieses Video",
+  "subtitles.stopTitle": "Untertitel beenden",
+  "subtitles.ask": "Für die Untertitel höre ich den Ton des Anrufs oder Videos, nur auf diesem Mac. Beim ersten Mal fragt auch macOS. Soll ich?",
+  "subtitles.on": "Die Untertitel für {app} sind an.",
+  "subtitles.onAny": "Die Untertitel sind an.",
+  "subtitles.none": "Gerade gibt es keinen Anruf und kein Video, das ich hören kann. Hol es nach vorn und frag noch einmal.",
+  "subtitles.unsupported": "Untertitel brauchen macOS 14.2 oder neuer.",
+  "subtitles.unheard": "Dieser Mac kann {lang} nicht auf dem Gerät erkennen.",
+  "subtitles.refused": "Die Spracherkennung ist für endue aus. Sie lässt sich in den Systemeinstellungen unter Datenschutz & Sicherheit einschalten.",
+  "subtitles.failed": "Die Untertitel sind nicht gestartet.",
+  "subtitles.silent": "Ich höre nichts von {app}. Wenn es Ton abspielt, erlaube endue unter Bildschirm- & Systemaudioaufnahme in Datenschutz & Sicherheit.",
+  "subtitles.off": "Die Untertitel sind aus.",
+  "subtitles.summaryOf": "{app}: Zusammenfassung",
+  "subtitles.summary": "Zusammenfassung des Anrufs",
+  "subtitles.decisions": "Entscheidungen",
+  "subtitles.todos": "Aufgaben",
+  "subtitles.ready": "Die Zusammenfassung des Anrufs liegt neben mir.",
+  "subtitles.todoAsk": "Soll ich die Aufgaben aus dem Anruf in Erinnerungen eintragen? Es sind {count}.",
+  "subtitles.saved": "Die Aufgaben stehen in Erinnerungen.",
+  "subtitles.notSaved": "Ich konnte die Aufgaben nicht in Erinnerungen eintragen."
+}

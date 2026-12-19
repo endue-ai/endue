@@ -81,5 +81,11 @@
   "hud.progress": "How far along",
   "hud.marks": "Marks on the screen",
   "hud.marksCount": "{count} marks on the screen",
-  "hud.unmark": "Clear"
+  "hud.unmark": "Clear",
+  "hud.subtitles": "Subtitles",
+  "hud.subtitlesOf": "Subtitles · {app}",
+  "hud.asked": "Question",
+  "hud.askedYou": "Asks you",
+  "hud.you": "You",
+  "hud.translating": "Translating"
 }

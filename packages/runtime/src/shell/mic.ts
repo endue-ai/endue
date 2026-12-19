@@ -24,7 +24,8 @@ export function watchMic(ctx: ShellCtx, changed: () => void): MicWatch {
   let now: readonly CaptureInForce[] = [];
   let watching = false;
   const off = ctx.bridge.audio?.captures?.((captures) => {
-    now = captures;
+    // One app's sound for subtitles is not the microphone (ADR 0832): the microphone stays theirs.
+    now = captures.filter((c) => c.source !== "app");
     if (watching) changed();
   });
   watching = true;

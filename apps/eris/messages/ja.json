@@ -81,5 +81,11 @@
   "hud.progress": "進み具合",
   "hud.marks": "画面の印",
   "hud.marksCount": "画面に印が {count} 個",
-  "hud.unmark": "消す"
+  "hud.unmark": "消す",
+  "hud.subtitles": "字幕",
+  "hud.subtitlesOf": "字幕 · {app}",
+  "hud.asked": "質問",
+  "hud.askedYou": "あなたへの質問",
+  "hud.you": "自分",
+  "hud.translating": "翻訳中"
 }

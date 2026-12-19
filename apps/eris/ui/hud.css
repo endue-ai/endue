@@ -140,6 +140,49 @@ body {
   display: none;
 }
 
+/* Live subtitles (ADR 0832): at most two lines, the newest last, in the base size so they read
+   along; the words heard while their translation comes are muted, a question carries its mark and
+   one asked to the person a stronger one, as what needs them. */
+#hud-subtitles {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hud-subtitles[hidden] {
+  display: none;
+}
+
+#hud-subtitles li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  color: var(--desk-text);
+  font-size: var(--desk-text-base);
+}
+
+#hud-subtitles li[data-pending="on"] .words {
+  color: var(--desk-text-muted);
+}
+
+#hud-subtitles .asked,
+#hud-subtitles .who {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-subtitles li[data-asked="you"] .asked {
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-warning-text);
+  background: var(--desk-warning-soft);
+  border-radius: var(--desk-radius-sm);
+}
+
 /* Each choice is the kit's button (.desk-btn), its number before its words. */
 #hud-choices button {
   gap: var(--desk-space-1);

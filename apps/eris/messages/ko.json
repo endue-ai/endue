@@ -81,5 +81,11 @@
   "hud.progress": "진행 상황",
   "hud.marks": "화면 표시",
   "hud.marksCount": "화면에 표시 {count}개",
-  "hud.unmark": "지우기"
+  "hud.unmark": "지우기",
+  "hud.subtitles": "자막",
+  "hud.subtitlesOf": "자막 · {app}",
+  "hud.asked": "질문",
+  "hud.askedYou": "나에게 질문",
+  "hud.you": "나",
+  "hud.translating": "번역 중"
 }

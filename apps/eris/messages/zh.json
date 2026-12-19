@@ -81,5 +81,11 @@
   "hud.progress": "进度",
   "hud.marks": "屏幕标记",
   "hud.marksCount": "屏幕上有 {count} 个标记",
-  "hud.unmark": "清除"
+  "hud.unmark": "清除",
+  "hud.subtitles": "字幕",
+  "hud.subtitlesOf": "字幕 · {app}",
+  "hud.asked": "问题",
+  "hud.askedYou": "问你的",
+  "hud.you": "你",
+  "hud.translating": "正在翻译"
 }

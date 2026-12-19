@@ -4,15 +4,18 @@
 // of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
 // window's time running out, her promises' timers counted down each second with the card of
 // one told while her voice was held (ADR 0650), and how many of her teaching marks stay on the
-// screen with Clear (ADR 0787). The desk hands it what to show
+// screen with Clear (ADR 0787), and live subtitles (ADR 0832, `hud-subtitles.js`). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.
 
+import { drawSubtitles } from "./hud-subtitles.js";
+
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[], marks?: number }} View
+ * @typedef {import("./hud-subtitles.js").Subtitles} Subtitles
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[], marks?: number, subtitles?: Subtitles }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -29,6 +32,7 @@ const RINGS = [
   "timer",
   "due",
   "marks",
+  "subtitles",
 ];
 /** A press becomes a drag once the pointer moved this far, in CSS pixels. */
 const SLOP = 4;
@@ -99,6 +103,7 @@ export function mountHud(doc, send, words, options = {}) {
   const timers = pick("hud-timers");
   const marks = pick("hud-marks");
   const unmark = pick("hud-unmark");
+  const subtitles = pick("hud-subtitles");
   /** @type {View | null} */
   let view = null;
   /** @type {(() => void) | null} */
@@ -160,11 +165,14 @@ export function mountHud(doc, send, words, options = {}) {
     if (!view) {
       showFollow(0);
       showTimers([]);
+      drawSubtitles(doc, subtitles, undefined, words.t);
       return;
     }
     const ring = RINGS.includes(view.ring) ? view.ring : "done";
     root.dataset.ring = ring;
-    state.textContent = words.t(`hud.${ring}`);
+    const app = ring === "subtitles" ? view.subtitles?.app : undefined;
+    state.textContent = app ? words.t("hud.subtitlesOf", { app }) : words.t(`hud.${ring}`);
+    drawSubtitles(doc, subtitles, view.subtitles, words.t);
     heard.textContent = view.heard;
     heard.hidden = !view.heard;
     line.replaceChildren(

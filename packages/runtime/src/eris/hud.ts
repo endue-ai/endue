@@ -10,9 +10,12 @@
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
  * under her line (JV-25, ADR 0670). While her teaching marks stay on the screen it shows how many,
  * with Clear (ADR 0787), as her promises do. When she answers on the screen only (ADR 0788) her
- * line stays as long as it takes to read, `READING_MS` a character (under 10 s). The shell draws it, keeps it out
+ * line stays as long as it takes to read, `READING_MS` a character (under 10 s). Live subtitles
+ * (ADR 0832) show on it too, with Listening off as well, while they run: the shell then stands it
+ * under the window of the app they hear. The shell draws it, keeps it out
  * of the desk's way (hidden while the desk has the focus) and remembers where the person put it.
  */
+import type { HudSubtitles } from "./hud-subtitles";
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
 
@@ -30,7 +33,9 @@ export const READING_MS = 70;
 const MAX_CHOICES = 6;
 const MAX_LINE = 140;
 
-export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due" | "marks";
+/** What her ring says; `subtitles`, live subtitles alone (ADR 0832). */
+export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due" | Rest;
+type Rest = "marks" | "subtitles";
 
 /** A timer the page counts down: its name, when it ends and its length (ms). */
 export interface HudTimerView {
@@ -54,7 +59,10 @@ export interface HudView {
   progress?: { text: string; percent?: number };
   timers?: HudTimerView[];
   marks?: number;
+  subtitles?: HudSubtitles;
 }
+
+export type { HudSubtitleLine, HudSubtitles } from "./hud-subtitles";
 
 /** Her promises, as the HUD reads them (`promise/hub.ts`). */
 export interface HudPromises {
@@ -126,6 +134,7 @@ export class Hud {
   #timer: (() => void) | undefined;
   #cardTimer: (() => void) | undefined;
   #card = "";
+  #subtitles: HudSubtitles | undefined;
   readonly #off: (() => void) | undefined;
 
   constructor(deps: HudDeps) {
@@ -225,6 +234,13 @@ export class Hud {
     this.#push();
   }
 
+  /** Live subtitles now, or null once they end or hide (ADR 0832); new ones open a closed HUD. */
+  subtitles(view: HudSubtitles | null): void {
+    if (view && !this.#subtitles) this.#closed = false;
+    this.#subtitles = view ?? undefined;
+    this.#push();
+  }
+
   /** Her promises changed: a timer started or ended, or a card came, which opens a closed HUD. */
   promises(): void {
     const { clock, promises } = this.#deps;
@@ -251,15 +267,18 @@ export class Hud {
       : [];
     const card = shown ? promises.card(clock.now()) : undefined;
     const marks = this.#deps.allowed?.() === true ? (this.#deps.marks?.() ?? 0) : 0;
+    const subtitles = this.#subtitles;
     const extra = {
       ...(timers.length > 0 ? { timers } : {}),
       ...(marks > 0 ? { marks } : {}),
+      ...(subtitles ? { subtitles } : {}),
     };
     const turn = this.#turn();
     if (turn) return { ...turn, ...extra };
-    if (timers.length === 0 && !card && marks === 0) return null;
+    if (timers.length === 0 && !card && marks === 0 && !subtitles) return null;
+    const rest = timers.length > 0 ? "timer" : marks > 0 ? "marks" : "subtitles";
     return {
-      ring: card ? "due" : timers.length > 0 ? "timer" : "marks",
+      ring: card ? "due" : rest,
       heard: "",
       line: card ? oneLine(card.line) : "",
       follow: 0,

@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "Sous-titres pour cet appel ou cette vidéo",
+  "subtitles.stopTitle": "Arrêter les sous-titres",
+  "subtitles.ask": "Pour afficher les sous-titres, j'écoute le son de l'appel ou de la vidéo, sur ce Mac seulement. La première fois, macOS le demande aussi. Je commence ?",
+  "subtitles.on": "Les sous-titres sont activés pour {app}.",
+  "subtitles.onAny": "Les sous-titres sont activés.",
+  "subtitles.none": "Aucun appel ni vidéo à écouter pour l'instant. Mettez-le au premier plan et redemandez.",
+  "subtitles.unsupported": "Les sous-titres demandent macOS 14.2 ou plus récent.",
+  "subtitles.unheard": "Ce Mac ne sait pas reconnaître {lang} sur l'appareil.",
+  "subtitles.refused": "La reconnaissance vocale est désactivée pour endue. Elle s'active dans Réglages Système, Confidentialité et sécurité.",
+  "subtitles.failed": "Les sous-titres n'ont pas démarré.",
+  "subtitles.silent": "Je n'entends rien de {app}. S'il joue du son, autorisez endue dans Enregistrement de l'écran et de l'audio système, sous Confidentialité et sécurité.",
+  "subtitles.off": "Les sous-titres sont désactivés.",
+  "subtitles.summaryOf": "{app} : résumé",
+  "subtitles.summary": "Résumé de l'appel",
+  "subtitles.decisions": "Décisions",
+  "subtitles.todos": "À faire",
+  "subtitles.ready": "Le résumé de l'appel est à côté de moi.",
+  "subtitles.todoAsk": "Je mets les tâches de l'appel dans Rappels ? Il y en a {count}.",
+  "subtitles.saved": "Les tâches sont dans Rappels.",
+  "subtitles.notSaved": "Je n'ai pas pu mettre les tâches dans Rappels."
+}

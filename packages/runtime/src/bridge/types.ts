@@ -117,6 +117,8 @@ export interface MicCapture {
 export interface CaptureInForce {
   captureId: string;
   caller: string;
+  /** One app's sound for live subtitles rather than the microphone (ADR 0832). */
+  source?: "microphone" | "app";
 }
 
 /**

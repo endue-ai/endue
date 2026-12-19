@@ -81,5 +81,11 @@
   "hud.progress": "Avancement",
   "hud.marks": "Marques à l’écran",
   "hud.marksCount": "{count} marques à l’écran",
-  "hud.unmark": "Effacer"
+  "hud.unmark": "Effacer",
+  "hud.subtitles": "Sous-titres",
+  "hud.subtitlesOf": "Sous-titres · {app}",
+  "hud.asked": "Question",
+  "hud.askedYou": "Vous demande",
+  "hud.you": "Vous",
+  "hud.translating": "Traduction"
 }

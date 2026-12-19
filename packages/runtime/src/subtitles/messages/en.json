@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "Subtitles for this call or video",
+  "subtitles.stopTitle": "Stop subtitles",
+  "subtitles.ask": "To show you subtitles I'll hear the sound of the call or video, on this Mac only. The first time, macOS asks too. Shall I?",
+  "subtitles.on": "Subtitles are on for {app}.",
+  "subtitles.onAny": "Subtitles are on.",
+  "subtitles.none": "There's no call or video I can hear right now. Bring it to the front and ask again.",
+  "subtitles.unsupported": "Subtitles need macOS 14.2 or later.",
+  "subtitles.unheard": "This Mac can't recognise {lang} on the device.",
+  "subtitles.refused": "Speech recognition is off for endue. It can be turned on in System Settings, Privacy & Security.",
+  "subtitles.failed": "Subtitles didn't start.",
+  "subtitles.silent": "I don't hear anything from {app}. If it is playing, allow endue under Screen & System Audio Recording in Privacy & Security.",
+  "subtitles.off": "Subtitles are off.",
+  "subtitles.summaryOf": "{app}: summary",
+  "subtitles.summary": "Summary of the call",
+  "subtitles.decisions": "Decisions",
+  "subtitles.todos": "To-dos",
+  "subtitles.ready": "The call's summary is beside me.",
+  "subtitles.todoAsk": "Shall I put the call's to-dos into Reminders? There are {count}.",
+  "subtitles.saved": "The to-dos are in Reminders.",
+  "subtitles.notSaved": "I couldn't put the to-dos into Reminders."
+}

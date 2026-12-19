@@ -1,7 +1,8 @@
 /**
  * "할 일에도 넣어줘" (ADR 0650): a promise saved to the OS Reminders as well, through the built-in
  * connector's own save (`desk.reminders.save`, ADR 0481), in the list of the newest open reminder
- * the index holds. Reading the reminders is data:read of tasks, asked of the core once.
+ * the index holds. Reading the reminders is data:read of tasks, asked of the core once. The to-dos
+ * of a call's summary go the same way, all in one save, after the person's yes (ADR 0832).
  */
 import type { BridgeClient, Language, TaskItem } from "@endue-ai/bridge";
 import type { Commands } from "../commands";
@@ -49,6 +50,23 @@ async function listOf(deps: TodoDeps): Promise<string | undefined> {
   const open = tasks.find((t) => t.status === "open") ?? tasks[0];
   const list = (open?.raw as { listId?: unknown } | undefined)?.listId;
   return typeof list === "string" && list ? list : undefined;
+}
+
+/** Save every one of `titles` to the OS Reminders in one batch (ADR 0832); whether they were. */
+export async function saveTodos(deps: TodoDeps, titles: readonly string[]): Promise<boolean> {
+  const changes = titles
+    .map((t) => t.trim())
+    .filter(Boolean)
+    .map((title) => ({ do: "add", title }));
+  if (!deps.commands.has(REMINDERS_SAVE) || changes.length === 0) return false;
+  try {
+    const list = await listOf(deps);
+    if (!list) return false;
+    await deps.commands.run(REMINDERS_SAVE, { list, changes });
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** Save `title` (due at `at`, if given) to the OS Reminders; whether it was saved. */

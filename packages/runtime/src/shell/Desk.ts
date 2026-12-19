@@ -54,6 +54,7 @@ import { createRuntime, type Runtime } from "../runtime";
 import type { StartInfo } from "../start";
 import { appWindows } from "../surface/host";
 import { wakePlaced } from "../surface/placed";
+import { mountSubtitles } from "../subtitles/mount";
 import { mountSurfaces } from "../surface/Surface";
 import { windowDocs } from "../surface/window-docs";
 import type { WindowPages } from "../surface/window-pages";
@@ -343,6 +344,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountDayMorning(ctx),
     // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
     mountPromises(ctx, options.core),
+    // Live subtitles of a call or video for the person, and her summary after (ADR 0832).
+    mountSubtitles(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
     // "Undo that", "redo", "what did you just do?" (JV-19): her last request, as one group.

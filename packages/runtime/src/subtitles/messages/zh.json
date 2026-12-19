@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "为这个通话或视频显示字幕",
+  "subtitles.stopTitle": "关闭字幕",
+  "subtitles.ask": "为了显示字幕，我会只在这台 Mac 上听通话或视频的声音。第一次 macOS 也会询问。要开始吗？",
+  "subtitles.on": "已为 {app} 打开字幕。",
+  "subtitles.onAny": "已打开字幕。",
+  "subtitles.none": "现在没有我能听到的通话或视频。把它放到前面后再说一次。",
+  "subtitles.unsupported": "字幕需要 macOS 14.2 或更高版本。",
+  "subtitles.unheard": "这台 Mac 无法在设备上识别{lang}。",
+  "subtitles.refused": "endue 的语音识别已关闭。可以在系统设置的隐私与安全性中打开。",
+  "subtitles.failed": "字幕没有启动。",
+  "subtitles.silent": "我听不到 {app} 的任何声音。如果它正在播放，请在隐私与安全性的屏幕与系统音频录制中允许 endue。",
+  "subtitles.off": "已关闭字幕。",
+  "subtitles.summaryOf": "{app} 摘要",
+  "subtitles.summary": "通话摘要",
+  "subtitles.decisions": "决定",
+  "subtitles.todos": "待办事项",
+  "subtitles.ready": "通话摘要已放在我旁边。",
+  "subtitles.todoAsk": "要把通话中的待办事项放进提醒事项吗？共 {count} 项。",
+  "subtitles.saved": "待办事项已放进提醒事项。",
+  "subtitles.notSaved": "没能把待办事项放进提醒事项。"
+}

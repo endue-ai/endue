@@ -81,5 +81,11 @@
   "hud.progress": "Fortschritt",
   "hud.marks": "Markierungen",
   "hud.marksCount": "{count} Markierungen auf dem Bildschirm",
-  "hud.unmark": "Löschen"
+  "hud.unmark": "Löschen",
+  "hud.subtitles": "Untertitel",
+  "hud.subtitlesOf": "Untertitel · {app}",
+  "hud.asked": "Frage",
+  "hud.askedYou": "Fragt dich",
+  "hud.you": "Du",
+  "hud.translating": "Wird übersetzt"
 }

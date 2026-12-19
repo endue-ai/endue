@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "이 통화나 영상에 자막 켜기",
+  "subtitles.stopTitle": "자막 끄기",
+  "subtitles.ask": "자막을 보여 드리려면 통화나 영상의 소리를 이 Mac 안에서만 들을게요. 처음 한 번은 macOS도 물어봐요. 시작할까요?",
+  "subtitles.on": "{app} 자막을 켰어요.",
+  "subtitles.onAny": "자막을 켰어요.",
+  "subtitles.none": "지금 들을 수 있는 통화나 영상이 없어요. 앞으로 가져온 뒤 다시 말해 주세요.",
+  "subtitles.unsupported": "자막은 macOS 14.2 이상에서 쓸 수 있어요.",
+  "subtitles.unheard": "이 Mac은 {lang}를 기기 안에서 알아듣지 못해요.",
+  "subtitles.refused": "endue의 음성 인식이 꺼져 있어요. 시스템 설정의 개인정보 보호 및 보안에서 켤 수 있어요.",
+  "subtitles.failed": "자막을 시작하지 못했어요.",
+  "subtitles.silent": "{app}에서 아무 소리도 들리지 않아요. 소리가 나고 있다면 개인정보 보호 및 보안의 화면 및 시스템 오디오 녹음에서 endue를 허용해 주세요.",
+  "subtitles.off": "자막을 껐어요.",
+  "subtitles.summaryOf": "{app} 요약",
+  "subtitles.summary": "통화 요약",
+  "subtitles.decisions": "결정한 것",
+  "subtitles.todos": "할 일",
+  "subtitles.ready": "통화 요약을 옆에 띄워 뒀어요.",
+  "subtitles.todoAsk": "통화에서 나온 할 일을 미리 알림에 넣을까요? {count}개예요.",
+  "subtitles.saved": "할 일을 미리 알림에 넣었어요.",
+  "subtitles.notSaved": "할 일을 미리 알림에 넣지 못했어요."
+}

@@ -1,0 +1,22 @@
+{
+  "subtitles.title": "この通話や動画に字幕を出す",
+  "subtitles.stopTitle": "字幕を止める",
+  "subtitles.ask": "字幕を出すために、通話や動画の音をこのMacの中だけで聞きます。初回はmacOSも確認します。始めますか?",
+  "subtitles.on": "{app}の字幕をオンにしました。",
+  "subtitles.onAny": "字幕をオンにしました。",
+  "subtitles.none": "いま聞ける通話や動画がありません。前面に出してからもう一度どうぞ。",
+  "subtitles.unsupported": "字幕にはmacOS 14.2以降が必要です。",
+  "subtitles.unheard": "このMacは{lang}をデバイス上で認識できません。",
+  "subtitles.refused": "endueの音声認識がオフです。システム設定のプライバシーとセキュリティでオンにできます。",
+  "subtitles.failed": "字幕を始められませんでした。",
+  "subtitles.silent": "{app}から何も聞こえません。再生中なら、プライバシーとセキュリティの画面とシステムオーディオの録音でendueを許可してください。",
+  "subtitles.off": "字幕をオフにしました。",
+  "subtitles.summaryOf": "{app}の要約",
+  "subtitles.summary": "通話の要約",
+  "subtitles.decisions": "決まったこと",
+  "subtitles.todos": "やること",
+  "subtitles.ready": "通話の要約を横に出しました。",
+  "subtitles.todoAsk": "通話で出たやることをリマインダーに入れますか?{count}件です。",
+  "subtitles.saved": "やることをリマインダーに入れました。",
+  "subtitles.notSaved": "やることをリマインダーに入れられませんでした。"
+}
