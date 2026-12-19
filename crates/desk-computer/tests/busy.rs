@@ -1,4 +1,4 @@
-//! Whether the person is working now (ADR 0826): their own keyboard or pointer input within a
+//! Whether the person is working now (ADR 0830): their own keyboard or pointer input within a
 //! span, the desk's own posted events left out as the hands rule leaves them out (ADR 0784), over
 //! `FakeComputer` on a `FakeClock`.
 

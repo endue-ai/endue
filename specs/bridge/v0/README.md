@@ -979,7 +979,7 @@ frame with a one-line caption, over any app for a few seconds, sent to the runti
 (ADR 0635); with `stay` it is a teaching mark that stays, numbered by its `step`, until
 **computer.point.clear** (event `computer.point.clear`) or the stop takes the marks away (ADR 0787); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
 **.keys**, **computer.ax.perform**, **computer.ax.set** (an element's text, without the keyboard, also in a window
-behind the person's, ADR 0826), **computer.apps.launch**, **.activate**, **.hide** and **.quit**, **computer.do**, and
+behind the person's, ADR 0830), **computer.apps.launch**, **.activate**, **.hide** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything
 but macOS today), every call is `unsupported`. A scope's `apps` (bundle ids) limit a call to those apps:
@@ -997,7 +997,7 @@ the `perm:manage` holders and the holders of `computer:see` without apps, for th
 an app that is not in front. While the person works (their own input in the last 5 s), an agent's click, typing or
 keys waits for a card that borrows their mouse and keyboard, whatever the task allows; a yes lends them to that agent
 until 20 s pass without one. An agent's act in an app behind sends the runtime alone `computer.behind`, with a
-picture of that window while it is covered (ADR 0826).
+picture of that window while it is covered (ADR 0830).
 **computer.verbs** lists the verbs an app answers to (its connector's and the general ladder's, from
 the built-in connectors and those apps bring in `contributes.computerVerbs`), each with its tier, whether
 it needs what it is about, and its kinds of path; **computer.do** runs one down its ladder as a spoken

@@ -8,7 +8,7 @@ import { createTools, PREFIX, TOOLS } from "./tools.js";
 
 const STOP = `${PREFIX}stop`;
 const RESUME = `${PREFIX}resume`;
-/** The undo of fill (ADR 0826): the desk's undo stack runs it; an agent's call is its own act. */
+/** The undo of fill (ADR 0830): the desk's undo stack runs it; an agent's call is its own act. */
 const UNFILL = `${PREFIX}unfill`;
 const TITLES = {
   look: "Computer: Look at the screen",

@@ -162,7 +162,7 @@ impl Core {
                     ApprovalAction::ComputerInputMove | ApprovalAction::ComputerInputScroll
                 );
             // While the person works, the pointer and the keys are theirs: an act that would take
-            // them borrows them on a card of its own, whatever the task allows (ADR 0826).
+            // them borrows them on a card of its own, whatever the task allows (ADR 0830).
             let borrows = posts(&act.actions) && self.borrows(&control, &acting.agent);
             let borrowing = format!("{BORROW}: {summary}");
             if borrows || !harmless {

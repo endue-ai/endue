@@ -1,4 +1,4 @@
-//! Working behind the person (ADR 0826). While the person works (their own keyboard or pointer
+//! Working behind the person (ADR 0830). While the person works (their own keyboard or pointer
 //! input within `WORKING`, the desk's own events left out as ADR 0784 leaves them out), an agent's
 //! act that would take the pointer or the keys asks first, on a card that borrows them, whatever
 //! the task allows; a yes lends them to that agent until `LEND` passes without one of its posted
