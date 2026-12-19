@@ -159,6 +159,11 @@ body {
   color: var(--desk-text-muted);
 }
 
+/* Under the parts: the apps without a tile are found by their name. */
+.more {
+  margin: 0;
+}
+
 .hint {
   margin: 0;
   text-align: center;

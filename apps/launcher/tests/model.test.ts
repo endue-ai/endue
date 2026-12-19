@@ -1,17 +1,22 @@
 // What the launcher lists and in which order (ui/model.js).
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { AppInfo } from "../../../packages/bridge/src/index";
 import {
+  DAILY,
   initialsOf,
   KEPT,
-  kindOf,
   matching,
   moved,
   opened,
   parts,
+  placeOf,
   RECENT,
   recent,
+  TYPED,
   tiles,
+  unlisted,
 } from "../ui/model.js";
 
 const ui = (id: string, name: string, placement?: string, more: Partial<AppInfo> = {}) =>
@@ -62,18 +67,51 @@ describe("the launcher's tiles", () => {
     expect(matching(named, "메").map((t) => t.id)).toEqual(["endue.notes"]);
   });
 
-  it("stand in parts by what the apps are for, every day first and other apps last", () => {
-    const more = [...apps, ui("example.weather", "Weather", "center", { builtIn: false })];
+  it("stand in two parts, every day first, and an app something else opens has no tile", () => {
+    const more = [
+      ...apps,
+      ui("endue.sheets", "Sheets", "center"),
+      ui("endue.system", "System", "center"),
+      ui("endue.docker", "Docker", "center"),
+      ui("example.weather", "Weather", "center", { builtIn: false }),
+    ];
     const shown = parts(tiles(more));
-    expect(shown.map((p) => p.kind)).toEqual(["daily", "dev", "agents", "other"]);
+    expect(shown.map((p) => p.kind)).toEqual(["daily", "other"]);
     expect(shown.map((p) => p.tiles.map((t) => t.name))).toEqual([
-      ["Browser", "Notes"],
-      ["Git", "Terminal"],
-      ["Eris"],
-      ["Weather"],
+      ["Browser", "Git", "Notes", "Terminal"],
+      ["Docker", "Eris", "Weather"],
     ]);
-    expect(kindOf("example.weather")).toBe("other");
-    expect(kindOf("endue.system")).toBe("system");
+    expect(placeOf("endue.sheets")).toBe("typed");
+    expect(placeOf("endue.system")).toBe("typed");
+    // An app neither list names still shows: one of the desk's own, or a community app.
+    expect(placeOf("endue.docker")).toBe("other");
+    expect(placeOf("example.weather")).toBe("other");
+  });
+
+  it("are found by what is typed, the ones without a tile too", () => {
+    const more = tiles([...apps, ui("endue.sheets", "Sheets", "center")]);
+    expect(parts(more).flatMap((p) => p.tiles.map((t) => t.id))).not.toContain("endue.sheets");
+    expect(matching(more, "she").map((t) => t.id)).toEqual(["endue.sheets"]);
+    expect(matching(more, "endue.sh").map((t) => t.id)).toEqual(["endue.sheets"]);
+  });
+
+  it("count the apps that have no tile", () => {
+    expect(unlisted(all)).toBe(0);
+    const more = [...apps, ui("endue.sheets", "Sheets", "center"), ui("endue.usage", "Usage")];
+    expect(unlisted(tiles(more))).toBe(2);
+  });
+
+  it("name only apps that are built in and open on the desk", () => {
+    const folder = join(import.meta.dirname, "../..");
+    const builtIn = readdirSync(folder)
+      .map((dir) => join(folder, dir, "app.json"))
+      .filter((path) => existsSync(path))
+      .map((path) => JSON.parse(readFileSync(path, "utf8")))
+      .map((manifest) => ui(manifest.id, manifest.name, undefined, { manifest }));
+    const onDesk = tiles(builtIn).map((t) => t.id);
+    for (const id of [...DAILY, ...TYPED]) expect(onDesk, id).toContain(id);
+    // No app is in both lists, and none twice in one.
+    expect(new Set([...DAILY, ...TYPED]).size).toBe(DAILY.length + TYPED.length);
   });
 
   it("are the apps that open on the desk, by name, without the desk's chrome or itself", () => {

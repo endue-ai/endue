@@ -1,7 +1,7 @@
 // The launcher's behaviour: the list from app.list, the Recent row from its own store, what is
 // typed, the selection, and opening an app with desk.apps.open. view.js holds the DOM,
 // main.js the SDK.
-import { matching, moved, opened, parts, recent, tiles } from "./model.js";
+import { matching, moved, opened, parts, recent, tiles, unlisted } from "./model.js";
 
 const KEY = "recent";
 
@@ -19,7 +19,7 @@ const KEY = "recent";
  * @typedef {{ kind: import("./model.js").Kind | "found", tiles: Tile[] }} Shown
  * @typedef {{
  *   draw(state: { recent: Tile[], parts: Shown[], selected: string | undefined,
- *     typed: string }): void,
+ *     typed: string, more: boolean }): void,
  *   status(text: string): void,
  *   failed(text: string | null, retry?: () => void): void,
  *   focus(): void,
@@ -73,8 +73,8 @@ export function createLauncher(desk, view) {
   };
 
   /**
-   * The tiles in the order the arrows walk them: the Recent row, then the grid's parts by what the
-   * apps are for; what was typed finds them in one list instead.
+   * The tiles in the order the arrows walk them: the Recent row, then the grid's parts; what was
+   * typed finds every app, the ones without a tile too, in one list instead (ADR 0829).
    */
   const walk = () => {
     const searching = typed.trim() !== "";
@@ -87,7 +87,9 @@ export function createLauncher(desk, view) {
   function draw() {
     const { first, shown, order } = walk();
     if (!order.some((t) => t.id === selected)) selected = order[0]?.id;
-    view.draw({ recent: first, parts: shown, selected, typed });
+    // Some apps have no tile: the page says a name finds them, while nothing is typed.
+    const more = typed.trim() === "" && unlisted(all) > 0;
+    view.draw({ recent: first, parts: shown, selected, typed, more });
   }
 
   async function open() {

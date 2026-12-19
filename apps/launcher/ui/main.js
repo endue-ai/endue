@@ -1,6 +1,6 @@
-// Launcher: a grid of every app that opens on the desk, over the whole app. The public SDK and
-// bridge API only, as a community app would. launcher.js holds the behaviour, model.js what is
-// listed and in which order, view.js the DOM.
+// Launcher: a grid of the apps a person opens by hand and a field that finds every app that opens
+// on the desk, over the whole app. The public SDK and bridge API only, as a community app would.
+// launcher.js holds the behaviour, model.js what is listed and in which order, view.js the DOM.
 import { defineUiApp } from "@endue-ai/app-sdk";
 // The desk's elements (`<desk-icon>` in the tiles) and its icon set.
 import { hasIcon } from "@endue-ai/ui";
