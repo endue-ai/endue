@@ -378,7 +378,7 @@
   "surface.endue.condModel": "モデル",
   "surface.endue.condModelDefault": "{model} · 既定",
   "surface.endue.condEnvironment": "ワークスペース",
-  "surface.endue.condWorkspace": "Computer",
+  "surface.endue.condWorkspace": "コンピューター",
   "surface.endue.condChrome": "Chrome",
   "surface.endue.condDevice": "作業デバイス",
   "surface.endue.condDeviceAuto": "自動",

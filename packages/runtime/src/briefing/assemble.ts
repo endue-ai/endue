@@ -20,10 +20,11 @@ import {
   ENTRIES,
   endedEntry,
   eventEntry,
-  listText,
+  folded,
   mailEntry,
   runningEntry,
   senderOf,
+  someText,
   timeText,
   upcomingEntry,
   whenText,
@@ -69,15 +70,19 @@ const endedPart = (facts: Facts): Said => {
   const { lang } = facts;
   const night = facts.kind === "morning";
   const label = briefingText(lang, night ? "label.overnight" : "label.today");
-  const entries = facts.ended.slice(0, ENTRIES).map((run) => endedEntry(lang, run));
+  const entries = folded(facts.ended, (run) => JSON.stringify([run.state, run.name]))
+    .slice(0, ENTRIES)
+    .map(({ item, count }) => endedEntry(lang, item, count));
   const done = facts.ended.filter((run) => run.state === "done").length;
   const failed = facts.ended.length - done;
   if (facts.ended.length === 0)
     return { part: "overnight", label, line: briefingText(lang, "ended.none"), entries };
   const span = briefingText(lang, night ? "span.night" : "span.day");
   const runs = (count: number) => briefingText(lang, "runs.count", { count });
-  const sentence =
-    done > 0 && failed > 0
+  const all = facts.ended.length;
+  const sentence = facts.endedMore
+    ? briefingText(lang, "ended.many", { span, count: all })
+    : done > 0 && failed > 0
       ? briefingText(lang, "ended.both", { span, done: runs(done), failed, count: done })
       : done > 0
         ? briefingText(lang, "ended.done", { span, done: runs(done), count: done })
@@ -200,12 +205,21 @@ const tonightPart = (facts: Facts): Said => {
   const label = briefingText(lang, "label.tonight");
   const entries = [
     ...facts.tonight.map((r) => upcomingEntry(lang, r)),
-    ...facts.running.map((name) => runningEntry(lang, name)),
+    ...folded(facts.running, (name) => name).map(({ item, count }) =>
+      runningEntry(lang, item, count),
+    ),
   ].slice(0, ENTRIES);
-  const routines = facts.tonight.slice(0, 2).map((r) => `‘${r.name}’ (${timeText(lang, r.at)})`);
-  const running = facts.running.slice(0, 2).map((name) => `‘${name}’`);
-  const r = routines.length > 0 ? listText(lang, routines) : "";
-  const g = running.length > 0 ? listText(lang, running) : "";
+  // Two named at most, and how many more: a name that runs twice is named once.
+  const routines = facts.tonight.map((r) => `‘${r.name}’ (${timeText(lang, r.at)})`);
+  const r = routines.length > 0 ? someText(lang, routines, 2) : "";
+  const g =
+    facts.running.length > 0
+      ? someText(
+          lang,
+          facts.running.map((n) => `‘${n}’`),
+          2,
+        )
+      : "";
   const sentence =
     r && g
       ? briefingText(lang, "tonight.both", { routines: r, running: g })

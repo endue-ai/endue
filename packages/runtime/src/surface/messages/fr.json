@@ -378,7 +378,7 @@
   "surface.endue.condModel": "Modèle",
   "surface.endue.condModelDefault": "{model} · par défaut",
   "surface.endue.condEnvironment": "Espace de travail",
-  "surface.endue.condWorkspace": "Computer",
+  "surface.endue.condWorkspace": "Ordinateur",
   "surface.endue.condChrome": "Chrome",
   "surface.endue.condDevice": "Appareil",
   "surface.endue.condDeviceAuto": "Auto",

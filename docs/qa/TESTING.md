@@ -22,6 +22,36 @@ local-codex.spec.ts` and the desk-core `local_agents`, `local_agent_runs`, `loca
 selection. To compare full-frame and damage-only copies under the same motion trace, set
 `DESK_COPY_WHOLE=1` for the full-copy measurement and unset it for the normal gate.
 
+## Odd cases
+
+Every change is tested past the case its task names (AGENTS.md, rule 10). Bugs that reached people
+came from cases no test had: a Codex approval guardian's session listed as work, a count that was a
+query's page size, a card whose long line spilled past its edge, a Korean word broken in two, and a
+run left "running" after its program was closed. Before calling a change done, go down this list and
+add a test for each line that applies, or say in the PR why it does not.
+
+- **Real shapes, not tidy ones.** Fixtures copy what the programs actually write: Claude Code and
+  Codex sessions with harness text (`AGENTS.md` instructions, environment blocks, an approval
+  guardian's history, reviews and sub-agents), a session with no title, a first line past the part
+  read, a line cut mid-write. A new harness text goes into the one shared list
+  (`desk_sessions::is_harness`), with a test that names it.
+- **One rule, one place.** When two modules decide the same thing (what counts as a prompt, which
+  runs are work), make them call one function and test that function; a copy drifts.
+- **Counts and limits.** Zero, one, exactly at a page or limit, one past it, and far past it. A count
+  shown to the person is never a query's `limit`; read on (`reads.queryMany`) or say "more than".
+- **Repeats.** The same name twice in a list, the same run in two places, an event seen again after a
+  restart. A list a person reads names each thing once.
+- **Words on screen.** Long titles, long words and URLs in every card and row: the text is cut or
+  wraps inside its box, never past it (grid and flex children need `minmax(0, 1fr)` or
+  `min-width: 0`). Korean on screen in at least one test: no English the core wrote (errors, titles),
+  particles that fit, and lines that break between words. jsdom has no layout, so a layout rule gets a
+  CSS assertion in a unit test or a check in `just test-e2e`.
+- **Time.** Midnight and the day's edge, a clock that moved, a run quiet for minutes, hours and days,
+  the desk started again with old state on the board.
+- **Failure.** The program or process gone mid-work, a call refused, a file missing or unreadable, the
+  network off, a permission not granted. Each ends in a state the person can read, never one that
+  stays "running" forever.
+
 ## Layers
 
 Space documents use `crates/desk-platform/tests/space_documents.rs` for the eleven HTTP operations, `crates/desk-core/tests/studio/documents.rs` for caller and revision checks, and `just test-e2e documents-in-desk.spec.ts` for the desktop entry, a revision restore and permanent deletion in the local fixture.

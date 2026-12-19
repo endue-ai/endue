@@ -14,8 +14,11 @@
 .eris-briefing[hidden] { display: none; }
 .eris-briefing-title { margin: 0; }
 .eris-briefing-rows { margin: 0; padding: 0; list-style: none; }
+/* One column no wider than the card: a long entry is cut with an ellipsis, never pushes the row
+   (and the card's words) past the card's edge. */
 .eris-briefing-row {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--desk-space-1);
   padding: var(--desk-space-2);
 }
@@ -25,7 +28,12 @@
   font-size: var(--desk-text-xs);
   font-weight: 600;
 }
-.eris-briefing-line { margin: 0; color: var(--desk-text); font-size: var(--desk-text-sm); }
+.eris-briefing-line {
+  margin: 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  overflow-wrap: anywhere;
+}
 .eris-briefing-entries { margin: 0; padding: 0; list-style: none; }
 .eris-briefing-entry {
   overflow: hidden;

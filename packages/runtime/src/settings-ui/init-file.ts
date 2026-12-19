@@ -5,6 +5,7 @@
 import type { BridgeClient } from "@endue-ai/bridge";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { showFailure } from "./failure";
 
 /** Where the app reads init.yaml when init.get names no file (desktop/desk's INIT_FILE under ~). */
 export const INIT_FILE = "~/.desk/init.yaml";
@@ -25,7 +26,7 @@ export function initFileRow(bridge: BridgeClient, language: SettingsLanguage): H
   const reveal = () => {
     alert.hidden = true;
     revealInit(bridge).catch((error: unknown) => {
-      alert.textContent = error instanceof Error ? error.message : String(error);
+      showFailure(alert, language, error);
       alert.hidden = false;
     });
   };

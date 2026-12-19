@@ -21,16 +21,6 @@ const HEAD: u64 = 256 * 1024;
 /// How deep `sessions/` nests (year, month, day).
 const DEPTH: usize = 4;
 
-/// What the user lines Codex writes itself start with; they are not what the person asked.
-const OWN: [&str; 6] = [
-    "<environment_context>",
-    "<user_instructions>",
-    "<permissions",
-    "# AGENTS.md",
-    "<turn_aborted>",
-    "<user_shell_command>",
-];
-
 /// Titles and last activity by session id, from `session_index.jsonl`.
 #[derive(Default, Clone)]
 pub(crate) struct Index {
@@ -91,6 +81,14 @@ pub(super) fn id_of(path: &Path) -> Option<String> {
     is_session_id(id).then(|| id.to_owned())
 }
 
+/// Whether a rollout's `session_meta` payload names a session Codex ran for itself rather than one
+/// the person started: a spawned sub-agent's, an approval guardian's or a review's. Each says so
+/// in `source.subagent`, whatever its shape (`"review"`, `{"other": "guardian"}`, a thread spawn).
+pub(crate) fn harness_run(meta: &Value) -> bool {
+    let source = &meta["source"];
+    !source["subagent"].is_null() || source.as_str() == Some("subagent")
+}
+
 fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession> {
     let id = id_of(path)?;
     let mut session = LocalAgentSession {
@@ -122,9 +120,9 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
     let mut spawned = false;
     let mut last: Option<String> = None;
     lines::head_each(path, head, |line| {
-        // A sub-agent's rollout is counted in its parent's session and listed with none of its own.
-        spawned |= line["type"] == "session_meta"
-            && line["payload"]["source"]["subagent"]["thread_spawn"].is_object();
+        // A rollout Codex ran for itself (a sub-agent's, an approval guardian's, a review's) is
+        // counted in its parent's session and listed with none of its own.
+        spawned |= line["type"] == "session_meta" && harness_run(&line["payload"]);
         read_head(&mut session, &line, &mut meta);
         let at = text(&line, &["timestamp"]).and_then(timestamp);
         last = last.take().max(at);
@@ -202,9 +200,11 @@ pub(super) fn said(payload: &Value, role: &str) -> Option<String> {
         .filter_map(|b| b["text"].as_str())
         .collect();
     let said = words.join("\n");
+    if role == "user" {
+        return super::asked::asked(&said);
+    }
     let said = said.trim();
-    let own = role == "user" && OWN.iter().any(|p| said.starts_with(p));
-    (!said.is_empty() && !own).then(|| said.to_owned())
+    (!said.is_empty()).then(|| said.to_owned())
 }
 
 /// Every turn of the rollout, to `turns`.
@@ -234,6 +234,15 @@ pub(super) fn turns(path: &Path, turns: &mut Turns) -> io::Result<()> {
             turns.push(LocalAgentRole::Tool, &describe(&parsed), Some(name), at);
         }
     })
+}
+
+impl LocalAgents {
+    /// The title Codex keeps for `session` in `session_index.jsonl`, when it keeps one.
+    pub(crate) fn codex_title(&self, session: &str) -> Option<String> {
+        let index = index(self, &self.options.codex_home.join("session_index.jsonl"));
+        let (title, _) = index.titles.get(session)?;
+        Some(title_of(title)).filter(|t| !t.is_empty())
+    }
 }
 
 /// The session index, read again only when it changed.

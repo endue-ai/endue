@@ -613,5 +613,19 @@
   "settingsUi.namesHint": "左のバーのボタンと整列の下に名前を書き、アイコンを見て覚えられるようにします。名前はツールチップにも常に出ます。",
   "settingsUi.namesWeek": "最初の7日間",
   "settingsUi.namesAlways": "常に",
-  "settingsUi.namesOff": "オフ"
+  "settingsUi.namesOff": "オフ",
+  "settingsUi.failure.permission_denied": "この操作を行う権限がありません。",
+  "settingsUi.failure.invalid_params": "この値は使えません。",
+  "settingsUi.failure.not_found": "見つかりません。",
+  "settingsUi.failure.already_exists": "すでに存在します。",
+  "settingsUi.failure.io_error": "ファイルを読み書きできませんでした。",
+  "settingsUi.failure.timeout": "応答に時間がかかりすぎました。",
+  "settingsUi.failure.cancelled": "キャンセルされました。",
+  "settingsUi.failure.unsupported": "ここではサポートされていません。",
+  "settingsUi.failure.invalid_value": "この値は使えません。",
+  "settingsUi.failure.internal": "デスク内部で問題が起きました。",
+  "settingsUi.failure.signed_out": "サインアウトしています。サインインしてからもう一度お試しください。",
+  "settingsUi.failure.offline": "ネットワークに接続されていません。",
+  "settingsUi.failure.forbidden": "この操作は許可されていません。",
+  "settingsUi.failure.other": "完了できませんでした。"
 }

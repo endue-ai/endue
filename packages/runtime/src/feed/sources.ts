@@ -13,6 +13,8 @@ import type { FeedItem, FeedSource } from "./types";
 
 export const SYSTEM_STATE = "endue.system.state";
 const MINUTE = 60_000;
+/** The most unread messages one look at the mail reads. */
+const MAIL_MOST = 1000;
 /** How often each source is looked at. */
 export const EVERY: Record<"calendar" | "mail" | "system", number> = {
   calendar: MINUTE,
@@ -70,14 +72,19 @@ export function watchSources(
   const mail = async () => {
     if (!deps.on("mail") || !(await reads.allowed("message"))) return;
     const now = ctx.wall();
-    const messages = await query<MessageItem>("message", {
-      where: [
-        { field: "unread", op: "eq", value: true },
-        { field: "receivedAt", op: "gt", value: new Date(since).toISOString() },
-      ],
-      sort: [{ field: "receivedAt", dir: "desc" }],
-      limit: 20,
-    });
+    // Every unread message since the last look is read, not its newest page: importance is read
+    // from each one, and the next look starts where this one ended.
+    const { items: messages } = await reads.queryMany<MessageItem>(
+      "message",
+      {
+        where: [
+          { field: "unread", op: "eq", value: true },
+          { field: "receivedAt", op: "gt", value: new Date(since).toISOString() },
+        ],
+        sort: [{ field: "receivedAt", dir: "desc" }],
+      },
+      MAIL_MOST,
+    );
     since = now;
     const vip = deps.vip();
     for (const message of messages) {

@@ -12,9 +12,17 @@ export type AskedKind = "event" | "message";
 export interface Reads {
   /** Whether the person lets Eris read this kind; asked once. */
   allowed(kind: AskedKind): Promise<boolean>;
-  /** The items of `kind` the query finds. */
+  /** The items of `kind` the query finds: its first page. */
   query<T>(kind: ItemKind, query: object): Promise<T[]>;
+  /**
+   * The items of `kind` the query finds, page after page, `most` at most, and whether there were
+   * more: what counts or picks from many reads past a page.
+   */
+  queryMany<T>(kind: ItemKind, query: object, most: number): Promise<{ items: T[]; more: boolean }>;
 }
+
+/** The most items one page of `data.query` holds. */
+export const PAGE_MOST = 500;
 
 type Core = Pick<BridgeClient, "call">;
 const shared = new WeakMap<Core, Reads>();
@@ -47,6 +55,21 @@ export function readsOf(core: Core, lang: () => Language): Reads {
         query: { kinds: [kind], ...query },
       });
       return page.items.filter((item) => item.kind === kind) as T[];
+    },
+    queryMany: async <T>(kind: ItemKind, query: object, most: number) => {
+      const items: T[] = [];
+      let cursor: string | undefined;
+      for (;;) {
+        const limit = Math.min(PAGE_MOST, most + 1 - items.length);
+        const page = await core.call("data.query", {
+          scope: { permission: "data:read", kinds: [kind] },
+          query: { kinds: [kind], ...query, limit, ...(cursor ? { cursor } : {}) },
+        });
+        items.push(...(page.items.filter((item) => item.kind === kind) as T[]));
+        cursor = page.cursor;
+        if (!cursor || items.length > most || page.items.length === 0) break;
+      }
+      return { items: items.slice(0, most), more: items.length > most };
     },
   };
   shared.set(core, reads);

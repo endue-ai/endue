@@ -63,5 +63,7 @@
   "briefing.clear.evening": "今日はまとめることがありません。",
   "briefing.command.show": "Eris: ブリーフィング",
   "briefing.command.find": "Eris: ブリーフィングの場所を探す",
-  "briefing.ask.net": "設定した場所の天気を MET Norway に、その場所を名前で探すことを OpenStreetMap に問い合わせます。送るのは場所の名前と小数点以下2桁の座標だけです。"
+  "briefing.ask.net": "設定した場所の天気を MET Norway に、その場所を名前で探すことを OpenStreetMap に問い合わせます。送るのは場所の名前と小数点以下2桁の座標だけです。",
+  "briefing.ended.many": "{span}{count}件を超える作業が終わりました。",
+  "briefing.list.others": "{list}ほか{count}件"
 }

@@ -26,7 +26,9 @@ checks are green, or when a budget runs out. You never merge.
 2. If the contract says Spec change: yes, edit `specs/` first, run `just codegen`, update the vectors, and
    commit that alone (`feat(specs): ...`).
 3. Write the acceptance tests from the contract and run them: they must fail for the right reason (the
-   behaviour is missing, not a typo). Commit them alone: `test: add acceptance tests for #<N> (red)`.
+   behaviour is missing, not a typo). Add a test for each line of "Odd cases" in `docs/qa/TESTING.md`
+   that applies (real data shapes, limits, repeats, long and Korean text, time, failure), not only the
+   case the issue names. Commit them alone: `test: add acceptance tests for #<N> (red)`.
 4. Implement until `just check && just test` are green. Small commits, Conventional Commits, `git commit -s`.
    Run e2e tests only through `just test-e2e [playwright args]`, for example
    `just test-e2e e2e/eris.spec.ts` or `just test-e2e --update-snapshots` (ADR 0018).

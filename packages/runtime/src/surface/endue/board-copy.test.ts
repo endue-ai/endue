@@ -97,7 +97,7 @@ describe("the Studio board's words (#361)", () => {
     expect(boardWord("ko", "tool", "web_fetch")).toBe("웹 조회");
     expect(boardWord("ko", "tool", "memory")).toBe("메모리");
     expect(boardWord("en", "trait", "self_evolving")).toBe("Self-evolving");
-    expect(boardWord("ko", "trait", "self_config")).toBe("Self Configuration");
+    expect(boardWord("ko", "trait", "self_config")).toBe("자기 설정");
     expect(boardWord("en", "channel", "navertalk")).toBe("NAVER TalkTalk");
     expect(boardWord("ko", "channel", "kakao")).toBe("카카오톡");
     expect(boardWord("ko", "wallpaper", "constellation")).toBe("별자리");

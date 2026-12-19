@@ -55,8 +55,10 @@ export interface Facts {
   events: EventItem[];
   /** Important unread mail, newest first. */
   mail: MessageItem[];
-  /** Runs that ended in the briefing's window. */
+  /** Runs that ended in the briefing's window: work, never one command an agent called. */
   ended: Ended[];
+  /** More runs ended than were read: `ended` holds the newest, and its count is a floor. */
+  endedMore?: boolean;
   waiting: Waiting[];
   /** Evening: routines due before the next morning. */
   tonight: Upcoming[];
