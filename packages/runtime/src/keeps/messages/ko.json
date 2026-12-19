@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "얼마나 잘 일하는지 스스로 센 기록이에요.",
   "keeps.store.closed": "최근 닫은 창",
   "keeps.store.closedHint": "최근 닫은 창이에요. 다시 열 때 써요.",
+  "keeps.store.seen": "화면에 있던 것",
+  "keeps.store.seenHint": "화면 기억하기를 켜 둔 동안 앞에 있던 창의 글자예요. 길어야 7일 보관해요.",
   "keeps.count.facts": "사실 {count}개",
   "keeps.count.lessons": "배운 것 {count}개",
   "keeps.count.episodes": "대화 차례 {count}개",
@@ -72,5 +74,6 @@
   "keeps.count.shortcuts": "단축어 {count}개",
   "keeps.count.protocols": "가르친 말 {count}개",
   "keeps.count.words": "내 단어 {count}개",
-  "keeps.count.timing": "타이밍 메모 {count}개"
+  "keeps.count.timing": "타이밍 메모 {count}개",
+  "keeps.count.seen": "{count}개"
 }

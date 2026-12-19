@@ -7,6 +7,7 @@ import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { THREADS_SETTINGS } from "../eris/threads-settings";
 import { ISLANDS_SETTINGS } from "../islands/settings";
+import { SEEN_SETTINGS } from "../seen/settings";
 import { isSequence } from "../sequences/parse";
 import { EDGE_SETTINGS } from "../shell/edges";
 import { NAME_SETTINGS } from "../shell/names";
@@ -313,6 +314,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
   ...ATTENTION_SETTINGS,
+  // What was on screen (ADR 0834): off until the person turns it on, and the apps kept out.
+  ...SEEN_SETTINGS,
   // How far along she is (ADR 0670): by voice, how often, the percentage.
   ...PROGRESS_SETTINGS,
   // Her check before she says a task is done (ADR 0671).

@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "Her own counts of how well she works.",
   "keeps.store.closed": "Recently closed windows",
   "keeps.store.closedHint": "The windows you closed lately, so she can bring one back.",
+  "keeps.store.seen": "What was on screen",
+  "keeps.store.seenHint": "The words of the windows you had in front while Remember the screen was on, 7 days at most.",
   "keeps.count.facts": {
     "one": "1 fact",
     "other": "{count} facts"
@@ -108,5 +110,9 @@
   "keeps.count.timing": {
     "one": "1 note",
     "other": "{count} notes"
+  },
+  "keeps.count.seen": {
+    "one": "1 moment",
+    "other": "{count} moments"
   }
 }

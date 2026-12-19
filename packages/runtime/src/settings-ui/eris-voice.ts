@@ -6,7 +6,8 @@
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
  * switch here, and a row that puts it back at the top centre. What she sees of the app in front
- * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
+ * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own, and
+ * what was on screen (ADR 0834, `eris-seen.ts`) the switch that keeps it and its forget; her
  * manner (ADR 0616), how she addresses the person, how much she says and whether she answers aloud
  * or in text only (ADR 0788), another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
@@ -50,6 +51,7 @@ import { mountNeedsSettings } from "./eris-needs";
 import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
 import { mountProtocolSettings } from "./eris-protocols";
+import { mountSeenSettings } from "./eris-seen";
 import { mountThreadSettings } from "./eris-threads";
 import { mountVoiceCheckSettings } from "./eris-voice-check";
 import { mountWordSettings } from "./eris-words";
@@ -257,6 +259,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
   });
+  // What was on screen, kept only once the person turns it on (ADR 0834).
+  const screen = mountSeenSettings(settings, commands, language);
   // What she says before she is asked (ADR 0625).
   const feed = mountFeedSettings(settings, language);
   // How she opens the day and closes it (ADR 0626).
@@ -304,6 +308,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("erisSees")),
       h("div", { class: "settings-group-rows" }, seen),
     ),
+    screen.el,
     words.el,
     feed.el,
     briefing.el,
@@ -325,6 +330,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     el,
     dispose: () => {
       off();
+      screen.dispose();
       feed.dispose();
       briefing.dispose();
       promises.dispose();

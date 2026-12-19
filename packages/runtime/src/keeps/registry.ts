@@ -26,7 +26,8 @@ export type KeepId =
   | "promises"
   | "timing"
   | "metrics"
-  | "closed";
+  | "closed"
+  | "seen";
 
 /** Where a store lives, which says how it is read and erased (`read.ts`, `erase.ts`). */
 export type Where =
@@ -38,6 +39,7 @@ export type Where =
   | { kind: "voice" }
   | { kind: "phones" }
   | { kind: "timing" }
+  | { kind: "seen" }
   | { kind: "setting"; key: string }
   | { kind: "metrics" }
   | { kind: "shell" };
@@ -117,6 +119,13 @@ export const KEEPS: readonly Keep[] = [
   { id: "timing", where: { kind: "timing" }, erasers: ["attention.forget"], open: VOICE },
   { id: "metrics", where: { kind: "metrics" }, keys: ["eris-metrics"], open: VOICE },
   { id: "closed", where: { kind: "shell" }, keys: ["closed-windows"], held: true },
+  // What was on screen (ADR 0834): kept only while the person turned it on, 7 days at most.
+  {
+    id: "seen",
+    where: { kind: "seen" },
+    erasers: ["seen.forget"],
+    open: { command: "desk.settings.open", args: { section: "voice", row: "eris-seen" } },
+  },
 ];
 
 /** Shell storage keys that are the desk's own, not about the person, and why. */

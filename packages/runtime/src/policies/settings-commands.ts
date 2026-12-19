@@ -11,6 +11,9 @@ const PROTECTED = new Set([
   "desk.design.markets",
   "desk.eris.answers",
   "desk.eris.approvals",
+  // Only the person turns on what is kept of the screen, or narrows what is left out (ADR 0834).
+  "desk.eris.seen",
+  "desk.eris.seen-skip",
   "desk.eris.send-pause",
   "desk.files.fallback",
   "desk.files.history-max-bytes",

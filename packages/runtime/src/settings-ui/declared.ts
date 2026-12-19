@@ -15,6 +15,7 @@ import { THREADS_SETTINGS } from "../eris/threads-settings";
 import type { PolicyHub } from "../hub";
 import { ISLANDS_SETTINGS } from "../islands/settings";
 import { LANGUAGE_SETTING } from "../policies/language";
+import { SEEN_SETTINGS } from "../seen/settings";
 import { schemaFits } from "../settings";
 import { h } from "../shell/dom";
 import { EDGES } from "../shell/edges";
@@ -73,6 +74,8 @@ const DRAWN = new Set([
   "desk.eris.feed.pace-night",
   "desk.eris.context",
   "desk.eris.context-skip",
+  // Settings › Eris voice's What was on screen (eris-seen.ts, ADR 0834).
+  ...Object.keys(SEEN_SETTINGS),
   // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0666).
   "desk.eris.metrics",
   "desk.eris.address",

@@ -1,0 +1,34 @@
+{
+  "seen.group": "Ce qui était à l'écran",
+  "seen.switch": "Se souvenir de l'écran",
+  "seen.statement": "Désactivé tant que vous ne l'activez pas. Une fois activé, le bureau garde les mots de la fenêtre au premier plan (jamais d'images) avec l'app, la fenêtre et l'heure, sur cet ordinateur seulement, pendant 7 jours. Les gestionnaires de mots de passe, les apps bancaires, les fenêtres de navigation privée, les champs de mot de passe et les apps listées ci-dessous ne sont jamais gardés. Dites « arrête de mémoriser » ou « oublie les dix dernières minutes » à tout moment.",
+  "seen.skip": "Apps jamais gardées",
+  "seen.skipHint": "Identifiants de bundle ou noms d'apps, séparés par des virgules (com.example.Bank, Notes).",
+  "seen.keptTitle": "Gardé maintenant",
+  "seen.kept": {
+    "one": "1 moment gardé",
+    "many": "{count} moments gardés",
+    "other": "{count} moments gardés"
+  },
+  "seen.since": "depuis le {when}",
+  "seen.none": "Rien de gardé",
+  "seen.unavailable": "Cet ordinateur ne peut pas garder ce qui est à l'écran.",
+  "seen.forgetRecent": "Oublier les 10 dernières minutes",
+  "seen.forgetAll": "Tout oublier",
+  "seen.forgetSure": "Vraiment tout oublier",
+  "seen.command.find": "Eris : retrouver ce qui était à l'écran",
+  "seen.command.go": "Eris : revenir à ce qui était à l'écran",
+  "seen.command.forget": "Eris : oublier ce qui était à l'écran",
+  "seen.command.stop": "Arrêter de mémoriser l'écran",
+  "seen.command.status": "Ce qui était à l'écran : ce qui est gardé",
+  "seen.command.settings": "Se souvenir de l'écran : réglages",
+  "seen.said.stopped": "J'ai arrêté de mémoriser l'écran. Ce que j'ai gardé part après 7 jours, ou quand vous me demandez de l'oublier.",
+  "seen.said.wasOff": "Je ne mémorisais pas l'écran.",
+  "seen.said.forgot": {
+    "one": "J'ai oublié ce qui était à l'écran pendant la dernière minute.",
+    "many": "J'ai oublié ce qui était à l'écran pendant les {count} dernières minutes.",
+    "other": "J'ai oublié ce qui était à l'écran pendant les {count} dernières minutes."
+  },
+  "seen.said.forgotAll": "J'ai oublié tout ce qui était à l'écran.",
+  "seen.said.nothing": "Il n'y avait rien de l'écran à oublier."
+}

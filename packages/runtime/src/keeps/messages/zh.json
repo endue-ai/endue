@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "她自己记录的工作表现。",
   "keeps.store.closed": "最近关闭的窗口",
   "keeps.store.closedHint": "你最近关闭的窗口，便于她重新打开。",
+  "keeps.store.seen": "屏幕上出现过的内容",
+  "keeps.store.seenHint": "打开“记住屏幕”期间最前面窗口里的文字，最多保留 7 天。",
   "keeps.count.facts": "{count} 条事实",
   "keeps.count.lessons": "{count} 条学到的内容",
   "keeps.count.episodes": "{count} 轮对话",
@@ -72,5 +74,6 @@
   "keeps.count.shortcuts": "{count} 个快捷指令",
   "keeps.count.protocols": "{count} 个教过的说法",
   "keeps.count.words": "{count} 个你的词语",
-  "keeps.count.timing": "{count} 条时机记录"
+  "keeps.count.timing": "{count} 条时机记录",
+  "keeps.count.seen": "{count} 条"
 }

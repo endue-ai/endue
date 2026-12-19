@@ -51,6 +51,7 @@ import { followLanguage, osLanguage } from "../policies/language";
 import { mountPromises } from "../promise/mount";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
+import { mountSeen } from "../seen/mount";
 import type { StartInfo } from "../start";
 import { appWindows } from "../surface/host";
 import { wakePlaced } from "../surface/placed";
@@ -357,6 +358,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountMetrics(ctx),
     // Everything she keeps about the person, to read and erase (ADR 0667).
     mountKeeps(ctx, options.core),
+    // What was on screen, found, forgotten and gone back to, while the person keeps it (ADR 0834).
+    mountSeen(ctx, options.core),
     // What the system lets her use, for Settings and "뭐 할 수 있어?" (ADR 0643).
     mountAbilities(ctx, options.core),
     // A line that needed a permission that is off: one offer a day to open it (ADR 0644).

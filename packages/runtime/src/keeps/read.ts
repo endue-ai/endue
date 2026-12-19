@@ -1,6 +1,6 @@
 /**
  * How much each store holds and when it was last written (ADR 0667), read through the bridge
- * (memory, what she learned, conversations, hand-offs, phones, her name) and the shell storage. Memory, conversations and hand-offs are read
+ * (memory, what she learned, conversations, hand-offs, phones, her name, what was on screen) and the shell storage. Memory, conversations and hand-offs are read
  * page by page; a store that cannot be read says so and the others still answer.
  */
 import type { BridgeClient } from "@endue-ai/bridge";
@@ -132,6 +132,12 @@ async function timing(core: KeepsCore): Promise<Counted> {
   return { count: notes.length, at: latest(...notes.map((note) => timeOf(note.at))) };
 }
 
+/** What was on screen (ADR 0834): the moments the core keeps, the last one seen latest. */
+async function seen(core: KeepsCore): Promise<Counted> {
+  const status = await core.call("seen.status", {});
+  return { count: status.kept, at: timeOf(status.newest) };
+}
+
 /** Her name's sayings, kept as features in the core's store of the desk (ADR 0503). */
 async function wake(core: KeepsCore): Promise<Counted> {
   const { value } = await core.call("store.get", { key: "audio.wake" });
@@ -170,6 +176,8 @@ function own(ctx: KeepsCtx, core: KeepsCore, where: Keep["where"]): Promise<Coun
       return phones(core);
     case "timing":
       return timing(core);
+    case "seen":
+      return seen(core);
     case "wake":
       return wake(core);
     case "voice":

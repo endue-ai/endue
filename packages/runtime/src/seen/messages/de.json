@@ -1,0 +1,32 @@
+{
+  "seen.group": "Was auf dem Bildschirm war",
+  "seen.switch": "Bildschirm merken",
+  "seen.statement": "Aus, bis Sie es einschalten. Solange es an ist, behält der Desk die Wörter des Fensters im Vordergrund (nie Bilder) mit App, Fenster und Uhrzeit, nur auf diesem Computer, 7 Tage lang. Passwortmanager, Banking-Apps, private Browserfenster, Passwortfelder und die unten genannten Apps werden nie behalten. Sagen Sie jederzeit „hör auf, dir den Bildschirm zu merken“ oder „vergiss die letzten zehn Minuten“.",
+  "seen.skip": "Nie behaltene Apps",
+  "seen.skipHint": "Bundle-IDs oder App-Namen, durch Kommas getrennt (com.example.Bank, Notes).",
+  "seen.keptTitle": "Jetzt behalten",
+  "seen.kept": {
+    "one": "1 Moment behalten",
+    "other": "{count} Momente behalten"
+  },
+  "seen.since": "seit {when}",
+  "seen.none": "Nichts behalten",
+  "seen.unavailable": "Dieser Computer kann nicht behalten, was auf dem Bildschirm ist.",
+  "seen.forgetRecent": "Die letzten 10 Minuten vergessen",
+  "seen.forgetAll": "Alles vergessen",
+  "seen.forgetSure": "Wirklich alles vergessen",
+  "seen.command.find": "Eris: finden, was auf dem Bildschirm war",
+  "seen.command.go": "Eris: zurück zu dem, was auf dem Bildschirm war",
+  "seen.command.forget": "Eris: vergessen, was auf dem Bildschirm war",
+  "seen.command.stop": "Bildschirm nicht mehr merken",
+  "seen.command.status": "Was auf dem Bildschirm war: was behalten ist",
+  "seen.command.settings": "Bildschirm merken: Einstellungen",
+  "seen.said.stopped": "Ich merke mir den Bildschirm nicht mehr. Was ich behalten habe, geht nach 7 Tagen oder wenn Sie mich bitten, es zu vergessen.",
+  "seen.said.wasOff": "Ich habe mir den Bildschirm nicht gemerkt.",
+  "seen.said.forgot": {
+    "one": "Ich habe vergessen, was in der letzten Minute auf dem Bildschirm war.",
+    "other": "Ich habe vergessen, was in den letzten {count} Minuten auf dem Bildschirm war."
+  },
+  "seen.said.forgotAll": "Ich habe alles vergessen, was auf dem Bildschirm war.",
+  "seen.said.nothing": "Vom Bildschirm war nichts zu vergessen."
+}

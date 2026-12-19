@@ -2,12 +2,15 @@
  * Eris's settings the core acts on, written to it as its own once the settings are in and after
  * each change. desk.eris.approvals (ADR 0464): how often her irreversible calls wait for the person,
  * the core's `eris.approvals`. desk.eris.check (ADR 0671): her check before she says a task is
- * done, the core's `eris.check`, which leaves the check out of her turns while it is off. Agents
- * cannot change the approvals (settings-commands.ts).
+ * done, the core's `eris.check`, which leaves the check out of her turns while it is off.
+ * desk.eris.seen and desk.eris.seen-skip (ADR 0834): whether the desk keeps what is on screen, the
+ * core's `eris.seen` and `eris.seen-skip`. Agents cannot change the approvals nor these
+ * (settings-commands.ts).
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import { ERIS_APPROVALS } from "../core/defaults";
 import { CHECK_SETTING } from "../eris/check";
+import { CORE_SEEN, CORE_SEEN_SKIP, SEEN_SETTING, SEEN_SKIP } from "../seen/settings";
 import type { Settings } from "../settings";
 import { mirrorSetting } from "./language";
 
@@ -23,6 +26,9 @@ export function mirrorEris(
   const mirrors = [
     mirrorSetting(settings, bridge, ERIS_APPROVALS, CORE_ERIS_APPROVALS, "important"),
     mirrorSetting(settings, bridge, CHECK_SETTING, CORE_ERIS_CHECK, true),
+    // What was on screen (ADR 0834): the core reads the screen only while this is true.
+    mirrorSetting(settings, bridge, SEEN_SETTING, CORE_SEEN, false),
+    mirrorSetting(settings, bridge, SEEN_SKIP, CORE_SEEN_SKIP, ""),
   ];
   return {
     synced: Promise.all(mirrors.map((mirror) => mirror.synced)).then(() => undefined),

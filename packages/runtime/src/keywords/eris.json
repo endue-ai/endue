@@ -318,5 +318,53 @@
     "zh": ["稍后提醒", "推迟提醒", "过会儿再说"],
     "fr": ["rappelle-moi plus tard", "repousse le rappel", "plus tard"],
     "de": ["später erinnern", "Erinnerung verschieben", "schlummern"]
+  },
+  "desk.eris.seen.find": {
+    "en": ["what was on screen", "where did I see", "that price I saw", "find what I saw"],
+    "ko": ["아까 본 거", "어디서 봤지", "그 가격 어디", "화면에서 본 거 찾아"],
+    "ja": ["さっき見た", "どこで見た", "見た値段"],
+    "zh": ["刚才看到的", "在哪里看到", "看到的价格"],
+    "fr": ["ce que j'ai vu", "où ai-je vu", "le prix que j'ai vu"],
+    "de": ["was ich gesehen habe", "wo habe ich das gesehen", "der Preis, den ich sah"]
+  },
+  "desk.eris.seen.go": {
+    "en": ["take me there", "go back to it", "open that page"],
+    "ko": ["거기로 가 줘", "그 창 열어 줘", "그 페이지 열어"],
+    "ja": ["そこに連れて行って", "そのページを開いて", "その画面に戻して"],
+    "zh": ["带我过去", "打开那个页面", "回到那里"],
+    "fr": ["emmène-moi là", "ouvre cette page", "retourne là-bas"],
+    "de": ["bring mich hin", "öffne die Seite", "zurück dorthin"]
+  },
+  "desk.eris.seen.forget": {
+    "en": ["forget the last ten minutes", "forget what was on screen", "erase screen memory"],
+    "ko": ["최근 10분 잊어", "화면 기억 지워", "본 거 잊어"],
+    "ja": ["直近10分を忘れて", "画面の記憶を消して"],
+    "zh": ["忘掉最近十分钟", "删除屏幕记忆"],
+    "fr": ["oublie les dix dernières minutes", "oublie ce qui était à l'écran"],
+    "de": ["vergiss die letzten zehn Minuten", "Bildschirmgedächtnis löschen"]
+  },
+  "desk.eris.seen.stop": {
+    "en": ["stop remembering", "stop remembering the screen", "turn off screen memory"],
+    "ko": ["기억 그만", "화면 기억 꺼", "화면 기억하지 마"],
+    "ja": ["覚えるのをやめて", "画面を覚えないで"],
+    "zh": ["别再记了", "停止记住屏幕"],
+    "fr": ["arrête de mémoriser", "ne mémorise plus l'écran"],
+    "de": ["hör auf, dir den Bildschirm zu merken", "Bildschirm nicht mehr merken"]
+  },
+  "desk.eris.seen.status": {
+    "en": ["what do you remember of my screen", "screen memory status"],
+    "ko": ["화면 기억 상태", "화면 뭐 기억해"],
+    "ja": ["画面の記憶の状態", "画面をどれだけ覚えてる"],
+    "zh": ["屏幕记忆状态", "记住了多少屏幕"],
+    "fr": ["état de la mémoire de l'écran", "que retiens-tu de l'écran"],
+    "de": ["Status Bildschirm merken", "was merkst du dir vom Bildschirm"]
+  },
+  "desk.eris.seen.settings": {
+    "en": ["screen memory settings", "remember the screen settings", "turn on screen memory"],
+    "ko": ["화면 기억 설정", "화면 기억 켜기"],
+    "ja": ["画面の記憶の設定", "画面を覚えるをオン"],
+    "zh": ["屏幕记忆设置", "打开记住屏幕"],
+    "fr": ["réglages de la mémoire de l'écran", "activer la mémoire de l'écran"],
+    "de": ["Einstellungen Bildschirm merken", "Bildschirm merken einschalten"]
   }
 }

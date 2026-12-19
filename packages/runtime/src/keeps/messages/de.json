@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "Ihre eigenen Zählungen, wie gut sie arbeitet.",
   "keeps.store.closed": "Kürzlich geschlossene Fenster",
   "keeps.store.closedHint": "Die zuletzt geschlossenen Fenster, damit sie eines zurückholt.",
+  "keeps.store.seen": "Was auf dem Bildschirm war",
+  "keeps.store.seenHint": "Die Wörter der Fenster im Vordergrund, solange „Bildschirm merken“ an war, höchstens 7 Tage.",
   "keeps.count.facts": {
     "one": "1 Fakt",
     "other": "{count} Fakten"
@@ -108,5 +110,9 @@
   "keeps.count.timing": {
     "one": "1 Notiz",
     "other": "{count} Notizen"
+  },
+  "keeps.count.seen": {
+    "one": "1 Moment",
+    "other": "{count} Momente"
   }
 }

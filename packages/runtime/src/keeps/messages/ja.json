@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "どれだけうまく働けたかを数えた記録です。",
   "keeps.store.closed": "最近閉じたウィンドウ",
   "keeps.store.closedHint": "最近閉じたウィンドウで、また開くのに使います。",
+  "keeps.store.seen": "画面にあったもの",
+  "keeps.store.seenHint": "画面を覚えるがオンの間、手前にあったウインドウの文字です。最長7日間です。",
   "keeps.count.facts": "事実{count}件",
   "keeps.count.lessons": "学んだこと{count}件",
   "keeps.count.episodes": "やりとり{count}件",
@@ -72,5 +74,6 @@
   "keeps.count.shortcuts": "ショートカット{count}件",
   "keeps.count.protocols": "教えた言葉{count}件",
   "keeps.count.words": "自分の言葉{count}件",
-  "keeps.count.timing": "タイミングのメモ{count}件"
+  "keeps.count.timing": "タイミングのメモ{count}件",
+  "keeps.count.seen": "{count}件"
 }

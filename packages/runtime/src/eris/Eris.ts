@@ -1,4 +1,5 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
+import { seenFirst } from "../seen/mount";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
@@ -183,10 +184,14 @@ export function mountEris(
       return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
     // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
-    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
+    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19), and "기억 그만",
+    // "최근 10분 잊어" (ADR 0834).
     answer: answersFirst(
       ctx,
-      marksFirst(ctx, undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands }))),
+      marksFirst(
+        ctx,
+        seenFirst(ctx, undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands }))),
+      ),
     ),
     hearing: (words) => {
       said.hearing(words);

@@ -61,6 +61,8 @@
   "keeps.store.metricsHint": "Ses propres comptes de la qualité de son travail.",
   "keeps.store.closed": "Fenêtres fermées récemment",
   "keeps.store.closedHint": "Les fenêtres fermées dernièrement, pour qu'elle en rouvre une.",
+  "keeps.store.seen": "Ce qui était à l'écran",
+  "keeps.store.seenHint": "Les mots des fenêtres au premier plan pendant que « Se souvenir de l'écran » était activé, 7 jours au plus.",
   "keeps.count.facts": {
     "one": "1 fait",
     "many": "{count} faits",
@@ -120,5 +122,10 @@
     "one": "1 note",
     "many": "{count} notes",
     "other": "{count} notes"
+  },
+  "keeps.count.seen": {
+    "one": "1 moment",
+    "many": "{count} moments",
+    "other": "{count} moments"
   }
 }
