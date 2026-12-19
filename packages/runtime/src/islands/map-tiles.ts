@@ -1,7 +1,7 @@
 /**
  * The map of her work's islands (ADR 0804), worked out from what the store keeps: the person's
- * own work first, then every island in the order they lie on the canvas, each with its windows
- * to scale in its own region. The person's own work is the free area of the view they came from
+ * own work first, then every island at work in the order they lie on the canvas, then those whose
+ * work ended in that order (ADR 0826), each with its windows to scale in its own region. The person's own work is the free area of the view they came from
  * (or are at), with the windows of the desktop in front that no island holds; an island is the
  * room its windows have, on the desktop it lies on. An island with no window has no region:
  * nowhere to go but its task. Pure.
@@ -69,8 +69,9 @@ export function mapOf(s: DeskState, islands: Island[]): MapTile[] {
   });
   const home: MapTile = { key: HOME_TILE, here: !away, region: view, windows: tiled(theirs, view) };
   const slot = (i: Island) => places[i.line]?.slot ?? Number.POSITIVE_INFINITY;
+  const ended = (i: Island) => (i.group === "ended" ? 1 : 0);
   const rest = [...islands]
-    .sort((a, b) => slot(a) - slot(b) || a.n - b.n)
+    .sort((a, b) => ended(a) - ended(b) || slot(a) - slot(b) || a.n - b.n)
     .map((island): MapTile => {
       const place = places[island.line];
       const here = away?.line === island.line;

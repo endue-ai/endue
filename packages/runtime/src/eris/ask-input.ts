@@ -10,6 +10,7 @@ import type { ShellCtx } from "../shell/context";
 import type { Asks } from "./asks";
 import { erisText } from "./copy";
 import { type Helper, updateHelper } from "./delegation";
+import { reserveAnswer } from "./delegation-queue";
 
 const STUDIO = { permission: "studio:manage" } as const;
 
@@ -28,15 +29,36 @@ export function watchInput(
 ): () => void {
   const { store } = ctx;
   /** The task each conversation's next run answers for, once the person's line went in. */
-  const following = new Map<string, string>();
+  type Reply = { id: string; run?: string; sending: boolean; early: Map<string, Partial<Helper>> };
+  const following = new Map<string, Reply>();
+  const apply = (conversation: string, to: Reply, end: Partial<Helper>) => {
+    following.delete(conversation);
+    updateHelper(store, to.id, end);
+  };
   let sent = 0;
   const send = async (row: Helper, conversation: string, line: string) => {
     const messageId = `ask-${row.id}-${Date.now().toString(36)}-${++sent}`.slice(0, 64);
-    following.set(conversation, row.id);
-    updateHelper(store, row.id, { state: "running", text: "" });
+    if (
+      following.has(conversation) ||
+      !store.get().helpers.some((h) => h.id === row.id && h.state === "needs_input")
+    )
+      return;
+    const to: Reply = { id: row.id, sending: true, early: new Map() };
+    following.set(conversation, to);
     try {
+      const place = reserveAnswer(store, row.id);
+      if (place) await place;
+
+      updateHelper(store, row.id, { state: "running", text: "" });
       const params = { agentId: row.agent, conversationId: conversation, text: line, messageId };
-      await core.call("studio.chat.send", { ...params, scope: STUDIO });
+      const result = await core.call("studio.chat.send", { ...params, scope: STUDIO });
+      to.sending = false;
+      to.run = result.runId;
+      // A fast result may arrive before the send acknowledgement. Only the run
+      // returned by the bridge may release the next assignment.
+      const early = to.run ? to.early.get(to.run) : to.early.values().next().value;
+      to.early.clear();
+      if (early) apply(conversation, to, early);
     } catch (error) {
       following.delete(conversation);
       updateHelper(store, row.id, { state: "needs_input", text: row.text });
@@ -68,8 +90,8 @@ export function watchInput(
     core.onEvent((event) => {
       if (event.event !== "studio.chat.event") return;
       const { conversationId, kind, text, message } = event.data;
-      const id = following.get(conversationId);
-      if (!id) return;
+      const to = following.get(conversationId);
+      if (!to) return;
       const end: Partial<Helper> | undefined =
         kind === "completed"
           ? { state: "done", text: text ?? "" }
@@ -81,8 +103,12 @@ export function watchInput(
                 ? { state: "stopped", text: "" }
                 : undefined;
       if (!end) return;
-      following.delete(conversationId);
-      updateHelper(store, id, end);
+      const run = event.data.runId;
+      if (to.sending) {
+        if (to.early.size < 8) to.early.set(run ?? "", end);
+        return;
+      }
+      if (!to.run || to.run === run) apply(conversationId, to, end);
     }),
   ];
   return () => {

@@ -199,3 +199,31 @@ describe("desk.eris.split", () => {
     });
   });
 });
+
+it("keeps early results through unrelated requests", async () => {
+  const d = desk();
+  split(d.ctx, d, { handle: d.head, task: d.get(1) }, pieces(3));
+  d.head.end({ text: "started" });
+  d.answers[0]?.({ text: "unique-first-result" });
+  for (let i = 0; i < 6; i++) d.track(`another request ${i}`).end({ text: "done" });
+  d.answers[1]?.({ text: "second-result" });
+  d.answers[2]?.({ text: "third-result" });
+  await flush();
+  expect(d.said[3]).toContain("unique-first-result");
+});
+
+it("fits all five parts and the last worker in the bridge text budget", () => {
+  const d = desk();
+  const results = Array.from({ length: 16 }, (_, i) =>
+    JSON.stringify({ id: `worker-${i + 1}`, result: "a".repeat(1200) }),
+  ).join("\n");
+  const many = Array.from({ length: 5 }, (_, i) => ({
+    ...d.get(1),
+    part: { of: 1, i: i + 1 },
+    results,
+    checked: [{ part: "files", state: "met" as const, evidence: "x".repeat(300) }],
+  }));
+  const prompt = sumText("A".repeat(300), many);
+  expect([...prompt].length).toBeLessThanOrEqual(8000);
+  expect(prompt.match(/worker-16/g)).toHaveLength(5);
+});

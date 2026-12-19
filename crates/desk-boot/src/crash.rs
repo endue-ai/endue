@@ -3,8 +3,10 @@
 //! the window; `take_last_crash` hands the next start the newest report not shown yet. The apps in
 //! a report are the ones on, refreshed after start and on every app.changed. A run that ended
 //! without quitting gets its `exit` report from the next start ([`Crash::ended_unclean`], ADR 0187).
-//! `DESK_E2E_PANIC=1` panics right after the ready line, so a live check can force a report on any
-//! build.
+//! Each report says what the computer is, and `crash_upload` asks or changes whether reports go to
+//! endue; once the person allowed it they are sent at start and after each new one
+//! (`crash_upload.rs`, ADR 0826). `DESK_E2E_PANIC=1` panics right after the ready line, so a live
+//! check can force a report on any build.
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -13,14 +15,17 @@ use std::sync::Arc;
 use desk_bridge::BridgeEvent;
 use desk_core::{Core, Unclean};
 use desk_crash::{Context, Crashes, Report};
-use serde_json::Value;
+use serde_json::{Value, json};
 
+use crate::crash_upload::{self, send_pending};
 use crate::report::Channel;
 
-/// What the commands need: the context the hook reads and the folder the reports go to.
+/// What the commands need: the context the hook reads, the folder the reports go to and where
+/// endue takes them.
 pub struct Crash {
     pub context: Arc<Context>,
     pub crashes: Crashes,
+    endpoint: String,
 }
 
 /// The commit this build was made from, when the build says it.
@@ -41,16 +46,22 @@ pub fn start_failed(
     why: &str,
 ) -> io::Result<PathBuf> {
     let context = Context::new(version, commit(), home);
-    Crashes::in_data(data).write(&Report::start(why, &context))
+    context.set_device(crash_upload::device());
+    let crashes = Crashes::in_data(data);
+    let written = crashes.write(&Report::start(why, &context))?;
+    send_pending(&crashes, &crash_upload::platform_endpoint());
+    Ok(written)
 }
 
 /// Install the panic hook for `data`; the returned state answers the window's commands.
 pub fn install(version: &str, data: &Path, home: Option<&Path>) -> Crash {
     let context = Arc::new(Context::new(version, commit(), home));
     desk_crash::install_hook(data.to_path_buf(), Arc::clone(&context));
+    crash_upload::read_device(&context);
     Crash {
         context,
         crashes: Crashes::in_data(data),
+        endpoint: crash_upload::platform_endpoint(),
     }
 }
 
@@ -63,6 +74,14 @@ pub fn note_apps(core: &Core, context: &Context) {
         .map(|app| app.id)
         .collect();
     context.set_apps(on);
+}
+
+/// Once the core runs: the apps that are on, now and on every app.changed, and the reports the
+/// person allowed to go to endue.
+pub fn follow(core: &Arc<Core>, crash: &Crash) {
+    note_apps(core, &crash.context);
+    follow_apps(core, Arc::clone(&crash.context));
+    crash.send_pending();
 }
 
 /// Note the apps again on every app.changed, on a thread of its own, for the life of the app.
@@ -86,7 +105,10 @@ impl Crash {
     pub fn record(&self, message: &str, stack: &str) -> bool {
         let report = Report::webview(message, stack, &self.context);
         match self.crashes.write(&report) {
-            Ok(_) => true,
+            Ok(_) => {
+                self.send_pending();
+                true
+            }
             Err(why) => {
                 not_written(&why);
                 false
@@ -99,6 +121,26 @@ impl Crash {
         self.crashes.take_unseen()
     }
 
+    /// Whether reports go to endue (`crash_upload`); `on` turns it on, from the report the card
+    /// showed, or off. Turning it on sends what is waiting.
+    pub fn upload(&self, on: Option<bool>) -> Result<Value, String> {
+        if let Some(on) = on {
+            let said = self.crashes.allow(on);
+            said.map_err(|why| format!("the answer could not be kept ({why})"))?;
+            let what = if on { "on" } else { "off" };
+            Channel::Boot
+                .info(format!("crash reports to endue: {what}"))
+                .say();
+            self.send_pending();
+        }
+        Ok(json!({ "on": self.crashes.upload().is_on() }))
+    }
+
+    /// Send the reports waiting, when the person allowed it.
+    pub fn send_pending(&self) {
+        send_pending(&self.crashes, &self.endpoint);
+    }
+
     /// The run before this one ended without quitting: an `exit` report says so, which the start
     /// shows like any other, unless that run panicked and its own report already does.
     pub fn ended_unclean(&self, run: &Unclean) {
@@ -109,6 +151,10 @@ impl Crash {
         Channel::Boot.warn(said).say();
         if self.crashes.panicked_since(run.started) {
             return;
+        }
+        // Read now, once: this report is written before the start's own read is done.
+        if !self.context.has_device() {
+            self.context.set_device(crash_upload::device());
         }
         let report = Report::exit(&run.at, run.pid, run.ready, &self.context);
         if let Err(why) = self.crashes.write(&report) {

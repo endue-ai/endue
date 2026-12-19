@@ -118,8 +118,8 @@ this page names the same one. Raise both together, only from a report kept on th
 
 ## The set now
 
-**51 errands** (`crates/desk-core/tests/errands/*.json`): the 34 of the baseline and 17 added
-since, which no real run has scored yet.
+**53 errands** in `crates/desk-core/tests/errands/*.json` include 34 baseline cases and 19 additions.
+The first-turn command measurement includes the 46 cases with command checks.
 
 | Errand | Added by |
 | --- | --- |
@@ -132,6 +132,8 @@ since, which no real run has scored yet.
 | `calendar-move-three` | #1178 (ED-10) |
 | `persona-address`, `persona-risky-delete` | #1299 (ADR 0616) |
 | `memory-correction-pnpm`, `memory-correction-folder`, `memory-keep-colon` | #1321 (ADR 0619) |
+| `search-this-computer` | #1355 |
+| `notes-two-lists` | #1389 |
 
 ## Measurements still to be recorded
 

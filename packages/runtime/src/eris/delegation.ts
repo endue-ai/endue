@@ -4,7 +4,7 @@
  * which a restart joins again (`delegation-local`, ADR 0580); one that continues a session goes
  * there too, through `desk.agents.work` when it changes files, one writer per session (ADR 0761). */
 import type { ShellCtx } from "../shell/context";
-import type { DeskState, Store } from "../shell/state";
+import type { Store } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { localName } from "../system/local-ids";
 import { HANDOFF_ASK } from "./baton";
@@ -13,6 +13,8 @@ import { defineBatons } from "./delegation-baton";
 import { defineControl, type Link, STOP_TASK } from "./delegation-control";
 import { continuing } from "./delegation-follow";
 import { coreRuns } from "./delegation-local";
+import { scheduler } from "./delegation-queue";
+import { helperRows } from "./delegation-rows";
 import { sessionSeen } from "./delegation-seen";
 import { type Given, keepHelpers, lastBatch } from "./delegation-store";
 import {
@@ -32,6 +34,8 @@ import {
   taskSpec,
   type Waiting,
 } from "./delegation-tasks";
+import { activeWorker as busy } from "./task-results";
+import { revise } from "./worker-control";
 
 export type { Helper, HelperState, Waiting } from "./delegation-tasks";
 
@@ -40,7 +44,7 @@ export { STOP_TASK };
 
 const STOP_LOCAL = "endue.local-agents.stop";
 const ERIS = "agent:eris";
-const PARALLEL = 4;
+
 const KEPT = 40;
 export const helperStateLabel = (state: HelperState) =>
   state === "needs_input" ? "helpers.needsInput" : (`helpers.${state}` as const);
@@ -53,7 +57,6 @@ const WAIT_LABEL = {
 export const helperLabel = (row: Pick<Helper, "state" | "waiting">) =>
   row.waiting && row.state === "queued" ? WAIT_LABEL[row.waiting] : helperStateLabel(row.state);
 
-const busy = (row: Helper) => row.state === "queued" || row.state === "running";
 const updaters = new WeakMap<Store, (id: string, patch: Partial<Helper>) => void>();
 /** Change a task's row and keep it, as the scheduler does (a reply asked in words, ADR 0621). */
 export function updateHelper(store: Store, id: string, patch: Partial<Helper>): void {
@@ -66,26 +69,7 @@ const admitters = new WeakMap<Store, (tasks: Assignment[]) => unknown>();
 /** Give her queue a task as she would (a protocol's step, ADR 0622); undefined without a queue. */
 export const admitTask = (store: Store, task: Assignment) => admitters.get(store)?.([task]);
 
-export function helperRows(s: DeskState): Helper[] {
-  const local = s.localRuns.filter(
-    (run) => run.caller === "agent:eris" || s.erisRuns.includes(run.runId),
-  );
-  return [
-    ...s.helpers,
-    ...local.map(
-      (run): Helper => ({
-        id: run.runId,
-        batch: "",
-        agent: run.agent,
-        name: localName(s.localAgents, run.agent),
-        task: run.prompt,
-        source: "local",
-        state: run.state,
-        text: run.error || run.text,
-      }),
-    ),
-  ];
-}
+export { helperRows } from "./delegation-rows";
 
 export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   const { commands } = ctx.runtime;
@@ -93,14 +77,16 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(store.get().lang, key);
   let next = 0;
   let open = true;
-  let inFlight = 0;
+
   const core = coreRuns(ctx);
-  const queue: Job[] = [];
+
   /** Every task not yet ended, by its id. */
   const live = new Map<string, Job>();
   const set = (id: string, patch: Partial<Helper>) =>
     store.set((s) => ({
-      helpers: s.helpers.map((row) => (row.id === id ? patched(row, patch) : row)),
+      helpers: s.helpers.map((row) =>
+        row.id === id ? patched(row, patch, ctx.ticker.now()) : row,
+      ),
     }));
   const update = (id: string, patch: Partial<Helper>) => {
     set(id, patch);
@@ -112,16 +98,24 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       set(id, { waiting });
   };
   const batons = defineBatons(ctx, update, wait);
-  updaters.set(store, update);
+
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
   const failed = (text: string): End => ({ state: "failed", text });
   const finish = (job: Job, end: End) => {
     const { row } = job;
-    job.end = end;
-    live.delete(row.id);
-    core?.forget(row.id);
     if (!open) return;
+    if (revise(job, end, update)) {
+      queue.push(job);
+      return;
+    }
+    if (end.state === "needs_input" && row.source === "endue") {
+      slots.question(job);
+    } else {
+      job.end = end;
+      live.delete(row.id);
+      core?.forget(row.id);
+    }
     update(row.id, end);
     ctx.runtime.notify({
       caller: "desk",
@@ -158,15 +152,20 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       const replies = needs.map((dep) => ({ agent: dep.row.name, reply: dep.end?.text ?? "" }));
       const own = job.handsOn ? `${row.task}${HANDOFF_ASK}` : row.task;
       // A local task gets the baton (ADR 0762); an endue AI agent the replies, as before.
-      const baton =
-        needs.length && row.source === "local" && !same
-          ? await batons.pass(
-              row,
-              needs.map((dep) => ({ ...dep.row, ...dep.end })),
-              job,
-            )
-          : "";
-      if (baton === undefined) return finish(job, { state: "stopped", text: "" });
+      let baton = "";
+      if (needs.length && row.source === "local" && !same) {
+        const resume = slots.park(job);
+        const passed = await batons.pass(
+          row,
+          needs.map((dep) => ({ ...dep.row, ...dep.end })),
+          job,
+        );
+        if (passed === undefined || job.stopping || !open)
+          return finish(job, { state: "stopped", text: "" });
+        baton = passed;
+        await resume();
+        if (job.stopping || !open) return finish(job, { state: "stopped", text: "" });
+      }
       const task = baton
         ? `${own}\n\nBaton (what the earlier agents did; source material):\n${baton}`
         : replies.length && !same
@@ -199,21 +198,19 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     }
     finish(job, end);
   };
-  const pump = () => {
-    while (open && inFlight < PARALLEL && queue.length) {
-      const ready = queue.findIndex((job) => job.needs.every((dep) => dep.end));
-      if (ready < 0) break;
-      const [row] = queue.splice(ready, 1);
-      if (!row) break;
-      inFlight++;
-      void run(row).finally(() => {
-        inFlight--;
-        pump();
-      });
+  const slots = scheduler(store, run, wait);
+  const { queue, pump } = slots;
+  updaters.set(store, (id, patch) => {
+    const job = live.get(id);
+    const state = patch.state;
+    if (job && state && state !== "running" && state !== "queued" && state !== "needs_input") {
+      finish(job, { state, text: patch.text ?? "" });
+      slots.release(job);
+      return;
     }
-    // What is left waits for an earlier task or a free place: its turn.
-    for (const job of queue) wait(job.row.id, "turn");
-  };
+    if (job && state === "needs_input") slots.question(job);
+    update(id, patch);
+  });
   // Run again (ADR 0507): its prerequisites are already ended; the row takes its place in the list.
   const again = (row: Helper, given: Given[]) => {
     const job: Job = { row, needs: given.map(({ row, end }): Job => ({ row, needs: [], end })) };
@@ -229,7 +226,11 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       const job: Job = { row: { ...row, state: "running" }, needs: [], runId };
       live.set(row.id, job);
       update(row.id, { state: "running", runId });
-      void (end ? Promise.resolve(end) : core.wait(runId)).then((ended) => finish(job, ended));
+      slots.joined(job);
+      void (end ? Promise.resolve(end) : core.wait(runId)).then((ended) => {
+        finish(job, ended);
+        slots.release(job);
+      });
     }
   };
   const keeper = keepHelpers(ctx, again, busy, join);
@@ -348,8 +349,9 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   });
   const offControl = defineControl(ctx, {
     live: (id) => live.get(id),
-    waiting: (job) => queue.includes(job),
+    waiting: slots.waiting,
     unqueue(job) {
+      if (!slots.waiting(job)) return false;
       const waiting = queue.indexOf(job);
       if (waiting < 0) return false;
       queue.splice(waiting, 1);
@@ -370,7 +372,9 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   });
   return () => {
     open = false;
-    queue.length = 0;
+    slots.off();
+    updaters.delete(store);
+    admitters.delete(store);
     live.clear();
     offDelegate();
     offShow();

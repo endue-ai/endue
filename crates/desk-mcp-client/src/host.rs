@@ -128,7 +128,11 @@ fn run(
         return;
     };
     let report = |state, tools, why: Option<&str>| {
-        core.mcp_report(&config.name, state, tools, why.map(str::to_owned));
+        // The supervisor retires the old thread before joining it. Its final
+        // Off would otherwise look like a decision on the replacement command.
+        if !gone.load(Ordering::SeqCst) {
+            core.mcp_report(&config.name, state, tools, why.map(str::to_owned));
+        }
     };
     let log = Logger::new(core, &caller);
     // The person allowed one command line on this computer: another one (init.yaml edited, or

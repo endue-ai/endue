@@ -17,6 +17,7 @@
   "islands.stateWaiting": "Vous attend",
   "islands.stateQueued": "Attend son tour",
   "islands.stateDone": "Terminé",
+  "islands.statePartial": "Échec partiel",
   "islands.stateFailed": "Échec",
   "islands.stateStopped": "Arrêté",
   "islands.close": "Fermer les fenêtres dont Eris n’a plus besoin",
@@ -33,7 +34,12 @@
   "islands.mapTitle": "Carte du travail",
   "islands.mapHint": "Choisissez où aller. Les flèches déplacent, Échap ferme.",
   "islands.mapHere": "vous êtes ici",
+  "islands.mapEnded": "Terminé",
+  "islands.mapPutAway": "Ranger le travail terminé",
+  "islands.hereTag": "Vous êtes ici",
   "islands.mapEmpty": "Il n’y a pas encore d’île de travail",
   "islands.mapSharing": "La carte reste fermée pendant le partage d’écran",
-  "islands.noWindows": "aucune fenêtre"
+  "islands.noWindows": "aucune fenêtre",
+  "islands.handed": "Confiés : {n}",
+  "islands.handedFailed": "Échecs : {n}"
 }

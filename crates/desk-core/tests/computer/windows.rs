@@ -117,6 +117,38 @@ fn the_desks_own_windows_say_so_and_no_other_does() {
 }
 
 #[test]
+fn a_window_act_cannot_target_the_desk_even_with_unrestricted_control() {
+    let mine = i32::try_from(std::process::id()).unwrap();
+    // The window server knows the owner even if the running app list omits it.
+    let mut own = window(3, mine, "endue", "ai.endue.desktop", 0.0);
+    own.bundle_id = None;
+    let fake = Arc::new(fake_computer().with_windows(vec![own]));
+    let home = home("windows-own-act");
+    let core = core(&home, &fake);
+    grant(&core, APP, control(None));
+
+    for params in [
+        json!({ "window": 3, "act": "frame", "place": "left-half" }),
+        json!({ "window": 3, "act": "minimize" }),
+        json!({ "window": 3, "act": "restore" }),
+        json!({ "window": 3, "act": "raise" }),
+        json!({ "window": 3, "act": "full-screen" }),
+        json!({ "window": 3, "act": "exit-full-screen" }),
+        json!({ "window": 3, "act": "close" }),
+    ] {
+        let refused = act(&core, APP, params, control(None)).unwrap_err();
+        assert_eq!(refused.code, ErrorCode::PermissionDenied);
+        assert!(refused.message.contains("other apps"), "{refused:?}");
+    }
+    grant(&core, MIRA, control(None));
+    let raise = json!({ "window": 3, "act": "raise" });
+    let refused = act(&core, MIRA, raise, control(None)).unwrap_err();
+    assert_eq!(refused.code, ErrorCode::PermissionDenied);
+    assert_eq!(runs(&core)[0]["state"], "failed");
+    assert!(fake.acts().is_empty(), "no window act reached the driver");
+}
+
+#[test]
 fn a_named_place_is_computed_from_the_windows_display() {
     let display = |id, bounds: Rect, work: Rect, main| Display {
         id,

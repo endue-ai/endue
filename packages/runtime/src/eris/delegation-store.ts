@@ -139,7 +139,7 @@ export function keepHelpers(
     owner: "desk",
     agent: {
       description:
-        "Run one of Eris's delegated tasks again, by its id, when it was interrupted by a restart, failed or was stopped: the same task, the same agent, with the replies its prerequisites already gave.",
+        "Run one of Eris's delegated tasks again, by its id, when it was interrupted by a restart, failed or was stopped. Only the person can retry file changes. Run the same task, the same agent, with the replies its prerequisites already gave.",
       args: {
         type: "object",
         properties: { id: { type: "string", minLength: 1 } },
@@ -160,6 +160,14 @@ export function keepHelpers(
         const dep = rows.find((r) => r.id === `${row.batch}-${n}`);
         return dep ? [{ row: dep, end: { state: dep.state, text: dep.text } }] : [];
       });
+      // A restart or history clear must never turn a missing prerequisite into
+      // permission to run. Replaying writes requires a fresh explicit request.
+      if (
+        given.length !== (row.after?.length ?? 0) ||
+        given.some((dep) => dep.end.state !== "done")
+      )
+        throw fail(tr("helpers.blocked"));
+      if (row.changeFiles && from.caller === ERIS) throw fail(tr("task.unconfirmed"));
       // Its run's session, its baton and how the session it continues was seen come again.
       const { sessionId: _ran, baton: _given, sessionTitle: _title, sessionAt: _at, ...same } = row;
       const queued: Helper = { ...same, state: "queued", text: "" };

@@ -287,6 +287,11 @@ impl Core {
             });
         }
         let relaunch = before.is_none_or(|b| !b.same_launch(&server));
+        // A status belongs to one launch. Keep it for a rename, but never show
+        // the old command's tools or approval outcome for its replacement.
+        if relaunch {
+            lock(&self.mcp.observed).remove(&params.id);
+        }
         local.file.servers.insert(params.id.clone(), server);
         local.commit();
         let revision = local.file.revision;

@@ -65,6 +65,23 @@ describe("the map of the islands", () => {
     d.end();
   });
 
+  it("lists the islands whose work ended after those at work, each part in the order they lie", async () => {
+    const d = await desk();
+    d.tasks(task(1, [row("browser")]), task(2, [row("mail")]));
+    await d.open("browser");
+    await d.settle();
+    await d.open("mail");
+    await d.settle();
+    d.tasks(
+      task(1, [row("browser", "done")], { state: "done", endedAt: d.clock.now() }),
+      task(2, [row("mail")]),
+    );
+    await d.settle();
+    expect(d.tiles().map((t) => t.key)).toEqual([HOME_TILE, 2, 1]);
+    expect(d.tiles()[2]?.windows.map((w) => w.id)).toEqual(["browser"]);
+    d.end();
+  });
+
   it("marks the island the person went to, and keeps their own work where they came from", async () => {
     const d = await desk();
     d.tasks(task(1, [row("browser")]));
