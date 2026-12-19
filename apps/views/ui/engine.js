@@ -35,9 +35,6 @@ import { fill, fillValue } from "./template.js";
  * @typedef {ReturnType<typeof createEngine>} Engine
  */
 
-const CONNECTORS = /** @type {const} */ ({ permission: "connector:manage" });
-/** @type {import("@endue-ai/bridge").ShellOpenPermission} */
-const LINKS = { permission: "shell:open", schemes: ["http", "https", "mailto"] };
 const codeOf = (/** @type {unknown} */ error) => /** @type {{ code?: string }} */ (error)?.code;
 const said = (/** @type {unknown} */ error) =>
   error instanceof Error ? error.message : String(error);

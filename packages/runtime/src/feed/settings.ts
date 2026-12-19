@@ -48,11 +48,13 @@ export const sourceOn = (settings: Read, source: FeedSource): boolean => {
 export const paceStretch = (settings: Read): number =>
   Math.max(15, whole(settings.get<unknown>(PACE_STRETCH), DEFAULT_STRETCH, 480));
 
-/** The night hour as minutes after midnight. */
+const HH_MM = /^([01][0-9]|2[0-3]):([0-5][0-9])$/;
+
+/** The night hour as minutes after midnight; DEFAULT_NIGHT's when the setting is not one. */
 export const paceNight = (settings: Read): number => {
   const value = settings.get<unknown>(PACE_NIGHT);
-  const match = typeof value === "string" ? /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(value) : null;
-  return match ? Number(match[1]) * 60 + Number(match[2]) : 23 * 60;
+  const match = (typeof value === "string" && HH_MM.exec(value)) || HH_MM.exec(DEFAULT_NIGHT);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
 };
 
 export const dailyLimit = (settings: Read): number =>

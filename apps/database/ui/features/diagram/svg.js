@@ -119,8 +119,6 @@ function boxOf(/** @type {Box} */ box, /** @type {number} */ i, /** @type {boole
   );
 }
 
-/** A box's markup alone (the panel draws one again after a column change). */
-export const tableMarkup = (/** @type {Box} */ box, /** @type {number} */ i) => boxOf(box, i, true);
 /** A line's markup alone (the panel draws one again after a move). */
 export const lineMarkup = (/** @type {Line} */ line, /** @type {number} */ i) =>
   lineOf(line, i, true);

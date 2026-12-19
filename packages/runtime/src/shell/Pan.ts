@@ -10,11 +10,6 @@ const ORIGIN: Offset = { x: 0, y: 0 };
 /** The canvas offset of the desktop in front (by id, ADR 0117). */
 export const panOf = (s: DeskState): Offset => s.pan[desktopId(s)] ?? ORIGIN;
 
-/** The window manager pans the canvas of the desktop in front to `pan` (#83). */
-export function setPan(ctx: Pick<ShellCtx, "wm">, pan: Offset): Promise<unknown[]> {
-  return edit(ctx, { op: "pan", to: pan });
-}
-
 /**
  * The wheel moves the canvas as it would scroll a page `page` pixels high: lines are 16 pixels. It
  * sends its own step, which the window manager adds to the pan it holds. Worked out here from the

@@ -14,24 +14,6 @@ import {
 } from "./warn-statements.js";
 import { columnCast, functionOnIndexedColumn } from "./warn-types.js";
 
-/** The identifiers, in the order the settings list them. */
-export const WARNINGS = Object.freeze([
-  "null-comparison",
-  "join-without-condition",
-  "select-star",
-  "column-cast",
-  "not-in-null",
-  "update-without-where",
-  "delete-without-where",
-  "limit-without-order",
-  "function-on-indexed-column",
-  "insert-without-columns",
-  "server-signal",
-  // A PL/pgSQL body's (plpgsql-checks.js, ADR 0343).
-  "unused-variable",
-  "unreachable-code",
-]);
-
 const RULES = [
   nullComparison,
   joinWithoutCondition,

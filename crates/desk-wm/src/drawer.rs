@@ -49,11 +49,6 @@ impl DrawerItem {
             (None, _) => format!("file:{}", self.name),
         }
     }
-
-    /// How old it is at `now`, in whole hours, for "3 h ago".
-    pub fn hours_old(&self, now: i64) -> i64 {
-        (now - self.at).div_euclid(HOUR)
-    }
 }
 
 /// How opaque a recent item `age` milliseconds old is drawn: whole until 12 h, then fading to

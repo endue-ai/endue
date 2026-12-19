@@ -7,7 +7,6 @@ import { effectiveAuth } from "./auth.js";
 import { createJar } from "./cookies.js";
 import { fromCurl } from "./curl-import.js";
 import { button, h, icon } from "./dom.js";
-import { ago } from "./format.js";
 import { dialog } from "./menu.js";
 import { clone } from "./model.js";
 import { createTokens } from "./oauth.js";
@@ -294,6 +293,3 @@ export function installAuth(S) {
     },
   };
 }
-
-/** How long ago a token was fetched, for the Auth section. @param {number} at */
-export const fetchedAgo = (at) => ago(at);

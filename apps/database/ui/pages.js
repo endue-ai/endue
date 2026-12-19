@@ -6,7 +6,6 @@
 
 import { tableSql } from "./catalog.js";
 import { engineOf } from "./engines/index.js";
-import { formatCount } from "./format.js";
 import { orderSql, whereWith } from "./grid/filters.js";
 import { createRowsControl, windowed } from "./rows/control.js";
 import { split } from "./sql/split.js";

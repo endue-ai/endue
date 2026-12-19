@@ -77,9 +77,6 @@ export function lanesOf(works, by) {
   return { columns, lanes };
 }
 
-/** The fields a card dropped into another lane can change on its source; others stay put. */
-export const LANE_FIELDS = /** @type {const} */ (["priority", "assignee"]);
-
 /**
  * What moving a piece of work to another lane changes, as `task.update` args, or undefined when
  * the lane's field cannot change by moving.

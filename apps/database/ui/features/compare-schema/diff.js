@@ -3,7 +3,7 @@
 // difference (normalize.js, table.js) leaves an object out: formatting, order, the schema's own name,
 // names PostgreSQL makes up. Pure; the worker (worker.js) runs it past a few thousand objects.
 
-import { KINDS, keyOf, sorted } from "./model.js";
+import { keyOf, sorted } from "./model.js";
 import { norm } from "./normalize.js";
 import { tableSignature } from "./table.js";
 
@@ -85,6 +85,3 @@ export function compareModels(left, right, { tick, every = 500 } = {}) {
     right: right.objects.length,
   };
 }
-
-/** The kinds in their order, for grouping a list. */
-export const KIND_ORDER = KINDS;

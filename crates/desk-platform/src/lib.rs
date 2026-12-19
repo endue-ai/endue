@@ -106,8 +106,6 @@ pub use work::{ChatWork, ChatWorkGroup, MAX_GROUPS};
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 /// endue AI's platform.
 pub const DEFAULT_URL: &str = desk_env::DESK_ENDUE_PLATFORM_URL.default();
-/// endue AI's development platform.
-pub const DEV_URL: &str = "https://platform.dev.endue.ai";
 /// How long a call may take.
 pub const TIMEOUT: Duration = Duration::from_secs(15);
 /// How long starting an agent from the catalog may take; endue.ai waits as long.

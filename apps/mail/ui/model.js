@@ -69,8 +69,6 @@ export const MAILBOXES = /** @type {Mailbox[]} */ ([
 
 /** @param {string} id */
 export const mailboxOf = (id) => MAILBOXES.find((box) => box.id === id);
-export const isMailbox = (/** @type {unknown} */ id) =>
-  typeof id === "string" && MAILBOXES.some((box) => box.id === id);
 
 /**
  * The query that fills a mailbox: message items, the mailbox's conditions, a full-text search when

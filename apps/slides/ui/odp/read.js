@@ -2,7 +2,7 @@
 // page layout, each draw:page with its master page's background and shapes, notes, hidden pages.
 import { fromBase64, imageUrl } from "../bytes.js";
 import { imageCache, NO_FILL, plainText } from "../deck.js";
-import { attr, kid, kids, parseXml } from "../xml.js";
+import { attr, kid, kids } from "../xml.js";
 import { readOdpShapes } from "./shapes.js";
 import { chainOf, fillFrom, length, propsOf, styleIndex } from "./style.js";
 import { readParagraphs, textOfParagraphs } from "./text.js";
@@ -13,13 +13,6 @@ import { readParagraphs, textOfParagraphs } from "./text.js";
  * @typedef {import("../deck.js").Element} SlideElement
  * @typedef {import("../zip.js").Zip} Zip
  */
-
-/** @param {Zip} zip @param {string} format */
-export async function readOdpZip(zip, format) {
-  const content = parseXml(await zip.text("content.xml"));
-  const styles = zip.has("styles.xml") ? parseXml(await zip.text("styles.xml")) : null;
-  return readOdp({ content, styles, files: zip }, format);
-}
 
 /**
  * @param {{ content: Element, styles: Element | null, files: Zip | null }} doc

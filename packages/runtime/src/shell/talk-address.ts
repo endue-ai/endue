@@ -42,14 +42,6 @@ export function addressOfView(view: string | null | undefined): TalkAddress {
   return ref ? addressOf(ref) : ERIS;
 }
 
-/** Where a window is: the desktop it is on, or `drawer`; undefined once it is closed. */
-export function whereIs(s: DeskState, id: string): string | undefined {
-  for (const [desktop, windows] of Object.entries(s.wm.windows)) {
-    if (windows.some((w) => w.id === id)) return desktop;
-  }
-  return s.drawer.some((d) => d.placement?.id === id || d.id === id) ? "drawer" : undefined;
-}
-
 /**
  * The address now: the agent chosen while it floats, the desk lists it and it can take a line,
  * else Eris.

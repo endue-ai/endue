@@ -127,11 +127,6 @@ impl Core {
         self.file_urls().entries.retain(|_, e| e.caller != caller);
     }
 
-    /// How many URLs are live, for tests and diagnostics.
-    pub fn file_url_count(&self) -> usize {
-        self.file_urls().entries.len()
-    }
-
     /// Whether a grant of `caller`'s covers `path`: one covering that path alone, or the scope the
     /// URL was made under (which covers the path; it also handles names with `*` or `?` in them).
     /// Nothing is spent.

@@ -44,15 +44,5 @@ export function countOf(model) {
   };
 }
 
-/**
- * The count at a time.
- * @param {Lib} lib
- * @param {UniversalView} view
- * @param {UniversalData | null} data
- * @param {{ now: number, params: Record<string, unknown>, seen: ReadonlySet<string> }} at
- * @returns {Attention}
- */
-export const attentionAt = (lib, view, data, at) => countOf(modelAt(lib, view, data, at));
-
 /** Whether two answers say the same. @param {Attention | null} a @param {Attention} b */
 export const sameAttention = (a, b) => JSON.stringify(a) === JSON.stringify(b);

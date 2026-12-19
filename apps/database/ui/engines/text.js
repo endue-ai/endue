@@ -46,7 +46,3 @@ export function nonce(/** @type {() => number} */ random = Math.random) {
 
 /** The marker that ends each statement's output, in every engine's plan and its reading. */
 export const markOf = (/** @type {string} */ nonce) => `@@endue:${nonce}:`;
-
-/** Escape a string for use inside a regular expression. */
-export const escapeRegExp = (/** @type {string} */ text) =>
-  text.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");

@@ -11,8 +11,6 @@ export type DesktopIndex = number;
 export type DesktopId = string;
 /** A desktop by id, or by its position when a number. */
 export type DesktopRef = DesktopId | DesktopIndex;
-/** The positions of the four desktops a desk starts with. */
-export const DESKTOPS: readonly DesktopIndex[] = [1, 2, 3, 4];
 
 /** One desktop (window view): its id, which never changes, and the name the switcher shows. */
 export interface Desktop {
