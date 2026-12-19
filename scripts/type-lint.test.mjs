@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { compare, judgeRule, lintCss, lintHtml, pxOf, run } from "./type-lint.mjs";
+import { BASELINES, compare, judgeRule, lintCss, lintHtml, pxOf, run } from "./type-lint.mjs";
 
 const rules = (css) => lintCss(css).map((f) => `${f.line} ${f.rule}`);
 
@@ -86,6 +86,32 @@ describe("type-lint", () => {
       ".pip2 { font-size: var(--desk-text-2xs); }",
     ].join("\n");
     assert.deepEqual(rules(css), ["3 2xs"]);
+  });
+
+  it("reads a size through !important", () => {
+    const css = [
+      ".a { font-size: var(--desk-text-2xs) !important; }",
+      ".b { font: var(--desk-text-xs)/1.5 var(--desk-font-sans) !important; }",
+      ".c { font-size: var(--desk-text-sm) !important; }",
+    ].join("\n");
+    assert.deepEqual(rules(css), ["1 2xs", "2 small"]);
+  });
+
+  it("takes type: miniature for a picture of a page drawn smaller", () => {
+    const css = [
+      "/* A theme's card: the desk drawn small. type: miniature */",
+      ".mock-title { font-size: var(--desk-text-2xs); }",
+      ".mock-button { font-size: var(--desk-text-2xs); } /* type: miniature */",
+      ".page-title { font-size: var(--desk-text-2xs); }",
+    ].join("\n");
+    assert.deepEqual(rules(css), ["4 2xs"]);
+  });
+
+  it("holds no target to a baseline: every page follows the text roles", () => {
+    const left = existsSync(BASELINES)
+      ? readdirSync(BASELINES).filter((f) => f.endsWith(".json"))
+      : [];
+    assert.deepEqual(left, []);
   });
 
   it("reads nested rules with their own declarations", () => {

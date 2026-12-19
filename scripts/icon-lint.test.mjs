@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, it } from "node:test";
-import { compare, lintSource, run } from "./icon-lint.mjs";
+import { BASELINES, compare, lintSource, run } from "./icon-lint.mjs";
 
 const lines = (source) => lintSource(source).map((f) => f.line);
 
@@ -39,6 +39,13 @@ describe("icon-lint", () => {
     assert.deepEqual(lines(script), [6]);
     assert.deepEqual(lines(`/* The star map. icon: own */\nconst s = '<svg></svg>';`), []);
     assert.deepEqual(lines(`<!-- icon: own: a diagram -->\n<svg></svg>`), []);
+  });
+
+  it("holds no target to a baseline: every page draws icons from the set", () => {
+    const left = existsSync(BASELINES)
+      ? readdirSync(BASELINES).filter((f) => f.endsWith(".json"))
+      : [];
+    assert.deepEqual(left, []);
   });
 
   it("fails above the baseline and only notes below it", () => {
