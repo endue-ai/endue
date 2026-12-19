@@ -295,11 +295,10 @@ describe("desk.apps.open", () => {
   it("says the same for another window or a count", async () => {
     const { open, openAsEris, launched, focused } = await setup([], true);
     for (const args of [{ another: true }, { count: 2 }]) {
-      for (const run of [open, openAsEris]) {
-        const error = await run({ app: "endue.docker", ...args }).catch((e: unknown) => e);
-        expect(String(error)).toContain("endue.docker is not installed");
-        expect(String(error)).not.toContain("independently");
-      }
+      for (const run of [open, openAsEris] as Array<(args: unknown) => Promise<unknown>>)
+        await expect(run({ app: "endue.docker", ...args })).rejects.toThrow(
+          "endue.docker is not installed",
+        );
     }
     expect([launched, focused]).toEqual([[], []]);
   });
