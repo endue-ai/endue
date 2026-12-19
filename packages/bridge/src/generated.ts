@@ -3957,7 +3957,7 @@ export interface AttentionChangedData {
   state: AttentionState;
 }
 
-/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
+/** Start capturing the microphone, or with app one app's sound (the runtime alone, ADR 0832). With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
   method: "audio.capture.start";
@@ -3973,12 +3973,28 @@ export interface AudioCaptureStartParams {
   transcribe?: AudioTranscribe;
   /** Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut). */
   echo?: boolean;
+  app?: AudioApp;
   scope: AudioCapturePermission;
+}
+
+/** Hear one app's sound instead of the microphone, for live subtitles (ADR 0832): a Core Audio tap of that process on macOS 14.2 and later, which macOS asks the person for itself (System Audio Recording); unsupported elsewhere and before. Only the runtime may ask: forbidden to every other caller. Such a capture sends no audio.frame, only its words (audio.heard), and echo does nothing for it; nothing it hears counts as someone speaking (ADR 0630). Without pid, the app of the meeting the desk reads on screen, else the app last in front other than the desk; not_found when there is none. */
+export interface AudioApp {
+  /** The process whose sound to hear. */
+  pid?: number;
+}
+
+/** The app a capture of an app's sound hears. */
+export interface AudioAppHeard {
+  pid: number;
+  /** Its name as the system shows it, when the desk knows it. */
+  name?: string;
 }
 
 /** Turn the capture into words on this computer, in the desk's language. No audio leaves the computer for recognition. */
 export interface AudioTranscribe {
   lang: AudioLang;
+  /** Hear it line by line, for subtitles (ADR 0832): the recogniser starts again once 0.7 s of audio brought no new words, or a line ran 8 s, and its words come with punctuation where the recogniser adds it. audio.heard then carries each line's number, its words so far, and its final words once. */
+  lines?: boolean;
 }
 
 /** A language a capture is transcribed in: one of the desk's six (ADR 0493). */
@@ -3989,6 +4005,7 @@ export interface AudioCaptureStartResult {
   captureId: string;
   /** Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through. */
   echo?: boolean;
+  app?: AudioAppHeard;
 }
 
 /** Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found. */
@@ -4185,8 +4202,10 @@ export interface AudioHeardData {
   captureId: string;
   /** Every word heard since the capture started; empty when none were. */
   text: string;
-  /** True once, for the final words, after the capture stopped. */
+  /** True once, for the final words, after the capture stopped; with transcribe.lines, once per line, for that line's final words. */
   final: boolean;
+  /** With transcribe.lines: which line the words are of, from 0; text is that line's words alone. A line's final words may come after the next line's first. */
+  line?: number;
 }
 
 /** A capture ended; no audio.frame for it follows. Comes once per capture. */
@@ -4228,7 +4247,11 @@ export interface AudioCaptureInForce {
   captureId: string;
   /** The app id, or desk for the runtime. */
   caller: string;
+  source?: AudioSource;
 }
+
+/** What a capture hears: the microphone, or one app's sound (AudioApp); absent from a capture in force for the microphone. */
+export type AudioSource = "microphone" | "app";
 
 /** The wake word was heard. */
 export interface AudioWakeEvent {

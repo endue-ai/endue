@@ -6496,7 +6496,7 @@ pub struct AttentionChangedData {
     pub state: AttentionState,
 }
 
-/// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
+/// Start capturing the microphone, or with app one app's sound (the runtime alone, ADR 0832). With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStartRequest {
@@ -6524,7 +6524,28 @@ pub struct AudioCaptureStartParams {
     /// Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub echo: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AudioApp>,
     pub scope: AudioCapturePermission,
+}
+
+/// Hear one app's sound instead of the microphone, for live subtitles (ADR 0832): a Core Audio tap of that process on macOS 14.2 and later, which macOS asks the person for itself (System Audio Recording); unsupported elsewhere and before. Only the runtime may ask: forbidden to every other caller. Such a capture sends no audio.frame, only its words (audio.heard), and echo does nothing for it; nothing it hears counts as someone speaking (ADR 0630). Without pid, the app of the meeting the desk reads on screen, else the app last in front other than the desk; not_found when there is none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioApp {
+    /// The process whose sound to hear.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u64>,
+}
+
+/// The app a capture of an app's sound hears.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioAppHeard {
+    pub pid: u64,
+    /// Its name as the system shows it, when the desk knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
 }
 
 /// Turn the capture into words on this computer, in the desk's language. No audio leaves the computer for recognition.
@@ -6532,6 +6553,9 @@ pub struct AudioCaptureStartParams {
 #[serde(deny_unknown_fields)]
 pub struct AudioTranscribe {
     pub lang: AudioLang,
+    /// Hear it line by line, for subtitles (ADR 0832): the recogniser starts again once 0.7 s of audio brought no new words, or a line ran 8 s, and its words come with punctuation where the recogniser adds it. audio.heard then carries each line's number, its words so far, and its final words once.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines: Option<bool>,
 }
 
 /// A language a capture is transcribed in: one of the desk's six (ADR 0493).
@@ -6560,6 +6584,8 @@ pub struct AudioCaptureStartResult {
     /// Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub echo: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AudioAppHeard>,
 }
 
 /// Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found.
@@ -6835,8 +6861,11 @@ pub struct AudioHeardData {
     pub capture_id: String,
     /// Every word heard since the capture started; empty when none were.
     pub text: String,
-    /// True once, for the final words, after the capture stopped.
+    /// True once, for the final words, after the capture stopped; with transcribe.lines, once per line, for that line's final words.
     pub r#final: bool,
+    /// With transcribe.lines: which line the words are of, from 0; text is that line's words alone. A line's final words may come after the next line's first.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u64>,
 }
 
 /// A capture ended; no audio.frame for it follows. Comes once per capture.
@@ -6899,6 +6928,17 @@ pub struct AudioCaptureInForce {
     pub capture_id: String,
     /// The app id, or desk for the runtime.
     pub caller: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<AudioSource>,
+}
+
+/// What a capture hears: the microphone, or one app's sound (AudioApp); absent from a capture in force for the microphone.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AudioSource {
+    #[serde(rename = "microphone")]
+    Microphone,
+    #[serde(rename = "app")]
+    App,
 }
 
 /// The wake word was heard.

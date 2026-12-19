@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.capture.start of the meeting app's sound, the core picking the app",
+  "instance": {
+    "id": 10,
+    "method": "audio.capture.start",
+    "params": {
+      "app": {},
+      "transcribe": {
+        "lang": "ja",
+        "lines": true
+      },
+      "scope": {
+        "permission": "audio:capture"
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app's pid is at least 1",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": {
+      "app": {
+        "pid": 0
+      },
+      "scope": {
+        "permission": "audio:capture"
+      }
+    }
+  }
+}

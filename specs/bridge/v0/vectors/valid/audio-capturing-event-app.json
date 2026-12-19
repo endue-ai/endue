@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "the runtime hears that one app's sound is captured, not the microphone",
+  "instance": {
+    "event": "audio.capturing",
+    "data": {
+      "captures": [
+        {
+          "captureId": "a-3",
+          "caller": "desk",
+          "source": "app"
+        }
+      ]
+    }
+  }
+}
