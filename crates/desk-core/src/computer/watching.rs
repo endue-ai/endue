@@ -163,7 +163,8 @@ impl Core {
         }
         let stop = Arc::new(AtomicBool::new(false));
         let (flag, halt) = (Arc::clone(&stop), self.computer.stop_flag().clone());
-        let desk = std::process::id() as i32;
+        // A pid past i32 is no process the OS gives an app: such a desk is no app's pid.
+        let desk = i32::try_from(std::process::id()).unwrap_or(-1);
         let thread = std::thread::Builder::new()
             .name("desk-watch".to_owned())
             .spawn(move || watch(computer, flag, halt, desk))

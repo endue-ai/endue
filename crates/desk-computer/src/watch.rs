@@ -79,7 +79,8 @@ impl Watcher {
 
     /// Take one look. The first one sets where the count of presses starts.
     pub fn look(&mut self, look: Look) {
-        let ours = |app: &App| app.pid == self.desk;
+        let desk = self.desk;
+        let ours = |app: &App| app.pid == desk;
         // The app in front: the desk's own is where the person talks to Eris, never a step.
         let front = look.front.filter(|app| !ours(app));
         if let Some(app) = &front

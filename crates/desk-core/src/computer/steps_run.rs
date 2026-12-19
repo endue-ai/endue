@@ -195,12 +195,14 @@ impl Core {
         steps: &[ComputerStep],
         scope: &ComputerControlPermission,
     ) -> ComputerStepsRunResult {
+        // At most 50 steps (the spec's maxItems): a count always fits.
+        let count = |n: usize| u64::try_from(n).unwrap_or(u64::MAX);
         for (at, step) in steps.iter().enumerate() {
             if let Err(failure) = self.run_step(computer, step, scope) {
                 return ComputerStepsRunResult {
-                    done: at as u64,
+                    done: count(at),
                     failed: Some(ComputerStepFailure {
-                        at: at as u64,
+                        at: count(at),
                         gone: failure.gone,
                         code: Some(failure.error.code),
                         message: failure.error.message,
@@ -209,7 +211,7 @@ impl Core {
             }
         }
         ComputerStepsRunResult {
-            done: steps.len() as u64,
+            done: count(steps.len()),
             failed: None,
         }
     }
