@@ -122,7 +122,7 @@ fn hit(moment: Moment, head: &str, body: &str, words: &[String]) -> Hit {
             .or_else(|| find(head, word).map(|at| (head, at)));
         if let Some(at) = at {
             found.push(word.clone());
-            first.get_or_insert(at);
+            first = first.or(Some(at));
         }
     }
     let (snippet, amount) = match first {
