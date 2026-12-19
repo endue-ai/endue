@@ -32,6 +32,13 @@ pub(crate) struct Record {
     pub(crate) sha256: String,
     #[serde(default)]
     pub(crate) permissions: Vec<Permission>,
+    /// A hash of the app's folder as it landed (ADR 0836): at start a folder that no longer matches
+    /// is not installed. None for an install from before the desk kept it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) folder: Option<String>,
+    /// Why its market withdrew this version: the app stays off until another version installs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) withdrawn: Option<String>,
 }
 
 /// A market index's bytes as a `MarketIndex`, checked against its schema, or why not.
@@ -139,7 +146,7 @@ pub(crate) fn verified(market: &str, endue: &str) -> bool {
 }
 
 /// Whether `market` sits under `prefix` with no step that leaves it.
-fn under(market: &str, prefix: &str) -> bool {
+pub(crate) fn under(market: &str, prefix: &str) -> bool {
     let Some(rest) = market.strip_prefix(prefix) else {
         return false;
     };

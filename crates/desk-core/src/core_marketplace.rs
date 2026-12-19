@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use desk_bridge::{
     AppInstallParams, AppInstallResult, AppManagePermission, AppRemoveParams, AppRemoveResult,
     BridgeError, ErrorCode, MarketEntry, MarketKind, MarketListParams, MarketListResult,
-    MarketListing, MarketProblem, MarketState, ThemeImportParams, ThemeMarketState,
+    MarketProblem, ThemeImportParams,
 };
 use serde_json::Value;
 
@@ -24,10 +24,13 @@ use crate::marketplace::{
 };
 use crate::perm::Target;
 
-/// Where market installs land, and the endue index's URL prefix.
+/// Where market installs land, the endue index's URL prefix, the signed app markets and the app
+/// market a development build lists (ADR 0836).
 pub(crate) struct Market {
     pub(crate) dir: Option<PathBuf>,
     pub(crate) endue: String,
+    pub(crate) signed: Vec<crate::market_sign::SignedMarket>,
+    pub(crate) app_market: Option<String>,
 }
 
 impl Default for Market {
@@ -35,15 +38,19 @@ impl Default for Market {
         Self {
             dir: None,
             endue: ENDUE_MARKET.to_owned(),
+            signed: crate::market_sign::shipped(),
+            app_market: None,
         }
     }
 }
 
-/// One entry found in a market, with the index it came from.
-struct Found {
-    market: String,
-    entry: MarketEntry,
-    verified: bool,
+/// One entry found in a market, with the index it came from. `signed` when that index passed a
+/// signed market's check (ADR 0836); `verified` when it did, or is the endue index.
+pub(crate) struct Found {
+    pub(crate) market: String,
+    pub(crate) entry: MarketEntry,
+    pub(crate) verified: bool,
+    pub(crate) signed: bool,
 }
 
 impl Core {
@@ -75,6 +82,11 @@ impl Core {
                     "endue Desk: {} is built in; its market copy is not installed",
                     id
                 );
+                continue;
+            }
+            // A signed install whose folder changed since it landed is not loaded (ADR 0836).
+            if let Err(why) = self.landed_as_recorded(&id, &folder) {
+                eprintln!("endue Desk: {id} is not installed: {why}");
                 continue;
             }
             let info = self.install_app(&folder, false);
@@ -157,8 +169,10 @@ impl Core {
         }
         // No id the desk holds already from elsewhere: a built-in's, another app's, or one of the
         // desk's own names from a market that is not endue's (ADR 0433).
+        // A signed market (ADR 0836) is no endue index: it takes none of the desk's own names.
+        let own_names = found.verified && !found.signed;
         for id in &ids {
-            self.id_free_for_market(id, &dir.join(&entry.id), found.verified)?;
+            self.id_free_for_market(id, &dir.join(&entry.id), own_names)?;
         }
         let same = manifest.id == entry.id && manifest.version == entry.version;
         if !same || kind_of(manifest.kind) != entry.kind {
@@ -169,6 +183,7 @@ impl Core {
             return Err(error(ErrorCode::InvalidParams, why));
         }
         let target = dir.join(&entry.id);
+        let was_withdrawn = self.withdrawn_reason(&entry.id).is_some();
         land_folder(&target, manifest, &files).map_err(|landing| match landing {
             Landing::Invalid(problems) => error(ErrorCode::InvalidParams, problems.join("; ")),
             Landing::Io(why) => io_error(why),
@@ -179,10 +194,17 @@ impl Core {
             version: entry.version.clone(),
             sha256: entry.sha256.clone(),
             permissions: asked.clone(),
+            folder: Some(crate::core_market::folder_hash(&target, None)),
+            withdrawn: None,
         };
         self.keep_record(&entry.id, &record)?;
         self.revoke_all(&entry.id);
-        let app = self.install_app(&target, false);
+        let mut app = self.install_app(&target, false);
+        if was_withdrawn {
+            // Another version replaces the one its market withdrew: it may run again (ADR 0836).
+            app = self.registry().set_enabled(&entry.id, true).unwrap_or(app);
+            self.app_changed(&entry.id, desk_bridge::AppChange::Enabled, app.revision);
+        }
         self.grant_pack(&entry.id, &asked);
         self.grant_installed(&entry.id, asked);
         answer(AppInstallResult { app })
@@ -227,23 +249,34 @@ impl Core {
             if found.iter().any(|f| f.entry.id == entry.id) {
                 return;
             }
-            let verified = verified(market, &self.market.endue);
+            let signed = self.signed_market(market).is_some();
+            let verified = signed || verified(market, &self.market.endue);
             found.push(Found {
                 market: market.to_owned(),
                 entry,
                 verified,
+                signed,
             });
         };
         for market in self.market_indexes() {
-            let read = match https_host(&market) {
-                None => Err(format!("{market} is not an https URL")),
-                Some(_) => self.get(&market).and_then(|bytes| read_index(&bytes)),
+            let read = match (https_host(&market), self.signed_market(&market)) {
+                (None, _) => Err(format!("{market} is not an https URL")),
+                // A signed market's index is read only as its signature allows (ADR 0836).
+                (Some(_), Some(signed)) => self.read_signed_index(&market, &signed),
+                (Some(_), None) => self
+                    .get(&market)
+                    .and_then(|bytes| read_index(&bytes))
+                    .map(|index| (index, Vec::new())),
             };
             match read {
-                Ok(index) => {
+                Ok((index, notes)) => {
                     for mut entry in index.entries {
                         entry.url = resolve(&market, &entry.url);
                         push(&market, entry, &mut found);
+                    }
+                    for message in notes {
+                        let market = market.clone();
+                        problems.push(MarketProblem { market, message });
                     }
                 }
                 Err(message) => problems.push(MarketProblem { market, message }),
@@ -284,59 +317,6 @@ impl Core {
         })
     }
 
-    /// How a found entry stands on this desk.
-    fn market_listing(&self, found: Found) -> MarketListing {
-        let Found {
-            market,
-            entry,
-            verified,
-        } = found;
-        let asked = entry.permissions.clone().unwrap_or_default();
-        let (state, installed, given) =
-            if matches!(entry.kind, MarketKind::Theme | MarketKind::DesignSystem) {
-                let theme = self.theme_state(&entry);
-                (theme.0, theme.1, Vec::new())
-            } else {
-                let app = self.app(&entry.id);
-                let version = app.and_then(|p| p.manifest).map(|m| m.version);
-                let record = self.market_record(&entry.id);
-                let state = match (&version, &record) {
-                    (None, _) => MarketState::Available,
-                    (Some(v), Some(r)) if *v == entry.version && r.sha256 == entry.sha256 => {
-                        MarketState::Installed
-                    }
-                    (Some(v), None) if *v == entry.version => MarketState::Installed,
-                    _ => MarketState::Update,
-                };
-                let given = if version.is_some() {
-                    record.map(|r| r.permissions).unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
-                (state, version, given)
-            };
-        let added = missing(&asked, &given);
-        MarketListing {
-            market,
-            entry,
-            verified,
-            state,
-            installed,
-            added,
-        }
-    }
-
-    /// A theme market entry's state, as theme.market.list says it.
-    fn theme_state(&self, entry: &MarketEntry) -> (MarketState, Option<String>) {
-        let (state, version) = self.market_state(&entry.id, &entry.sha256);
-        let state = match state {
-            ThemeMarketState::Available => MarketState::Available,
-            ThemeMarketState::Installed => MarketState::Installed,
-            _ => MarketState::Update,
-        };
-        (state, version)
-    }
-
     /// The indexes `desk.market.indexes` lists: the runtime's, else the `desk.market` manifest's.
     fn market_indexes(&self) -> Vec<String> {
         let value = self.setting_in_force("desk", "market.indexes");
@@ -354,6 +334,12 @@ impl Core {
             {
                 urls.push(url.to_owned());
             }
+        }
+        // The app market a development build lists (ADR 0836), after the person's own.
+        if let Some(app_market) = self.market.app_market.clone()
+            && !urls.contains(&app_market)
+        {
+            urls.push(app_market);
         }
         urls
     }
