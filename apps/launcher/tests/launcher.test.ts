@@ -33,6 +33,8 @@ function mount(
   listed = true,
   opens = true,
   named?: Array<{ id: string; name: string }>,
+  // More apps than the five every test lists.
+  extra: Array<ReturnType<typeof appInfo>> = [],
 ) {
   const answers = { listed, opens };
   document.documentElement.innerHTML = html.replace(/<script[\s\S]*?<\/script>/g, "");
@@ -69,6 +71,7 @@ function mount(
               appInfo("endue.notes", "Notes"),
               appInfo("endue.git", "Git", { status: "failed", error: "entry is missing" }),
               appInfo("endue.calendar", "Calendar", { icon: "no-such-icon" }),
+              ...extra,
             ],
           };
         }
@@ -108,17 +111,16 @@ describe("the launcher", () => {
     document.documentElement.innerHTML = "";
   });
 
-  it("shows on its command with Recent first, then every app by name, the field focused", async () => {
+  it("shows on its command with Recent first, then the apps by name, the field focused", async () => {
     const { app, names, selected, visible } = mount();
     expect(visible()).toBe(false);
     await app.toggle();
     expect(visible()).toBe(true);
     expect(names("recent")).toEqual(["Notes"]);
-    // In parts by what the apps are for, each part titled.
-    expect(names("all")).toEqual(["Browser", "Calendar", "Notes", "Git", "Terminal"]);
+    // In parts, each part titled: these five are all apps of every day.
+    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
     expect([...document.querySelectorAll("#all .part h3")].map((h) => h.textContent)).toEqual([
       say("part.daily"),
-      say("part.dev"),
     ]);
     expect(document.querySelector("#all .part")?.getAttribute("role")).toBe("group");
     expect(selected()).toEqual(["endue.notes"]);
@@ -156,6 +158,50 @@ describe("the launcher", () => {
     expect(face("endue.calendar")?.textContent).toBe("C");
     expect(face("endue.calendar")?.querySelector("desk-icon")).toBeNull();
     expect(face("endue.terminal")?.getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("says that typing finds the apps without a tile, and not while something is typed", async () => {
+    const line = () => document.getElementById("more") as HTMLElement;
+    const sheets = [appInfo("endue.sheets", "Sheets"), appInfo("endue.docker", "Docker")];
+    const { app, names } = mount([], true, true, undefined, sheets);
+    await app.toggle();
+    // Docker is named in neither list: it has a tile, in its own part. Sheets has none.
+    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal", "Docker"]);
+    expect([...document.querySelectorAll("#all .part h3")].map((h) => h.textContent)).toEqual([
+      say("part.daily"),
+      say("part.other"),
+    ]);
+    expect(line().hidden).toBe(false);
+    expect(line().textContent).toBe(say("more"));
+    const find = document.getElementById("find") as HTMLInputElement;
+    find.value = "she";
+    find.dispatchEvent(new Event("input"));
+    expect(names("all")).toEqual(["Sheets"]);
+    expect(line().hidden).toBe(true);
+    // A desk whose every app has a tile has nothing to say.
+    const whole = mount();
+    await whole.app.toggle();
+    expect(line().hidden).toBe(true);
+  });
+
+  it("keeps an app without a tile in the Recent row once it was opened", async () => {
+    const sheets = [appInfo("endue.sheets", "Sheets")];
+    const first = mount([], true, true, undefined, sheets);
+    await first.app.toggle();
+    const find = document.getElementById("find") as HTMLInputElement;
+    find.value = "sheets";
+    find.dispatchEvent(new Event("input"));
+    (document.querySelector('#all [data-app="endue.sheets"]') as HTMLElement).click();
+    await settle();
+    expect(first.ran).toEqual([["desk.apps.open", { app: "endue.sheets" }]]);
+    const kept = first.calls.at(-1)?.[1].value;
+    expect(kept).toEqual(["endue.sheets"]);
+    // At the next showing it is first in Recent, and still in no part of the grid.
+    const next = mount(kept, true, true, undefined, sheets);
+    await next.app.toggle();
+    expect(next.names("recent")).toEqual(["Sheets"]);
+    expect(next.names("all")).not.toContain("Sheets");
+    expect(next.selected()).toEqual(["endue.sheets"]);
   });
 
   it("filters as the person types, and says when no app has that name", async () => {
@@ -243,7 +289,7 @@ describe("the launcher", () => {
     expect(names("all")).toEqual([]);
     retry.click();
     await settle();
-    expect(names("all")).toEqual(["Browser", "Calendar", "Notes", "Git", "Terminal"]);
+    expect(names("all")).toEqual(["Browser", "Calendar", "Git", "Notes", "Terminal"]);
     expect(failed.hidden).toBe(true);
     expect(visible()).toBe(true);
   });
