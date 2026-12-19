@@ -83,9 +83,6 @@
   "hud.marks": "画面の印",
   "hud.marksCount": "画面に印が {count} 個",
   "hud.unmark": "消す",
-  "hud.rest": "Eris は休んでいます",
-  "hud.atWork": "Eris が作業しています",
-  "hud.waiting": "返事を待っている質問が {count} 件",
   "hud.open": "endue を開く",
   "hud.restHint": "押すと endue が開きます。ドラッグで移動できます。"
 }

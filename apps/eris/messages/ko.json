@@ -83,9 +83,6 @@
   "hud.marks": "화면 표시",
   "hud.marksCount": "화면에 표시 {count}개",
   "hud.unmark": "지우기",
-  "hud.rest": "Eris가 쉬고 있어요",
-  "hud.atWork": "Eris가 일하고 있어요",
-  "hud.waiting": "답을 기다리는 질문 {count}개",
   "hud.open": "endue 열기",
   "hud.restHint": "누르면 endue가 열려요. 끌어서 옮길 수 있어요."
 }

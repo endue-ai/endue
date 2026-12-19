@@ -74,6 +74,7 @@ export function watchInput(
       id,
       kind: "input",
       line: erisText(lang, "ask.input", { name: row.name, message: row.text || row.task }),
+      from: row.name,
       tier: 2,
       reply: (line) => send(row, conversation, line),
     });

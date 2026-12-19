@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { askDesk, settle } from "./ask-desk-test";
 import { conversationOf } from "./ask-input";
 import { answerAsk } from "./ask-mount";
+import { asksFor } from "./asks";
 import type { Helper } from "./delegation";
 
 const URL = "https://endue.ai/agents/mira/conversations/c-9";
@@ -52,6 +53,7 @@ describe("a task's input, asked in words", () => {
     expect(row(d)).toMatchObject({ state: "needs_input", text: "Which file name?" });
     await settle(d);
     expect(d.said.at(-1)).toBe("Mira asks: Which file name? What shall I tell it?");
+    expect(asksFor(d.store).list()[0]?.from).toBe("Mira");
     await answerAsk(d.ctx, "report.pdf");
     d.emit(event("completed", { text: "Saved in Documents." }));
     expect(row(d)).toMatchObject({ state: "done", text: "Saved in Documents." });

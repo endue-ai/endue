@@ -39,11 +39,18 @@ cannot be placed and is not where the person looks.
 * **At rest** (`packages/runtime/src/eris/island.ts`). With `desk.eris.island` on, the default, and
   `desk.eris.hud` not off, the HUD shows a view when her turn, her promises and her marks show
   none: `rest: true`, with her ring `rest`, `working` while a task of hers runs or work she handed
-  to an agent goes, or `asking` with how many of her questions wait (`waiting`). Listening has no
-  say in it. A turn's card closed goes back to rest. Off, the HUD hides at rest as before.
-* **Its page** (`apps/eris/ui/hud.*`) says it in one sentence, with Open endue where the close
-  button was. A press that never became a drag, or the button, sends `hud_open`; a drag still
-  moves it; her ring turns only while she is at work.
+  to an agent goes, or `asking` while her questions wait (`waiting`). Listening has no say in it.
+  A turn's card closed goes back to rest. Off, the HUD hides at rest as before.
+* **One sentence** (`standingOf`, `standingLine`). The view's `line` says how she stands, made in
+  one place so that the desk's own page says the same where it shows her: she rests; who works,
+  by the names of the agents her handed work goes to (more than two are counted) or she herself,
+  with how much of that work has ended after it (`detail`); whose question waits when it is one
+  and an agent's or a routine's (`Ask.from`), else how many.
+* **Its page** (`apps/eris/ui/hud.*`) shows that sentence as a capsule on the theme's primary
+  surface, just as wide as the sentence: it tells the shell its width with `hud_size`, and the
+  window stays centred on the spot the HUD at its full width stands on, which is the place kept
+  per display. A press that never became a drag sends `hud_open`, as does Open endue, which is
+  there for assistive technology; a drag still moves it; her ring turns only while she is at work.
 * **Opening** (`desktop/desk/shell/src/eris_hud.rs`). `hud_open` brings the main window forward,
   from hidden too (ADR 0225), and the shell's event `eris://hud` says `{ act: "open", from }`: her
   centre in the points of the desk's page. The HUD goes as the desk gets the focus, as before, and

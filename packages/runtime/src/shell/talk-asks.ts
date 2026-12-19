@@ -41,11 +41,12 @@ function askOf(ctx: SendCtx, send: AgentSend, id: string): Ask | undefined {
   const choices = choicesOf(q);
   const names =
     q.kind === "choice" && choices.length ? ` (${choices.map((c) => c.label).join(" / ")})` : "";
+  const from = agentLabel(s, ref);
   const line = erisText(s.lang, "ask.input", {
-    name: agentLabel(s, ref),
+    name: from,
     message: `${q.text || send.said || ""}${names}`.trim(),
   });
-  const base = { id, kind: "input" as const, line, tier: 2 as const };
+  const base = { id, kind: "input" as const, line, from, tier: 2 as const };
   if (q.kind === "approval" && q.approve && q.safe) {
     const { approve, safe } = q;
     return {
