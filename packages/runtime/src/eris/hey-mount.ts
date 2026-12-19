@@ -13,6 +13,7 @@ import { earLock } from "../attention/ear";
 import { countMetric } from "../metrics/count";
 import { countTalk } from "../metrics/eris";
 import type { ShellCtx } from "../shell/context";
+import { pausing } from "./behind";
 import { erisText } from "./copy";
 import { Foresight } from "./foresee";
 import { followHey, LISTEN, RELEARN, toggleListening } from "./hey";
@@ -33,10 +34,14 @@ export interface HeyMount {
   stop(): void;
 }
 
-/** `deps` with the desk's reading of the line while it is said (ADR 0800), where it offers one. */
+/**
+ * `deps` with the desk's reading of the line while it is said (ADR 0800), where it offers one, and
+ * an answer that waits for the person to pause typing after work behind them (ADR 0830).
+ */
 const foreseeing = (ctx: ShellCtx, deps: TalkDeps): TalkDeps => {
   const host = ctx.bridge.foresee;
-  return host ? { ...deps, foresight: new Foresight(host) } : deps;
+  const paused = pausing(deps, ctx.store, ctx.attention, ctx.ticker);
+  return host ? { ...paused, foresight: new Foresight(host) } : paused;
 };
 
 export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMount {

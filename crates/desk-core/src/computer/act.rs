@@ -8,18 +8,21 @@
 use std::sync::Arc;
 
 use desk_bridge::{
-    ApprovalAction, BridgeError, ComputerActivityState, ComputerControlPermission, ComputerDone,
-    ErrorCode, Permission, RunState,
+    ApprovalAction, BridgeError, ComputerActivityData, ComputerActivityState,
+    ComputerControlPermission, ComputerDone, ErrorCode, Permission, RunState,
 };
-use desk_computer::apps::{App, AppOp};
+use desk_computer::apps::AppOp;
 use desk_computer::screen::WindowAct;
-use desk_computer::{Action, Computer, Done, HandsState, Point};
+use desk_computer::{Action, Done, HandsState, Point};
 
-use super::{app_at, app_of, frontmost, label, map, run};
+use super::behind::{BORROW, is_behind, posts};
+use super::reach::{identity, reach, still};
+use super::runs::told;
+use super::{label, map, run};
 use crate::agent_runs::RUNS;
 use crate::agents::agent_of;
 use crate::approvals::{Action as Approval, in_task};
-use crate::handler::{Answer, Core, error, json, sys_error};
+use crate::handler::{Answer, Core, error, json};
 use crate::perm::Target;
 
 /// How to find the app an act reaches.
@@ -75,6 +78,7 @@ impl Core {
         let control = self.computer.control()?;
         let computer = Arc::clone(control.computer());
         let (app, end) = reach(computer.as_ref(), &act.reach)?;
+        let behind = is_behind(computer.as_ref(), &act.reach, app.as_ref());
         let bundle = app.as_ref().and_then(|a| a.bundle_id.as_deref());
         let scope = Permission::ComputerControl(act.scope.clone());
         let check = |app| {
@@ -159,25 +163,33 @@ impl Core {
                     act.method,
                     ApprovalAction::ComputerInputMove | ApprovalAction::ComputerInputScroll
                 );
-            if !harmless {
+            // While the person works, the pointer and the keys are theirs: an act that would take
+            // them borrows them on a card of its own, whatever the task allows (ADR 0830).
+            let borrows = posts(&act.actions) && self.borrows(&control, &acting.agent);
+            let borrowing = format!("{BORROW}: {summary}");
+            if borrows || !harmless {
                 let approval = Approval::Computer {
                     method: act.method,
                     app: bundle.filter(|_| !spans_apps),
                     name: app.as_ref().map(|app| app.name.as_str()),
                     label: &label,
-                    summary: &summary,
+                    summary: if borrows { &borrowing } else { &summary },
                     // Closing a window may lose work: asked every time, as quit is.
-                    each: act.actions.iter().any(|a| {
-                        matches!(
-                            a,
-                            Action::Window {
-                                act: WindowAct::Close,
-                                ..
-                            }
-                        )
-                    }),
+                    each: borrows
+                        || act.actions.iter().any(|a| {
+                            matches!(
+                                a,
+                                Action::Window {
+                                    act: WindowAct::Close,
+                                    ..
+                                }
+                            )
+                        }),
                 };
                 self.approve_act(acting, &scope, approval)?;
+                if borrows {
+                    self.lend_to(&acting.agent);
+                }
             }
             let check = || {
                 if let Some(invocation) = &act.invocation {
@@ -206,7 +218,14 @@ impl Core {
         let name = app.as_ref().map(|a| a.name.as_str());
         let tell = |state| {
             let action = Some(what.as_str());
-            self.activity(state, caller, agent, action, name, run_id.as_deref());
+            self.activity(ComputerActivityData {
+                agent: agent.map(str::to_owned),
+                action: action.map(str::to_owned),
+                app: name.map(str::to_owned),
+                run_id: run_id.clone(),
+                behind: behind.then_some(true),
+                ..told(state, caller)
+            });
         };
         tell(ComputerActivityState::Acting);
         // While the person's hands are on the computer its next input waits; it goes on only
@@ -224,6 +243,7 @@ impl Core {
         };
         let mut events = 0;
         let mut last: Option<Done> = None;
+        let posted = posts(&act.actions);
         for action in act.actions {
             // Each step reaches the app that was checked and approved, or none runs: the person
             // may have brought another app to the front while the card waited, or an earlier
@@ -247,6 +267,12 @@ impl Core {
         tell(ComputerActivityState::Done);
         if let Some(acting) = &acting {
             self.act_ended(acting, &summary, &label, Ok(()));
+            if posted && self.lent(&acting.agent) {
+                self.lend_to(&acting.agent);
+            }
+            if let (true, Some(agent), Some(app)) = (behind, agent, &app) {
+                self.tell_behind(computer.as_ref(), agent, app);
+            }
         }
         let (element, reached) = last.as_ref().map_or((None, None), |done| {
             (done.element.clone(), done.app.clone())
@@ -333,68 +359,4 @@ impl Core {
         }
         held
     }
-}
-
-fn identity(app: Option<&App>) -> Option<(i32, Option<&str>)> {
-    app.map(|app| (app.pid, app.bundle_id.as_deref()))
-}
-
-/// The app an act reaches (`None`: the screen) and, for a drag, the one it ends on.
-type Reached = (Option<App>, Option<Option<App>>);
-
-/// Whether an act that finds its app where the pointer or the focus is (`reach`) still finds the
-/// one it was checked against (`then`); an act on a named app finds the same app every time.
-fn still(
-    computer: &dyn Computer,
-    reach: &Reach,
-    then: (&Option<App>, &Option<Option<App>>),
-) -> Result<(), BridgeError> {
-    if !matches!(reach, Reach::Point(_) | Reach::Drag(..) | Reach::Frontmost) {
-        return Ok(());
-    }
-    let (app, end) = self::reach(computer, reach)?;
-    let pid = |app: &Option<App>| app.as_ref().map(|a| a.pid);
-    let ends = |end: &Option<Option<App>>| end.as_ref().map(pid);
-    if pid(&app) == pid(then.0) && ends(&end) == ends(then.1) {
-        return Ok(());
-    }
-    let now = app.as_ref().map_or("the screen", |a| a.name.as_str());
-    Err(error(
-        ErrorCode::Cancelled,
-        format!("{now} is where it would act now, not the app it was allowed for: ask again"),
-    ))
-}
-
-fn reach(computer: &dyn Computer, reach: &Reach) -> Result<Reached, BridgeError> {
-    Ok(match reach {
-        Reach::Point(point) => (app_at(computer, *point)?, None),
-        Reach::Drag(from, to) => (app_at(computer, *from)?, Some(app_at(computer, *to)?)),
-        Reach::Frontmost => (frontmost(computer)?, None),
-        Reach::Pointer => (
-            app_at(computer, computer.pointer_position().map_err(sys_error)?)?,
-            None,
-        ),
-        Reach::Pid(pid) => (app_of(computer, *pid)?, None),
-        Reach::Bundle(id) | Reach::Named(id, _) => {
-            let apps = computer.apps().map_err(crate::handler::sys_error)?;
-            let running = apps
-                .into_iter()
-                .find(|a| a.bundle_id.as_deref() == Some(id));
-            let shown = match reach {
-                Reach::Named(_, name) => name,
-                _ => id,
-            };
-            let named = || App {
-                pid: 0,
-                name: shown.clone(),
-                bundle_id: Some(id.clone()),
-                path: None,
-                active: false,
-                hidden: false,
-                regular: true,
-            };
-            (Some(running.unwrap_or_else(named)), None)
-        }
-        Reach::Unknown => (None, None),
-    })
 }

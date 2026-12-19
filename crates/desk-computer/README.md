@@ -23,7 +23,8 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   at a time, waits for the `RateLimit` and checks the `StopFlag` before every event (`cancelled`),
   releases keys and buttons an aborted action held, and answers `Done { summary, events, .. }`.
   `with_hands(Hands)`: an input event waits while the person's own input is newer than `still`, and
-  an act holding a key or button stops (ADR 0784); `act_watching` hears `HandsState` Waiting / Back.
+  an act holding a key or button stops (ADR 0784); `act_watching` hears `HandsState` Waiting / Back;
+  `busy(within)` says whether the person worked within a span (ADR 0830).
   `Action::describe` says an action in words before it runs, for the core's approval card.
 - `ax`: `Element`, `Node`, `Tree`, `ElementRef` (pid + child-index path + expected role), `Budget` (depth, nodes; capped at 64 and 5000), `Query` (role, title, exact, limit), `walk`/`tree`/`find`
   over any `Source`, breadth first. `numbered(&tree, within)` numbers what can be pressed in reading order; `menu_item(&node, titles)` finds a menu bar item by the titles down to it.
@@ -33,8 +34,7 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
 ## Testing
 
 `cargo test -p desk-computer`: `tests/fake.rs`, `tests/control.rs` (`Control` over the fake), `tests/open.rs`
-(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/hands.rs`, `tests/unsupported.rs`,
-`tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`.
+(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/front.rs`, `tests/point.rs`, `tests/hands.rs`, `tests/busy.rs`, `tests/unsupported.rs`, `tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`.
 Ignored, by hand: `tests/macos.rs` on a Mac (`-- --ignored`; read-only, never posts input),
 `tests/windows.rs` on Windows (`docs/qa/computer-use-windows.md`), and `tests/linux.rs` in a Wayland
 and an X11 session (`docs/qa/computer-linux.md`).

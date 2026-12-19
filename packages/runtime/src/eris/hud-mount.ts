@@ -4,11 +4,13 @@
  * picked on it is heard as its number, and `desk.eris.hud.reset` puts it back at the top centre.
  * Her promises' timers and cards (ADR 0650) reach it from the desk's promise hub, and how many of
  * her teaching marks stay, with Clear, from the marks the desk counts (ADR 0787). In text only
- * (ADR 0788) her line stays long enough to read.
+ * (ADR 0788) her line stays long enough to read. While she works in an app behind the person's it
+ * says so, with that window's picture while it is covered (ADR 0830).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
+import { behindFor } from "./behind";
 import { erisText } from "./copy";
 import { FOLLOW_UP_SETTING, followUpOf } from "./follow";
 import { HUD_RESET, HUD_SETTING, Hud } from "./hud";
@@ -33,6 +35,7 @@ export function mountHud(
   const host = ctx.bridge.hud;
   const promises = hubFor(ctx.store);
   const kept = keptFor(ctx.store);
+  const behind = behindFor(ctx.store);
   const hud = new Hud({
     host,
     on: () => ctx.store.get().listening && ctx.runtime.settings.get<unknown>(HUD_SETTING) !== false,
@@ -46,6 +49,12 @@ export function mountHud(
     marks: () => kept.count(),
     unmark: () => void ctx.runtime.commands?.run(UNMARK).catch(() => {}),
     reading: () => ctx.store.get().answersInText === true,
+    behind: () => {
+      const seen = behind.view(ctx.ticker.now());
+      if (!seen) return undefined;
+      const text = erisText(lang(), "behind.working", { app: seen.app });
+      return { text, ...(seen.picture ? { picture: seen.picture } : {}) };
+    },
   });
   huds.set(ctx.store, hud);
   const offs = [
@@ -59,6 +68,7 @@ export function mountHud(
     ctx.bridge.handsFree?.onList?.((items) => hud.choices(items)),
     promises.watch(() => hud.promises()),
     kept.watch(() => hud.refresh()),
+    behind.watch(() => hud.refresh()),
     host &&
       ctx.runtime.commands?.define(HUD_RESET, {
         title: () => erisText(lang(), "hud.reset"),

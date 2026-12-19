@@ -1,4 +1,5 @@
-//! What the person sees of the computer's use (ADR 0123): `computer.activity` for the banner, and
+//! What the person sees of the computer's use (ADR 0123): `computer.activity` for the banner (with
+//! `behind` for an act in an app that is not in front, ADR 0830), and
 //! every act of an agent on its run (ADR 0100) with a screenshot of the main display after it, kept
 //! as a PNG in the screenshots folder (the newest `MAX_SHOTS`). The run's `raw.computer.steps`
 //! holds the steps, its body says them in words, and its deep link opens the latest screenshot.
@@ -25,17 +26,22 @@ const MAX_STEPS: usize = 50;
 /// A screenshot after an act is at most this many pixels.
 const SHOT: (u32, u32) = (1280, 800);
 
+/// What `computer.activity` says of `state` from `caller`, with nothing else known yet.
+pub(crate) fn told(state: ComputerActivityState, caller: &str) -> ComputerActivityData {
+    ComputerActivityData {
+        state,
+        caller: caller.to_owned(),
+        agent: None,
+        action: None,
+        app: None,
+        run_id: None,
+        behind: None,
+    }
+}
+
 impl Core {
     /// `computer.activity` to the perm:manage holders and the holders of computer:see without apps.
-    pub(crate) fn activity(
-        &self,
-        state: ComputerActivityState,
-        caller: &str,
-        agent: Option<&str>,
-        action: Option<&str>,
-        app: Option<&str>,
-        run: Option<&str>,
-    ) {
+    pub(crate) fn activity(&self, data: ComputerActivityData) {
         let see = Permission::ComputerSee(ComputerSeePermission {
             permission: Default::default(),
             apps: None,
@@ -44,14 +50,6 @@ impl Core {
         to.extend(self.holders(&see));
         to.sort();
         to.dedup();
-        let data = ComputerActivityData {
-            state,
-            caller: caller.to_owned(),
-            agent: agent.map(str::to_owned),
-            action: action.map(str::to_owned),
-            app: app.map(str::to_owned),
-            run_id: run.map(str::to_owned),
-        };
         let event = BridgeEvent::ComputerActivity(ComputerActivityEvent {
             event: Default::default(),
             data,
@@ -190,6 +188,7 @@ pub(crate) fn method_name(method: ApprovalAction) -> &'static str {
         ApprovalAction::ComputerInputType => "computer.input.type",
         ApprovalAction::ComputerInputKeys => "computer.input.keys",
         ApprovalAction::ComputerAxPerform => "computer.ax.perform",
+        ApprovalAction::ComputerAxSet => "computer.ax.set",
         ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
         ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
         ApprovalAction::ComputerAppsQuit => "computer.apps.quit",

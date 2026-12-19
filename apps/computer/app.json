@@ -37,7 +37,7 @@
         "id": "endue.computer.look",
         "title": "Computer: Look at the screen",
         "titleMessage": "command.look",
-        "description": "See the computer now: a screenshot of the main display and the interface of the frontmost app's focused window, as elements with their pid, path, role, title and frame. Pass app (a name or bundle id) to read that app instead, screenshot: false to skip the image. Coordinates are screen points.",
+        "description": "See the computer now: a screenshot of the main display and the interface of the frontmost app's focused window, as elements with their pid, path, role, title and frame. Pass app (a name or bundle id) to read that app instead: an app behind the person's is pictured through its own window, and the answer says behind. screenshot: false skips the image. Coordinates are screen points.",
         "args": {
           "type": "object",
           "properties": {
@@ -137,7 +137,7 @@
         "id": "endue.computer.click",
         "title": "Computer: Click",
         "titleMessage": "command.click",
-        "description": "Click at a point (x, y in screen points), or press an element found with look or find (element: { pid, path, role }). button is left, right or middle; count 2 double-clicks. The person approves clicks unless this app has an allowance.",
+        "description": "Click at a point (x, y in screen points), or press an element found with look or find (element: { pid, path, role }). button is left, right or middle; count 2 double-clicks. Pressing an element works in a window behind the person's without taking their pointer; a click at a point while they work asks them first. The person approves clicks unless this app has an allowance.",
         "args": {
           "type": "object",
           "properties": {
@@ -163,13 +163,49 @@
         "id": "endue.computer.type",
         "title": "Computer: Type",
         "titleMessage": "command.type",
-        "description": "Type text into the frontmost app as it is written, in any language; a line break presses Return. Click the field first. The person approves it unless this app has an allowance.",
+        "description": "Type text into the frontmost app as it is written, in any language; a line break presses Return. Click the field first. For an app behind the person's, fill instead: typing takes their keyboard, so while they work it asks them first. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
           "properties": { "text": { "type": "string", "minLength": 1, "maxLength": 10000 } },
           "additionalProperties": false
         },
         "agent": true
+      },
+      {
+        "id": "endue.computer.fill",
+        "title": "Computer: Fill a field",
+        "titleMessage": "command.fill",
+        "description": "Put text into a field found with look or find (element: { pid, path, role }) in place of what it holds, without the keyboard or the pointer: it works in a window behind the person's while they keep working, and never brings its app forward. Use it, and click with element, for any app that is not in front. Answers the text before and after; undo puts the text before back.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "element": {
+              "type": "object",
+              "properties": {
+                "pid": { "type": "integer" },
+                "path": { "type": "array", "items": { "type": "integer", "minimum": 0 } },
+                "role": { "type": "string" }
+              },
+              "required": ["pid", "path"]
+            },
+            "text": { "type": "string", "maxLength": 100000 }
+          },
+          "required": ["element", "text"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "undo": "endue.computer.unfill"
+      },
+      {
+        "id": "endue.computer.unfill",
+        "title": "Computer: Put a field's text back",
+        "titleMessage": "command.unfill",
+        "description": "Put back the text a field held before fill changed it ({ args, result } of that fill, as the undo stack gives it).",
+        "args": {
+          "type": "object",
+          "properties": { "args": { "type": "object" }, "result": { "type": "object" } },
+          "required": ["args", "result"]
+        }
       },
       {
         "id": "endue.computer.keys",

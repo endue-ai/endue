@@ -92,6 +92,7 @@
   "eris.keep.title": "Eris: 계속 듣기 켜기/끄기",
   "eris.keep.on": "계속 들을게요. 끝내려면 저를 다시 누르거나 “그만”이라고 말해 주세요.",
   "eris.hud.reset": "Eris: HUD를 맨 위 가운데로",
+  "eris.behind.working": "뒤 창 {app}에서 일하는 중 · 마우스·키보드는 그대로 당신 것",
   "eris.stop.none": "Eris가 하고 있는 일이 없습니다.",
   "eris.talk.speechRefused": "macOS가 음성 인식을 허용하지 않았어요. 시스템 설정 › 개인정보 보호 및 보안 › 음성 인식에서 endue를 켜거나, 대신 입력해 주세요.",
   "eris.helpers.show": "Eris의 에이전트 보기",

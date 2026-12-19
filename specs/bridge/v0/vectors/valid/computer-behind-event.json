@@ -1,0 +1,8 @@
+{
+  "target": "BridgeEvent",
+  "description": "Eris acted in Numbers behind the person's window, which still shows",
+  "instance": {
+    "event": "computer.behind",
+    "data": { "agent": "eris", "app": "Numbers", "window": 2211, "covered": false }
+  }
+}

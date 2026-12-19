@@ -79,6 +79,7 @@
   "hud.due": "말씀하신 시간",
   "hud.timers": "돌아가는 타이머",
   "hud.progress": "진행 상황",
+  "hud.behind.picture": "Eris가 일하는 뒤 창",
   "hud.marks": "화면 표시",
   "hud.marksCount": "화면에 표시 {count}개",
   "hud.unmark": "지우기"

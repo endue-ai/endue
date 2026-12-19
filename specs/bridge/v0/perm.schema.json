@@ -357,6 +357,7 @@
         "computer.input.type",
         "computer.input.keys",
         "computer.ax.perform",
+        "computer.ax.set",
         "computer.apps.launch",
         "computer.apps.activate",
         "computer.apps.quit",

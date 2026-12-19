@@ -9,6 +9,8 @@
   "command.clearMarks": "컴퓨터: 화면의 표시 지우기",
   "command.click": "컴퓨터: 클릭",
   "command.type": "컴퓨터: 입력",
+  "command.fill": "컴퓨터: 칸 채우기",
+  "command.unfill": "컴퓨터: 칸 글자 되돌리기",
   "command.keys": "컴퓨터: 키 누르기",
   "command.scroll": "컴퓨터: 스크롤",
   "command.move": "컴퓨터: 포인터 이동",

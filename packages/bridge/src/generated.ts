@@ -5543,6 +5543,7 @@ export type BridgeRequest =
   | ComputerPointRequest
   | ComputerPointClearRequest
   | ComputerAxPerformRequest
+  | ComputerAxSetRequest
   | ComputerInputClickRequest
   | ComputerInputMoveRequest
   | ComputerInputDragRequest
@@ -5706,6 +5707,7 @@ export type BridgeEvent =
   | AgentChangedEvent
   | ComputerActivityEvent
   | ComputerPointEvent
+  | ComputerBehindEvent
   | ComputerPointClearEvent
   | WebChangedEvent
   | RoutinesChangedEvent
@@ -6587,6 +6589,24 @@ export interface ComputerAxPerformParams {
 /** Result of computer.ax.perform: the element as it was before. */
 export type ComputerAxPerformResult = ComputerDone;
 
+/** Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0830): invalid_params when its value cannot be set. */
+export interface ComputerAxSetRequest {
+  id: RequestId;
+  method: "computer.ax.set";
+  params: ComputerAxSetParams;
+}
+
+/** Parameters of computer.ax.set: the element and the whole text it takes in place of what it holds. */
+export interface ComputerAxSetParams {
+  element: ComputerElementRef;
+  value: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.ax.set: the element as it is after. */
+export type ComputerAxSetResult = ComputerDone;
+
 /** Click at a point: move there, press and release, count times. */
 export interface ComputerInputClickRequest {
   id: RequestId;
@@ -6832,7 +6852,7 @@ export type ComputerActivityState =
   | "stopped"
   | "resumed";
 
-/** Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. */
+/** Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0830). */
 export interface ComputerActivityData {
   state: ComputerActivityState;
   caller: CallerId;
@@ -6840,6 +6860,24 @@ export interface ComputerActivityData {
   action?: string;
   app?: string;
   runId?: string;
+  behind?: boolean;
+}
+
+/** Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0830). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds. */
+export interface ComputerBehindData {
+  agent: string;
+  app: string;
+  window?: number;
+  covered: boolean;
+  picture?: string;
+  width?: number;
+  height?: number;
+}
+
+/** An agent works in an app behind the person's (computer.behind), for the runtime alone: her HUD says so and pictures the window while it is covered. */
+export interface ComputerBehindEvent {
+  event: "computer.behind";
+  data: ComputerBehindData;
 }
 
 /** Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787). */
@@ -9223,6 +9261,7 @@ export type ApprovalAction =
   | "computer.input.type"
   | "computer.input.keys"
   | "computer.ax.perform"
+  | "computer.ax.set"
   | "computer.apps.launch"
   | "computer.apps.activate"
   | "computer.apps.quit"
@@ -15903,6 +15942,7 @@ export interface BridgeMethodMap {
   "computer.point": { params: ComputerPointParams; result: ComputerPointResult };
   "computer.point.clear": { params: ComputerPointClearParams; result: ComputerPointClearResult };
   "computer.ax.perform": { params: ComputerAxPerformParams; result: ComputerAxPerformResult };
+  "computer.ax.set": { params: ComputerAxSetParams; result: ComputerAxSetResult };
   "computer.input.click": { params: ComputerInputClickParams; result: ComputerInputClickResult };
   "computer.input.move": { params: ComputerInputMoveParams; result: ComputerInputMoveResult };
   "computer.input.drag": { params: ComputerInputDragParams; result: ComputerInputDragResult };
@@ -16295,6 +16335,7 @@ export const BRIDGE_METHODS = [
   "computer.point",
   "computer.point.clear",
   "computer.ax.perform",
+  "computer.ax.set",
   "computer.input.click",
   "computer.input.move",
   "computer.input.drag",

@@ -238,6 +238,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerInputType => "computer.input.type",
             ApprovalAction::ComputerInputKeys => "computer.input.keys",
             ApprovalAction::ComputerAxPerform => "computer.ax.perform",
+            ApprovalAction::ComputerAxSet => "computer.ax.set",
             ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
             ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",

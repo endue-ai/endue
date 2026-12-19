@@ -9,6 +9,8 @@
   "command.clearMarks": "Ordinateur : effacer les marques à l’écran",
   "command.click": "Ordinateur : cliquer",
   "command.type": "Ordinateur : saisir",
+  "command.fill": "Ordinateur : remplir un champ",
+  "command.unfill": "Ordinateur : remettre le texte d'un champ",
   "command.keys": "Ordinateur : appuyer sur des touches",
   "command.scroll": "Ordinateur : faire défiler",
   "command.move": "Ordinateur : déplacer le pointeur",
