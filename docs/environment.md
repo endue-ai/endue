@@ -135,6 +135,7 @@ read counts as unset, and one line in the log says so.
 | `APPDATA` | path | none | The folder apps keep their data in, on Windows. |
 | `APPIMAGE` | path | none | The AppImage endue runs from, on Linux. |
 | `CLAUDE_CONFIG_DIR` | path | ~/.claude | The folder Claude Code keeps its files in. |
+| `CODEX_CA_CERTIFICATE` | path | none | The CA bundle explicitly selected for Codex. |
 | `CODEX_HOME` | path | ~/.codex | The folder Codex keeps its files in. |
 | `COMPUTERNAME` | text | none | The computer's name, on Windows. |
 | `HF_HUB_OFFLINE` | text | none | `1`, `true`, `yes` or `on` keeps endue from downloading Eris's voice. |
@@ -159,6 +160,7 @@ read counts as unset, and one line in the log says so.
 | `ProgramFiles` | path | none | The folder programs are installed in, on Windows. |
 | `SHELL` | path | none | The person's shell, for an MCP server. |
 | `SSH_AUTH_SOCK` | path | none | The SSH agent's socket. |
+| `SSL_CERT_FILE` | path | none | The CA bundle selected for TLS clients. |
 | `SYSTEMDRIVE` | text | none | The drive of Windows itself, for an MCP server. |
 | `SystemRoot` | path | none | The folder of Windows itself. |
 | `TEMP` | path | none | The folder of temporary files on Windows, for an MCP server. |
