@@ -1,14 +1,22 @@
 /**
  * Acceptance tests of ADR 0832: Eris rests over other apps as a small island. Where
- * `desk.eris.island` is on her HUD no longer hides at rest: it says she rests, that she is at
- * work, or how many of her questions wait, whatever Listening says; her turn shows over it and the
- * rest comes back when the turn's line has stayed its time; closed, it goes back to rest; off, the
- * HUD hides at rest as before (ADR 0604). A press that opens the desk is not heard as a choice.
+ * `desk.eris.island` is on her HUD no longer hides at rest: one sentence says she rests, who works
+ * and how much of that work has ended, or whose question waits, whatever Listening says; her turn
+ * shows over it and the rest comes back when the turn's line has stayed its time; closed, it goes
+ * back to rest; off, the HUD hides at rest as before (ADR 0604). A press that opens the desk is
+ * not heard as a choice. The desk's own page reads the same standing and sentence.
  */
 import { describe, expect, test } from "vitest";
 import { ManualClock } from "../clock";
 import { Hud, type HudAct, type HudDeps, type HudHost, type HudView, LINGER_MS } from "./hud";
-import { atWork, type IslandDeps, restView } from "./island";
+import { atWork, type IslandDeps, islandNow, restView, standingLine, standingOf } from "./island";
+
+type Work = Parameters<typeof standingOf>[0];
+const task = (state: string) => ({ state }) as Work["erisTasks"][number];
+const helper = (name: string, state: string, batch = "b1") =>
+  ({ name, state, batch }) as Work["helpers"][number];
+const IDLE: Work = { erisTasks: [], helpers: [] };
+const HERS: Work = { erisTasks: [task("running")], helpers: [] };
 
 function setup(over: Partial<HudDeps> = {}) {
   const clock = new ManualClock();
@@ -22,12 +30,11 @@ function setup(over: Partial<HudDeps> = {}) {
       return () => acts.delete(listener);
     },
   };
-  const now = { on: true, listening: false, waiting: 0, working: false };
+  const now = { on: true, listening: false, work: IDLE, asks: [] as Array<{ from?: string }> };
   const heard: number[] = [];
   const island: IslandDeps = {
     on: () => now.on,
-    waiting: () => now.waiting,
-    working: () => now.working,
+    now: () => islandNow("ko", now.work, now.asks),
   };
   const hud = new Hud({
     host,
@@ -54,7 +61,16 @@ function setup(over: Partial<HudDeps> = {}) {
   };
 }
 
-const REST = { ring: "rest", heard: "", line: "", follow: 0, choices: [], lang: "ko", rest: true };
+const REST = {
+  ring: "rest",
+  heard: "",
+  line: "Eris가 쉬고 있어요",
+  follow: 0,
+  choices: [],
+  lang: "ko",
+  rest: true,
+};
+const AT_WORK = { ...REST, ring: "working", line: "Eris가 일하고 있어요" };
 
 describe("what the island says at rest", () => {
   test("she rests, with Listening off too", () => {
@@ -66,23 +82,61 @@ describe("what the island says at rest", () => {
   test("she is at work while a task of hers runs", () => {
     const { hud, now, last } = setup();
     hud.refresh();
-    now.working = true;
+    now.work = HERS;
     hud.refresh();
-    expect(last()).toEqual({ ...REST, ring: "working" });
-    now.working = false;
+    expect(last()).toEqual(AT_WORK);
+    now.work = IDLE;
     hud.refresh();
     expect(last()).toEqual(REST);
   });
 
+  test("the agents her work went to are named, with how much of it has ended", () => {
+    const { hud, now, last } = setup();
+    // The store lists the newest first.
+    now.work = {
+      erisTasks: [],
+      helpers: [
+        helper("Claude Code", "running"),
+        helper("Codex", "queued"),
+        helper("Codex", "done"),
+        helper("Gemini", "done", "b0"),
+      ],
+    };
+    hud.refresh();
+    expect(last()).toEqual({
+      ...REST,
+      ring: "working",
+      line: "Codex 및 Claude Code 일하는 중",
+      detail: "3개 중 1개 끝남",
+    });
+  });
+
   test("her questions that wait come before her work, with how many", () => {
     const { hud, now, last } = setup();
-    now.working = true;
-    now.waiting = 2;
+    now.work = HERS;
+    now.asks = [{}, { from: "Codex" }];
     hud.refresh();
-    expect(last()).toEqual({ ...REST, ring: "asking", waiting: 2 });
-    now.waiting = 0;
+    expect(last()).toEqual({
+      ...REST,
+      ring: "asking",
+      line: "답을 기다리는 질문 2개",
+      waiting: 2,
+    });
+    now.asks = [];
     hud.refresh();
-    expect(last()).toEqual({ ...REST, ring: "working" });
+    expect(last()).toEqual(AT_WORK);
+  });
+
+  test("one question of an agent's says whose it is", () => {
+    const { hud, now, last } = setup();
+    now.asks = [{ from: "Claude Code" }];
+    hud.refresh();
+    expect(last()).toEqual({
+      ...REST,
+      ring: "asking",
+      line: "Claude Code의 질문이 있어요",
+      waiting: 1,
+    });
   });
 
   test("nothing is sent twice", () => {
@@ -115,17 +169,66 @@ describe("what the island says at rest", () => {
   });
 });
 
-describe("whether she is at work", () => {
-  const task = (state: string) => ({ state }) as never;
-  const helper = (state: string) => ({ state }) as never;
-
+describe("how she stands, for the island and the desk's own page", () => {
   test("a task of hers that runs, or work she handed on that still goes", () => {
-    expect(atWork({ erisTasks: [], helpers: [] })).toBe(false);
+    expect(atWork(IDLE)).toBe(false);
     expect(atWork({ erisTasks: [task("done"), task("waiting")], helpers: [] })).toBe(false);
     expect(atWork({ erisTasks: [task("done"), task("running")], helpers: [] })).toBe(true);
-    expect(atWork({ erisTasks: [], helpers: [helper("done"), helper("failed")] })).toBe(false);
-    expect(atWork({ erisTasks: [], helpers: [helper("queued")] })).toBe(true);
-    expect(atWork({ erisTasks: [], helpers: [helper("running")] })).toBe(true);
+    expect(atWork({ erisTasks: [], helpers: [helper("A", "done"), helper("B", "failed")] })).toBe(
+      false,
+    );
+    expect(atWork({ erisTasks: [], helpers: [helper("A", "queued")] })).toBe(true);
+    expect(atWork({ erisTasks: [], helpers: [helper("A", "running")] })).toBe(true);
+  });
+
+  test("who works, each once, and the pieces of the batches that still go", () => {
+    const helpers = [
+      helper("Codex", "running", "b2"),
+      helper("Claude Code", "needs_input", "b2"),
+      helper("Codex", "failed", "b2"),
+      helper("Codex", "running", "b1"),
+      helper("Gemini", "done", "b0"),
+    ];
+    expect(standingOf({ erisTasks: [], helpers })).toEqual({
+      ring: "working",
+      who: ["Codex"],
+      total: 4,
+      done: 1,
+      waiting: 0,
+    });
+    expect(standingOf(IDLE, [{ from: "Codex" }, {}])).toEqual({
+      ring: "asking",
+      who: [],
+      total: 0,
+      done: 0,
+      waiting: 2,
+      asker: "Codex",
+    });
+  });
+
+  test("the sentence, in the desk's language", () => {
+    const working = { ring: "working" as const, total: 0, done: 0, waiting: 0 };
+    expect(standingLine("en", { ...working, who: [] })).toEqual({ line: "Eris is at work" });
+    expect(standingLine("en", { ...working, who: ["Codex"], total: 1 })).toEqual({
+      line: "Codex is at work",
+    });
+    expect(
+      standingLine("en", { ...working, who: ["Codex", "Claude Code"], total: 3, done: 1 }),
+    ).toEqual({ line: "Codex and Claude Code are at work", detail: "1 of 3 done" });
+    expect(standingLine("en", { ...working, who: ["A", "B", "C"], total: 3 })).toEqual({
+      line: "3 agents are at work",
+      detail: "0 of 3 done",
+    });
+    const asking = { ring: "asking" as const, who: [], total: 0, done: 0 };
+    expect(standingLine("en", { ...asking, waiting: 1 })).toEqual({
+      line: "1 question waits for you",
+    });
+    expect(standingLine("en", { ...asking, waiting: 1, asker: "Codex" })).toEqual({
+      line: "Codex has a question",
+    });
+    expect(standingLine("en", { ...asking, waiting: 3, asker: "Codex" })).toEqual({
+      line: "3 questions wait for you",
+    });
   });
 });
 

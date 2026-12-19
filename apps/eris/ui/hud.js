@@ -9,14 +9,16 @@
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre. At rest it is her island
-// (ADR 0832): one sentence says she rests, is at work, or how many questions wait, and a press on
-// it, or on Open endue, opens the desk from where it stands (`hud_open`).
+// (ADR 0832): a capsule just as wide as the desk's one sentence for how she stands (she rests, who
+// works and how much of that has ended, whose question waits), which the page tells the shell so
+// that the window is no wider; a press on it opens the desk from where it stands (`hud_open`), as
+// does Open endue, which only assistive technology finds.
 
 /**
  * @typedef {{ text: string, percent?: number }} Progress
  * @typedef {{ label: string, at: number, length: number }} Timer
  * @typedef {{ text: string, picture?: string }} Behind
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number, rest?: boolean, waiting?: number }} View
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, behind?: Behind, timers?: Timer[], marks?: number, rest?: boolean, detail?: string, waiting?: number }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -94,6 +96,7 @@ export function mountHud(doc, send, words, options = {}) {
   const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const root = pick("hud");
   const state = pick("hud-state");
+  const detail = pick("hud-detail");
   const heard = pick("hud-heard");
   const line = pick("hud-line");
   const close = pick("hud-close");
@@ -145,7 +148,15 @@ export function mountHud(doc, send, words, options = {}) {
     }
   };
   let height = 0;
+  let width = 0;
   let follow = 0;
+  // How wide the island is by itself, whatever the window's width is now.
+  const natural = () => {
+    root.toggleAttribute("data-measure", true);
+    const wide = Math.ceil(root.getBoundingClientRect().width);
+    root.toggleAttribute("data-measure", false);
+    return wide;
+  };
 
   const showFollow = (/** @type {number} */ ms) => {
     if (ms === follow) return;
@@ -173,23 +184,22 @@ export function mountHud(doc, send, words, options = {}) {
     }
     const ring = RINGS.includes(view.ring) ? view.ring : "done";
     root.dataset.ring = ring;
-    // At rest she is an island: one sentence, and a press on it opens the desk (ADR 0832).
+    // At rest she is an island: the desk's one sentence for how she stands, with what goes
+    // after it, and a press on it opens the desk (ADR 0832).
     const rest = view.rest === true;
     root.toggleAttribute("data-rest", rest);
     if (rest) root.title = words.t("hud.restHint");
     close.hidden = rest;
     open.hidden = !rest;
     open.textContent = words.t("hud.open");
-    const waiting = view.waiting ?? 0;
-    state.textContent = !rest
-      ? words.t(`hud.${ring}`)
-      : waiting > 0
-        ? words.t("hud.waiting", { count: waiting })
-        : words.t(ring === "working" ? "hud.atWork" : "hud.rest");
+    state.textContent = rest ? view.line : words.t(`hud.${ring}`);
+    detail.textContent = rest ? (view.detail ?? "") : "";
+    detail.hidden = !detail.textContent;
     heard.textContent = view.heard;
     heard.hidden = !view.heard;
+    const said = rest ? "" : view.line;
     line.replaceChildren(
-      ...lineParts(view.line, ring).map((part) => {
+      ...lineParts(said, ring).map((part) => {
         if (!part.code) return doc.createTextNode(part.text);
         const code = doc.createElement("b");
         code.className = "code";
@@ -197,7 +207,7 @@ export function mountHud(doc, send, words, options = {}) {
         return code;
       }),
     );
-    line.hidden = !view.line;
+    line.hidden = !said;
     const far = view.progress;
     progress.hidden = !far?.text;
     progressText.textContent = far?.text ?? "";
@@ -238,9 +248,12 @@ export function mountHud(doc, send, words, options = {}) {
     showFollow(view.follow);
     frame(() => {
       const now = root.offsetHeight;
-      if (now > 0 && now !== height) {
+      // Her island says its own width; her turn takes the window's full width.
+      const wide = rest ? natural() : 0;
+      if (now > 0 && (now !== height || wide !== width)) {
         height = now;
-        send("hud_size", { height: now });
+        width = wide;
+        send("hud_size", wide > 0 ? { height: now, width: wide } : { height: now });
       }
     });
   };

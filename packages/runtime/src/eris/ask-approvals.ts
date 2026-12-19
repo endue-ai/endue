@@ -76,6 +76,7 @@ export function watchApprovals(
       kind: "approval",
       line: approvalLine(lang, data, mine ? null : nameOf(ctx, data.caller), title, said),
       tier: approvalTier(data, title),
+      ...(mine ? {} : { from: nameOf(ctx, data.caller) }),
       // Her call in a turn the person started: they wait on it now.
       ...(mine && data.task ? { urgent: true } : {}),
       yes: answer("once"),

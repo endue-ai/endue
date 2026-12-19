@@ -83,9 +83,6 @@
   "hud.marks": "Marks on the screen",
   "hud.marksCount": "{count} marks on the screen",
   "hud.unmark": "Clear",
-  "hud.rest": "Eris is resting",
-  "hud.atWork": "Eris is at work",
-  "hud.waiting": "Questions waiting for you: {count}",
   "hud.open": "Open endue",
   "hud.restHint": "Press to open endue. Drag to move."
 }

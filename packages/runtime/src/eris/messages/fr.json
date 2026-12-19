@@ -93,6 +93,21 @@
   "eris.keep.on": "Je continue d’écouter. Appuyez de nouveau sur moi, ou dites « stop », pour arrêter.",
   "eris.hud.reset": "Eris : remettre le HUD en haut au centre",
   "eris.behind.working": "Je travaille derrière, dans {app} · souris et clavier restent à vous",
+  "eris.island.rest": "Eris se repose",
+  "eris.island.working": "Eris travaille",
+  "eris.island.workingBy": {
+    "one": "{names} travaille",
+    "many": "{names} travaillent",
+    "other": "{names} travaillent"
+  },
+  "eris.island.workingMany": "{count} agents travaillent",
+  "eris.island.done": "{done} sur {total} terminées",
+  "eris.island.asking": {
+    "one": "{count} question vous attend",
+    "many": "{count} questions vous attendent",
+    "other": "{count} questions vous attendent"
+  },
+  "eris.island.askingBy": "{name} a une question",
   "eris.stop.none": "Eris n’a rien en cours.",
   "eris.talk.speechRefused": "macOS n’a pas autorisé la reconnaissance vocale. Activez-la pour endue dans Réglages Système, sous Confidentialité et sécurité, Reconnaissance vocale, ou écrivez-moi.",
   "eris.helpers.show": "Afficher les agents d’Eris",

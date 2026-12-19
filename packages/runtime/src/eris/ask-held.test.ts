@@ -34,6 +34,8 @@ describe("routines' held calls, asked in words", () => {
     offs.push(d.off);
     await settle(d);
     expect(d.said.at(-1)).toBe("Your routine morning waits for a yes: Add a note. Shall it?");
+    // Whose question it is: her island says it (ADR 0832).
+    expect(asksFor(d.store).list()[0]?.from).toBe("morning");
     await answerAsk(d.ctx, "yes");
     expect(d.calls("routines.answer")).toEqual([{ heldId: "h-1", answer: "approve" }]);
 

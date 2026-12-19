@@ -53,9 +53,9 @@ export interface HudTimerView {
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
  * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
- * percentage when known; `marks`, how many of her teaching marks stay on the screen; `behind`, while
- * she thinks and works in an app behind the person's, its line and a picture of its window; `rest`,
- * the island at rest (ADR 0832), which a press opens the desk from, with how many questions wait.
+ * percentage when known; `marks`, how many of her teaching marks stay; `behind`, while she works
+ * in an app behind the person's, its line and a picture of its window; `rest`, the island at rest
+ * (ADR 0832), with `line` its sentence and `detail` what goes after it.
  */
 export interface HudView {
   ring: HudRing;
@@ -69,6 +69,7 @@ export interface HudView {
   timers?: HudTimerView[];
   marks?: number;
   rest?: true;
+  detail?: string;
   waiting?: number;
 }
 
@@ -78,10 +79,8 @@ export interface HudPromises {
   card(now: number): { line: string; until: number } | undefined;
 }
 
-/**
- * What the person did on the HUD: picked choice `n` (from 1), closed it, cleared the marks, or
- * pressed her to open the desk, `from` where she stood in the desk's page (ADR 0832).
- */
+/** What the person did on the HUD: picked choice `n` (from 1), closed it, cleared the marks, or
+ * pressed her to open the desk, `from` where she stood in the desk's page (ADR 0832). */
 export type HudAct =
   | { act: "pick"; n: number }
   | { act: "close" }

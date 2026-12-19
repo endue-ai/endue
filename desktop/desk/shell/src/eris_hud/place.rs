@@ -72,6 +72,12 @@ pub fn seen_from(page: (f64, f64), at: (f64, f64), size: (f64, f64)) -> (f64, f6
     (at.0 + size.0 / 2.0 - page.0, at.1 + size.1 / 2.0 - page.1)
 }
 
+/// The top left of a HUD `to` wide whose centre is that of one `from` wide with its top left at
+/// `at`: her island at rest is narrower than her HUD and stands on the same spot (ADR 0832).
+pub fn recentred(at: (f64, f64), from: f64, to: f64) -> (f64, f64) {
+    (at.0 + (from - to) / 2.0, at.1)
+}
+
 /// `at` moved so that a HUD of `size` lies within `display`.
 fn inside(display: &Display, at: (f64, f64), size: (f64, f64)) -> (f64, f64) {
     let right = display.x + (display.width - size.0).max(0.0);

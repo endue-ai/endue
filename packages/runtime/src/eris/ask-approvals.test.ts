@@ -39,6 +39,8 @@ describe("agents' held calls, asked in words", () => {
     expect(d.said.at(-1)).toBe(
       "Codex wants to run “Add a note”: example.notes.add. Shall it? It can’t be undone.",
     );
+    // Whose question it is: her island says it (ADR 0832). Her own call has no one to name.
+    expect(asksFor(d.store).list()[0]?.from).toBe("Codex");
     await answerAsk(d.ctx, "yes");
     expect(d.calls("perm.approve")).toEqual([{ approvalId: "a-1", answer: "once", scope: MANAGE }]);
     await settle(d);

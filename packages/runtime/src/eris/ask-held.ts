@@ -28,6 +28,7 @@ export function watchHeld(
       id,
       kind: "held",
       line: erisText(ctx.store.get().lang, "ask.held", { name, title: call.title }),
+      from: name,
       tier: critical(call.command) || critical(call.title) ? 3 : 2,
       yes: answer("approve"),
       no: answer("deny"),

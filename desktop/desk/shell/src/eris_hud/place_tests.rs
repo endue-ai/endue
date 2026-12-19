@@ -1,6 +1,6 @@
 use serde_json::json;
 
-use super::{Display, display_at, remember, restore, seen_from, top_centre};
+use super::{Display, display_at, recentred, remember, restore, seen_from, top_centre};
 
 const SIZE: (f64, f64) = (360.0, 72.0);
 
@@ -115,4 +115,21 @@ fn where_she_stood_is_her_centre_from_the_desks_page() {
     // On another display to the right of the desk's: far outside the page, and still a place.
     let far = top_centre(&studio(), SIZE);
     assert_eq!(seen_from((0.0, 0.0), far, SIZE), (2792.0, -124.0));
+}
+
+#[test]
+fn her_island_stands_centred_where_the_hud_at_its_full_width_does() {
+    // Narrower at rest: its top left moves in by half the difference, and back out for her turn.
+    let full = top_centre(&built_in(), SIZE);
+    let island = recentred(full, SIZE.0, 200.0);
+    assert_eq!(island, (full.0 + 80.0, full.1));
+    assert_eq!(recentred(island, 200.0, SIZE.0), full);
+    // Both stand on the same spot of the desk's page.
+    let page = (100.0, 80.0);
+    assert_eq!(
+        seen_from(page, island, (200.0, SIZE.1)),
+        seen_from(page, full, SIZE)
+    );
+    // The same width moves nothing.
+    assert_eq!(recentred(full, SIZE.0, SIZE.0), full);
 }

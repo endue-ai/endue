@@ -93,6 +93,19 @@
   "eris.keep.on": "I'll keep listening. Press me again, or say “stop”, to end it.",
   "eris.hud.reset": "Eris: Put the HUD back at the top",
   "eris.behind.working": "Working behind in {app} · your mouse and keyboard stay yours",
+  "eris.island.rest": "Eris is resting",
+  "eris.island.working": "Eris is at work",
+  "eris.island.workingBy": {
+    "one": "{names} is at work",
+    "other": "{names} are at work"
+  },
+  "eris.island.workingMany": "{count} agents are at work",
+  "eris.island.done": "{done} of {total} done",
+  "eris.island.asking": {
+    "one": "{count} question waits for you",
+    "other": "{count} questions wait for you"
+  },
+  "eris.island.askingBy": "{name} has a question",
   "eris.stop.none": "Eris is not working on anything.",
   "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me.",
   "eris.helpers.show": "Show Eris’s agents",

@@ -6,8 +6,8 @@
  * her teaching marks stay, with Clear, from the marks the desk counts (ADR 0787). In text only
  * (ADR 0788) her line stays long enough to read. While she works in an app behind the person's it
  * says so, with that window's picture while it is covered (ADR 0830). At rest it is her island
- * (ADR 0832): it says she rests, that a task of hers or work she handed on goes, or how many of
- * her questions wait, from the desk's start on and whenever one of these changes.
+ * (ADR 0832): it says she rests, who works and how much of that has ended, or whose question
+ * waits, from the desk's start on and whenever one of these changes.
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import { hubFor } from "../promise/hub";
@@ -17,7 +17,7 @@ import { behindFor } from "./behind";
 import { erisText } from "./copy";
 import { FOLLOW_UP_SETTING, followUpOf } from "./follow";
 import { HUD_RESET, HUD_SETTING, Hud } from "./hud";
-import { atWork, ISLAND_SETTING } from "./island";
+import { atWork, ISLAND_SETTING, islandNow } from "./island";
 import { keptFor, UNMARK } from "./marks";
 
 export { withHud } from "./hud";
@@ -63,8 +63,7 @@ export function mountHud(
     },
     island: {
       on: () => allowed() && ctx.runtime.settings.get<unknown>(ISLAND_SETTING) !== false,
-      waiting: () => asks.list().length,
-      working: () => atWork(ctx.store.get()),
+      now: () => islandNow(lang(), ctx.store.get(), asks.list()),
     },
   });
   huds.set(ctx.store, hud);
@@ -82,6 +81,10 @@ export function mountHud(
       if (keys.includes(HUD_SETTING) || keys.includes(ISLAND_SETTING)) hud.refresh();
     }),
     asks.onChange(() => hud.refresh()),
+    ctx.store.watch(
+      (s) => s.helpers,
+      () => hud.refresh(),
+    ),
     ctx.store.watch(atWork, () => hud.refresh()),
     ctx.bridge.handsFree?.onList?.((items) => hud.choices(items)),
     promises.watch(() => hud.promises()),
