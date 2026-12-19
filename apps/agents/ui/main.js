@@ -27,6 +27,7 @@ defineUiApp({
       facet: (facet) => on().facet(facet),
       back: () => on().back(),
       refresh: () => void on().refresh(),
+      openPair: () => void on().openPair(),
       signIn: () => void on().signIn(),
       filter: (change) => on().filter(change),
       boardAgent: (key) => on().boardAgent(key),

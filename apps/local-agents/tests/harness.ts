@@ -203,6 +203,8 @@ export async function mount(
     state?: unknown;
     /** The desk's language; English by default. */
     language?: Language;
+    /** Commands the desk provides besides the palette (desk.apps.open, say), answered this way. */
+    commands?: Record<string, (args: unknown) => unknown>;
     /** A second view drawn as the recording one is: the page's own, for the wired tests. */
     also?: { render(model: ViewModel): void; say(text: string): void; words?(): void };
   } = {},
@@ -234,6 +236,7 @@ export async function mount(
         // The test host answers a failure as failed, not cancelled: "" is the person's cancel.
         return next ?? "";
       },
+      ...options.commands,
     },
   });
   programs.attach(host);

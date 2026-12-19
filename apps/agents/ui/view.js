@@ -1,6 +1,7 @@
-// The page: the bar (title, counts, Refresh, New agent, Back), what each source says when it has
-// nothing to show (signed out, offline, …), the Home's two tabs, and the three pages (Home,
-// Studio, New agent), each drawn by its own view. Escape steps back one level; / searches.
+// The page: the bar (title, counts, Open Local agents, Refresh, New agent, Back), what each source
+// says when it has nothing to show (signed out, offline, …), the Home's two tabs, and the three
+// pages (Home, Studio, New agent), each drawn by its own view. Escape steps back one level; /
+// searches.
 
 import { productText } from "@endue-ai/ui";
 import { el } from "./dom.js";
@@ -14,6 +15,7 @@ import { createStudioView } from "./view-studio.js";
  * @typedef {import("./app.js").Shown} Shown
  * @typedef {import("./view-home.js").HomeActions & import("./view-studio.js").StudioViewActions & {
  *   home(tab: "agents" | "activity"): void, back(): void, refresh(): void, signIn(): void,
+ *   openPair(): void,
  *   chat: import("./view-chat.js").ChatViewActions,
  *   flow: Omit<import("./view-create.js").CreateViewActions, "signIn" | "catalogPage" | "goal">,
  *   goal: import("./view-goal.js").GoalViewActions,
@@ -40,6 +42,7 @@ export function createView(doc, actions) {
   /** @type {Shown | undefined} */
   let last;
 
+  pick("open-pair").addEventListener("click", () => actions.openPair());
   pick("refresh").addEventListener("click", () => actions.refresh());
   pick("new-agent").addEventListener("click", () => actions.create());
   pick("back").addEventListener("click", () => actions.back());

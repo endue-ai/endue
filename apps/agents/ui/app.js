@@ -18,6 +18,7 @@ import {
 } from "./home.js";
 import { createLocalApi } from "./local-api.js";
 import { createLocalChat } from "./local-chat.js";
+import { openPair } from "./pair.js";
 import { t, wording } from "./say.js";
 import { createReaders, foldRun, sidesOf } from "./sides.js";
 import { cardFor, localFacets, localInspector } from "./studio.js";
@@ -323,6 +324,8 @@ export function createApp(ctx, view, deps) {
       draw();
     },
     signIn: () => actions.signIn().then(() => readEndue()),
+    /** Open Local agents, the pair's other app, as the launcher does; a failure is said here. */
+    openPair: () => openPair(ctx, actions.say),
     flow,
     goals,
     studioActions: actions,

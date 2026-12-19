@@ -158,6 +158,8 @@ export async function mount(
     studio?: StudioHandlers;
     answer?: boolean;
     language?: string;
+    /** Commands the desk provides (desk.apps.open, say), answered this way. */
+    commands?: Record<string, (args: unknown) => unknown>;
     /** Draw into this view instead of recording the models. */
     view?: { show(shown: Shown): void };
   } = {},
@@ -165,7 +167,11 @@ export async function mount(
   const messages = await words(options.language);
   useMessages(messages);
   const handlers = { ...localHandlers(options.local), ...studioHandlers(options.studio) };
-  const host = createTestHost({ appId: "endue.agents", handlers: handlers as Handlers });
+  const host = createTestHost({
+    appId: "endue.agents",
+    handlers: handlers as Handlers,
+    ...(options.commands ? { commands: options.commands } : {}),
+  });
   const shown: Shown[] = [];
   const asked: string[] = [];
   const approvals: Mounted["approvals"] = [];

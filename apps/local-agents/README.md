@@ -10,7 +10,7 @@ the command to copy for the missing), **Chat** (all saved conversations and opti
 session reader, with source-aware resume and related-session previews), **Compare** (one question to several
 agents, answers side by side), **Board** (a kanban of cards To do → Running → Done / Failed; drag,
 `[` `]`, or Run; `endue.local-agents.parallel` at once) and **Activity** (every run and its answer).
-See ADR 0084 and the Agents Home in `apps/agents` (ADR 0112).
+See ADR 0084; **Open Agents** in the header opens the Agents Home (`apps/agents`, ADR 0112).
 The app is `autoload`: installed but off until the person turns it on (the first-run rule: Claude
 and Codex are not on by default). Programs run through `proc.spawn` without a shell; the prompt is one
 argument a leading dash cannot turn into an option. With `endue.local-agents.access` `read-only` (the default)
@@ -23,7 +23,7 @@ in the desk's sandbox, Codex's own off. Agents can read `detect`, `list`, `board
 | --- | --- |
 | `agents:manage` | Open native history on request, import a session or continue it |
 | `proc:spawn` (the eight programs) | Find them by their version and ask them; one grant covers all |
-| `cmd:invoke` (`desk.palette.pick`) | Ask for a prompt, an agent or a model; confirm an unguarded program |
+| `cmd:invoke` (`desk.palette.pick`, `desk.apps.open`) | Ask for a prompt, an agent or a model; confirm an unguarded program; open Agents |
 
 | File | Purpose |
 | --- | --- |

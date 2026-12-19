@@ -9,7 +9,8 @@ body {
   overflow: hidden;
 }
 
-/* The page's header: Back on a page under Home, the title and its counts, then Refresh and New agent. */
+/* The page's header: Back on a page under Home, the title and its counts, then Open Local agents,
+   Refresh and New agent. */
 #bar {
   padding: var(--desk-space-3) var(--desk-space-4);
   border-bottom: var(--desk-border-width) solid var(--desk-border);
@@ -31,6 +32,18 @@ body {
 @media (max-width: 559px) {
   #counts {
     display: none;
+  }
+
+  /* The three actions do not fit beside the title: they take the next row, and wrap in a language
+     whose words are longer than the row. */
+  #bar {
+    flex-wrap: wrap;
+  }
+
+  #bar .desk-header-actions {
+    flex: 1 1 auto;
+    justify-content: flex-end;
+    min-width: 0;
   }
 
   .page {

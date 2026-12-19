@@ -54,13 +54,21 @@ describe("app.json", () => {
     expect(ko["command.studio"]).toBe("에이전트: Studio");
   });
 
-  it("asks for endue agents, local agents, links in answers and signing in, and nothing more", () => {
+  it("asks for endue agents, local agents, links in answers, signing in and opening Local agents, and nothing more", () => {
     expect(manifest.permissions).toEqual([
       { permission: "studio:manage" },
       { permission: "agents:manage" },
       { permission: "shell:open", schemes: ["https"] },
-      { permission: "cmd:invoke", ids: ["desk.account.sign-in"] },
+      { permission: "cmd:invoke", ids: ["desk.account.sign-in", "desk.apps.open"] },
     ]);
+    // The pair's button adds no command and no key (#1763).
+    expect(manifest.contributes?.commands?.map((c) => c.id)).toEqual([
+      "endue.agents.open",
+      "endue.agents.new",
+      "endue.agents.studio",
+      "endue.agents.list",
+    ]);
+    expect(manifest.contributes?.keys).toBeUndefined();
   });
 
   it("opens from the palette through desk.apps.open, under its own endue.agents id", () => {
