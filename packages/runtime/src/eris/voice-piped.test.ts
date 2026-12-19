@@ -1,6 +1,9 @@
 // Her local and system voices through the desk's own output (#1484, ADR 0759): the shell's pieces
-// play as one line there, so the person can cut in on these voices too.
-import { describe, expect, it, vi } from "vitest";
+// play as one line there, so the person can cut in on these voices too. Since ADR 0827 none of her
+// lines is made that way: endue AI is her only voice.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CloudVoiceHost } from "./cloud-voice";
+import { type ErisVoiceHost, erisVoices } from "./local-voice";
 import type { Speech } from "./talk-types";
 import type { VoiceOutHost, VoicePlayed } from "./voice-out";
 import { type Piece, pipedLine } from "./voice-piped";
@@ -153,5 +156,33 @@ describe("a line of her local voice through the desk", () => {
     lone.piece(pcm(1));
     await expect(failed.done).rejects.toThrow("no output");
     expect(lone.stop).toHaveBeenCalledOnce();
+  });
+});
+
+describe("her lines never become a line of her local voice (ADR 0827)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("a reply endue AI fails, or one with endue AI off, makes no line of the shell's", async () => {
+    vi.useFakeTimers();
+    const { out } = output();
+    const speak = vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() }));
+    const failing: CloudVoiceHost = {
+      ready: async () => true,
+      dictate: async () => ({ ok: false, reason: "failed" }),
+      speech: async () => ({ ok: false, reason: "failed" }),
+    };
+    // A host whose lines play through the desk and can be cut in on: the shell's piped voice.
+    const host = { status: vi.fn(), choose: vi.fn(), later: vi.fn(), retry: vi.fn(), speak };
+    const piped = { ...host, cuts: true, cloud: failing } as unknown as ErisVoiceHost;
+    const reply = erisVoices(piped, () => undefined, undefined, out).aloud("하나. 둘.", "ko");
+    expect(reply?.onCut).toBeTypeOf("function");
+    await vi.advanceTimersByTimeAsync(2_000);
+    await reply?.done;
+    const off = { ...host, cuts: true } as unknown as ErisVoiceHost;
+    expect(erisVoices(off, () => undefined, undefined, out).aloud("하나.", "ko")).toBeNull();
+    expect(speak).not.toHaveBeenCalled();
+    expect(out.play).not.toHaveBeenCalled();
   });
 });
