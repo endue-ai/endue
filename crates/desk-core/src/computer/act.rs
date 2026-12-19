@@ -215,7 +215,15 @@ impl Core {
         let name = app.as_ref().map(|a| a.name.as_str());
         let tell = |state| {
             let action = Some(what.as_str());
-            self.activity(state, caller, agent, action, name, run_id.as_deref(), behind);
+            self.activity(
+                state,
+                caller,
+                agent,
+                action,
+                name,
+                run_id.as_deref(),
+                behind,
+            );
         };
         tell(ComputerActivityState::Acting);
         // While the person's hands are on the computer its next input waits; it goes on only

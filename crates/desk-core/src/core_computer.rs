@@ -59,7 +59,15 @@ impl Core {
         flag.raise();
         if !was {
             self.clear_computer_approvals();
-            self.activity(ComputerActivityState::Stopped, CORE, None, None, None, None, false);
+            self.activity(
+                ComputerActivityState::Stopped,
+                CORE,
+                None,
+                None,
+                None,
+                None,
+                false,
+            );
         }
         !was
     }
@@ -69,7 +77,15 @@ impl Core {
         let flag = self.computer.stop_flag();
         if flag.is_raised() {
             flag.clear();
-            self.activity(ComputerActivityState::Resumed, CORE, None, None, None, None, false);
+            self.activity(
+                ComputerActivityState::Resumed,
+                CORE,
+                None,
+                None,
+                None,
+                None,
+                false,
+            );
         }
     }
 

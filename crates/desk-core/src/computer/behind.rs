@@ -77,7 +77,12 @@ impl Core {
     }
 
     pub(super) fn lent(&self, agent: &str) -> bool {
-        let lent = self.computer.lend.lent.lock().unwrap_or_else(|e| e.into_inner());
+        let lent = self
+            .computer
+            .lend
+            .lent
+            .lock()
+            .unwrap_or_else(|e| e.into_inner());
         lent.as_ref().is_some_and(|(to, at)| {
             to == agent && self.clock.now().duration_since(*at).unwrap_or_default() < LEND
         })
@@ -90,9 +95,14 @@ impl Core {
         let at = windows.iter().position(|w| own(w, app.pid));
         let (window, covered) = match at {
             Some(at) => {
-                let front = windows[..at].iter().filter(|w| w.layer == 0 && w.alpha > 0.0);
+                let front = windows[..at]
+                    .iter()
+                    .filter(|w| w.layer == 0 && w.alpha > 0.0);
                 let fronts: Vec<Rect> = front.map(|w| w.bounds).collect();
-                (Some(&windows[at]), shown(&windows[at].bounds, &fronts) < COVERED)
+                (
+                    Some(&windows[at]),
+                    shown(&windows[at].bounds, &fronts) < COVERED,
+                )
             }
             None => (None, false),
         };

@@ -118,7 +118,10 @@ fn an_agents_click_while_the_person_works_asks_to_borrow_their_hands() {
     let (approval, denied) = held(&core, &deliveries, "deny", || {
         click(&core, MIRA, 800.0, control(None))
     });
-    let preview = approval.data()["preview"]["text"].as_str().unwrap().to_owned();
+    let preview = approval.data()["preview"]["text"]
+        .as_str()
+        .unwrap()
+        .to_owned();
     assert!(
         preview.starts_with("borrow your mouse and keyboard: click left at (800, 100)"),
         "{preview}"
@@ -164,7 +167,10 @@ fn a_lent_hand_covers_the_next_acts_for_a_while() {
         click(&core, MIRA, 800.0, control(None))
     });
     let preview = approval.data()["preview"]["text"].as_str().unwrap();
-    assert!(preview.starts_with("borrow your mouse and keyboard"), "{preview}");
+    assert!(
+        preview.starts_with("borrow your mouse and keyboard"),
+        "{preview}"
+    );
     assert!(again.is_err());
 }
 
