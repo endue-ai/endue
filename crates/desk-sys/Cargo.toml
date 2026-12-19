@@ -114,6 +114,16 @@ hands = [
   "dep:objc2-foundation",
   "dep:objc2-vision",
 ]
+## Video files (ADR 0827): pictures held for their times, written as an H.264 MP4. AVFoundation's
+## AVAssetWriter on macOS, `unsupported` elsewhere.
+video = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-av-foundation",
+  "dep:objc2-core-media",
+  "dep:objc2-core-video",
+  "dep:objc2-foundation",
+]
 ## What the computer tells of the person for reading the room (ADR 0630): time since the last input
 ## and the last key, a microphone used by another program, a camera running, the screen captured,
 ## the OS's presenting state and where sound goes; only flags and timers, never a frame. CoreGraphics,
@@ -255,6 +265,10 @@ objc2-av-foundation = { version = "0.3.2", optional = true, default-features = f
   "AVCaptureSessionPreset",
   "AVCaptureVideoDataOutput",
   "AVMediaFormat",
+  "AVAssetWriter",
+  "AVAssetWriterInput",
+  "AVVideoSettings",
+  "objc2-core-video",
 ] }
 # Vision's hand pose and the capture's sample buffers, for `hands` on macOS.
 objc2-vision = { version = "0.3.2", optional = true, default-features = false, features = [
@@ -271,6 +285,16 @@ objc2-vision = { version = "0.3.2", optional = true, default-features = false, f
 objc2-core-media = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
   "CMSampleBuffer",
+  "CMTime",
+] }
+# Pixel buffers for the video writer (`video` on macOS).
+objc2-core-video = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CVBase",
+  "CVBuffer",
+  "CVImageBuffer",
+  "CVPixelBuffer",
+  "CVReturn",
 ] }
 dispatch2 = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2"] }
 # Speech and AVFAudio's PCM buffers, for `speech` on macOS.
@@ -385,6 +409,10 @@ required-features = ["fs"]
 [[test]]
 name = "stdio"
 required-features = ["stdio"]
+
+[[test]]
+name = "video"
+required-features = ["video"]
 
 [[test]]
 name = "proc"

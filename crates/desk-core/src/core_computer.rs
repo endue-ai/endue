@@ -151,6 +151,11 @@ impl Core {
                 (r.id, self.app_act(caller, p, AppOp::Hide))
             }
             R::ComputerVolumesList(r) => (r.id, self.computer_volumes(caller, r.params)),
+            R::ComputerReplaysList(r) => (r.id, self.replays_list(caller, r.params)),
+            R::ComputerReplaysGet(r) => (r.id, self.replays_get(caller, r.params)),
+            R::ComputerReplaysFrame(r) => (r.id, self.replays_frame(caller, r.params)),
+            R::ComputerReplaysExport(r) => (r.id, self.replays_export(caller, r.params)),
+            R::ComputerReplaysForget(r) => (r.id, self.replays_forget(caller, r.params)),
             R::ComputerVolumesEject(r) => (r.id, self.computer_eject(caller, r.params)),
             R::ComputerTrashEmpty(r) => (r.id, self.computer_trash(caller, r.params)),
             R::ComputerAxPerform(r) => {

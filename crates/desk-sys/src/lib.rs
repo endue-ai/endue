@@ -69,3 +69,5 @@ pub mod volumes;
 mod volumes_fake;
 #[cfg(feature = "system")]
 mod volumes_mac;
+#[cfg(feature = "video")]
+pub mod video;

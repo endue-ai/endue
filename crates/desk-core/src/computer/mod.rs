@@ -5,7 +5,7 @@
 //! record on the runs board and the activity events, `verbs` a verb down its app's ladder
 //! (`ladders`, shared with hands-free use), `volumes` the disks to eject and the Trash (ADR 0662),
 //! `map` the bridge's shapes; `reach` where an act goes, `behind` working behind the person
-//! (ADR 0826).
+//! (ADR 0826), `replay` the replays of agents' errands (ADR 0827).
 
 mod act;
 mod allowances;
@@ -16,6 +16,7 @@ mod open;
 mod point;
 mod reach;
 mod read;
+mod replay;
 mod runs;
 mod verbs;
 mod volumes;
@@ -67,6 +68,8 @@ pub(crate) struct Seat {
     disks: volumes::Disks,
     /// The person's hands lent to an agent, and the runtime's last picture (ADR 0826).
     lend: behind::Lend,
+    /// One writer at a time for the replays of agents' errands (ADR 0827).
+    replay_lock: replay::Lock,
 }
 
 impl Seat {

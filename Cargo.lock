@@ -2475,6 +2475,7 @@ dependencies = [
  "objc2-avf-audio",
  "objc2-contacts 0.3.2",
  "objc2-core-media",
+ "objc2-core-video",
  "objc2-event-kit",
  "objc2-foundation 0.3.2",
  "objc2-speech",
@@ -5196,6 +5197,7 @@ dependencies = [
  "dispatch2",
  "objc2 0.6.5",
  "objc2-core-media",
+ "objc2-core-video",
  "objc2-foundation 0.3.2",
 ]
 
