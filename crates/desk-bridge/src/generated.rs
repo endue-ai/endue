@@ -8729,6 +8729,7 @@ pub enum BridgeRequest {
     ComputerPoint(ComputerPointRequest),
     ComputerPointClear(ComputerPointClearRequest),
     ComputerAxPerform(ComputerAxPerformRequest),
+    ComputerAxSet(ComputerAxSetRequest),
     ComputerInputClick(ComputerInputClickRequest),
     ComputerInputMove(ComputerInputMoveRequest),
     ComputerInputDrag(ComputerInputDragRequest),
@@ -8922,6 +8923,7 @@ pub enum BridgeEvent {
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
     ComputerPoint(ComputerPointEvent),
+    ComputerBehind(ComputerBehindEvent),
     ComputerPointClear(ComputerPointClearEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
@@ -10263,6 +10265,33 @@ pub struct ComputerAxPerformParams {
 /// Result of computer.ax.perform: the element as it was before.
 pub type ComputerAxPerformResult = ComputerDone;
 
+/// Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0824): invalid_params when its value cannot be set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerAxSetRequest {
+    pub id: RequestId,
+    pub method: ComputerAxSetRequestMethod,
+    pub params: ComputerAxSetParams,
+}
+
+/// Parameters of computer.ax.set: the element and the whole text it takes in place of what it holds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerAxSetParams {
+    pub element: ComputerElementRef,
+    pub value: String,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.ax.set: the element as it is after.
+pub type ComputerAxSetResult = ComputerDone;
+
 /// Click at a point: move there, press and release, count times.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -10671,7 +10700,7 @@ pub enum ComputerActivityState {
     Resumed,
 }
 
-/// Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on.
+/// Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0824).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerActivityData {
@@ -10685,6 +10714,33 @@ pub struct ComputerActivityData {
     pub app: Option<String>,
     #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub behind: Option<bool>,
+}
+
+/// Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0824). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerBehindData {
+    pub agent: String,
+    pub app: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
+    pub covered: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub picture: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub width: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub height: Option<u64>,
+}
+
+/// An agent works in an app behind the person's (computer.behind), for the runtime alone: her HUD says so and pictures the window while it is covered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerBehindEvent {
+    pub event: ComputerBehindEventEvent,
+    pub data: ComputerBehindData,
 }
 
 /// Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787).
@@ -14320,6 +14376,8 @@ pub enum ApprovalAction {
     ComputerInputKeys,
     #[serde(rename = "computer.ax.perform")]
     ComputerAxPerform,
+    #[serde(rename = "computer.ax.set")]
+    ComputerAxSet,
     #[serde(rename = "computer.apps.launch")]
     ComputerAppsLaunch,
     #[serde(rename = "computer.apps.activate")]
@@ -25568,6 +25626,14 @@ pub enum ComputerAxPerformRequestMethod {
     ComputerAxPerform,
 }
 
+/// The `method` of [`ComputerAxSetRequest`]: always `"computer.ax.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerAxSetRequestMethod {
+    #[default]
+    #[serde(rename = "computer.ax.set")]
+    ComputerAxSet,
+}
+
 /// The `method` of [`ComputerInputClickRequest`]: always `"computer.input.click"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerInputClickRequestMethod {
@@ -25646,6 +25712,14 @@ pub enum ComputerStopRequestMethod {
     #[default]
     #[serde(rename = "computer.stop")]
     ComputerStop,
+}
+
+/// The `event` of [`ComputerBehindEvent`]: always `"computer.behind"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerBehindEventEvent {
+    #[default]
+    #[serde(rename = "computer.behind")]
+    ComputerBehind,
 }
 
 /// The `event` of [`ComputerPointEvent`]: always `"computer.point"`.

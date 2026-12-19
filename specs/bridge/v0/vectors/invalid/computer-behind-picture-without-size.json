@@ -1,0 +1,13 @@
+{
+  "target": "BridgeEvent",
+  "description": "a picture comes with its width and height",
+  "instance": {
+    "event": "computer.behind",
+    "data": {
+      "agent": "eris",
+      "app": "Numbers",
+      "covered": true,
+      "picture": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    }
+  }
+}

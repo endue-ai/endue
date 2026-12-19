@@ -631,6 +631,35 @@
       "description": "Result of computer.ax.perform: the element as it was before.",
       "$ref": "#/$defs/ComputerDone"
     },
+    "ComputerAxSetRequest": {
+      "description": "Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0824): invalid_params when its value cannot be set.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.ax.set" },
+        "params": { "$ref": "#/$defs/ComputerAxSetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAxSetParams": {
+      "description": "Parameters of computer.ax.set: the element and the whole text it takes in place of what it holds.",
+      "type": "object",
+      "properties": {
+        "element": { "$ref": "#/$defs/ComputerElementRef" },
+        "value": { "type": "string", "maxLength": 100000 },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["element", "value", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerAxSetResult": {
+      "description": "Result of computer.ax.set: the element as it is after.",
+      "$ref": "#/$defs/ComputerDone"
+    },
     "ComputerInputClickRequest": {
       "description": "Click at a point: move there, press and release, count times.",
       "type": "object",
@@ -1000,7 +1029,7 @@
       "enum": ["acting", "waiting", "done", "failed", "stopped", "resumed"]
     },
     "ComputerActivityData": {
-      "description": "Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on.",
+      "description": "Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0824).",
       "type": "object",
       "properties": {
         "state": { "$ref": "#/$defs/ComputerActivityState" },
@@ -1008,9 +1037,36 @@
         "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$" },
         "action": { "type": "string" },
         "app": { "type": "string" },
-        "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "behind": { "type": "boolean" }
       },
       "required": ["state", "caller"],
+      "additionalProperties": false
+    },
+    "ComputerBehindData": {
+      "description": "Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0824). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds.",
+      "type": "object",
+      "properties": {
+        "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$" },
+        "app": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 0 },
+        "covered": { "type": "boolean" },
+        "picture": { "type": "string", "contentEncoding": "base64" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 2048 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 2048 }
+      },
+      "required": ["agent", "app", "covered"],
+      "dependentRequired": { "picture": ["width", "height"] },
+      "additionalProperties": false
+    },
+    "ComputerBehindEvent": {
+      "description": "An agent works in an app behind the person's (computer.behind), for the runtime alone: her HUD says so and pictures the window while it is covered.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.behind" },
+        "data": { "$ref": "#/$defs/ComputerBehindData" }
+      },
+      "required": ["event", "data"],
       "additionalProperties": false
     },
     "ComputerPointData": {
