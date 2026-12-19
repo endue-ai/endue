@@ -172,14 +172,14 @@ pub(crate) fn named(app: &App) -> String {
     format!("{} ({bundle})", one_line(&app.name, TITLE))
 }
 
-fn secret(app: &App) -> bool {
+pub(crate) fn secret(app: &App) -> bool {
     let bundle = app.bundle_id.as_deref().map(str::to_ascii_lowercase);
     bundle.is_some_and(|id| SECRET_BUNDLES.contains(&id.as_str()))
         || SECRET_NAMES.contains(&app.name.to_lowercase().trim())
 }
 
 /// Whether the person keeps `app` out: its bundle id or its name is in the list, any case.
-fn skipped(app: &App, list: Option<&Value>) -> bool {
+pub(crate) fn skipped(app: &App, list: Option<&Value>) -> bool {
     let Some(list) = list.and_then(Value::as_str) else {
         return false;
     };
@@ -251,7 +251,7 @@ pub(crate) fn quote(text: &str) -> String {
 }
 
 /// An http(s) page without its query or fragment, within `URL` characters; none for anything else.
-fn page(url: &str) -> Option<String> {
+pub(crate) fn page(url: &str) -> Option<String> {
     let url = url.trim();
     let scheme = url.split_once("://")?.0.to_ascii_lowercase();
     if scheme != "http" && scheme != "https" {

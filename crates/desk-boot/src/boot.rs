@@ -30,6 +30,8 @@ pub const INIT_FILE: &str = ".desk/init.yaml";
 const CONNECTOR_TICK: Duration = Duration::from_secs(1);
 /// How often the desk reads the room (ADR 0630).
 const ATTENTION_TICK: Duration = Duration::from_secs(1);
+/// How often the window in front is looked at for what was on screen; read only when due (ADR 0834).
+const SEEN_TICK: Duration = Duration::from_secs(2);
 
 /// What a shell attaches to the core once tools are routed (computer use drives its windows).
 pub type Attach = Box<dyn FnOnce(&Arc<Core>)>;
@@ -279,6 +281,8 @@ pub fn boot(input: BootInput) -> Booted {
     core.start_connector_scheduler(CONNECTOR_TICK);
     // Reading the room every second; the runtime hears each change (ADR 0630).
     core.start_attention(ATTENTION_TICK);
+    // What was on screen, while the person keeps it on (ADR 0834); past the week deleted hourly.
+    core.start_seen(SEEN_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
     // A report names the apps that are on: now, and again whenever one turns on or off.

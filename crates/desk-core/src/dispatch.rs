@@ -446,6 +446,10 @@ impl Core {
             R::AttentionNote(r) => (r.id, self.attention_note(caller, r.params)),
             R::AttentionNotes(r) => (r.id, self.attention_notes(caller, r.params)),
             R::AttentionForget(r) => (r.id, self.attention_forget(caller, r.params)),
+            R::SeenStatus(r) => (r.id, self.seen_status(caller, r.params)),
+            R::SeenSearch(r) => (r.id, self.seen_search(caller, r.params)),
+            R::SeenForget(r) => (r.id, self.seen_forget(caller, r.params)),
+            R::SeenShow(r) => (r.id, self.seen_show(caller, r.params)),
         }
     }
 }
