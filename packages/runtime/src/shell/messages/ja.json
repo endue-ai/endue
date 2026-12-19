@@ -285,6 +285,7 @@
   "shell.taskHelpersGroup": "ほかのエージェントに任せたもの",
   "shell.taskEndedGroup": "終了",
   "shell.taskStop": "止める",
+  "shell.taskReplay": "リプレイ",
   "shell.taskAnswer": "答える",
   "shell.taskStarting": "開始中",
   "shell.taskWaiting": "お返事を待っています",

@@ -285,6 +285,7 @@
   "shell.taskHelpersGroup": "다른 에이전트에게 맡김",
   "shell.taskEndedGroup": "끝남",
   "shell.taskStop": "멈춤",
+  "shell.taskReplay": "다시보기",
   "shell.taskAnswer": "답하기",
   "shell.taskStarting": "시작하는 중",
   "shell.taskWaiting": "답을 기다리고 있어요",

@@ -285,6 +285,7 @@
   "shell.taskHelpersGroup": "Confiées à d'autres agents",
   "shell.taskEndedGroup": "Terminées",
   "shell.taskStop": "Arrêter",
+  "shell.taskReplay": "Revoir",
   "shell.taskAnswer": "Répondre",
   "shell.taskStarting": "Démarrage",
   "shell.taskWaiting": "Attend votre réponse",

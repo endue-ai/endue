@@ -32,6 +32,7 @@ import {
 } from "./task-detail";
 import { button, handedRow, mark } from "./task-handed";
 import { placeIcons, statusMark } from "./task-marks";
+import { openReplay, replayable } from "./task-replay";
 
 /** m:ss of `ms`. */
 export function elapsed(ms: number): string {
@@ -238,17 +239,24 @@ export function taskRow(p: RowParts, t: ErisTask, group: Group, next?: Next, spl
       h("span", { class: "task-time-word" }, word),
     ),
   );
-  // Stop and Answer show with how it goes: folded, a task is one line of the time line.
+  // Stop and Answer show with how it goes, Replay once it went to another app's window (ADR 0831):
+  // folded, a task is one line of the time line.
+  const replay = replayable(t);
   const acts =
-    open && unfolded
+    unfolded && (open || replay)
       ? h(
           "div",
           { class: "task-acts" },
-          t.state === "waiting"
+          open && t.state === "waiting"
             ? button(`task-answer-${t.key}`, p.tr("taskAnswer"), p.answer)
             : null,
-          t.turnId
+          open && t.turnId
             ? button(`task-stop-${t.key}`, p.tr("taskStop"), () => void stopTask(p.ctx, t.key))
+            : null,
+          replay
+            ? button(`task-replay-${t.key}`, p.tr("taskReplay"), () => {
+                void openReplay(p.ctx.runtime.commands, t);
+              })
             : null,
         )
       : null;

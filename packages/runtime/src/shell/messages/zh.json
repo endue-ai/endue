@@ -285,6 +285,7 @@
   "shell.taskHelpersGroup": "交给其他智能体",
   "shell.taskEndedGroup": "已结束",
   "shell.taskStop": "停止",
+  "shell.taskReplay": "回放",
   "shell.taskAnswer": "回答",
   "shell.taskStarting": "正在开始",
   "shell.taskWaiting": "在等你的回答",

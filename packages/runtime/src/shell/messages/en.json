@@ -285,6 +285,7 @@
   "shell.taskHelpersGroup": "Handed to other agents",
   "shell.taskEndedGroup": "Ended",
   "shell.taskStop": "Stop",
+  "shell.taskReplay": "Replay",
   "shell.taskAnswer": "Answer",
   "shell.taskStarting": "Starting",
   "shell.taskWaiting": "Waiting for your answer",
