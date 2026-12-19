@@ -36,6 +36,7 @@ read counts as unset, and one line in the log says so.
 | --- | --- | --- | --- |
 | `DESK_A11Y_DUMP` | flag | off | Prints each accessibility tree that a page sends. |
 | `DESK_APP_DIRS` | path | the package's own | The folders whose apps are built in, in a development build. |
+| `DESK_APP_MARKET` | text | https://dev.apps.endue.ai/index.json | The index of the app market a development build lists after `desk.market.indexes`, or `off` for none (ADR 0836). |
 | `DESK_CATCH_UP` | on or off | on | Tells a page its size again when it has not painted at it. Only a development build reads it. |
 | `DESK_COPY_WHOLE` | flag | off | Copies each picture of a page whole, and not only what changed in it. |
 | `DESK_DEV_APPS` | path | none | The folders of the apps to load, and to load again when they change, in a development build. |

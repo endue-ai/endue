@@ -108,6 +108,13 @@ impl Core {
         let missing = || error(ErrorCode::NotFound, format!("no app {}", params.app));
         let mut registry = self.registry();
         let before = registry.get(&params.app).ok_or_else(missing)?;
+        // A version its market withdrew stays off until another version installs (ADR 0836).
+        if params.enabled
+            && let Some(reason) = self.withdrawn_reason(&params.app)
+        {
+            let why = format!("{} was withdrawn by its market ({reason})", params.app);
+            return Err(error(ErrorCode::PermissionDenied, why));
+        }
         let automatic = params.automatic == Some(true);
         if automatic && (caller != "desk" || before.auto_start != Some(true)) {
             return Err(error(

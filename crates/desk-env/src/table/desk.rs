@@ -45,6 +45,9 @@ variables! { Development, DEVELOPMENT:
     DESK_A11Y_DUMP: Flag;
     /// The folders whose apps are built in, in a development build.
     DESK_APP_DIRS: Path = "the package's own";
+    /// The index of the app market a development build lists after `desk.market.indexes`, or `off`
+    /// for none (ADR 0836).
+    DESK_APP_MARKET: Text = "https://dev.apps.endue.ai/index.json";
     /// Tells a page its size again when it has not painted at it. Only a development build reads it.
     DESK_CATCH_UP: Words["on", "off"] = "on";
     /// Copies each picture of a page whole, and not only what changed in it.
