@@ -154,8 +154,9 @@ describe("the window manager's seam", () => {
     const win = window as Window & typeof globalThis;
     win.requestAnimationFrame = () => 1;
     win.cancelAnimationFrame = () => {};
-    const wm = { here: "1", windows: {} };
-    const state = { lang: "en", adopted: [], drawer: [], wm, erisWindows: [] };
+    const wm = { here: "1", windows: {}, front: [] };
+    const sweep = { mode: "select", selected: [], floats: [], context: null };
+    const state = { lang: "en", adopted: [], drawer: [], wm, erisWindows: [], sweep };
     const desk = {
       store: { get: () => state, watch: () => () => {} },
       runtime: {
