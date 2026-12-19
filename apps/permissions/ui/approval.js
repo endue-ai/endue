@@ -37,6 +37,8 @@ const ACTIONS = {
   "computer.input.type": ["approval.title.type", "approval.action.type"],
   "computer.input.keys": ["approval.title.keys", "approval.action.keys"],
   "computer.ax.perform": ["approval.title.ax", "approval.action.ax"],
+  // A field's text put in without the keyboard, also behind the person's window (ADR 0824).
+  "computer.ax.set": ["approval.title.fill", "approval.action.fill"],
   "computer.apps.launch": ["approval.title.launch", "approval.action.launch"],
   "computer.apps.activate": ["approval.title.activate", "approval.action.activate"],
   "computer.apps.quit": ["approval.title.quit", "approval.action.quit"],
@@ -178,6 +180,21 @@ function said(data, t) {
   return { ...preview, text: t("approval.offline") };
 }
 
+/** How the core starts the preview of an act that borrows the person's hands (ADR 0824). */
+const BORROW = "borrow your mouse and keyboard: ";
+
+/**
+ * The preview of an act that borrows the person's mouse and keyboard while they work, the act alone;
+ * null for any other card.
+ * @param {PermApprovalData} data
+ * @returns {PermApprovalData["preview"] | null}
+ */
+function borrowed(data) {
+  const { preview } = data;
+  if (!data.action.startsWith("computer.input.") || !preview?.text.startsWith(BORROW)) return null;
+  return { ...preview, text: preview.text.slice(BORROW.length) };
+}
+
 /**
  * The card for an agent's call waiting for approval, with how many cards wait behind it.
  * @param {PermApprovalData} data
@@ -191,7 +208,9 @@ function said(data, t) {
  */
 export function approvalModel(data, apps, waiting, t, locale, ends, same = []) {
   const caller = describeCaller(data.caller, apps, t);
-  const { title, label } = actionOf(data.action, caller.name, t);
+  const borrow = borrowed(data);
+  const { title: asked, label } = actionOf(data.action, caller.name, t);
+  const title = borrow ? t("approval.title.borrow", { name: caller.name }) : asked;
   return {
     kind: "approval",
     approvalId: data.approvalId,
@@ -199,7 +218,7 @@ export function approvalModel(data, apps, waiting, t, locale, ends, same = []) {
     caller,
     action: label,
     target: data.target,
-    preview: withEnds(said(data, t), ends, t),
+    preview: withEnds(borrow ?? said(data, t), ends, t),
     size: data.size === undefined ? "" : sizeLabel(data.size, t, locale),
     task: taskLabel(data, t),
     always: alwaysLabel(data, t),
