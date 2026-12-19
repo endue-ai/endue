@@ -65,9 +65,27 @@ export function mountChips(layer: HTMLElement, ctx: Pick<ShellCtx, "ticker">): C
   const batons = new Map<string, HTMLElement>();
   let later: (() => void) | undefined;
 
+  /**
+   * Each chip's size as it last showed, with the line it had. A hidden chip lays out as nothing
+   * (display: none): measured so it fit over any window, showed the next frame and hid the one
+   * after, blinking every frame.
+   */
+  const sizes = new WeakMap<HTMLElement, { line: string; w: number; h: number }>();
+  const sizeOf = (chip: HTMLElement) => {
+    const line = chip.textContent ?? "";
+    const known = sizes.get(chip);
+    if (chip.hidden && known?.line === line) return known;
+    // A new line is measured shown; `put` hides it again before any frame is drawn.
+    chip.hidden = false;
+    const size = { line, w: chip.offsetWidth, h: chip.offsetHeight };
+    sizes.set(chip, size);
+    return size;
+  };
+
   /** Put `chip` at `t` of `way`, hidden where it would lie over a window. */
   const put = (chip: HTMLElement, way: Way, t: number, boxes: readonly Box[]) => {
-    const box = chipBox(way, t, chip.offsetWidth, chip.offsetHeight);
+    const size = sizeOf(chip);
+    const box = chipBox(way, t, size.w, size.h);
     chip.hidden = boxes.some((b) => overlaps(box, b));
     chip.style.transform = `translate(${box.x.toFixed(1)}px, ${box.y.toFixed(1)}px)`;
   };
