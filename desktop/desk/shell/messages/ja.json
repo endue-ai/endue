@@ -29,7 +29,7 @@
   "desk.eris.keyTaken": "{key} では Eris を呼び出せません",
   "desk.eris.keyTakenBody": "Eris 用に {key} を登録できませんでした（{why}）。ほかのアプリが使用している可能性があります。トレイから Eris に話しかけるか、init.yaml の endue.eris.shortcut または DESK_ERIS_SHORTCUT で別のキーを選んでください。",
   "desk.guide.drag": "{app} を上のリストにドラッグしてください",
-  "desk.guide.dragBody": "リストに入ると{need}がオンになります。すでにある場合はスイッチをオンにしてください。",
+  "desk.guide.dragBody": "{app} がリストに入ると{need}がオンになります。すでにある場合はスイッチをオンにしてください。",
   "desk.guide.turnOn": "上のリストで {app} をオンにしてください",
   "desk.guide.turnOnBody": "これで {app} が{need}を使えるようになります。",
   "desk.guide.on": "{need}がオンになりました",

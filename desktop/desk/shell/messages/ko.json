@@ -29,7 +29,7 @@
   "desk.eris.keyTaken": "{key} 키로 Eris를 부를 수 없습니다",
   "desk.eris.keyTakenBody": "Eris를 부르는 데 {key} 키를 쓸 수 없습니다({why}). 다른 앱이 쓰고 있을 수 있습니다. 트레이의 “Eris에게 말하기”를 쓰거나, init.yaml의 endue.eris.shortcut이나 DESK_ERIS_SHORTCUT으로 다른 키를 고르세요.",
   "desk.guide.drag": "{app}를 위 목록으로 끌어 놓으세요",
-  "desk.guide.dragBody": "목록에 들어가면 {need} 권한이 켜집니다. 이미 목록에 있다면 스위치를 켜세요.",
+  "desk.guide.dragBody": "{app}가 목록에 들어가면 {need} 권한이 켜집니다. 이미 목록에 있다면 스위치를 켜세요.",
   "desk.guide.turnOn": "위 목록에서 {app}를 켜세요",
   "desk.guide.turnOnBody": "그러면 {app}가 {need} 권한을 쓸 수 있습니다.",
   "desk.guide.on": "{need} 권한이 켜졌습니다",
