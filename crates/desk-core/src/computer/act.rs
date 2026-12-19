@@ -75,7 +75,7 @@ impl Core {
         let control = self.computer.control()?;
         let computer = Arc::clone(control.computer());
         let (app, end) = reach(computer.as_ref(), &act.reach)?;
-        let bundle = app.as_ref().and_then(|a| a.bundle_id.clone());
+        let bundle = app.as_ref().and_then(|a| a.bundle_id.as_deref());
         let scope = Permission::ComputerControl(act.scope.clone());
         let check = |app| {
             let target = Target::App(app);
@@ -85,7 +85,7 @@ impl Core {
                 self.check(caller, &scope, &target)
             }
         };
-        check(bundle.as_deref())?;
+        check(bundle)?;
         let end_bundle = end
             .as_ref()
             .map(|app| app.as_ref().and_then(|app| app.bundle_id.as_deref()));
@@ -93,24 +93,26 @@ impl Core {
             check(end_bundle)?;
         }
         let invocation = act.invocation.as_deref();
-        let acting = self.acting(
-            caller,
-            act.method,
-            invocation,
-            bundle.as_deref(),
-            end_bundle,
-        )?;
-        // The desk's own windows hold the person's cards and settings: no agent operates them.
+        let acting = self.acting(caller, act.method, invocation, bundle, end_bundle)?;
         let desk = std::process::id() as i32;
+        // A window act is only for other apps (ADR 0476). The window's owner PID
+        // is known even when the running app list has no entry for it.
+        let own_window = act.method == ApprovalAction::ComputerWindowsAct
+            && matches!(act.reach, Reach::Pid(pid) if pid == desk);
+        // The desk's own windows hold the person's cards and settings: no agent operates them.
         let ends_in_desk = matches!(&end, Some(Some(app)) if app.pid == desk);
         if let Some(acting) = &acting
-            && (app.as_ref().is_some_and(|a| a.pid == desk) || ends_in_desk)
+            && (own_window || app.as_ref().is_some_and(|a| a.pid == desk) || ends_in_desk)
         {
             let own =
                 "an agent may not operate the desk itself: its cards and settings are the person's";
             let refused = error(ErrorCode::PermissionDenied, own.to_owned());
             self.act_ended(acting, own, "endue", Err(&refused));
             return Err(refused);
+        }
+        if own_window {
+            let why = "computer.windows.act can only control other apps' windows";
+            return Err(error(ErrorCode::PermissionDenied, why.to_owned()));
         }
         let what = act
             .actions
@@ -119,7 +121,7 @@ impl Core {
             .collect::<Vec<_>>()
             .join(", then ");
         let start_label = label(app.as_ref());
-        let spans_apps = end_bundle.is_some_and(|end| end.is_none() || end != bundle.as_deref());
+        let spans_apps = end_bundle.is_some_and(|end| end.is_none() || end != bundle);
         let label = if spans_apps {
             let end_label = label(end.as_ref().and_then(Option::as_ref));
             format!("{start_label} to {end_label}")
@@ -160,7 +162,7 @@ impl Core {
             if !harmless {
                 let approval = Approval::Computer {
                     method: act.method,
-                    app: bundle.as_deref().filter(|_| !spans_apps),
+                    app: bundle.filter(|_| !spans_apps),
                     name: app.as_ref().map(|app| app.name.as_str()),
                     label: &label,
                     summary: &summary,
