@@ -80,8 +80,21 @@ export function createStudio(ctx, doc, pages) {
       settings: () => app.go("settings"),
       refresh: () => void live.refresh(),
       search: (text) => page?.search?.(text),
+      openDocker: () => void openDocker(),
     });
   let shell = frame();
+
+  /** Docker, the keyboard-first app on the same engine, opened as the launcher opens it. */
+  const openDocker = async () => {
+    try {
+      await ctx.commands.run("desk.apps.open", { app: "endue.docker" });
+    } catch (error) {
+      const reason = String(/** @type {any} */ (error)?.message ?? error);
+      // The desk's words, without the command's id and code in front; the window stays as it was.
+      const said = reason.replace(/^[\w.-]+: [\w-]+: /, "");
+      app.toast(t("shell.dockerDidNotOpen", { reason: said }), "danger");
+    }
+  };
 
   const show = (
     /** @type {string} */ id,

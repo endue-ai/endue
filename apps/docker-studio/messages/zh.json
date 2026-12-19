@@ -124,6 +124,8 @@
   "shell.notFoundText": "此页面已不存在。",
   "shell.toDashboard": "前往仪表盘",
   "shell.usesContext": "Studio 现在使用 {name}。",
+  "shell.openDocker": "打开 Docker",
+  "shell.dockerDidNotOpen": "无法打开 Docker：{reason}",
   "menu.terminal": "打开终端",
   "menu.openUrl": "打开 {url}",
   "menu.diagnose": "用 AI 诊断",

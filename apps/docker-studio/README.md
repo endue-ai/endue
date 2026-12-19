@@ -6,8 +6,8 @@
 Containers by Compose stack, each with Logs, Stats, Files, Exec, Processes, Details and Inspect; Images
 with their layers, a Run form, pull, tag and push; Volumes (files read where mounted or by a helper
 container) and Networks (a map); Compose stacks with their service map and logs; Builds step by step and
-a Dockerfile writer; Explore images (Docker Hub); Contexts; Clean up; Settings. Ask AI (`A`) diagnoses,
-explains and suggests through `brain.ask`. Keys: `/` search, `1`–`9` sections, `?` the rest.
+a Dockerfile writer; Explore images (Docker Hub); Contexts; Clean up; Settings. Ask AI (`A`) diagnoses, explains
+and suggests through `brain.ask`. Keys: `/` search, `1`–`9` sections, `?` the rest. Open Docker, in the header, opens the other app.
 
 Every call is the docker program through `proc.spawn` without a shell (`ui/run.js`), `--` before every
 positional value, each value checked (`ui/refs.js`). Lists are one `ls` and one `inspect` each; `docker
@@ -19,7 +19,7 @@ commands and a single review for destructive operations (ADR 0380). Prompts omit
 | `proc:spawn` (`docker`) | Run the docker program, and only it (Compose is `docker compose`) |
 | `brain:ask` | Diagnose, explain logs and builds, slim images, tailor Docker files, answer questions |
 | `shell:open` (`http`, `https`) | Open a published port in the browser |
-| `cmd:invoke` (`endue.terminal.run`, `desk.files.open`) | A terminal in a container; open a Compose file |
+| `cmd:invoke` (`endue.terminal.run`, `desk.files.open`, `desk.apps.open`) | A terminal in a container; open a Compose file; open Docker |
 | `fs:read`, `fs:write` (`${home}/**`) | Write a Dockerfile into the folder named, asked for that folder alone |
 
 | File | Purpose |

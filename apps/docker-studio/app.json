@@ -21,7 +21,7 @@
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["endue.terminal.run", "desk.files.open"]
+      "ids": ["endue.terminal.run", "desk.files.open", "desk.apps.open"]
     },
     {
       "permission": "fs:read",

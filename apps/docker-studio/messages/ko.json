@@ -124,6 +124,8 @@
   "shell.notFoundText": "이 페이지는 이제 없습니다.",
   "shell.toDashboard": "대시보드로 이동",
   "shell.usesContext": "이제 {name} 컨텍스트를 사용합니다.",
+  "shell.openDocker": "Docker 열기",
+  "shell.dockerDidNotOpen": "Docker를 열지 못했습니다: {reason}",
   "menu.terminal": "터미널 열기",
   "menu.openUrl": "{url} 열기",
   "menu.diagnose": "AI로 진단",

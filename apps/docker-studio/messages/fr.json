@@ -124,6 +124,8 @@
   "shell.notFoundText": "Cette page n’existe plus.",
   "shell.toDashboard": "Aller au tableau de bord",
   "shell.usesContext": "Studio utilise désormais {name}.",
+  "shell.openDocker": "Ouvrir Docker",
+  "shell.dockerDidNotOpen": "Impossible d’ouvrir Docker : {reason}",
   "menu.terminal": "Ouvrir un terminal",
   "menu.openUrl": "Ouvrir {url}",
   "menu.diagnose": "Diagnostiquer avec l’IA",

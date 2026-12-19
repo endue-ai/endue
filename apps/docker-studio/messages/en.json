@@ -124,6 +124,8 @@
   "shell.notFoundText": "This page is not here any more.",
   "shell.toDashboard": "Go to the dashboard",
   "shell.usesContext": "The studio now uses {name}.",
+  "shell.openDocker": "Open Docker",
+  "shell.dockerDidNotOpen": "Could not open Docker: {reason}",
   "menu.terminal": "Open a terminal",
   "menu.openUrl": "Open {url}",
   "menu.diagnose": "Diagnose with AI",
