@@ -4,8 +4,10 @@
  * night hour (ADR 0627), habits offered as routines (ADR 0628), whether she says what a line is
  * about on speakers, and the kinds the person told her not to bring up, each with an undo
  * (ADR 0629). The keys are the desk's own (`feed/settings.ts`, `feed/room.ts`, `feed/quiet.ts`);
- * only the person changes them.
+ * only the person changes them. A source that is another app's has its switch only while that app
+ * is installed, as the page opens; its setting keeps its value (ADR 0828).
  */
+import type { AppInfo } from "@endue-ai/bridge";
 
 import { QUIET, quietedOf, quietName, unquiet } from "../feed/quiet";
 import { CONTENT_ON_SPEAKERS } from "../feed/room";
@@ -42,6 +44,9 @@ const TITLES: Record<SwitchSource, [SettingsCopy, SettingsCopy]> = {
   habits: ["erisFeedHabits", "erisFeedHabitsHint"],
 };
 
+/** The sources another app gives, by that app's id. */
+const FROM_APP: Partial<Record<SwitchSource, string>> = { traffic: "endue.traffic" };
+
 const hhmm = (minutes: number) =>
   `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
@@ -49,6 +54,7 @@ const hhmm = (minutes: number) =>
 export function mountFeedSettings(
   settings: Pick<Settings, "get" | "set" | "onChange">,
   language: SettingsLanguage,
+  apps: readonly Pick<AppInfo, "id">[] = [],
 ): { el: HTMLElement; dispose(): void } {
   const tr = (key: SettingsCopy, n?: number | string) =>
     settingsText(language, key)
@@ -61,7 +67,11 @@ export function mountFeedSettings(
       h("div", { class: "settings-row-label" }, h("span", {}, tr(title)), h("p", {}, tr(hint))),
       control,
     );
-  const switches = FEED_SOURCES.map((source) => {
+  const installed = (source: SwitchSource) => {
+    const app = FROM_APP[source];
+    return app === undefined || apps.some((p) => p.id === app);
+  };
+  const switches = FEED_SOURCES.filter(installed).map((source) => {
     const [title, hint] = TITLES[source];
     const el = h("input", {
       type: "checkbox",

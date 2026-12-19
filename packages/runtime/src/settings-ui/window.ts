@@ -220,7 +220,7 @@ export function installSettingsWindow(
         // When she speaks (ADR 0630): the room as the core reads it, and a switch per signal.
         attention = attentionRows({ settings, bridge: ctx.bridge, language });
         const more = [attention.el, voice?.el, hearing?.el].filter((el) => el !== undefined);
-        pane = mountErisVoiceSettings({ settings, commands, language, navigate, more });
+        pane = mountErisVoiceSettings({ settings, commands, language, navigate, more, hub });
         return [pane.el];
       }
       if (selected === "brain") {
