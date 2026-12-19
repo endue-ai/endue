@@ -42,7 +42,13 @@ describe("what each store holds", () => {
     );
     expect(feed?.at).toBe(T0);
     expect(of("habits")).toEqual({ id: "habits", bytes: 0 });
-    expect(states.map((s) => s.id)).toHaveLength(19);
+    // What was on screen (ADR 0834): its moments, the last seen latest.
+    expect(of("seen")).toEqual({
+      id: "seen",
+      count: 5,
+      at: Date.parse("2026-12-12T08:45:00.000Z"),
+    });
+    expect(states.map((s) => s.id)).toHaveLength(20);
   });
 
   it("says a store could not be read, and the others still answer", async () => {
