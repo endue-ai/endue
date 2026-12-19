@@ -112,10 +112,12 @@ impl Recorder {
                     let mut said = line(kind, turn);
                     said.text = Some(text);
                     said.brain = self.brain;
+                    // Never wait for the brain with the history locked. The desk needs that
+                    // history to return from brain.say before it can answer an outstanding tool.
+                    let session = self.conversation.recording_session();
                     let removed = {
                         let mut store = lock(&self.store);
                         store.append(id, said, now());
-                        let session = self.conversation.session_id();
                         store.went_on_in(id, self.brain, session);
                         store.prune(self.keep_days, now())
                     };
