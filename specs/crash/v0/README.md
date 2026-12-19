@@ -13,8 +13,9 @@ only by its random `install` id.
 **Answers.** `202` with `{ "data": { "id", "duplicate" } }`: stored, or already stored
 (`duplicate: true`), by `report.id`. The desk reads only the status and marks the report sent. `400`
 (not this contract) and `413` (too large): the desk marks it refused and never sends it again. `408`,
-`425`, `429` (the gateway allows 60 an hour from one address), a `5xx` (also while the platform
-cannot store yet) or no answer: the desk tries again at its next start or report.
+`425`, `429` (the gateway allows 60 an hour from one address), `404` (a platform that does not take
+reports yet), a `5xx` (also while the platform cannot store yet) or no answer: the desk tries again
+at its next start or report.
 
 **What leaves the computer.** Only what the person sees with Show report on the card: the redacted
 report (every path under the home folder as `~`), its `device` (the OS and its version, the model,

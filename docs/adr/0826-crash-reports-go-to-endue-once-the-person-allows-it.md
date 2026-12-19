@@ -53,8 +53,9 @@ promise and still sends every report after the first yes.
   installed and in use, its pressure, the time since start, the load and the free space of the home
   folder's disk. The computer's name, serial number, addresses and the person's account stay out
   (ADR 0795), as every path under the home folder already does.
-* A 2xx marks the report sent; a 4xx other than 408, 425 and 429 marks it refused and it is not tried
-  again; anything else leaves it for the next try.
+* A 2xx marks the report sent; a 4xx other than 404, 408, 425 and 429 marks it refused and it is not
+  tried again; anything else, a 404 from a platform that does not take reports yet among it, leaves
+  it for the next try.
 
 ### Consequences
 

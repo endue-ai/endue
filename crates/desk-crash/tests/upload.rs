@@ -165,10 +165,11 @@ fn a_report_written_before_ids_gets_the_same_id_every_time() {
 fn an_answer_says_whether_to_try_again() {
     assert_eq!(Outcome::of(&Ok(202)), Outcome::Sent);
     assert_eq!(Outcome::of(&Ok(200)), Outcome::Sent);
-    for status in [400, 404, 413, 422] {
+    for status in [400, 401, 413, 422] {
         assert_eq!(Outcome::of(&Ok(status)), Outcome::Refused, "{status}");
     }
-    for status in [408, 425, 429, 500, 502, 503] {
+    // 404: a platform that does not take reports yet keeps them waiting, not lost.
+    for status in [404, 408, 425, 429, 500, 502, 503] {
         assert_eq!(Outcome::of(&Ok(status)), Outcome::Later, "{status}");
     }
     assert_eq!(Outcome::of(&Err("no network".to_owned())), Outcome::Later);

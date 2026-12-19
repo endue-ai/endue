@@ -42,9 +42,10 @@ impl Upload {
 pub enum Outcome {
     /// The platform has it (a 2xx, also for one it already had).
     Sent,
-    /// The platform will never take it (a 4xx other than 408, 425 and 429): not tried again.
+    /// The platform will never take it (a 4xx other than 404, 408, 425 and 429): not tried again.
     Refused,
-    /// It could not go now (no answer, a 5xx, 408, 425 or 429): tried again the next time.
+    /// It could not go now (no answer, a 5xx, 408, 425, 429, or a 404 from a platform that does not
+    /// take reports yet): tried again the next time.
     Later,
 }
 
@@ -53,7 +54,7 @@ impl Outcome {
     pub fn of(answer: &Result<u16, String>) -> Self {
         match answer {
             Ok(200..=299) => Self::Sent,
-            Ok(408 | 425 | 429) => Self::Later,
+            Ok(404 | 408 | 425 | 429) => Self::Later,
             Ok(400..=499) => Self::Refused,
             _ => Self::Later,
         }
