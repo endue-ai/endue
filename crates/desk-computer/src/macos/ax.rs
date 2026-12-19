@@ -3,7 +3,6 @@
 
 use std::ptr::NonNull;
 
-use objc2_app_kit::NSWorkspace;
 use objc2_application_services::{
     AXCopyMultipleAttributeOptions, AXError, AXUIElement, AXValue, AXValueType,
 };
@@ -12,6 +11,7 @@ use objc2_core_foundation::{
 };
 
 use super::{apps, cf};
+use crate::apps::App;
 use crate::ax::{
     self as tree, AxAction, Budget, Element, ElementRef, MAX_DEPTH, Query, Setting, Source, Tree,
     clip,
@@ -205,9 +205,23 @@ impl Source for Live {
     }
 }
 
-pub(super) fn application(pid: i32) -> Handle {
+/// Local AX messages can enter the app's accessibility callbacks on the calling thread,
+/// even for a read. Those callbacks share state with the main thread's UI updates.
+pub(super) fn external_application(pid: i32) -> Option<Handle> {
+    if u32::try_from(pid) == Ok(std::process::id()) {
+        return None;
+    }
     // SAFETY: makes an element for a pid; nothing is sent to the app yet.
-    unsafe { AXUIElement::new_application(pid) }
+    Some(unsafe { AXUIElement::new_application(pid) })
+}
+
+pub(super) fn application(pid: i32) -> Result<Handle, Error> {
+    external_application(pid).ok_or_else(|| {
+        Error::new(
+            ErrorCode::PermissionDenied,
+            "the computer driver can only inspect or control other apps",
+        )
+    })
 }
 
 /// The element `target` names, checked against the role it expects.
@@ -218,7 +232,7 @@ fn resolve(target: &ElementRef) -> Result<Handle, Error> {
             target.describe()
         ))
     };
-    let mut element = application(target.pid);
+    let mut element = application(target.pid)?;
     role(&element).map_err(|e| match e {
         AXError::APIDisabled => missing(Permission::Accessibility, "the accessibility tree"),
         _ => not_found(format!(
@@ -341,16 +355,20 @@ fn focused_element(app: &AXUIElement, name: &str) -> Option<Element> {
 }
 
 pub(super) fn focused() -> Result<Focus, Error> {
-    let front = NSWorkspace::sharedWorkspace()
-        .frontmostApplication()
-        .ok_or_else(|| not_found("no app is frontmost"))?;
-    let app = apps::describe(&front);
-    let element = application(app.pid);
-    Ok(Focus {
-        window: focused_element(&element, "AXFocusedWindow"),
-        element: focused_element(&element, "AXFocusedUIElement"),
+    apps::front()
+        .map(focus_of)
+        .ok_or_else(|| not_found("no app is frontmost"))
+}
+
+fn focus_of(app: App) -> Focus {
+    // The frontmost app is known from NSWorkspace even without its AX elements.
+    let root = external_application(app.pid);
+    let focused = |name| root.as_deref().and_then(|root| focused_element(root, name));
+    Focus {
+        window: focused("AXFocusedWindow"),
+        element: focused("AXFocusedUIElement"),
         app,
-    })
+    }
 }
 
 #[cfg(test)]
