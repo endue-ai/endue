@@ -74,7 +74,7 @@ export function createLauncher(desk, view) {
 
   /**
    * The tiles in the order the arrows walk them: the Recent row, then the grid's parts; what was
-   * typed finds every app, the ones without a tile too, in one list instead (ADR 0827).
+   * typed finds every app, the ones without a tile too, in one list instead (ADR 0829).
    */
   const walk = () => {
     const searching = typed.trim() !== "";

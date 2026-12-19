@@ -18,7 +18,7 @@ export const KEPT = 24;
 export const KINDS = /** @type {const} */ (["daily", "other"]);
 
 /**
- * The apps a person opens by hand, every day (ADR 0827): the grid's first part.
+ * The apps a person opens by hand, every day (ADR 0829): the grid's first part.
  * @type {readonly string[]}
  */
 export const DAILY = [
@@ -36,7 +36,7 @@ export const DAILY = [
 ];
 
 /**
- * The apps something else opens (ADR 0827): a viewer comes with its file, and Eris or the desk's
+ * The apps something else opens (ADR 0829): a viewer comes with its file, and Eris or the desk's
  * settings bring the rest. They have no tile until their name is typed.
  * @type {readonly string[]}
  */
