@@ -1,0 +1,22 @@
+{
+  "target": "ComputerStepsTrailResult",
+  "description": "two steps, and a drag no step can say",
+  "instance": {
+    "steps": [
+      {
+        "act": "open",
+        "app": "com.apple.Numbers",
+        "name": "Numbers"
+      },
+      {
+        "act": "set",
+        "app": "com.apple.Numbers",
+        "name": "Numbers",
+        "role": "AXTextField",
+        "title": "Week",
+        "value": "51"
+      }
+    ],
+    "left": 1
+  }
+}

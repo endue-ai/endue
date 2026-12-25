@@ -1,0 +1,9 @@
+LISTEN 0      4096         127.0.0.53%lo:53        0.0.0.0:*
+LISTEN 0      128                0.0.0.0:22        0.0.0.0:*
+LISTEN 0      5                  0.0.0.0:8000      0.0.0.0:*    users:(("python3",pid=1301,fd=3))
+LISTEN 0      511              127.0.0.1:5173      0.0.0.0:*    users:(("node",pid=1103,fd=20))
+LISTEN 0      4096                     *:8080            *:*    users:(("port-forward",pid=1400,fd=10))
+LISTEN 0      511                      *:3000            *:*    users:(("node",pid=1500,fd=18))
+LISTEN 0      128                0.0.0.0:9000      0.0.0.0:*    users:(("data-agent",pid=1502,fd=7))
+LISTEN 0      511                  [::1]:5173         [::]:*    users:(("node",pid=1103,fd=21))
+LISTEN 0      128                   [::]:22           [::]:*

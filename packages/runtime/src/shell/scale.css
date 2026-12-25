@@ -1,0 +1,109 @@
+/*
+ * The shell's scale, read from the design tokens (@endue-ai/ui tokens.css, --desk-*) under the names
+ * the shell's sheets use, so the shell and every app page measure alike. Colours are theme tokens
+ * too (desk.theme, with the shell's own from apps/shell). Only the layers, the heading metrics
+ * and the floating bars' shape are the shell's alone, the shape worked out from the tokens.
+ */
+
+:root {
+  color-scheme: dark;
+}
+
+[data-scheme="light"] {
+  color-scheme: light;
+}
+
+:root {
+  --font-primary: var(--desk-font-sans);
+  --font-mono: var(--desk-font-mono);
+  --text-2xs: var(--desk-text-2xs);
+  --text-xs: var(--desk-text-xs);
+  --text-sm: var(--desk-text-sm);
+  --text-base: var(--desk-text-base);
+  --text-lg: var(--desk-text-lg);
+  --text-xl: var(--desk-text-xl);
+  --text-2xl: var(--desk-text-2xl);
+  --text-3xl: var(--desk-text-3xl);
+  --text-4xl: var(--desk-text-4xl);
+  --leading-heading: 1.2;
+  --tracking-heading: -0.02em;
+
+  --space-1: var(--desk-space-1);
+  --space-2: var(--desk-space-2);
+  --space-3: var(--desk-space-3);
+  --space-4: var(--desk-space-4);
+  --space-5: var(--desk-space-5);
+  --space-6: var(--desk-space-6);
+  --space-8: var(--desk-space-8);
+  --space-10: var(--desk-space-10);
+  --space-12: var(--desk-space-12);
+  --space-16: var(--desk-space-16);
+
+  --control-xs: var(--desk-control-xs);
+  --control-sm: var(--desk-control-sm);
+  --control-md: var(--desk-control-md);
+  --control-lg: var(--desk-control-lg);
+
+  --radius-sm: var(--desk-radius-sm);
+  --radius-md: var(--desk-radius-md);
+  --radius-lg: var(--desk-radius-lg);
+  --radius-full: var(--desk-radius-full);
+
+  /* One shape for every floating bar (the agent bar, the account bar, the rail). With the default
+     theme: 16 from the app's edge, 52 wide, a 16 radius; a button 36 with a 10 radius, an avatar
+     34, a rule 20; a bar's popovers and its tooltip start 12 past it, 80 from the edge. A button's
+     corners follow the design system's icon button (its bare 0 for no corners is no length to
+     multiply, which leaves them square all the same). */
+  --bar-inset: var(--desk-space-4);
+  --bar-width: calc(var(--desk-control-lg) + var(--desk-space-1));
+  --bar-radius: calc(var(--desk-radius-md) * 2);
+  --bar-button: calc(var(--desk-control-md) - var(--desk-space-1));
+  --bar-button-radius: calc(var(--desk-icon-button-radius) * 1.25);
+  --bar-avatar: calc(var(--bar-button) - 2px);
+  --bar-divider: var(--desk-space-5);
+  --bar-reach: calc(var(--bar-inset) + var(--bar-width) + var(--desk-space-3));
+  /* The desktops' pill at the top right (issue 295). With the default theme: 2 of padding inside a 1
+     border, a segment 32 by 26 with the design system's button corners, the pill's corners a
+     segment's plus its padding, 32 high in all. */
+  --desktops-pad: calc(var(--desk-space-1) / 2);
+  --desktop-segment: var(--desk-control-sm);
+  --desktop-segment-height: calc(var(--desk-control-sm) - 2 * var(--desktops-pad) - 2px);
+  --desktops-radius: calc(var(--desk-button-radius) + var(--desktops-pad));
+  /* The strip under the canvas map (issue 296). The map is the compositor's, in fixed pixels, not
+     tokens: 192 wide (desk_wm::MAP) with 5 of padding each side (draw_map.rs' PAD) until the person
+     resizes it (ADR 0273; MapStrip.ts sets --map-width then), in the proportions 1440 by 900, its
+     box ending 64 above the app's bottom (BOTTOM). It lies 24 from the app's right (RIGHT) under
+     the rail where the app is tall enough to keep the rail 12 above its box, 2 × (64 + its height +
+     12 + 161), 734 for the default 130 (draw_map.rs' `tall`), else 92 (RIGHT_SHORT): the clamp
+     steps from 0 to 68 below that height. The strip is as wide, 32 high, and fills the 32 under
+     the map. */
+  --map-width: 202px;
+  --map-height: calc((var(--map-width) - 10px) * 0.625 + 10px);
+  --map-right: calc(24px + clamp(0px, (2 * (237px + var(--map-height)) - 100vh) * 1000, 68px));
+  --map-strip: var(--desk-control-sm);
+  --map-strip-bottom: calc(64px - var(--map-strip));
+
+  --motion-fast: var(--desk-motion-fast);
+  --motion-base: var(--desk-motion-base);
+  --motion-slow: var(--desk-motion-slow);
+  --motion-theme: var(--desk-motion-theme);
+  --ease-out-expo: var(--desk-easing);
+
+  --z-float: var(--desk-z-float, 20);
+  --z-float-top: 30;
+  /* The system layer (mode switcher, desktops, agent bar) sits above everything a mode lays out. */
+  --z-system: var(--desk-z-system, 30);
+  --z-modal-scrim: var(--desk-z-modal-scrim, 1059);
+  --z-modal: var(--desk-z-modal, 1060);
+  --z-popover: var(--desk-z-popover, 1070);
+  --z-tooltip: var(--desk-z-tooltip, 1080);
+}
+
+/* desk.theme sets data-motion from desk.theme.motion (or the OS when it says "system"); the runtime
+   also zeroes the --desk-motion-* tokens then, so app frames stop too. */
+[data-motion="reduce"] {
+  --motion-fast: 0ms;
+  --motion-base: 0ms;
+  --motion-slow: 0ms;
+  --motion-theme: 0ms;
+}

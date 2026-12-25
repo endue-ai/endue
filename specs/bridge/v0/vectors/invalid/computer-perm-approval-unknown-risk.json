@@ -1,0 +1,17 @@
+{
+  "target": "BridgeEvent",
+  "description": "a risk is one the runtime has words for",
+  "instance": {
+    "event": "perm.approval",
+    "data": {
+      "approvalId": "a-10",
+      "caller": "agent:eris",
+      "action": "computer.input.click",
+      "permission": {
+        "permission": "computer:control"
+      },
+      "target": "Safari",
+      "risk": "annoy"
+    }
+  }
+}

@@ -1,0 +1,1531 @@
+{
+  "tag": "div",
+  "id": "root",
+  "style": {
+    "display": "flex",
+    "visibility": "visible",
+    "opacity": "1",
+    "transform": "none",
+    "filter": "none",
+    "color": "rgb(243, 241, 236)"
+  },
+  "children": [
+    {
+      "tag": "div",
+      "id": "space",
+      "aria-hidden": "true",
+      "style": {
+        "display": "block",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "class": "floor",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "0.5",
+            "transform": "matrix3d(1, 0, 0, 0, 0, 0.174, 0.985, 0, 0, -0.985, 0.174, 0, 0, 0, 0, 1)",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "frame",
+      "style": {
+        "display": "block",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(179, 175, 165)"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "canvas",
+      "style": {
+        "display": "flex",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      }
+    },
+    {
+      "tag": "div",
+      "id": "skip",
+      "hidden": "",
+      "style": {
+        "display": "none",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      },
+      "children": [
+        {
+          "tag": "button",
+          "class": "desk-btn desk-btn-quiet",
+          "style": {
+            "display": "inline-flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Skip intro"
+        }
+      ]
+    },
+    {
+      "tag": "ol",
+      "id": "progress",
+      "class": "desk-stages",
+      "style": {
+        "display": "flex",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      },
+      "children": [
+        {
+          "tag": "li",
+          "class": "desk-stage is-done",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "desk-stage-mark",
+              "aria-hidden": "true",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "children": [
+                {
+                  "tag": "desk-icon",
+                  "style": {
+                    "display": "flex",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "text": "Meet"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "class": "desk-stage",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "desk-stage-mark",
+              "aria-hidden": "true",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "text": "Account"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "class": "desk-stage",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "desk-stage-mark",
+              "aria-hidden": "true",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "Desk"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "class": "desk-stage",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "desk-stage-mark",
+              "aria-hidden": "true",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "First task"
+            }
+          ]
+        },
+        {
+          "tag": "li",
+          "class": "desk-stage",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "span",
+              "class": "desk-stage-mark",
+              "aria-hidden": "true",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "span",
+              "class": "label",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "text": "Done"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "live",
+      "class": "sr-only",
+      "aria-live": "polite",
+      "style": {
+        "display": "block",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      },
+      "children": [
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Hello. I'm E. R. I. S."
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Endue's Ridiculously Impressive Secretary."
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Small, but I'll take care of your whole desk."
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "I'd rather talk than type. May I use your microphone?"
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Thanks. I'm listening."
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Let's make this desk yours."
+        },
+        {
+          "tag": "p",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "text": "Sign in, and I'll remember you on every desk."
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "stage",
+      "style": {
+        "display": "flex",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      },
+      "children": [
+        {
+          "tag": "div",
+          "id": "sphere",
+          "class": "sphere",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "class": "float",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "figure",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "matrix(1.55, 0, 0, 1.55, 0, 0)",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "children": [
+                    {
+                      "tag": "div",
+                      "class": "assemble",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                        "filter": "blur(0px)",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "class": "eris-body",
+                          "data-state": "listening",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, -1.31)",
+                            "filter": "none",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "eris-halo",
+                              "hidden": "",
+                              "style": {
+                                "display": "none",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-mesh",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-cloud",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "class": "eris-moon-box",
+                              "aria-hidden": "true",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "matrix(0.967, -0.253, 0.253, 0.967, -9, -9)",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              },
+                              "children": [
+                                {
+                                  "tag": "canvas",
+                                  "class": "eris-moon",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(243, 241, 236)"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "class": "spark",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "0",
+                    "transform": "matrix(1.6, 0, 0, 1.6, 0, 0)",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  }
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "class": "flash",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "cap",
+          "class": "cap",
+          "style": {
+            "display": "block",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "class": "wrap",
+              "aria-hidden": "true",
+              "style": {
+                "display": "flex",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "line",
+                  "style": {
+                    "display": "flex",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "children": [
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "S"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "i"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "g"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "n"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "i"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "n"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": ","
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "a"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "n"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "d"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "I"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "'"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "l"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                            "filter": "blur(0px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "l"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.002, 0, 0, 1.002, 0, 0.148)",
+                            "filter": "blur(0.259px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "r"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.003, 0, 0, 1.003, 0, 0.199)",
+                            "filter": "blur(0.348px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.004, 0, 0, 1.004, 0, 0.26)",
+                            "filter": "blur(0.456px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "m"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.005, 0, 0, 1.005, 0, 0.335)",
+                            "filter": "blur(0.586px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.006, 0, 0, 1.006, 0, 0.425)",
+                            "filter": "blur(0.743px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "m"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.008, 0, 0, 1.008, 0, 0.532)",
+                            "filter": "blur(0.932px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "b"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.01, 0, 0, 1.01, 0, 0.662)",
+                            "filter": "blur(1.158px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1.012, 0, 0, 1.012, 0, 0.818)",
+                            "filter": "blur(1.432px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "r"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "y"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "o"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "u"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "o"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "n"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "v"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "r"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "y"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "word",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "d"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "e"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "s"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "k"
+                        },
+                        {
+                          "tag": "span",
+                          "class": "ch",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "text": "."
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "id": "formslot",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(243, 241, 236)"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "class": "entry",
+              "role": "group",
+              "style": {
+                "display": "flex",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              },
+              "children": [
+                {
+                  "tag": "span",
+                  "class": "desk-product endue-id entry-brand",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "text": "endue ",
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "desk-product-mark",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "inline",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "matrix(0.998, -0.07, 0.07, 0.998, 0, 1)",
+                        "filter": "none",
+                        "color": "rgb(182, 163, 245)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(182, 163, 245)"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "span",
+                      "class": "desk-product-word",
+                      "style": {
+                        "display": "inline",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "text": "ID"
+                    }
+                  ]
+                },
+                {
+                  "tag": "p",
+                  "class": "entry-eyebrow",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "text": "Your own AI, a world of possibility"
+                },
+                {
+                  "tag": "h2",
+                  "id": "entry-title",
+                  "class": "entry-title",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "text": "A little more you. ",
+                  "children": [
+                    {
+                      "tag": "span",
+                      "class": "entry-accent",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "text": "A lot more possible."
+                    }
+                  ]
+                },
+                {
+                  "tag": "p",
+                  "class": "entry-sub",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "text": "Meet your AI. Give it character, connect your tools, and make things happen."
+                },
+                {
+                  "tag": "div",
+                  "class": "entry-actions",
+                  "style": {
+                    "display": "flex",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "children": [
+                    {
+                      "tag": "button",
+                      "class": "desk-btn desk-btn-primary",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(28, 26, 23)"
+                      },
+                      "children": [
+                        {
+                          "tag": "span",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(28, 26, 23)"
+                          },
+                          "text": "Sign in with ",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "desk-product endue-id",
+                              "style": {
+                                "display": "inline",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(28, 26, 23)"
+                              },
+                              "text": "endue ",
+                              "children": [
+                                {
+                                  "tag": "svg",
+                                  "class": "desk-product-mark",
+                                  "aria-hidden": "true",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "matrix(0.998, -0.07, 0.07, 0.998, 0, 1)",
+                                    "filter": "none",
+                                    "color": "rgb(28, 26, 23)"
+                                  },
+                                  "children": [
+                                    {
+                                      "tag": "path",
+                                      "style": {
+                                        "display": "inline",
+                                        "visibility": "visible",
+                                        "opacity": "1",
+                                        "transform": "none",
+                                        "filter": "none",
+                                        "color": "rgb(28, 26, 23)"
+                                      }
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-product-word",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(28, 26, 23)"
+                                  },
+                                  "text": "ID"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "button",
+                      "class": "desk-btn",
+                      "style": {
+                        "display": "flex",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(243, 241, 236)"
+                      },
+                      "text": "Create account"
+                    }
+                  ]
+                },
+                {
+                  "tag": "p",
+                  "class": "entry-note",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "text": "Start free. No card required."
+                },
+                {
+                  "tag": "button",
+                  "class": "desk-btn desk-btn-quiet entry-skip",
+                  "style": {
+                    "display": "flex",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "text": "Skip for now"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "id": "edge",
+      "style": {
+        "display": "flex",
+        "visibility": "visible",
+        "opacity": "1",
+        "transform": "none",
+        "filter": "none",
+        "color": "rgb(243, 241, 236)"
+      }
+    }
+  ]
+}

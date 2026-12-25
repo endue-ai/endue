@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Calendar</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./editor.css" />
+    <link rel="stylesheet" href="./layer.css" />
+    <link rel="stylesheet" href="./free.css" />
+    <link rel="stylesheet" href="./connect.css" />
+  </head>
+  <body>
+    <main aria-labelledby="cal-title">
+      <header class="desk-header bar">
+        <div class="desk-header-text">
+          <h1 id="cal-title" class="desk-header-title" aria-live="polite"></h1>
+          <p id="cal-detail" class="desk-header-desc">
+            <span id="cal-name"></span>
+            <span id="cal-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
+            <span id="cal-problems" hidden></span>
+            <span id="cal-layers" role="group" data-label="layers.label" hidden></span>
+          </p>
+        </div>
+        <div class="desk-header-actions">
+          <div class="nav">
+            <button type="button" id="prev" data-label="nav.previous" data-tip="nav.previous" data-key="k" class="desk-icon-btn"><desk-icon name="chevron-left"></desk-icon></button>
+            <button type="button" id="today" data-t="nav.today" data-tip="nav.today" data-key="t" class="desk-btn desk-btn-quiet"></button>
+            <button type="button" id="next" data-label="nav.next" data-tip="nav.next" data-key="j" class="desk-icon-btn"><desk-icon name="chevron-right"></desk-icon></button>
+          </div>
+          <div class="desk-tabs modes" role="radiogroup" data-label="view.label">
+            <button type="button" role="radio" data-mode="month" aria-checked="true" data-t="view.month" data-tip="view.month" data-key="m" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="week" aria-checked="false" data-t="view.week" data-tip="view.week" data-key="w" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="day" aria-checked="false" data-t="view.day" data-tip="view.day" data-key="d" class="desk-tab"></button>
+            <button type="button" role="radio" data-mode="agenda" aria-checked="false" data-t="view.agenda" data-tip="view.agenda" data-key="a" class="desk-tab"></button>
+          </div>
+          <button type="button" id="new" class="desk-btn desk-btn-primary primary" data-t="event.new" data-tip="event.new" data-key="c"></button>
+        </div>
+      </header>
+      <section id="grid" data-label="grid.label"></section>
+    </main>
+
+    <dialog id="editor" class="desk-dialog" aria-labelledby="editor-title">
+      <form novalidate>
+        <div class="desk-dialog-head"><h2 id="editor-title" class="desk-dialog-title"></h2></div>
+        <div class="desk-dialog-body"><div class="desk-form is-side">
+          <div class="desk-form-field">
+            <label for="title" data-t="field.title"></label>
+            <input id="title" name="title" autocomplete="off" data-example="field.untitled" class="desk-field" />
+          </div>
+
+          <label class="desk-choice"><input type="checkbox" name="allDay" class="desk-check" /> <span data-t="allDay"></span></label>
+
+          <div class="desk-form-field">
+            <span id="starts-label" data-t="field.starts"></span>
+            <div class="times" role="group" aria-labelledby="starts-label">
+              <input type="date" name="startDate" data-label="field.startDate" class="desk-field" />
+              <input type="time" name="startTime" data-label="field.startTime" step="300" class="desk-field" />
+            </div>
+            <p id="startDate-error" class="desk-field-error"></p>
+          </div>
+          <div class="desk-form-field">
+            <span id="ends-label" data-t="field.ends"></span>
+            <div class="times" role="group" aria-labelledby="ends-label">
+              <input type="date" name="endDate" data-label="field.endDate" class="desk-field" />
+              <input type="time" name="endTime" data-label="field.endTime" step="300" class="desk-field" />
+            </div>
+            <p id="endDate-error" class="desk-field-error"></p>
+          </div>
+
+          <div id="zone-field" class="desk-form-field">
+            <label for="zone" data-t="field.zone"></label>
+            <input id="zone" name="zone" list="zones" autocomplete="off" spellcheck="false" class="desk-field" />
+            <datalist id="zones"></datalist>
+            <p id="zone-error" class="desk-field-error"></p>
+          </div>
+
+          <div class="desk-form-field">
+            <label for="repeat" data-t="field.repeat"></label>
+            <select id="repeat" name="repeat" class="desk-field"></select>
+          </div>
+          <div id="rrule-field" class="desk-form-field" hidden>
+            <label for="rrule" data-t="field.rrule"></label>
+            <input id="rrule" name="rrule" spellcheck="false" autocomplete="off" placeholder="FREQ=WEEKLY;BYDAY=MO,WE" class="desk-field" />
+            <p id="rrule-error" class="desk-field-error"></p>
+          </div>
+
+          <div class="desk-form-field">
+            <label for="reminder" data-t="field.reminder"></label>
+            <select id="reminder" name="reminder" class="desk-field"></select>
+          </div>
+
+          <div class="desk-form-field">
+            <label for="location" data-t="field.location"></label>
+            <input id="location" name="location" autocomplete="off" class="desk-field" />
+          </div>
+
+          <div class="desk-form-field">
+            <label for="description" data-t="field.notes"></label>
+            <textarea id="description" name="description" rows="2" class="desk-field"></textarea>
+          </div>
+
+          <div class="desk-form-field">
+            <label for="free" data-t="field.show"></label>
+            <select id="free" name="free" class="desk-field">
+              <option value="busy" data-t="free.busy"></option>
+              <option value="free" data-t="free.free"></option>
+            </select>
+          </div>
+        </div></div>
+
+        <div class="desk-dialog-foot">
+          <fieldset id="editor-scope" class="desk-choices" hidden>
+            <legend data-t="scope.legend"></legend>
+            <label class="desk-choice"><input type="radio" name="scope" value="one" checked class="desk-check" /> <span data-t="scope.one"></span></label>
+            <label class="desk-choice"><input type="radio" name="scope" value="following" class="desk-check" /> <span data-t="scope.following"></span></label>
+            <label class="desk-choice"><input type="radio" name="scope" value="all" class="desk-check" /> <span data-t="scope.all"></span></label>
+          </fieldset>
+          <div id="editor-discard" class="discard" role="group" data-label="discard.label" hidden="">
+            <span data-t="discard.ask"></span>
+            <button type="button" id="editor-keep" class="desk-btn desk-btn-quiet" data-t="discard.keep"></button>
+            <button type="button" id="editor-drop" class="desk-btn desk-btn-danger" data-t="discard.drop"></button>
+          </div>
+          <button type="button" id="editor-delete" class="desk-btn is-start" data-t="action.delete"></button>
+          <button type="button" id="editor-cancel" class="desk-btn" data-t="action.cancel"></button>
+          <button type="submit" class="desk-btn desk-btn-primary" data-t="action.save"></button>
+        </div>
+      </form>
+    </dialog>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

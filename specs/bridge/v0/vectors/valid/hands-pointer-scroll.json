@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "scroll three lines down for a fist moved down",
+  "instance": {
+    "id": 4,
+    "method": "hands.pointer",
+    "params": {
+      "act": "scroll",
+      "x": 0.5,
+      "y": 0.5,
+      "lines": 3
+    }
+  }
+}

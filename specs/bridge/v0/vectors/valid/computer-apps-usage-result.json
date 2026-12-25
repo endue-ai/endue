@@ -1,0 +1,18 @@
+{
+  "target": "ComputerAppsUsageResult",
+  "description": "a browser with its helpers, then an editor, on a computer of ten cores",
+  "instance": {
+    "apps": [
+      {
+        "pid": 812,
+        "name": "Google Chrome",
+        "bundleId": "com.google.Chrome",
+        "cpu": 143.5,
+        "memory": 2147483648,
+        "processes": 14
+      },
+      { "pid": 530, "name": "TextEdit", "cpu": 0.5, "memory": 52428800, "processes": 1 }
+    ],
+    "cores": 10
+  }
+}

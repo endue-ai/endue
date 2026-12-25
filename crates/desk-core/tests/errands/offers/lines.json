@@ -1,0 +1,511 @@
+[
+  {
+    "id": "docker-en-1",
+    "line": "Which of my docker containers are using the most memory?",
+    "lang": "en",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "docker-en-2",
+    "line": "Clean up the docker images and volumes nothing uses anymore",
+    "lang": "en",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "docker-ko-1",
+    "line": "도커 컨테이너 목록 보여 줘",
+    "lang": "ko",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "docker-ko-2",
+    "line": "안 쓰는 도커 이미지랑 볼륨 정리해 줘",
+    "lang": "ko",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "docker-studio-en-1",
+    "line": "Write a Dockerfile for this Node project",
+    "lang": "en",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "docker-studio-en-2",
+    "line": "Show the service map of my compose stack",
+    "lang": "en",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "docker-studio-ko-1",
+    "line": "이 노드 프로젝트에 맞는 Dockerfile 써 줘",
+    "lang": "ko",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "docker-studio-ko-2",
+    "line": "컨테이너가 자꾸 죽는데 원인 좀 진단해 줘",
+    "lang": "ko",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "database-en-1",
+    "line": "Run a query on the orders table in my Postgres database",
+    "lang": "en",
+    "needs": "endue.database"
+  },
+  {
+    "id": "database-en-2",
+    "line": "Show me the schema of the users table",
+    "lang": "en",
+    "needs": "endue.database"
+  },
+  {
+    "id": "database-ko-1",
+    "line": "포스트그레스 데이터베이스에서 orders 테이블 조회해 줘",
+    "lang": "ko",
+    "needs": "endue.database"
+  },
+  {
+    "id": "database-ko-2",
+    "line": "users 테이블 구조 보여 줘",
+    "lang": "ko",
+    "needs": "endue.database"
+  },
+  {
+    "id": "api-studio-en-1",
+    "line": "Send a GET request to https://api.example.com/health and show me the response",
+    "lang": "en",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "api-studio-en-2",
+    "line": "Import my OpenAPI spec and make a collection of requests from it",
+    "lang": "en",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "api-studio-ko-1",
+    "line": "이 API에 POST 요청 보내고 응답 보여 줘",
+    "lang": "ko",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "api-studio-ko-2",
+    "line": "curl 명령을 요청으로 가져와서 테스트 만들어 줘",
+    "lang": "ko",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "projects-en-1",
+    "line": "What tasks are due this week across Jira and Linear?",
+    "lang": "en",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "projects-en-2",
+    "line": "Show my tickets on a kanban board",
+    "lang": "en",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "projects-ko-1",
+    "line": "이번 주 마감인 지라 이슈 보여 줘",
+    "lang": "ko",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "projects-ko-2",
+    "line": "내 할 일들 칸반 보드로 보여 줘",
+    "lang": "ko",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "ports-en-1",
+    "line": "What is listening on port 8080?",
+    "lang": "en",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "ports-en-2",
+    "line": "Which ports are open on this computer?",
+    "lang": "en",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "ports-ko-1",
+    "line": "5432 포트 잡고 있는 프로그램 뭐야?",
+    "lang": "ko",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "ports-ko-2",
+    "line": "지금 열려 있는 포트 목록 보여 줘",
+    "lang": "ko",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "network-en-1",
+    "line": "Who else is on my Wi-Fi network?",
+    "lang": "en",
+    "needs": "endue.network"
+  },
+  {
+    "id": "network-en-2",
+    "line": "Why is my internet so slow? Check the network",
+    "lang": "en",
+    "needs": "endue.network"
+  },
+  {
+    "id": "network-ko-1",
+    "line": "우리 집 와이파이에 연결된 기기들 보여 줘",
+    "lang": "ko",
+    "needs": "endue.network"
+  },
+  {
+    "id": "network-ko-2",
+    "line": "와이파이 채널이 혼잡한지 확인해 줘",
+    "lang": "ko",
+    "needs": "endue.network"
+  },
+  {
+    "id": "traffic-en-1",
+    "line": "Which programs on this computer are sending the most data?",
+    "lang": "en",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "traffic-en-2",
+    "line": "Where is this computer connecting to right now?",
+    "lang": "en",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "traffic-ko-1",
+    "line": "어떤 프로그램이 밖으로 데이터를 제일 많이 보내고 있어?",
+    "lang": "ko",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "traffic-ko-2",
+    "line": "지금 이 컴퓨터가 어디로 접속하고 있는지 보여 줘",
+    "lang": "ko",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "local-models-en-1",
+    "line": "Download a small Llama model I can run on this laptop",
+    "lang": "en",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "local-models-en-2",
+    "line": "Which language models are running on this computer?",
+    "lang": "en",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "local-models-ko-1",
+    "line": "올라마에 받아 둔 모델 목록 보여 줘",
+    "lang": "ko",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "local-models-ko-2",
+    "line": "허깅페이스에서 내 컴퓨터에 맞는 작은 모델 받아 줘",
+    "lang": "ko",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "knowledge-en-1",
+    "line": "Find the past agent sessions where we worked on the login bug",
+    "lang": "en",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "knowledge-en-2",
+    "line": "What did my Codex sessions do on this pull request?",
+    "lang": "en",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "knowledge-ko-1",
+    "line": "지난 클로드 코드 세션 중에 결제 버그 다룬 거 찾아 줘",
+    "lang": "ko",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "knowledge-ko-2",
+    "line": "이 PR이랑 관련된 에이전트 세션 보여 줘",
+    "lang": "ko",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "screens-en-1",
+    "line": "Connect to the Mac in the studio and show its screen",
+    "lang": "en",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "screens-en-2",
+    "line": "Let me control my other computer's screen over VNC",
+    "lang": "en",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "screens-ko-1",
+    "line": "사무실 맥에 화면 공유로 연결해 줘",
+    "lang": "ko",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "screens-ko-2",
+    "line": "다른 컴퓨터 화면 보기만 하게 띄워 줘",
+    "lang": "ko",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "android-emulator-en-1",
+    "line": "Start the Pixel emulator and install this APK",
+    "lang": "en",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "android-emulator-en-2",
+    "line": "Show me the logcat of the Android emulator",
+    "lang": "en",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "android-emulator-ko-1",
+    "line": "안드로이드 에뮬레이터 켜고 배터리를 10%로 맞춰 줘",
+    "lang": "ko",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "android-emulator-ko-2",
+    "line": "에뮬레이터 로그캣 보여 줘",
+    "lang": "ko",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "astronomy-en-1",
+    "line": "Show me where the planets are tonight",
+    "lang": "en",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "astronomy-en-2",
+    "line": "When is the next solar term?",
+    "lang": "en",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "astronomy-ko-1",
+    "line": "오늘 음력 날짜랑 절기 알려 줘",
+    "lang": "ko",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "astronomy-ko-2",
+    "line": "태양계 행성들 지금 위치 보여 줘",
+    "lang": "ko",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "social-studio-en-1",
+    "line": "Draft a post and publish it to all my social accounts",
+    "lang": "en",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "social-studio-en-2",
+    "line": "Show the replies and mentions on my posts",
+    "lang": "en",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "social-studio-ko-1",
+    "line": "인스타랑 엑스에 같이 올릴 글 초안 써 줘",
+    "lang": "ko",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "social-studio-ko-2",
+    "line": "내 SNS 계정 팔로워 수 보여 줘",
+    "lang": "ko",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "image-studio-en-1",
+    "line": "Crop this photo and make it brighter",
+    "lang": "en",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "image-studio-en-2",
+    "line": "Resize screenshot.png to 800 pixels wide and export it as PNG",
+    "lang": "en",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "image-studio-ko-1",
+    "line": "이 사진 밝기 올리고 잘라 줘",
+    "lang": "ko",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "image-studio-ko-2",
+    "line": "이미지 흐리게 처리해서 PNG로 내보내 줘",
+    "lang": "ko",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "git-studio-en-1",
+    "line": "Open a git client with the branch graph",
+    "lang": "en",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "git-studio-en-2",
+    "line": "Stage these changes and commit them with a message",
+    "lang": "en",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "git-studio-ko-1",
+    "line": "깃 그래프랑 브랜치 보이는 깃 클라이언트 열어 줘",
+    "lang": "ko",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "git-studio-ko-2",
+    "line": "변경 사항 스테이지하고 커밋해 줘",
+    "lang": "ko",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "replay-en-1",
+    "line": "Show me a replay of what Eris did on the computer",
+    "lang": "en",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "replay-en-2",
+    "line": "Rewatch the last errand you ran in Safari",
+    "lang": "en",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "replay-ko-1",
+    "line": "에리스가 컴퓨터에서 한 작업 다시보기 열어 줘",
+    "lang": "ko",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "replay-ko-2",
+    "line": "마지막 심부름 녹화한 거 다시 보고 싶어",
+    "lang": "ko",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "mac-windows-en-1",
+    "line": "Bring the Mac's windows onto the desk as cards",
+    "lang": "en",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "mac-windows-en-2",
+    "line": "Put my Mac windows back where they were",
+    "lang": "en",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "mac-windows-ko-1",
+    "line": "맥 창 보여 줘",
+    "lang": "ko",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "mac-windows-ko-2",
+    "line": "저장해 둔 자리로 맥 창들 되돌려 줘",
+    "lang": "ko",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "usage-en-1",
+    "line": "Am I close to my Codex usage limit?",
+    "lang": "en",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "usage-en-2",
+    "line": "Show my token usage by model and project",
+    "lang": "en",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "usage-ko-1",
+    "line": "코덱스 한도 언제 리셋돼?",
+    "lang": "ko",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "usage-ko-2",
+    "line": "프로젝트별 토큰 사용량 요약해 줘",
+    "lang": "ko",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "chat-digest-en-1",
+    "line": "Open the chat digest",
+    "lang": "en",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "chat-digest-en-2",
+    "line": "How many unread mentions do I have across Slack and Telegram?",
+    "lang": "en",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "chat-digest-ko-1",
+    "line": "채팅 다이제스트 열어 줘",
+    "lang": "ko",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "chat-digest-ko-2",
+    "line": "슬랙이랑 텔레그램 안 읽은 멘션 몇 개야?",
+    "lang": "ko",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "none-en-1",
+    "line": "write me a short poem about docker containers",
+    "lang": "en",
+    "needs": null
+  },
+  { "id": "none-en-2", "line": "summarise this page", "lang": "en", "needs": null },
+  { "id": "none-en-3", "line": "what was that about", "lang": "en", "needs": null },
+  { "id": "none-en-4", "line": "What's on my calendar tomorrow?", "lang": "en", "needs": null },
+  { "id": "none-en-5", "line": "Remind me to call the bank at five", "lang": "en", "needs": null },
+  {
+    "id": "none-en-6",
+    "line": "Translate this paragraph into French",
+    "lang": "en",
+    "needs": null
+  },
+  {
+    "id": "none-en-7",
+    "line": "What is a port in networking, in simple words?",
+    "lang": "en",
+    "needs": null
+  },
+  { "id": "none-ko-1", "line": "도커에 관한 시 써 줘", "lang": "ko", "needs": null },
+  { "id": "none-ko-2", "line": "이 페이지 요약해 줘", "lang": "ko", "needs": null },
+  { "id": "none-ko-3", "line": "방금 그거 무슨 얘기였어?", "lang": "ko", "needs": null },
+  { "id": "none-ko-4", "line": "내일 일정 뭐 있어?", "lang": "ko", "needs": null },
+  { "id": "none-ko-5", "line": "다섯 시에 은행에 전화하라고 알려 줘", "lang": "ko", "needs": null },
+  { "id": "none-ko-6", "line": "이 문단 영어로 번역해 줘", "lang": "ko", "needs": null },
+  { "id": "none-ko-7", "line": "포트 포워딩이 뭐야? 쉽게 설명해 줘", "lang": "ko", "needs": null }
+]

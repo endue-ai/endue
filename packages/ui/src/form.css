@@ -1,0 +1,270 @@
+/*
+ * @endue-ai/ui forms (ADR 0955): a field with its name, its hint and what is wrong with it, how a form
+ * sets the fields out, a row of settings, and a month to pick a day from. The build joins this sheet to
+ * base.css after controls.css (sheets.ts), and the shell imports it too.
+ */
+
+/* A form in one column, no wider than a line reads well. */
+.desk-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-4);
+  width: 100%;
+  max-width: 520px;
+}
+
+/* One field: its name over it, then the control, then a hint or what is wrong (`.desk-field-error`,
+   errors.css). It is the `<label>` around them, with the name as its own words; a field with more than
+   one control is a `<div>` whose name is a `.desk-label`. */
+.desk-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--desk-space-1) * 1.5);
+  min-width: 0;
+}
+.desk-form-field,
+.desk-label {
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-weight: 500;
+}
+/* What most people leave out says so after its name; what is needed says nothing. */
+:is(.desk-form-field, .desk-label) > small {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 400;
+}
+.desk-hint {
+  display: block;
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 400;
+  line-height: 1.5;
+}
+.desk-hint:empty {
+  display: none;
+}
+.desk-form-field .desk-field {
+  font-weight: 400;
+}
+.desk-form-field > .desk-field {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Fields that belong on one line, such as a host and its port; under 420px they stand one under
+   another. `--desk-form-columns` gives the columns other shares. */
+.desk-form-row {
+  display: grid;
+  grid-template-columns: var(--desk-form-columns, repeat(auto-fit, minmax(160px, 1fr)));
+  align-items: start;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+@media (max-width: 420px) {
+  .desk-form-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Names beside their fields, in one column as wide as the longest: for a dialog that is short of
+   height. What else a field says is under its control. */
+.desk-form.is-side {
+  display: grid;
+  grid-template-columns: fit-content(9em) minmax(0, 1fr);
+  align-content: start;
+  gap: var(--desk-space-2) var(--desk-space-3);
+  max-width: none;
+}
+.desk-form.is-side > * {
+  grid-column: 2;
+}
+.desk-form.is-side > .desk-form-field {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  column-gap: normal;
+}
+.desk-form.is-side > .desk-form-field > :not(:first-child) {
+  grid-column: 2;
+}
+@media (max-width: 340px) {
+  .desk-form.is-side,
+  .desk-form.is-side > .desk-form-field {
+    display: flex;
+    align-items: stretch;
+  }
+}
+
+/* A part of a longer form under its own title, and the form's buttons, the main one last. */
+.desk-form-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-4);
+  min-width: 0;
+  padding-block-start: var(--desk-space-4);
+  border-block-start: 1px solid var(--desk-border);
+}
+.desk-form-title {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+.desk-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
+
+/* A setting: its name and what it does at the start, its control at the end. Settings one after
+   another have a hairline between them. */
+.desk-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-4);
+  min-width: 0;
+  padding-block: var(--desk-space-3);
+}
+.desk-setting + .desk-setting {
+  border-block-start: 1px solid var(--desk-border);
+}
+.desk-setting-text {
+  flex: 1 1 200px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk-setting-text > .desk-hint {
+  margin-block-start: 2px;
+}
+.desk-setting > .desk-field {
+  max-width: 45%;
+}
+
+/* A date field with the button that opens a month beside it (`dateField` of @endue-ai/ui). The
+   browser's own button gives way to it. */
+.desk-date {
+  display: flex;
+  position: relative;
+  align-items: center;
+  min-width: 0;
+}
+.desk-date > .desk-field {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  padding-inline-end: calc(var(--desk-space-1) + var(--desk-control-sm));
+}
+.desk-date > .desk-field::-webkit-calendar-picker-indicator {
+  display: none;
+}
+.desk-date > .desk-icon-btn {
+  position: absolute;
+  inset-inline-end: 2px;
+  width: calc(var(--desk-field-height) - 4px);
+  height: calc(var(--desk-field-height) - 4px);
+}
+
+/* A panel beside the button that opens it (`popover` of @endue-ai/ui), over whatever is around it. */
+.desk-popover {
+  position: absolute;
+  z-index: 10;
+  inset-block-start: calc(100% + var(--desk-space-1));
+  overflow: auto;
+  max-width: min(360px, calc(100vw - var(--desk-space-4)));
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-menu-border);
+  border-radius: var(--desk-menu-radius);
+  background: var(--desk-menu-bg);
+  color: var(--desk-text);
+  box-shadow: var(--desk-menu-shadow);
+  font-size: var(--desk-text-sm);
+  font-weight: 400;
+}
+.desk-popover:focus {
+  outline: none;
+}
+
+/* A month to pick a day from (`monthPicker` of @endue-ai/ui): the month and the way to the ones beside
+   it, the days' names, the days. The day picked is a surface with an edge, today has a dot, and days
+   that cannot be picked are muted. */
+.desk-month {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  width: 252px;
+}
+.desk-month-head {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+.desk-month-head > .desk-icon-btn {
+  width: var(--desk-control-sm);
+  height: var(--desk-control-sm);
+}
+.desk-month-title {
+  flex: 1;
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+.desk-month-days {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+}
+/* type: label: the days' names are the month's axis */
+.desk-month-days th {
+  padding: var(--desk-space-1) 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-weight: 500;
+}
+.desk-month-days td {
+  padding: 1px;
+}
+.desk-month-day {
+  position: relative;
+  width: 100%;
+  height: var(--desk-control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.desk-month-day:hover:not(:disabled) {
+  background: var(--desk-hover);
+}
+.desk-month-day[data-out],
+.desk-month-day:disabled {
+  color: var(--desk-text-muted);
+}
+.desk-month-day:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.desk-month-day[aria-pressed="true"] {
+  background: var(--desk-hover);
+  box-shadow: inset 0 0 0 1px var(--desk-input);
+  font-weight: 600;
+}
+.desk-month-day[aria-current="date"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: 4px;
+  inset-inline-start: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--desk-radius-full);
+  background: currentcolor;
+}

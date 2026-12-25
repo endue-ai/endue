@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a capture that turns speech into words on this computer, in Japanese",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": { "transcribe": { "lang": "ja" }, "scope": { "permission": "audio:capture" } }
+  }
+}

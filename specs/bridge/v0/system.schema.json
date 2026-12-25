@@ -1,0 +1,607 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
+  "title": "endue bridge v0: system",
+  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471; ED-30, ADR 0660): system.state reads sound, the sound output devices, the microphones and their input volume (ADR 0931), the keyboard input sources, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, the output device, the microphone and its input volume, the input source, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: play or pause what is playing or skip it, sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, record the screen for a few seconds, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS, Windows and Linux implement it (ADR 0492); what a system has no supported way for is unsupported, on any of them. system.access reads what this computer lets the desk use for each assistant feature (microphone, speech recognition, Accessibility, Screen Recording, camera, Calendar, Reminders, Contacts, automation, notifications) and system.accessOpen opens a permission's page of the system's settings (ADR 0643); only the desk calls them.",
+  "$defs": {
+    "SystemStateRequest": {
+      "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.state"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemStateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemStateParams": {
+      "description": "Parameters of system.state.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemReadPermission"
+        },
+        "radios": {
+          "description": "Also read Wi-Fi and Bluetooth, which can take a second or more.",
+          "type": "boolean"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "SystemStateResult": {
+      "description": "Result of system.state, system.set's answer too.",
+      "$ref": "#/$defs/SystemState"
+    },
+    "SystemState": {
+      "description": "What the computer is set to now.",
+      "type": "object",
+      "properties": {
+        "volume": {
+          "$ref": "#/$defs/SystemVolume"
+        },
+        "muted": {
+          "description": "Whether the output is muted; the volume is kept while it is.",
+          "type": "boolean"
+        },
+        "appearance": {
+          "$ref": "#/$defs/SystemAppearance"
+        },
+        "power": {
+          "$ref": "#/$defs/SystemPower"
+        },
+        "brightness": {
+          "description": "The built-in display's brightness, where the system can read it.",
+          "$ref": "#/$defs/SystemLevel"
+        },
+        "focus": {
+          "description": "Whether do-not-disturb is on, where the system can read it.",
+          "type": "boolean"
+        },
+        "awake": {
+          "$ref": "#/$defs/SystemAwake"
+        },
+        "wifi": {
+          "$ref": "#/$defs/SystemWifi"
+        },
+        "bluetooth": {
+          "$ref": "#/$defs/SystemBluetooth"
+        },
+        "disk": {
+          "$ref": "#/$defs/SystemDisk"
+        },
+        "outputs": {
+          "$ref": "#/$defs/SystemOutputs"
+        },
+        "inputSources": {
+          "$ref": "#/$defs/SystemInputSources"
+        },
+        "microphones": {
+          "$ref": "#/$defs/SystemMicrophones"
+        },
+        "inputVolume": {
+          "description": "The input volume of the microphone the system hears through now (ADR 0931), where the system can read one; 0 hears nothing.",
+          "$ref": "#/$defs/SystemLevel"
+        }
+      },
+      "required": ["volume", "muted", "appearance", "power"],
+      "additionalProperties": false
+    },
+    "SystemVolume": {
+      "description": "The output volume, from 0 (silent) to 100.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SystemLevel": {
+      "description": "A level from 0 to 100.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SystemAwake": {
+      "description": "The computer is kept awake (system.act keep-awake): why, for which run, until when at the latest.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/SystemAwakeReason"
+        },
+        "run": {
+          "$ref": "#/$defs/SystemAwakeRun"
+        },
+        "until": {
+          "description": "When the hold ends at the latest (RFC 3339).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["reason", "until"],
+      "additionalProperties": false
+    },
+    "SystemAwakeReason": {
+      "description": "Why the computer is kept awake, in the words the person reads.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "SystemAwakeRun": {
+      "description": "The id of the run (a RunItem's id) the hold lasts for: it ends when the run ends.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "SystemWifi": {
+      "description": "Wi-Fi, with system.state's radios; absent where the computer has none or it cannot be read. network: the name of the network it is on, absent when on none or the system hides it.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "network": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["on"],
+      "additionalProperties": false
+    },
+    "SystemBluetooth": {
+      "description": "Bluetooth, with system.state's radios; absent where it cannot be read. devices: the paired devices and whether each is connected now.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemBluetoothDevice"
+          }
+        }
+      },
+      "required": ["on", "devices"],
+      "additionalProperties": false
+    },
+    "SystemBluetoothDevice": {
+      "description": "A paired Bluetooth device.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connected": {
+          "type": "boolean"
+        }
+      },
+      "required": ["name", "connected"],
+      "additionalProperties": false
+    },
+    "SystemAppearance": {
+      "description": "The system's appearance: light or dark.",
+      "type": "string",
+      "enum": ["light", "dark"]
+    },
+    "SystemPower": {
+      "description": "Where power comes from. battery: running on the battery now. charge, charging and minutesLeft only where the computer has a battery; minutesLeft only while the system has an estimate (to empty on battery, to full while charging).",
+      "type": "object",
+      "properties": {
+        "battery": {
+          "type": "boolean"
+        },
+        "charge": {
+          "description": "The battery's charge in percent.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "charging": {
+          "type": "boolean"
+        },
+        "minutesLeft": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["battery"],
+      "additionalProperties": false
+    },
+    "SystemDisk": {
+      "description": "The volume that holds the home folder: how many bytes it holds in all and how many are free for the person now. Absent where the system cannot tell.",
+      "type": "object",
+      "properties": {
+        "free": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["free", "total"],
+      "additionalProperties": false
+    },
+    "SystemOutputs": {
+      "description": "The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemChoice"
+          }
+        }
+      },
+      "required": ["devices"],
+      "additionalProperties": false
+    },
+    "SystemMicrophones": {
+      "description": "The sound input devices (ADR 0931) and the one the system hears through now (current, a device's id; absent when the system names none). Absent where the system cannot list them.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemChoice"
+          }
+        }
+      },
+      "required": ["devices"],
+      "additionalProperties": false
+    },
+    "SystemInputSources": {
+      "description": "The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemChoice"
+          }
+        }
+      },
+      "required": ["sources"],
+      "additionalProperties": false
+    },
+    "SystemChoice": {
+      "description": "An output device, a microphone or an input source: the id system.set takes and the name the system shows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "SystemDeviceId": {
+      "description": "The system's own id of an output device or a microphone (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
+    "SystemSetRequest": {
+      "description": "Change the volume, the mute, the output device, the microphone, its input volume, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.set"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemSetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemSetParams": {
+      "description": "Parameters of system.set. volume, muted, output, microphone and inputVolume need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.",
+      "type": "object",
+      "properties": {
+        "volume": {
+          "$ref": "#/$defs/SystemVolume"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "output": {
+          "description": "Play sound on this output device (an id from system.state's outputs).",
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "inputSource": {
+          "description": "Type through this enabled input source (an id from system.state's inputSources).",
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "microphone": {
+          "description": "Hear through this microphone (an id from system.state's microphones).",
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "inputVolume": {
+          "description": "Set the input volume of the microphone the system hears through; 0 hears nothing.",
+          "$ref": "#/$defs/SystemLevel"
+        },
+        "appearance": {
+          "$ref": "#/$defs/SystemAppearance"
+        },
+        "brightness": {
+          "$ref": "#/$defs/SystemLevel"
+        },
+        "focus": {
+          "description": "Turn do-not-disturb on or off.",
+          "type": "boolean"
+        },
+        "wifi": {
+          "description": "Turn Wi-Fi on or off.",
+          "type": "boolean"
+        },
+        "bluetooth": {
+          "description": "Turn Bluetooth on or off.",
+          "type": "boolean"
+        },
+        "invocationId": {
+          "description": "The built-in endue.system only (ADR 0471): the pending agent command (endue.system.wifi or endue.system.bluetooth) this change runs for; the call then changes that one radio and nothing else. It runs when the person's line of the agent's turn names the radio, or a radio change was approved in that turn already, and waits for the person's approval otherwise. Any other caller or id is invalid_params.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "SystemSetResult": {
+      "description": "Result of system.set: the state after the change.",
+      "$ref": "#/$defs/SystemState"
+    },
+    "SystemActRequest": {
+      "description": "Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display, screenshot and record are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.act"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemActParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemActParams": {
+      "description": "Parameters of system.act.",
+      "type": "object",
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/SystemAct"
+        },
+        "to": {
+          "description": "screenshot: an absolute path of the PNG to write, or clipboard; absent, the clipboard. record: an absolute path of the movie to write (.mov); absent, a new file in the person's Movies folder. A relative path is invalid_params.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "region": {
+          "description": "screenshot and record only: the part of the screen, in screen points; absent, the whole screen.",
+          "$ref": "computer.schema.json#/$defs/ComputerRect"
+        },
+        "seconds": {
+          "description": "record only: how long; absent, 5.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 15
+        },
+        "reason": {
+          "description": "keep-awake only, and needed there.",
+          "$ref": "#/$defs/SystemAwakeReason"
+        },
+        "run": {
+          "description": "keep-awake only.",
+          "$ref": "#/$defs/SystemAwakeRun"
+        },
+        "minutes": {
+          "description": "keep-awake only: how long at most; absent, 60.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "pane": {
+          "description": "open-settings only, and needed there.",
+          "$ref": "#/$defs/SystemPane"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
+        },
+        "invocationId": {
+          "description": "The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["act", "scope"],
+      "additionalProperties": false
+    },
+    "SystemAct": {
+      "description": "play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen or a region of it, as a PNG file or on the clipboard. record: the main display or a region, as a movie of 1 to 15 seconds, without sound (ADR 0900). keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.",
+      "type": "string",
+      "enum": [
+        "play-pause",
+        "next",
+        "previous",
+        "sleep-display",
+        "lock",
+        "sleep",
+        "restart",
+        "shut-down",
+        "log-out",
+        "screenshot",
+        "record",
+        "keep-awake",
+        "allow-sleep",
+        "open-settings"
+      ]
+    },
+    "SystemPane": {
+      "description": "A pane of the system's settings.",
+      "type": "string",
+      "enum": ["wifi", "bluetooth", "displays", "focus", "sound", "keyboard", "battery"]
+    },
+    "SystemAccessRequest": {
+      "description": "Read what this computer lets the desk use, one entry per need. Reads only: it never shows a system prompt. Only the desk (its runtime) calls it; any other caller is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.access"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemAccessParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemAccessParams": {
+      "description": "Parameters of system.access: none.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "SystemAccessResult": {
+      "description": "Result of system.access: every need, in a fixed order.",
+      "type": "object",
+      "properties": {
+        "needs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemAccessNeed"
+          },
+          "maxItems": 20
+        }
+      },
+      "required": ["needs"],
+      "additionalProperties": false
+    },
+    "SystemAccessNeed": {
+      "description": "One permission and its state on this computer.",
+      "type": "object",
+      "properties": {
+        "need": {
+          "$ref": "#/$defs/SystemNeed"
+        },
+        "state": {
+          "$ref": "#/$defs/SystemAccessState"
+        }
+      },
+      "required": ["need", "state"],
+      "additionalProperties": false
+    },
+    "SystemNeed": {
+      "description": "A permission an assistant feature needs: the microphone, speech recognition, Accessibility (reading and using other apps), Screen Recording (seeing the screen), the camera, Calendar, Reminders, Contacts, automation (sending Apple Events to Mail, Shortcuts and other apps) and notifications.",
+      "type": "string",
+      "enum": [
+        "microphone",
+        "speech",
+        "accessibility",
+        "screenRecording",
+        "camera",
+        "calendar",
+        "reminders",
+        "contacts",
+        "automation",
+        "notifications"
+      ]
+    },
+    "SystemAccessState": {
+      "description": "granted: allowed. denied: the person said no; only the system's settings change it. notAsked: never asked; the feature's first use asks. restricted: a policy (parental controls, device management) forbids it. unknown: the desk cannot read it here; its page tells. unsupported: this computer has no such thing for the desk.",
+      "type": "string",
+      "enum": ["granted", "denied", "notAsked", "restricted", "unknown", "unsupported"]
+    },
+    "SystemAccessOpenRequest": {
+      "description": "Open the page of the system's settings where the person allows or forbids a need; a need the system never asked about (notAsked) is asked for instead, with the system's own prompt, as the system lists an app on its page only once the app has asked (ADR 0644). Only the desk (its runtime) calls it; any other caller is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.accessOpen"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemAccessOpenParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemAccessOpenParams": {
+      "description": "Parameters of system.accessOpen.",
+      "type": "object",
+      "properties": {
+        "need": {
+          "$ref": "#/$defs/SystemNeed"
+        }
+      },
+      "required": ["need"],
+      "additionalProperties": false
+    },
+    "SystemAccessOpenResult": {
+      "description": "Result of system.accessOpen: whether the page was handed to the system (or the prompt shown); false where this computer has no page for it. asked: true when the system's prompt was shown in place of the page.",
+      "type": "object",
+      "properties": {
+        "opened": {
+          "type": "boolean"
+        },
+        "asked": {
+          "type": "boolean"
+        }
+      },
+      "required": ["opened"],
+      "additionalProperties": false
+    },
+    "SystemActResult": {
+      "description": "Result of system.act: the act was handed to the system. file is where a record was written.",
+      "type": "object",
+      "properties": {
+        "done": {
+          "const": true
+        },
+        "file": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["done"],
+      "additionalProperties": false
+    }
+  }
+}

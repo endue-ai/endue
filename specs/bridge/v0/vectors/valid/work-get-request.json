@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime asks which folder the conversation works in",
+  "instance": {
+    "id": 31,
+    "method": "work.get",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

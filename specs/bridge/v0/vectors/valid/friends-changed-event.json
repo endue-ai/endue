@@ -1,0 +1,10 @@
+{
+  "target": "BridgeEvent",
+  "description": "a friend accepted just now",
+  "instance": {
+    "event": "friends.changed",
+    "data": {
+      "known": "did:wba:endue.id:agents:eris-b"
+    }
+  }
+}

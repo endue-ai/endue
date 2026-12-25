@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "a call is to a number",
+  "instance": {
+    "id": 52,
+    "method": "call.start",
+    "params": {
+      "region": "KR"
+    }
+  }
+}

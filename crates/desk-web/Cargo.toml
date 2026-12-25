@@ -1,0 +1,24 @@
+[package]
+name = "desk-web"
+description = "What the desk's URL schemes answer, apart from any browser engine (ADR 0143)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-bridge.workspace = true
+desk-core.workspace = true
+http = "1"
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile = "3"
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[lints]
+workspace = true

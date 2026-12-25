@@ -1,0 +1,410 @@
+{
+  "tag": "section",
+  "class": "page create",
+  "children": [
+    {
+      "tag": "header",
+      "class": "page-head",
+      "children": [
+        {
+          "tag": "h2",
+          "data-t": "create.title",
+          "text": "Create a new agent"
+        },
+        {
+          "tag": "p",
+          "class": "desk-muted",
+          "data-t": "create.lead",
+          "text": "Start from an agent in the catalog, or build one from scratch."
+        },
+        {
+          "tag": "div",
+          "class": "desk-tabs",
+          "role": "tablist",
+          "aria-label": "How to start",
+          "data-label": "create.modes",
+          "children": [
+            {
+              "tag": "button",
+              "class": "desk-tab",
+              "type": "button",
+              "role": "tab",
+              "data-mode": "find",
+              "data-t": "create.find",
+              "aria-selected": "true",
+              "text": "Find an agent for me"
+            },
+            {
+              "tag": "button",
+              "class": "desk-tab",
+              "type": "button",
+              "role": "tab",
+              "data-mode": "build",
+              "data-t": "create.build",
+              "aria-selected": "false",
+              "text": "Build from scratch"
+            },
+            {
+              "tag": "button",
+              "class": "desk-tab",
+              "type": "button",
+              "role": "tab",
+              "data-mode": "goal",
+              "data-t": "goal.mode",
+              "aria-selected": "false",
+              "text": "Start with a goal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "class": "desk-empty",
+      "hidden": "",
+      "children": [
+        {
+          "tag": "p",
+          "text": "This desk does not reach endue agents yet, so it cannot make one."
+        },
+        {
+          "tag": "button",
+          "class": "desk-btn desk-btn-primary",
+          "type": "button",
+          "data-t": "account.signIn",
+          "hidden": "",
+          "text": "Sign in"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "role": "tabpanel",
+      "children": [
+        {
+          "tag": "div",
+          "class": "find",
+          "role": "search",
+          "children": [
+            {
+              "tag": "label",
+              "class": "desk-label",
+              "data-t": "find.label",
+              "text": "What should your agent help you with?"
+            },
+            {
+              "tag": "textarea",
+              "class": "desk-field",
+              "data-example": "find.example",
+              "value": "answer customer mail"
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn desk-btn-primary",
+              "type": "button",
+              "data-t": "find.go",
+              "text": "Find"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "find-heading",
+          "children": [
+            {
+              "tag": "h3",
+              "data-t": "find.heading",
+              "text": "These look like a fit"
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn desk-btn-quiet",
+              "type": "button",
+              "data-t": "find.clear",
+              "text": "Show the whole catalog"
+            }
+          ]
+        },
+        {
+          "tag": "p",
+          "class": "desk-muted",
+          "text": "Shown by how much they overlap with what you wrote."
+        },
+        {
+          "tag": "desk-progress",
+          "label": "Looking through the catalog",
+          "data-progress": "find.progress",
+          "hidden": ""
+        },
+        {
+          "tag": "div",
+          "role": "alert",
+          "hidden": ""
+        },
+        {
+          "tag": "div",
+          "class": "note desk-empty",
+          "role": "status",
+          "hidden": "",
+          "children": [
+            {
+              "tag": "p",
+              "data-t": "find.none",
+              "text": "No catalog agent fits that yet."
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn",
+              "type": "button",
+              "data-t": "find.browse",
+              "text": "Browse the whole catalog"
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn",
+              "type": "button",
+              "data-t": "create.build",
+              "text": "Build from scratch"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "find-body",
+          "children": [
+            {
+              "tag": "ul",
+              "class": "catalog",
+              "aria-label": "Catalog agents",
+              "data-label": "find.catalog",
+              "aria-busy": "false",
+              "children": [
+                {
+                  "tag": "li",
+                  "children": [
+                    {
+                      "tag": "desk-card",
+                      "class": "catalog-card",
+                      "data-slug": "support-mail",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "type": "button",
+                          "class": "desk-row catalog-open",
+                          "aria-pressed": "false",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "catalog-head",
+                              "children": [
+                                {
+                                  "tag": "span",
+                                  "class": "desk-avatar is-lg",
+                                  "text": "M"
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "who",
+                                  "children": [
+                                    {
+                                      "tag": "strong",
+                                      "class": "name",
+                                      "text": "Mailie"
+                                    },
+                                    {
+                                      "tag": "small",
+                                      "text": "Support mail"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "span",
+                                  "class": "desk-badge",
+                                  "text": "Featured"
+                                }
+                              ]
+                            },
+                            {
+                              "tag": "span",
+                              "class": "reason",
+                              "text": "Mailie works with mail, support."
+                            },
+                            {
+                              "tag": "span",
+                              "class": "tagline",
+                              "text": "Answers support mail"
+                            },
+                            {
+                              "tag": "span",
+                              "class": "strengths",
+                              "text": "Fast · Careful"
+                            },
+                            {
+                              "tag": "span",
+                              "class": "catalog-foot",
+                              "text": "support · gmail"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "aside",
+              "class": "preview desk-card",
+              "aria-label": "The catalog agent",
+              "data-label": "find.preview",
+              "hidden": ""
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "class": "build desk-form",
+      "role": "tabpanel",
+      "hidden": "",
+      "children": [
+        {
+          "tag": "div",
+          "class": "desk-form-field",
+          "children": [
+            {
+              "tag": "label",
+              "data-t": "build.name",
+              "text": "Name"
+            },
+            {
+              "tag": "input",
+              "class": "desk-field",
+              "type": "text",
+              "data-example": "build.nameExample",
+              "aria-invalid": "false",
+              "value": ""
+            },
+            {
+              "tag": "small",
+              "class": "desk-hint",
+              "data-t": "build.nameHint",
+              "text": "What people call it: chats, mentions and lists show it as it is."
+            },
+            {
+              "tag": "p",
+              "class": "desk-field-error",
+              "hidden": ""
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "desk-form-field",
+          "children": [
+            {
+              "tag": "label",
+              "data-t": "build.role",
+              "text": "Role"
+            },
+            {
+              "tag": "input",
+              "class": "desk-field",
+              "type": "text",
+              "data-example": "build.roleExample",
+              "aria-invalid": "false",
+              "value": ""
+            },
+            {
+              "tag": "small",
+              "class": "desk-hint",
+              "data-t": "build.roleHint",
+              "text": "The work it takes on by default."
+            },
+            {
+              "tag": "p",
+              "class": "desk-field-error",
+              "hidden": ""
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "role": "alert",
+          "hidden": ""
+        },
+        {
+          "tag": "button",
+          "class": "desk-btn desk-btn-primary",
+          "type": "button",
+          "disabled": "",
+          "data-t": "build.go",
+          "text": "Create agent"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "class": "goal",
+      "role": "tabpanel",
+      "hidden": "",
+      "children": [
+        {
+          "tag": "p",
+          "class": "desk-muted",
+          "data-t": "goal.subtitle",
+          "text": "Give one goal. Review the proposed role and tools, then approve to create your agent."
+        },
+        {
+          "tag": "div",
+          "class": "goal-ask",
+          "children": [
+            {
+              "tag": "div",
+              "class": "desk-form-field",
+              "children": [
+                {
+                  "tag": "label",
+                  "data-t": "goal.label",
+                  "text": "Your goal"
+                },
+                {
+                  "tag": "textarea",
+                  "class": "desk-field",
+                  "value": ""
+                },
+                {
+                  "tag": "small",
+                  "class": "desk-hint",
+                  "data-t": "goal.hint",
+                  "text": "Describe the result you want. For example: collect public technology news each week with sources."
+                }
+              ]
+            },
+            {
+              "tag": "button",
+              "class": "desk-btn desk-btn-primary",
+              "type": "button",
+              "disabled": "",
+              "data-t": "goal.propose",
+              "text": "Draft my agent"
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "goal-status",
+          "role": "status",
+          "hidden": "",
+          "data-phase": "idle"
+        },
+        {
+          "tag": "section",
+          "class": "goal-review desk-card",
+          "hidden": ""
+        }
+      ]
+    }
+  ]
+}

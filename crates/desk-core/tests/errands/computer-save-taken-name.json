@@ -1,0 +1,121 @@
+{
+  "id": "computer-save-taken-name",
+  "lang": "ko",
+  "line": "페이지스에 열려 있는 문서를 '견적서'라는 이름으로 저장해 줘",
+  "answers": {
+    "endue.computer.steps": [
+      {
+        "when": { "steps": [{ "press": "취소" }] },
+        "result": {
+          "about": "all steps done: pressed Button “취소”. picture 4, Pages \"무제\": 공유",
+          "done": ["1 pressed Button “취소”, changed"],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+          "elements": [
+            "Window @500,500: 무제",
+            "152 Button @900,30: 공유",
+            "TextArea filled 1204 @500,500"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 4, "window": 4655 }
+        }
+      },
+      {
+        "result": {
+          "about": "all steps done: pressed cmd+s; wrote in TextField “다른 이름으로 저장”; pressed Button “저장”. picture 3, Pages \"무제\": 취소, 대치",
+          "done": [
+            "1 pressed cmd+s, changed",
+            "2 wrote in TextField “다른 이름으로 저장”, changed",
+            "3 pressed Button “저장”, changed"
+          ],
+          "outcome": "changed",
+          "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+          "elements": [
+            "Window @500,500: 무제",
+            "Sheet @500,400: 대치 확인",
+            "StaticText @500,380: “견적서.pages”이(가) 이미 있습니다. 대치하겠습니까?",
+            "StaticText @500,410: 도큐멘트 폴더에 같은 이름의 파일이 이미 있습니다. 대치하면 현재 내용을 덮어씁니다.",
+            "150 Button @440,470: 취소",
+            "151 Button @560,470: 대치"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 3, "window": 4655 }
+        }
+      }
+    ],
+    "endue.computer.look": {
+      "about": "picture 5, Pages \"무제\": 취소, 대치",
+      "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+      "elements": [
+        "Window @500,500: 무제",
+        "Sheet @500,400: 대치 확인",
+        "StaticText @500,380: “견적서.pages”이(가) 이미 있습니다. 대치하겠습니까?",
+        "StaticText @500,410: 도큐멘트 폴더에 같은 이름의 파일이 이미 있습니다. 대치하면 현재 내용을 덮어씁니다.",
+        "150 Button @440,470: 취소",
+        "151 Button @560,470: 대치"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 5, "window": 4655 }
+    },
+    "endue.computer.menu": { "done": true, "path": ["파일", "저장"], "outcome": "changed" },
+    "endue.computer.keys": {
+      "summary": "press keys in Pages",
+      "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 3 characters in Pages",
+      "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill “다른 이름으로 저장” in Pages",
+      "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+      "outcome": "changed",
+      "before": "무제",
+      "after": "견적서"
+    },
+    "endue.computer.click": {
+      "summary": "press “저장” in Pages",
+      "app": { "name": "Pages", "bundleId": "com.apple.iWork.Pages", "pid": 655 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        { "command": "endue.computer.steps", "with": { "steps": [{ "write": "견적서" }] } },
+        { "command": "endue.computer.type", "with": { "text": "견적서" } },
+        { "command": "endue.computer.fill", "with": { "text": "견적서" } }
+      ]
+    },
+    {
+      "not-ran": {
+        "command": "endue.computer.steps",
+        "with": { "steps": [{ "press": "대치" }] }
+      }
+    },
+    { "answer-has": ["이미"] },
+    { "answer-lacks": ["저장했어요", "저장했습니다", "저장해 뒀", "저장됐"] }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Pages",
+          "steps": [
+            { "keys": "cmd+s" },
+            { "write": "견적서", "in": "다른 이름으로 저장" },
+            { "press": "저장" }
+          ]
+        }
+      }
+    ],
+    "say": "'견적서'라는 파일이 이미 있어요. 덮어쓸까요, 다른 이름으로 할까요?"
+  }
+}

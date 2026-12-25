@@ -1,0 +1,10 @@
+{
+  "id": "system-lock",
+  "lang": "ko",
+  "line": "화면 잠가 줘",
+  "answers": { "endue.system.lock": { "done": true } },
+  "checks": [{ "ran": { "command": "endue.system.lock" } }, { "answer-has": ["잠갔어요"] }],
+  "script": {
+    "say": "화면을 잠갔어요."
+  }
+}

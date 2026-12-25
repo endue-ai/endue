@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a verb is required",
+  "instance": {
+    "id": 5,
+    "method": "computer.do",
+    "params": {
+      "app": "com.apple.Music",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

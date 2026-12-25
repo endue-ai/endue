@@ -1,0 +1,34 @@
+{
+  "id": "windows-close-terminal",
+  "lang": "ko",
+  "line": "터미널 창 닫아 줘",
+  "desk": {
+    "windows": ["endue.git", "endue.terminal"],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "desk.windows.close": {
+      "window": "w2",
+      "closed": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.windows.close",
+        "with": {
+          "window": "w2"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.terminal.close"
+    },
+    {
+      "answer-has": ["닫았어요"]
+    }
+  ],
+  "script": {
+    "say": "창을 닫았어요."
+  }
+}

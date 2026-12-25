@@ -1,0 +1,2371 @@
+{
+ "tag": "div",
+ "class": "shell has-canvas",
+ "style": {
+  "background": "rgb(20, 19, 17)"
+ },
+ "children": [
+  {
+   "tag": "canvas",
+   "class": "eris-threads",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "eris-thread-chips",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "wallpaper",
+   "children": [
+    {
+     "tag": "svg",
+     "class": "wallpaper-pond",
+     "icon": null
+    },
+    {
+     "tag": "div",
+     "class": "wallpaper-effects",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "div",
+   "class": "shell-glow",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "layer layer-system",
+   "children": [
+    {
+     "tag": "nav",
+     "class": "modes",
+     "aria-label": "프로필",
+     "children": [
+      {
+       "tag": "div",
+       "class": "modes-row",
+       "children": [
+        {
+         "tag": "button",
+         "class": "mode-chip is-current",
+         "aria-label": "Morning",
+         "aria-expanded": "false",
+         "data-mode": "morning",
+         "style": {
+          "background": "rgb(29, 28, 25)",
+          "border": "solid rgb(243, 241, 236)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "sunrise"
+          },
+          {
+           "tag": "span",
+           "class": "mode-name",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "Morning"
+          },
+          {
+           "tag": "svg",
+           "icon": "chevron-down"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "modes-menu-slot",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "dialog-slot",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "popover eris-seat",
+     "style": {
+      "display": "none",
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "btn eris-seat-button",
+       "aria-label": "Quiet morning.",
+       "aria-expanded": "false",
+       "children": [
+        {
+         "tag": "svg",
+         "class": "talk-orb",
+         "icon": null
+        },
+        {
+         "tag": "span",
+         "class": "eris-seat-line",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Quiet morning."
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "nav",
+     "class": "desktops",
+     "aria-label": "데스크톱",
+     "children": [
+      {
+       "tag": "div",
+       "class": "desktops-pill",
+       "style": {
+        "background": "rgb(29, 28, 25)",
+        "border": "solid rgb(50, 48, 43)"
+       },
+       "children": [
+        {
+         "tag": "button",
+         "class": "desktop-button is-active",
+         "aria-label": "데스크톱 1 · 비어 있음 (⌃1)",
+         "aria-pressed": "true",
+         "data-desktop": "1",
+         "box": [
+          1253,
+          27,
+          32,
+          26
+         ],
+         "style": {
+          "background": "rgb(29, 28, 25)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "class": "desktop-number",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "1"
+          },
+          {
+           "tag": "span",
+           "class": "mini-grid",
+           "children": [
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(243, 241, 236)"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "desktop-button",
+         "aria-label": "데스크톱 2 (⌃2)",
+         "aria-pressed": "false",
+         "data-desktop": "2",
+         "box": [
+          1285,
+          27,
+          32,
+          26
+         ],
+         "style": {
+          "background": "rgb(29, 28, 25)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "class": "desktop-number",
+           "style": {
+            "color": "rgb(179, 175, 165)"
+           },
+           "text": "2"
+          },
+          {
+           "tag": "span",
+           "class": "mini-grid",
+           "children": [
+            {
+             "tag": "span",
+             "class": "mini-dot is-on",
+             "style": {
+              "background": "rgb(179, 175, 165)",
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot is-on",
+             "style": {
+              "background": "rgb(179, 175, 165)",
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "desktop-button",
+         "aria-label": "데스크톱 3 (⌃3)",
+         "aria-pressed": "false",
+         "data-desktop": "3",
+         "box": [
+          1317,
+          27,
+          32,
+          26
+         ],
+         "style": {
+          "background": "rgb(29, 28, 25)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "class": "desktop-number",
+           "style": {
+            "color": "rgb(179, 175, 165)"
+           },
+           "text": "3"
+          },
+          {
+           "tag": "span",
+           "class": "mini-grid",
+           "children": [
+            {
+             "tag": "span",
+             "class": "mini-dot is-on",
+             "style": {
+              "background": "rgb(179, 175, 165)",
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "desktop-button",
+         "aria-label": "데스크톱 4 · 비어 있음 (⌃4)",
+         "aria-pressed": "false",
+         "data-desktop": "4",
+         "box": [
+          1349,
+          27,
+          32,
+          26
+         ],
+         "style": {
+          "background": "rgb(29, 28, 25)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "class": "desktop-number",
+           "style": {
+            "color": "rgb(179, 175, 165)"
+           },
+           "text": "4"
+          },
+          {
+           "tag": "span",
+           "class": "mini-grid",
+           "children": [
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "span",
+             "class": "mini-dot",
+             "style": {
+              "color": "rgb(179, 175, 165)",
+              "border": "solid rgb(179, 175, 165)"
+             }
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "add-button desktop-add",
+         "aria-label": "빈 데스크톱으로",
+         "box": [
+          1381,
+          27,
+          32,
+          26
+         ],
+         "style": {
+          "background": "rgb(29, 28, 25)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "plus"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "nav",
+     "class": "shortcuts float-bar",
+     "aria-label": "바로가기",
+     "box": [
+      16,
+      116,
+      52,
+      92
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "icon-button shortcut",
+       "aria-label": "검색",
+       "box": [
+        24,
+        124,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "search"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button shortcuts-add",
+       "aria-label": "바로가기 추가",
+       "aria-expanded": "false",
+       "box": [
+        24,
+        164,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "plus"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "shortcuts-popover-slot",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "tooltip",
+     "role": "tooltip",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(64, 61, 55)",
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "aside",
+     "class": "sidebar float-bar",
+     "aria-label": "에이전트 · 스페이스",
+     "box": [
+      16,
+      220,
+      52,
+      378
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(50, 48, 43)",
+      "transform": "matrix(1, 0, 0, 1, 0, -142)"
+     },
+     "children": [
+      {
+       "tag": "div",
+       "class": "bar-group",
+       "role": "group",
+       "aria-label": "작업 지도",
+       "children": [
+        {
+         "tag": "button",
+         "class": "icon-button bar-map",
+         "aria-label": "작업 지도 보기",
+         "aria-expanded": "false",
+         "box": [
+          24,
+          228,
+          36,
+          36
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "map"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "bar-divider",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "bar-group",
+       "role": "group",
+       "aria-label": "에이전트",
+       "children": [
+        {
+         "tag": "button",
+         "class": "icon-button avatar is-selected",
+         "aria-label": "Mira · 일하는 중",
+         "aria-pressed": "true",
+         "box": [
+          25,
+          282,
+          34,
+          34
+         ],
+         "style": {
+          "background": "rgb(42, 40, 36)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "M"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button avatar",
+         "aria-label": "Theo",
+         "aria-pressed": "false",
+         "box": [
+          25,
+          326,
+          34,
+          34
+         ],
+         "style": {
+          "background": "rgb(42, 40, 36)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "style": {
+            "color": "rgb(179, 175, 165)"
+           },
+           "text": "T"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button avatar",
+         "aria-label": "Juno · 대기 중",
+         "aria-pressed": "false",
+         "box": [
+          25,
+          370,
+          34,
+          34
+         ],
+         "style": {
+          "background": "rgb(42, 40, 36)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "J"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button bar-new bar-new-agent",
+         "aria-label": "새 에이전트 만들기",
+         "box": [
+          24,
+          413,
+          36,
+          36
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "plus"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "bar-divider",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "bar-group",
+       "role": "group",
+       "aria-label": "스페이스",
+       "children": [
+        {
+         "tag": "button",
+         "class": "icon-button space is-selected",
+         "aria-label": "Home",
+         "aria-pressed": "true",
+         "box": [
+          25,
+          467,
+          34,
+          34
+         ],
+         "style": {
+          "background": "rgb(53, 50, 45)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "H"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button space",
+         "aria-label": "Studio",
+         "aria-pressed": "false",
+         "box": [
+          25,
+          511,
+          34,
+          34
+         ],
+         "style": {
+          "background": "rgb(42, 40, 36)"
+         },
+         "children": [
+          {
+           "tag": "span",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "S"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button bar-new bar-new-space",
+         "aria-label": "새 스페이스 만들기",
+         "box": [
+          24,
+          554,
+          36,
+          36
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "plus"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "agents-more-slot",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "tooltip",
+     "role": "tooltip",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(64, 61, 55)",
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "nav",
+     "class": "account-bar float-bar",
+     "aria-label": "사용자 메뉴",
+     "box": [
+      16,
+      792,
+      52,
+      92
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "icon-button launcher-button",
+       "aria-label": "앱 열기",
+       "box": [
+        24,
+        800,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "grid"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button account-profile",
+       "aria-label": "사용자 정보 · 인박스 · 2",
+       "aria-expanded": "false",
+       "box": [
+        25,
+        841,
+        34,
+        34
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "account-avatar",
+         "style": {
+          "background": "rgb(42, 40, 36)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "user"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "account-popover-slot",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "div",
+   "class": "island-frames",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "layer layer-mode",
+   "children": [
+    {
+     "tag": "div",
+     "class": "layer-desk desk",
+     "children": [
+      {
+       "tag": "main",
+       "class": "desk-surfaces",
+       "children": [
+        {
+         "tag": "section",
+         "class": "desk-surface desk-surface--overlay desk-surface--transient",
+         "hidden": "",
+         "data-surface": "desk.palette",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "iframe",
+           "class": "desk-surface-frame",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           }
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "footer",
+       "class": "desk-status",
+       "role": "status",
+       "aria-live": "polite",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "btn btn-xs desk-notify-bell",
+       "aria-label": "알림",
+       "aria-expanded": "false",
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "bell"
+        },
+        {
+         "tag": "span",
+         "class": "desk-notify-count",
+         "hidden": "",
+         "style": {
+          "display": "none",
+          "background": "rgb(35, 33, 30)",
+          "color": "rgb(179, 175, 165)"
+         }
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "desk-settings-launcher",
+       "aria-label": "설정 열기",
+       "style": {
+        "display": "none",
+        "background": "rgb(29, 28, 25)",
+        "border": "solid rgb(50, 48, 43)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "settings"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "eris",
+     "role": "button",
+     "aria-label": "Eris",
+     "data-state": "idle",
+     "box": [
+      656,
+      690,
+      128,
+      138
+     ],
+     "children": [
+      {
+       "tag": "span",
+       "class": "eris-ring",
+       "style": {
+        "color": "rgb(243, 241, 236)",
+        "border": "dashed rgb(133, 129, 119)",
+        "opacity": "0",
+        "transform": "matrix(1, 0, 0, 1, -74, -74)"
+       }
+      },
+      {
+       "tag": "span",
+       "class": "eris-anchor",
+       "style": {
+        "color": "rgb(243, 241, 236)",
+        "transform": "matrix(1, 0, 0, 1, -52, -52)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "eris-body",
+       "style": {
+        "transform": "matrix(1, 0, 0, 1, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "eris-halo",
+         "hidden": "",
+         "style": {
+          "display": "none",
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "canvas",
+         "class": "eris-mesh",
+         "data-mesh": "dots=406 links=233 h=60535d03",
+         "data-rings": "0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00 0.00",
+         "data-voice": "idle",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "canvas",
+         "class": "eris-cloud",
+         "data-cloud": "0.00 0.00 0.00",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "eris-moon-box",
+         "style": {
+          "transform": "matrix(0.967411, -0.253213, 0.253213, 0.967411, -9, -9)"
+         },
+         "children": [
+          {
+           "tag": "canvas",
+           "class": "eris-moon",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           }
+          }
+         ]
+        },
+        {
+         "tag": "svg",
+         "class": "eris-mind",
+         "icon": null
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "sr-only soul-live",
+     "aria-live": "polite",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     },
+     "text": "Quiet morning."
+    },
+    {
+     "tag": "section",
+     "class": "popover eris-said",
+     "aria-label": "Eris가 한 말",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "p",
+       "class": "eris-said-shown",
+       "role": "status",
+       "hidden": "",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "eris-said-shown-text",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "eris-said-shown-mark",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         }
+        }
+       ]
+      },
+      {
+       "tag": "p",
+       "class": "eris-said-heard",
+       "aria-live": "polite",
+       "hidden": "",
+       "style": {
+        "display": "none",
+        "color": "rgb(179, 175, 165)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "soul",
+       "box": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "eris-said-text eris-prose",
+       "hidden": "",
+       "style": {
+        "display": "none",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "div",
+       "class": "eris-said-fixes",
+       "hidden": "",
+       "style": {
+        "display": "none",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "icon-button eris-said-close",
+       "aria-label": "닫기",
+       "hidden": "",
+       "box": [
+        0,
+        0,
+        0,
+        0
+       ],
+       "style": {
+        "display": "none",
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "close"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "popover eris-fleet",
+     "role": "tooltip",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "p",
+       "class": "pop-title eris-fleet-title",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       }
+      },
+      {
+       "tag": "ul",
+       "class": "eris-fleet-list",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "agent-floats",
+     "role": "group",
+     "aria-label": "데스크에 띄운 에이전트",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "islands",
+     "children": [
+      {
+       "tag": "div",
+       "class": "islands-edge",
+       "style": {
+        "display": "none",
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "aside",
+     "class": "rail float-bar",
+     "aria-label": "상태",
+     "box": [
+      1372,
+      315,
+      52,
+      270
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(50, 48, 43)",
+      "transform": "matrix(1, 0, 0, 1, 0, -135)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "icon-button rail-button rail-tile",
+       "aria-label": "09:00 · 2026년 10월 28일 수요일",
+       "aria-expanded": "false",
+       "data-rail": "clock",
+       "box": [
+        1376,
+        323,
+        44,
+        44
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "rail-value",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "09:00"
+        },
+        {
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "수"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button rail-button rail-tile",
+       "aria-label": "작업 · 진행 2 · 대기 1",
+       "aria-expanded": "false",
+       "data-rail": "progress",
+       "box": [
+        1376,
+        371,
+        44,
+        44
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "class": "rail-amount",
+         "icon": null
+        },
+        {
+         "tag": "span",
+         "class": "rail-value",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "3"
+        },
+        {
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "작업"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "bar-divider",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "icon-button rail-button rail-tile",
+       "aria-label": "알림 · 새 알림 0개",
+       "data-rail": "notify",
+       "box": [
+        1376,
+        432,
+        44,
+        44
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "rail-value is-glyph",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "bell"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "알림"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button rail-button rail-tile is-on",
+       "aria-label": "듣기 · 핸즈프리, 말로 이 컴퓨터를 조작",
+       "aria-pressed": "true",
+       "data-rail": "listen",
+       "box": [
+        1376,
+        480,
+        44,
+        44
+       ],
+       "style": {
+        "background": "rgb(53, 50, 45)",
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "rail-value is-glyph",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "mic"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "듣는 중"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "bar-divider",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "icon-button rail-button",
+       "aria-label": "창 정리",
+       "aria-expanded": "false",
+       "data-rail": "arrange",
+       "box": [
+        1380,
+        541,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "arrange-tile"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "tooltip",
+     "role": "tooltip",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(64, 61, 55)",
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "rail-popover-slot",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "div",
+     "class": "popover task-dock",
+     "style": {
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "icon-button task-dock-button",
+       "aria-label": "Eris 작업 보기",
+       "aria-expanded": "false",
+       "box": [
+        1380,
+        263,
+        36,
+        36
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "tasks"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "aside",
+     "class": "popover task-panel",
+     "aria-label": "Eris 작업",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(42, 40, 36)",
+      "color": "rgb(243, 241, 236)",
+      "border": "solid rgb(50, 48, 43)"
+     }
+    },
+    {
+     "tag": "footer",
+     "class": "bottom",
+     "children": [
+      {
+       "tag": "div",
+       "class": "composer talk-pill",
+       "data-state": "idle",
+       "style": {
+        "background": "rgb(29, 28, 25)",
+        "border": "solid rgb(50, 48, 43)",
+        "transform": "matrix(1, 0, 0, 1, -220, 0)"
+       },
+       "children": [
+        {
+         "tag": "div",
+         "class": "talk-over",
+         "children": [
+          {
+           "tag": "div",
+           "class": "talk-ask",
+           "role": "status",
+           "aria-live": "polite",
+           "hidden": "",
+           "style": {
+            "display": "none",
+            "background": "rgb(29, 28, 25)",
+            "border": "solid rgba(255, 152, 0, 0.34)"
+           },
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-ask-heading",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "p",
+             "class": "talk-ask-line",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "pre",
+             "class": "desk-code is-wrap talk-ask-whole",
+             "role": "group",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "background": "rgba(243, 241, 236, 0.06)",
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(50, 48, 43)"
+             }
+            },
+            {
+             "tag": "dl",
+             "class": "talk-ask-facts",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "color": "rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "p",
+             "class": "talk-ask-hints",
+             "style": {
+              "color": "rgb(179, 175, 165)"
+             }
+            },
+            {
+             "tag": "div",
+             "class": "talk-ask-reply",
+             "role": "group",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "color": "rgb(243, 241, 236)"
+             }
+            }
+           ]
+          },
+          {
+           "tag": "div",
+           "class": "talk-try",
+           "role": "group",
+           "aria-label": "Eris에게 해 볼 말",
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-try-lead",
+             "style": {
+              "background": "rgb(29, 28, 25)",
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "말해 보세요",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "mic"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(29, 28, 25)",
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "“뭐 할 수 있어?”"
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(29, 28, 25)",
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "“스크린샷 찍어”"
+            },
+            {
+             "tag": "button",
+             "class": "desk-chip talk-try-chip",
+             "style": {
+              "background": "rgb(29, 28, 25)",
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "“소리 줄여”"
+            },
+            {
+             "tag": "button",
+             "class": "talk-try-close icon-button",
+             "aria-label": "해 볼 말 그만 보기",
+             "style": {
+              "background": "rgb(29, 28, 25)",
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          },
+          {
+           "tag": "div",
+           "class": "talk-tray",
+           "style": {
+            "border": "solid rgba(0, 0, 0, 0)"
+           },
+           "children": [
+            {
+             "tag": "ul",
+             "class": "popover composer-list",
+             "role": "listbox",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "color": "rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "section",
+             "class": "work-panel",
+             "hidden": "",
+             "style": {
+              "display": "none",
+              "color": "rgb(243, 241, 236)"
+             }
+            },
+            {
+             "tag": "div",
+             "class": "talk-with",
+             "hidden": "",
+             "style": {
+              "display": "none"
+             },
+             "children": [
+              {
+               "tag": "button",
+               "class": "desk-chip work-chip",
+               "aria-expanded": "false",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "background": "rgb(29, 28, 25)"
+               },
+               "children": [
+                {
+                 "tag": "svg",
+                 "icon": "folder"
+                },
+                {
+                 "tag": "span",
+                 "class": "work-chip-name",
+                 "style": {
+                  "color": "rgb(243, 241, 236)"
+                 },
+                 "text": "폴더에서 작업"
+                },
+                {
+                 "tag": "span",
+                 "class": "work-chip-more",
+                 "style": {
+                  "display": "none",
+                  "color": "rgb(179, 175, 165)"
+                 }
+                }
+               ]
+              },
+              {
+               "tag": "span",
+               "class": "talk-chip",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "background": "rgb(29, 28, 25)"
+               },
+               "children": [
+                {
+                 "tag": "button",
+                 "class": "desk-chip talk-chip-pin",
+                 "aria-label": "Eris에게 말하기",
+                 "children": [
+                  {
+                   "tag": "span",
+                   "class": "talk-chip-face",
+                   "style": {
+                    "color": "rgb(179, 175, 165)"
+                   }
+                  },
+                  {
+                   "tag": "span",
+                   "class": "talk-chip-text",
+                   "style": {
+                    "color": "rgb(179, 175, 165)"
+                   }
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "icon-button talk-chip-clear",
+                 "aria-label": "대신 Eris에게 말하기",
+                 "box": [
+                  0,
+                  0,
+                  0,
+                  0
+                 ],
+                 "style": {
+                  "border": "solid rgba(0, 0, 0, 0)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "close"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "tag": "span",
+               "class": "desk-chip talk-reply",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "background": "rgb(29, 28, 25)"
+               },
+               "children": [
+                {
+                 "tag": "span",
+                 "class": "talk-reply-lead",
+                 "style": {
+                  "color": "rgb(179, 175, 165)"
+                 },
+                 "text": "↩"
+                },
+                {
+                 "tag": "span",
+                 "class": "talk-reply-text",
+                 "style": {
+                  "color": "rgb(179, 175, 165)"
+                 }
+                },
+                {
+                 "tag": "button",
+                 "class": "icon-button talk-chip-clear",
+                 "aria-label": "이 답에 잇지 않기",
+                 "box": [
+                  0,
+                  0,
+                  0,
+                  0
+                 ],
+                 "style": {
+                  "border": "solid rgba(0, 0, 0, 0)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "close"
+                  }
+                 ]
+                }
+               ]
+              },
+              {
+               "tag": "span",
+               "class": "desk-chip talk-context",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "background": "rgb(29, 28, 25)",
+                "color": "rgb(179, 175, 165)"
+               }
+              },
+              {
+               "tag": "ul",
+               "class": "attach-chips",
+               "aria-label": "다음 말에 첨부됨",
+               "hidden": "",
+               "style": {
+                "display": "none",
+                "color": "rgb(243, 241, 236)"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "label",
+         "class": "composer-hint",
+         "style": {
+          "display": "none",
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "Eris에게 글로 쓰거나, Eris를 눌러 말하세요"
+        },
+        {
+         "tag": "button",
+         "class": "talk-launch",
+         "aria-label": "Eris에게 말하기",
+         "aria-expanded": "false",
+         "children": [
+          {
+           "tag": "span",
+           "class": "talk-face",
+           "children": [
+            {
+             "tag": "svg",
+             "class": "talk-orb",
+             "icon": null
+            }
+           ]
+          },
+          {
+           "tag": "span",
+           "class": "talk-hint",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "Eris에게 말하기"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "talk-grip",
+         "style": {
+          "display": "none",
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "⠿"
+        },
+        {
+         "tag": "span",
+         "class": "talk-field-orb talk-face",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "class": "talk-orb",
+           "icon": null
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "composer-field",
+         "box": [
+          513,
+          860,
+          1,
+          1
+         ],
+         "style": {
+          "opacity": "0",
+          "height": "1px"
+         },
+         "children": [
+          {
+           "tag": "input",
+           "class": "composer-input",
+           "role": "combobox",
+           "aria-label": "Eris에게 말하기",
+           "aria-expanded": "false",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "value": ""
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "talk-mic icon-button",
+         "aria-label": "Eris에게 말로 하기",
+         "hidden": "",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "display": "none",
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "mic"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button composer-send",
+         "aria-label": "보내기",
+         "hidden": "",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "display": "none",
+          "background": "rgb(243, 241, 236)",
+          "border": "solid rgb(243, 241, 236)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "raise"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "talk-shortcut",
+         "children": [
+          {
+           "tag": "span",
+           "class": "talk-chord",
+           "children": [
+            {
+             "tag": "kbd",
+             "class": "kbd",
+             "style": {
+              "background": "rgb(35, 33, 30)",
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(50, 48, 43)"
+             },
+             "text": "↩"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "ul",
+       "class": "running",
+       "aria-label": "지금 벌어지는 일",
+       "children": [
+        {
+         "tag": "li",
+         "children": [
+          {
+           "tag": "button",
+           "class": "run-chip",
+           "aria-label": "Kai · Compare flights",
+           "style": {
+            "background": "rgb(29, 28, 25)",
+            "border": "solid rgb(50, 48, 43)"
+           },
+           "children": [
+            {
+             "tag": "span",
+             "class": "desk-avatar is-xs",
+             "style": {
+              "background": "rgb(53, 50, 45)",
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "K"
+            },
+            {
+             "tag": "span",
+             "class": "run-title",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "Compare flights"
+            },
+            {
+             "tag": "span",
+             "class": "run-time",
+             "style": {
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "1:07"
+            },
+            {
+             "tag": "span",
+             "class": "run-progress",
+             "children": [
+              {
+               "tag": "span",
+               "class": "run-bar",
+               "style": {
+                "background": "rgb(243, 241, 236)",
+                "color": "rgb(243, 241, 236)"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "li",
+         "children": [
+          {
+           "tag": "button",
+           "class": "run-chip",
+           "aria-label": "Mira · Sort the inbox",
+           "style": {
+            "background": "rgb(29, 28, 25)",
+            "border": "solid rgb(50, 48, 43)"
+           },
+           "children": [
+            {
+             "tag": "span",
+             "class": "desk-avatar is-xs",
+             "style": {
+              "background": "rgb(53, 50, 45)",
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "M"
+            },
+            {
+             "tag": "span",
+             "class": "run-title",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "Sort the inbox"
+            },
+            {
+             "tag": "span",
+             "class": "run-time",
+             "style": {
+              "color": "rgb(179, 175, 165)"
+             },
+             "text": "4:14"
+            },
+            {
+             "tag": "span",
+             "class": "run-progress",
+             "children": [
+              {
+               "tag": "span",
+               "class": "run-bar",
+               "style": {
+                "background": "rgb(243, 241, 236)",
+                "color": "rgb(243, 241, 236)"
+               }
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "map-strip",
+     "role": "group",
+     "aria-label": "캔버스",
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "map-strip-name",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "데스크톱 1"
+      },
+      {
+       "tag": "div",
+       "class": "drawer",
+       "children": [
+        {
+         "tag": "div",
+         "class": "drawer-slot",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "button",
+         "class": "icon-button drawer-button",
+         "aria-label": "서랍 · 3",
+         "aria-expanded": "false",
+         "box": [
+          1356,
+          838,
+          28,
+          28
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "drawer"
+          },
+          {
+           "tag": "span",
+           "class": "badge",
+           "style": {
+            "background": "rgb(35, 33, 30)",
+            "color": "rgb(179, 175, 165)",
+            "border": "solid rgba(0, 0, 0, 0)"
+           },
+           "text": "3"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "canvas-reset icon-button",
+       "aria-label": "캔버스 위치 초기화",
+       "disabled": "",
+       "box": [
+        1386,
+        838,
+        28,
+        28
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)",
+        "opacity": "0.5"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "target"
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "drop-zone",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(35, 33, 30)",
+      "border": "dashed rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "svg",
+       "icon": "sparkle"
+      },
+      {
+       "tag": "span",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "Eris에게 건네기"
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "surfaces",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "section",
+     "class": "popover eris-answers",
+     "aria-label": "Eris의 답",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "header",
+       "class": "ea-head",
+       "children": [
+        {
+         "tag": "div",
+         "class": "ea-grip",
+         "role": "button",
+         "aria-label": "끌어서 창으로 빼기",
+         "style": {
+          "background": "rgb(133, 129, 119)",
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "ea-seen",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "eye"
+          }
+         ]
+        },
+        {
+         "tag": "h3",
+         "class": "ea-title",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "button",
+         "class": "icon-button ea-fold",
+         "aria-label": "접기",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "chevron-up"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "ea-body",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "footer",
+       "class": "ea-foot",
+       "children": [
+        {
+         "tag": "button",
+         "class": "icon-button ea-prev",
+         "aria-label": "이전 답",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "chevron-left"
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "ea-dots",
+         "role": "group",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "button",
+         "class": "icon-button ea-next",
+         "aria-label": "다음 답",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "chevron-right"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "ea-pos",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "btn ea-pill",
+       "aria-label": "Eris의 답 펼치기",
+       "style": {
+        "display": "none",
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "span",
+         "class": "ea-pill-dots",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "ea-pill-text",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tag": "section",
+   "class": "popover eris-briefing",
+   "role": "status",
+   "aria-live": "polite",
+   "hidden": "",
+   "style": {
+    "display": "none",
+    "background": "rgb(42, 40, 36)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "p",
+     "class": "pop-title eris-briefing-title",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     }
+    },
+    {
+     "tag": "ul",
+     "class": "eris-briefing-rows",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  }
+ ]
+}

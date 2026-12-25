@@ -1,0 +1,165 @@
+{
+  "$comment": "The official apps: built-in features that leave the installer and ship as .desk-app bundles listed in the signed release.json (ADR 0860). scripts/release-apps.mjs bakes them from git at HEAD; each id once, its folder under apps/, the groups a review bundles it in, and installer: false once the desk's packages no longer carry it (left out, true). A release bakes and lists only the apps whose installer is false. Once one is, carryFrom at the top names the lowest version that carries official apps over an update (a SemVer without v, left out until that build exists); a release that lists apps has minFrom at least carryFrom (scripts/release-min-from.mjs, docs/releasing.md).",
+  "carryFrom": "0.8.1",
+  "apps": [
+    {
+      "id": "endue.docker",
+      "folder": "docker",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.docker-studio",
+      "folder": "docker-studio",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.database",
+      "folder": "database",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.api-studio",
+      "folder": "api-studio",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.projects",
+      "folder": "projects",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.ports",
+      "folder": "ports",
+      "groups": ["dev-tools"]
+    },
+    {
+      "id": "endue.network",
+      "folder": "network",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.traffic",
+      "folder": "traffic",
+      "groups": ["dev-tools"]
+    },
+    {
+      "id": "endue.local-models",
+      "folder": "local-models",
+      "groups": ["dev-tools"],
+      "installer": false
+    },
+    {
+      "id": "endue.knowledge",
+      "folder": "knowledge",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.screens",
+      "folder": "screens",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.android-emulator",
+      "folder": "android-emulator",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.astronomy",
+      "folder": "astronomy",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.social-studio",
+      "folder": "social-studio",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.image-studio",
+      "folder": "image-studio",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.system-map",
+      "folder": "system-map",
+      "groups": [],
+      "installer": false
+    },
+    {
+      "id": "endue.git-studio",
+      "folder": "git-studio",
+      "groups": ["dev-tools"]
+    },
+    {
+      "id": "endue.replay",
+      "folder": "replay",
+      "groups": []
+    },
+    {
+      "id": "endue.mac-windows",
+      "folder": "mac-windows",
+      "groups": []
+    },
+    {
+      "id": "endue.usage",
+      "folder": "usage",
+      "groups": ["dev-tools"]
+    },
+    {
+      "id": "endue.chat-digest",
+      "folder": "chat-digest",
+      "groups": []
+    },
+    {
+      "id": "endue.theme-amber",
+      "folder": "theme-amber",
+      "groups": []
+    },
+    {
+      "id": "endue.theme-fjord",
+      "folder": "theme-fjord",
+      "groups": []
+    },
+    {
+      "id": "endue.theme-glass",
+      "folder": "theme-glass",
+      "groups": []
+    },
+    {
+      "id": "endue.theme-paper",
+      "folder": "theme-paper",
+      "groups": []
+    },
+    {
+      "id": "endue.theme-pebble",
+      "folder": "theme-pebble",
+      "groups": []
+    },
+    {
+      "id": "endue.design-blueprint",
+      "folder": "design-blueprint",
+      "groups": []
+    },
+    {
+      "id": "endue.design-compact",
+      "folder": "design-compact",
+      "groups": []
+    },
+    {
+      "id": "endue.design-soft",
+      "folder": "design-soft",
+      "groups": []
+    }
+  ]
+}

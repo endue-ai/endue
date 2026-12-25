@@ -1,0 +1,392 @@
+/* Colours, type, radii and durations are the desk's tokens: /_desk/tokens.css holds their defaults and
+   the SDK sets the theme in force over them. */
+:root {
+  --event: color-mix(in srgb, var(--desk-accent) 26%, var(--desk-card));
+  --event-border: var(--desk-accent);
+  --hour: 48px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  padding: 8px 12px;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 3px 10px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--desk-text-muted);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 1px;
+}
+
+.bar {
+  flex-wrap: wrap;
+  padding-bottom: var(--desk-space-2);
+}
+
+.bar .desk-header-text {
+  flex: 1 1 12em;
+}
+
+.bar .desk-header-actions {
+  flex: 0 1 auto;
+}
+
+.nav,
+.modes {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+/* The chosen view looks like any chosen tab: the kit styles aria-selected, these are radios. */
+.modes [aria-checked="true"] {
+  border-color: var(--desk-tab-selected-border);
+  background: var(--desk-tab-selected-bg);
+  color: var(--desk-tab-selected-fg);
+  box-shadow: var(--desk-tab-selected-shadow);
+}
+
+/* One line beside the buttons: short of room the bar puts the buttons on a second row, and short of
+   that the heading is cut at its end; it never wraps. */
+#cal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#cal-problems {
+  color: var(--desk-warning-text);
+}
+
+#grid {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+}
+
+.empty {
+  margin: auto;
+}
+
+.empty p {
+  margin: 0;
+}
+
+/* Events */
+.event {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 0;
+  border-left: 3px solid var(--event-border);
+  border-radius: var(--desk-radius-sm);
+  background: var(--event);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.event .title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.event .time,
+.event .when,
+.event .where {
+  color: var(--desk-text-muted);
+}
+
+.event[data-free="true"] {
+  background: transparent;
+  border-left-style: dashed;
+}
+
+.event[data-status="tentative"] {
+  background: repeating-linear-gradient(135deg, var(--event) 0 6px, transparent 6px 10px);
+}
+
+.event[data-status="cancelled"] .title {
+  text-decoration: line-through;
+}
+
+.more {
+  border: 0;
+  padding: 0 4px;
+  color: var(--desk-text-muted);
+}
+
+/* Month */
+.month {
+  width: 100%;
+  height: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.month th {
+  padding: 4px;
+  color: var(--desk-text-muted);
+  font-weight: 500;
+  text-align: start;
+}
+
+.month td {
+  height: calc(100% / 6);
+  padding: 2px;
+  border-top: 1px solid var(--desk-border);
+  border-left: 1px solid var(--desk-border);
+  vertical-align: top;
+  cursor: default;
+}
+
+.month td.outside .date {
+  opacity: 0.45;
+}
+
+.month td.today .date {
+  border-radius: var(--desk-radius-full);
+  padding: 0 6px;
+  background: var(--desk-primary);
+  color: var(--desk-primary-foreground);
+}
+
+/* One column as wide as the cell: a chip never runs into the next day, its title is cut instead. In
+   a narrow cell the title has the room; the time stays in the chip's name and the other views. */
+.month .events {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+  margin: 2px 0 0;
+  padding: 0;
+  list-style: none;
+  container-type: inline-size;
+}
+
+@container (width < 9em) {
+  .month .event .time {
+    display: none;
+  }
+}
+
+/* Week and day */
+.columns {
+  --days: 7;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.columns.days-1 {
+  --days: 1;
+}
+
+.row,
+.scroll {
+  display: grid;
+  grid-template-columns: 56px repeat(var(--days), minmax(0, 1fr));
+}
+
+.row .col {
+  padding: 2px;
+  border-left: 1px solid var(--desk-border);
+}
+
+.head .col {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+  color: var(--desk-text-muted);
+}
+
+.head .col.today b {
+  color: var(--desk-primary-text);
+}
+
+.all-day {
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.all-day .col {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  min-height: 24px;
+}
+
+/* The hours' and the all-day row's axis (type: label). */
+.gutter {
+  padding: 2px 4px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+
+.scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.hours .hour {
+  /* type: label (the hours' axis) */
+  height: var(--hour);
+  padding-right: 6px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  text-align: end;
+  transform: translateY(-0.6em);
+}
+
+.scroll > .col {
+  position: relative;
+  height: calc(var(--hour) * 24);
+  border-left: 1px solid var(--desk-border);
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--desk-border) 0 1px,
+    transparent 1px var(--hour)
+  );
+}
+
+/* Title, then time, in lines the block's height cuts: a block with room for one line shows its title.
+   One that is not two lines tall keeps the title to that line, cut at its end. */
+.block {
+  position: absolute;
+  flex-flow: row wrap;
+  align-content: flex-start;
+  gap: 0 4px;
+  padding: 1px 4px;
+  white-space: normal;
+  border: 1px solid var(--desk-background);
+  border-left: 3px solid var(--event-border);
+  container-type: size;
+}
+
+/* A word wider than a narrow column breaks, so its letters show rather than a lone ellipsis. */
+.block .title {
+  overflow-wrap: break-word;
+}
+
+@container (height < 3em) {
+  .block .title {
+    white-space: nowrap;
+  }
+}
+
+.block.continued {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.block.continues {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.now {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: 2px;
+  background: var(--desk-danger);
+  pointer-events: none;
+}
+
+/* Agenda */
+.agenda {
+  padding: 4px 12px;
+}
+
+.agenda h2 {
+  margin: 12px 0 4px;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.agenda h2.today {
+  color: var(--desk-primary-text);
+}
+
+.agenda ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.agenda .event {
+  gap: 12px;
+  padding: 4px 8px;
+}
+
+.agenda .when {
+  flex: none;
+  width: 9em;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .event {
+    transition: border-color var(--desk-motion-fast);
+  }
+}

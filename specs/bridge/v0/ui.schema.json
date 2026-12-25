@@ -1,0 +1,273 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/ui.schema.json",
+  "title": "endue bridge v0: ui",
+  "description": "Surfaces, their snapshots and notifications. Scoped by ui:surface and ui:notify.",
+  "$defs": {
+    "UiSurfaceOpenRequest": {
+      "description": "Open one of the surfaces the caller's manifest declares; the runtime hears ui.surface.opened.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "ui.surface.open" },
+        "params": { "$ref": "#/$defs/UiSurfaceOpenParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "UiSurfaceOpenParams": {
+      "description": "Parameters of ui.surface.open.",
+      "type": "object",
+      "properties": {
+        "surface": {
+          "description": "A surface id from the manifest.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "placement": { "$ref": "../../app/v0/app.schema.json#/$defs/SurfacePlacement" },
+        "title": { "type": "string" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+      },
+      "required": ["surface", "scope"],
+      "additionalProperties": false
+    },
+    "UiSurfaceOpenResult": {
+      "description": "Result of ui.surface.open.",
+      "type": "object",
+      "properties": {
+        "handle": { "description": "Names the open surface.", "type": "string", "minLength": 1 }
+      },
+      "required": ["handle"],
+      "additionalProperties": false
+    },
+    "UiSurfaceCloseRequest": {
+      "description": "Close a surface the caller opened; the runtime hears ui.surface.closed.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "ui.surface.close" },
+        "params": { "$ref": "#/$defs/UiSurfaceCloseParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "UiSurfaceCloseParams": {
+      "description": "Parameters of ui.surface.close.",
+      "type": "object",
+      "properties": {
+        "handle": { "type": "string", "minLength": 1 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+      },
+      "required": ["handle", "scope"],
+      "additionalProperties": false
+    },
+    "UiSurfaceCloseResult": {
+      "description": "Result of ui.surface.close.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "UiSurfaceStateRequest": {
+      "description": "The runtime asks an app's frame for the state to keep before it unloads a surface that is not visible (ADR 0070). Sent to the frame as a desk request, not to the core: it is not a BridgeRequest. Answering is optional; a frame that does not answer comes back cold.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "ui.surface.state" },
+        "params": { "$ref": "#/$defs/UiSurfaceStateParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "UiSurfaceStateParams": {
+      "description": "Parameters of ui.surface.state.",
+      "type": "object",
+      "properties": {
+        "surface": {
+          "description": "The surface id from the app's manifest whose frame is about to be unloaded.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        }
+      },
+      "required": ["surface"],
+      "additionalProperties": false
+    },
+    "UiSurfaceStateResult": {
+      "description": "An app's answer to ui.surface.state. The runtime keeps state in memory for the session, at most 64 KiB as UTF-8 JSON (a bigger one is dropped), and hands it back as restored when the frame loads again.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "description": "Any JSON value the app needs to come back as it was: what is open, the caret, the scroll. Absent: nothing to keep, the surface comes back cold."
+        }
+      },
+      "additionalProperties": false
+    },
+    "UiSurfaceSnapshotRequest": {
+      "description": "A PNG of a surface's last frame as the compositor holds it, for Eris, agents and tests. An app snapshots only its own surfaces; a caller without a manifest (the desk, an agent, the CLI) any surface.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "ui.surface.snapshot" },
+        "params": { "$ref": "#/$defs/UiSurfaceSnapshotParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "UiSurfaceSnapshotParams": {
+      "description": "Parameters of ui.surface.snapshot: the app whose surface it is and the surface id from its manifest (main when absent). maxWidth and maxHeight bound the image in pixels, keeping its aspect ratio; it is never enlarged.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "surface": {
+          "description": "A surface id from the app's manifest.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "maxWidth": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "maxHeight": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiSurfacePermission" }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "UiSurfaceSnapshotResult": {
+      "description": "Result of ui.surface.snapshot: the PNG as base64 (straight alpha), its size in pixels and the scale from the surface's CSS pixels to them, and whether the surface sleeps (its last frame before it slept).",
+      "type": "object",
+      "properties": {
+        "image": { "type": "string", "contentEncoding": "base64" },
+        "mediaType": { "const": "image/png" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "asleep": { "type": "boolean" }
+      },
+      "required": ["image", "mediaType", "width", "height", "scale", "asleep"],
+      "additionalProperties": false
+    },
+    "UiNotifyRequest": {
+      "description": "Show a notification.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "ui.notify" },
+        "params": { "$ref": "#/$defs/UiNotifyParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "UiNotifyParams": {
+      "description": "Parameters of ui.notify.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "body": { "type": "string" },
+        "level": { "$ref": "#/$defs/NotifyLevel" },
+        "action": { "$ref": "#/$defs/NotifyAction" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiNotifyPermission" }
+      },
+      "required": ["title", "scope"],
+      "additionalProperties": false
+    },
+    "NotifyAction": {
+      "description": "A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "description": "The button's words, in the desk's language.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "type": "object" }
+      },
+      "required": ["label", "command"],
+      "additionalProperties": false
+    },
+    "NotifyLevel": {
+      "description": "How a notification is presented; info by default.",
+      "type": "string",
+      "enum": ["info", "success", "warning", "error"]
+    },
+    "UiNotifyResult": {
+      "description": "Result of ui.notify.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["notificationId"],
+      "additionalProperties": false
+    },
+    "UiNotifiedEvent": {
+      "description": "A caller's ui.notify passed its permission check; the runtime shows it as its notify policy says.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "ui.notified" },
+        "data": { "$ref": "#/$defs/UiNotifiedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "UiNotifiedData": {
+      "description": "Payload of ui.notified.",
+      "type": "object",
+      "properties": {
+        "notificationId": { "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that asked.", "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "body": { "type": "string" },
+        "level": { "$ref": "#/$defs/NotifyLevel" },
+        "action": { "$ref": "#/$defs/NotifyAction" }
+      },
+      "required": ["notificationId", "caller", "title", "level"],
+      "additionalProperties": false
+    },
+    "UiSurfaceOpenedEvent": {
+      "description": "A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "ui.surface.opened" },
+        "data": { "$ref": "#/$defs/UiSurfaceOpenedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "UiSurfaceOpenedData": {
+      "description": "Payload of ui.surface.opened. placement and title are the call's, else the manifest's; title is absent when neither has one.",
+      "type": "object",
+      "properties": {
+        "handle": { "description": "Names the open surface.", "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that opened it.", "type": "string", "minLength": 1 },
+        "surface": {
+          "description": "The surface id from the caller's manifest.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "placement": { "$ref": "../../app/v0/app.schema.json#/$defs/SurfacePlacement" },
+        "title": { "type": "string" }
+      },
+      "required": ["handle", "caller", "surface", "placement"],
+      "additionalProperties": false
+    },
+    "UiSurfaceClosedEvent": {
+      "description": "A surface closed: its caller closed it, or the caller unloaded; the runtime unmounts it.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "ui.surface.closed" },
+        "data": { "$ref": "#/$defs/UiSurfaceClosedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "UiSurfaceClosedData": {
+      "description": "Payload of ui.surface.closed. Placement and title are what ui.surface.opened said.",
+      "type": "object",
+      "properties": {
+        "handle": { "type": "string", "minLength": 1 },
+        "caller": { "description": "The app that opened it.", "type": "string", "minLength": 1 },
+        "surface": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$" }
+      },
+      "required": ["handle", "caller", "surface"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "target": "SpaceCreateRequest",
+  "description": "Distinct agents participate in a workspace",
+  "instance": {
+    "type": "workspace",
+    "name": "Launch",
+    "front_agent_id": "ag_miso",
+    "participant_agent_ids": ["ag_scout"]
+  }
+}

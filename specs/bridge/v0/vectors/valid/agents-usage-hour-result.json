@@ -1,0 +1,117 @@
+{
+  "target": "AgentsUsageResult",
+  "description": "the usage fixtures' two days by hour, counted by hand",
+  "instance": {
+    "rows": [
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "hour": "2026-11-03T09:00:00Z",
+        "input": 35,
+        "output": 600,
+        "cacheRead": 4500,
+        "cacheWrite": 600,
+        "turns": 3,
+        "side": 0,
+        "firstAt": "2026-11-03T09:00:10Z",
+        "lastAt": "2026-11-03T09:30:00Z"
+      },
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "hour": "2026-11-03T10:00:00Z",
+        "input": 8,
+        "output": 50,
+        "cacheRead": 2100,
+        "cacheWrite": 0,
+        "turns": 1,
+        "side": 0,
+        "firstAt": "2026-11-03T10:10:00Z",
+        "lastAt": "2026-11-03T10:10:00Z"
+      },
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "hour": "2026-11-04T08:00:00Z",
+        "input": 12,
+        "output": 80,
+        "cacheRead": 2200,
+        "cacheWrite": 300,
+        "turns": 1,
+        "side": 0,
+        "firstAt": "2026-11-04T08:00:00Z",
+        "lastAt": "2026-11-04T08:00:00Z"
+      },
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "hour": "2026-11-04T14:00:00Z",
+        "input": 53,
+        "output": 690,
+        "cacheRead": 3100,
+        "cacheWrite": 2050,
+        "turns": 5,
+        "side": 3,
+        "firstAt": "2026-11-04T14:00:00Z",
+        "lastAt": "2026-11-04T14:10:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "hour": "2026-11-03T11:00:00Z",
+        "input": 1600,
+        "output": 260,
+        "cacheRead": 900,
+        "cacheWrite": 0,
+        "reasoning": 90,
+        "turns": 2,
+        "side": 0,
+        "firstAt": "2026-11-03T11:01:00Z",
+        "lastAt": "2026-11-03T11:05:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "hour": "2026-11-03T16:00:00Z",
+        "input": 600,
+        "output": 90,
+        "cacheRead": 0,
+        "cacheWrite": 0,
+        "reasoning": 10,
+        "turns": 1,
+        "side": 0,
+        "firstAt": "2026-11-03T16:00:30Z",
+        "lastAt": "2026-11-03T16:00:30Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "hour": "2026-11-04T09:00:00Z",
+        "input": 300,
+        "output": 40,
+        "cacheRead": 200,
+        "cacheWrite": 0,
+        "reasoning": 10,
+        "turns": 1,
+        "side": 0,
+        "firstAt": "2026-11-04T09:00:00Z",
+        "lastAt": "2026-11-04T09:00:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "hour": "2026-11-04T13:00:00Z",
+        "input": 1150,
+        "output": 260,
+        "cacheRead": 550,
+        "cacheWrite": 0,
+        "reasoning": 50,
+        "turns": 4,
+        "side": 2,
+        "firstAt": "2026-11-04T13:00:00Z",
+        "lastAt": "2026-11-04T13:10:00Z"
+      }
+    ],
+    "complete": true
+  }
+}

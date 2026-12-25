@@ -1,0 +1,110 @@
+{
+  "work.settings.group": "Eris in einem Ordner",
+  "work.settings.rules": "Regeln für ihre Befehle",
+  "work.settings.rulesHint": "Eine pro Zeile: allow (erlauben), ask (fragen) oder deny (verbieten), dann der Anfang eines Befehls. Ein erlaubter Befehl läuft ohne Rückfrage, auch außerhalb des Ordners; ein verbotener läuft nie. Eris kann diese Regeln nicht ändern.",
+  "work.settings.rulesWrong": {
+    "one": "Zeile {lines} ist keine Regel. Beginnen Sie sie mit allow, ask oder deny, dann folgt ein Befehl.",
+    "other": "Die Zeilen {lines} sind keine Regeln. Beginnen Sie jede mit allow, ask oder deny, dann folgt ein Befehl."
+  },
+  "work.settings.steps": "Schritte pro Anfrage",
+  "work.settings.stepsHint": "Danach hält Eris an und sagt, was erledigt ist und was noch offen ist.",
+  "work.settings.stepsOf": {
+    "one": "{count} Schritt",
+    "other": "{count} Schritte"
+  },
+  "work.settings.minutes": "Zeit pro Anfrage",
+  "work.settings.minutesHint": "Danach hält Eris an und sagt, was erledigt ist und was noch offen ist. Das Warten auf Ihre Antwort zählt nicht.",
+  "work.settings.minutesOf": {
+    "one": "{count} Minute",
+    "other": "{count} Minuten"
+  },
+  "work.settings.tokens": "Tokens pro Anfrage",
+  "work.settings.tokensHint": "Nach so vielen gelesenen und geschriebenen Tokens hält Eris an und sagt, was erledigt ist und was noch offen ist. Jeder Schritt liest das Gespräch neu, daher summieren sie sich schnell.",
+  "work.settings.tokensNone": "Kein Limit",
+  "work.settings.tokensOf": {
+    "one": "{tokens} Token",
+    "other": "{tokens} Tokens"
+  },
+  "work.settings.hoursOf": {
+    "one": "{count} Stunde",
+    "other": "{count} Stunden"
+  },
+  "work.command.open": "Eris: in einem Ordner arbeiten",
+  "work.command.clear": "Eris: Arbeit im Ordner beenden",
+  "work.chip.none": "In einem Ordner arbeiten",
+  "work.chip.label": "Eris arbeitet in {folder}",
+  "work.access.label": "Was Eris tun darf",
+  "work.access.read": "Nur lesen",
+  "work.access.edit": "Lesen und ändern",
+  "work.access.readMeans": "Sie liest und durchsucht die Dateien des Ordners und ändert nichts.",
+  "work.access.editMeans": "Sie ändert Dateien im Ordner, was sich rückgängig machen lässt, und führt dort Befehle aus.",
+  "work.access.confined": "Ihre Befehle bleiben im Ordner und ohne Netzwerk, bis Sie sie hinauslassen.",
+  "work.access.free": "Dieser Computer kann einen Befehl nicht im Ordner halten, daher wartet jedes neue Programm auf Ihre Antwort.",
+  "work.asks.important": "Sie fragt, bevor ein Befehl löscht, Arbeit verwirft, etwas sendet oder den Ordner verlässt.",
+  "work.asks.every": "Sie fragt auch vor jedem neuen Programm, das sie ausführt.",
+  "work.asks.never": "In einem Ordner fragt sie weiterhin, bevor ein Befehl löscht, Arbeit verwirft, etwas sendet oder den Ordner verlässt.",
+  "work.panel.none": "Eris arbeitet an den Dateien des Ordners, den Sie wählen.",
+  "work.panel.choose": "Ordner wählen…",
+  "work.panel.another": "Anderen Ordner wählen…",
+  "work.panel.recent": "Letzte Ordner",
+  "work.panel.missing": "Diesen Ordner gibt es nicht mehr. Wählen Sie einen anderen.",
+  "work.panel.keep": "Diesen Ordner wieder ohne Rückfrage nutzen",
+  "work.panel.brain": "Modell",
+  "work.panel.change": "Ändern",
+  "work.panel.runs": "Läuft gerade",
+  "work.panel.stop": "Stoppen",
+  "work.panel.stopRun": "{command} stoppen",
+  "work.panel.clear": "Arbeit hier beenden",
+  "work.panel.settings": "Regeln und Grenzen",
+  "work.panel.tooWide": "Dieser Ordner ist zu weit gefasst, um darin zu arbeiten. Wählen Sie den Ordner eines einzelnen Projekts.",
+  "work.panel.failed": "Der Ordner konnte nicht geöffnet werden. Versuchen Sie es erneut oder wählen Sie einen anderen.",
+  "work.log.label": "Arbeit im Ordner",
+  "work.log.steps": {
+    "one": "{count} Schritt",
+    "other": "{count} Schritte"
+  },
+  "work.log.earlier": {
+    "one": "{count} früherer Schritt",
+    "other": "{count} frühere Schritte"
+  },
+  "work.log.files": {
+    "one": "{count} Datei geändert",
+    "other": "{count} Dateien geändert"
+  },
+  "work.log.more": {
+    "one": "{count} weitere Datei",
+    "other": "{count} weitere Dateien"
+  },
+  "work.log.running": "Läuft",
+  "work.log.code": "Exit-Code {code}",
+  "work.log.stopped": "Gestoppt",
+  "work.log.kept": "Zugriff verhindert: {what}",
+  "work.log.undo": "Änderungen rückgängig machen",
+  "work.log.redo": "Änderungen wiederherstellen",
+  "work.log.undone": "rückgängig gemacht",
+  "work.log.undoFailed": "Die Änderungen wurden nicht rückgängig gemacht.",
+  "work.log.redoFailed": "Die Änderungen wurden nicht wiederhergestellt.",
+  "work.log.failed": "Fehlgeschlagen",
+  "work.log.added": "neu",
+  "work.log.deleted": "gelöscht",
+  "work.log.moved": "verschoben nach {to}",
+  "work.ask.run": "Darf ich „{command}“ in {folder} ausführen?",
+  "work.ask.cut": "Das ist nur der Anfang; der ganze Befehl steht auf dem Bildschirm des Desks.",
+  "work.ask.why": "Grund: {why}",
+  "work.ask.elevates": "Der Befehl läuft mit Administratorrechten.",
+  "work.ask.system": "Der Befehl ändert diesen Computer, nicht nur den Ordner.",
+  "work.ask.deletes": "Der Befehl löscht Dateien oder Daten.",
+  "work.ask.discards": "Der Befehl verwirft Änderungen, die git nicht gesichert hat.",
+  "work.ask.sends": "Der Befehl sendet oder veröffentlicht etwas.",
+  "work.ask.unconfined": "Der Befehl läuft mit allen Ihren Rechten und ist nicht auf den Ordner beschränkt.",
+  "work.ask.rule": "Ihre eigene Regel verlangt die Rückfrage.",
+  "work.ask.hosts": "Der Befehl verbindet sich mit {hosts}.",
+  "work.ask.reads": "Der Befehl liest {paths}.",
+  "work.ask.writes": "Der Befehl ändert {paths}.",
+  "work.ask.others": {
+    "one": "{count} weiterer",
+    "other": "{count} weitere"
+  },
+  "work.ask.local": "den Ports dieses Computers",
+  "work.ask.whole": "Der ganze Befehl"
+}

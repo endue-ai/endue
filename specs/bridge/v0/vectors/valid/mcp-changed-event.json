@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "a server became ready",
+  "instance": {
+    "event": "mcp.changed",
+    "data": {
+      "id": "notes",
+      "revision": 4
+    }
+  }
+}

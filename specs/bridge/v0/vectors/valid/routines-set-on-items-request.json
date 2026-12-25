@@ -1,0 +1,30 @@
+{
+  "target": "BridgeRequest",
+  "description": "a routine mail from the landlord starts, its events joined for a minute",
+  "instance": {
+    "id": 3,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "landlord",
+        "name": "Landlord mail",
+        "when": {
+          "on": {
+            "items": {
+              "kinds": ["message"],
+              "sources": ["endue.mail"],
+              "where": [{ "field": "from.email", "op": "eq", "value": "landlord@example.com" }]
+            },
+            "join": 60
+          }
+        },
+        "line": "Tell me what the landlord wrote and draft a reply.",
+        "allow": ["endue.mail.draft"],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true,
+        "limits": { "perHour": 2 }
+      }
+    }
+  }
+}

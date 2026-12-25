@@ -1,0 +1,18 @@
+{
+  "ko": {
+    "model": "typesafe/jev-1.16-20261216",
+    "threshold": 0.65,
+    "stricter": 0.76,
+    "false_acts": 0.0088,
+    "acts": 0.7632,
+    "examples": 114
+  },
+  "en": {
+    "model": "typesafe/jev-1.16-20261216",
+    "threshold": 0.48,
+    "stricter": 0.73,
+    "false_acts": 0.0089,
+    "acts": 0.7946,
+    "examples": 112
+  }
+}

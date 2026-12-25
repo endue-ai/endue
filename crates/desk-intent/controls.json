@@ -1,0 +1,4865 @@
+{
+  "windows": {
+    "mail-inbox-ko": {
+      "around": "The app in front is Mail, its window “받은 편지함”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "Button: 전체 화면",
+        "Button: 새로운 메일 가져오기",
+        "Button: 새로운 메시지",
+        "Button: 보관",
+        "Button: 삭제",
+        "Button: 정크로 이동",
+        "Button: 답장",
+        "Button: 전체 답장",
+        "Button: 전달",
+        "MenuButton: 깃발",
+        "PopUpButton: 이동",
+        "SearchField: 검색",
+        "Row: 모든 받은 편지함",
+        "Row: VIP",
+        "Row: 깃발 표시",
+        "Row: 임시 저장",
+        "Row: 보낸 편지함",
+        "Row: 정크",
+        "Row: 휴지통",
+        "Row: 보관함",
+        "Row: 하늘상사 구매팀 · 3분기 예산안 검토 요청 · 오전 9:12",
+        "Row: 배송 알림 · 주문하신 상품이 출발했습니다 · 오전 8:40",
+        "Row: 팀 캘린더 · 초대: 주간 회의 · 어제",
+        "Row: 도서관 · 대출 도서 반납 안내 · 어제",
+        "Row: 카드 명세서 · 11월 이용 금액 안내 · 월요일",
+        "Button: 첨부 파일 저장",
+        "Link: 예산안.xlsx",
+        "Button: 필터",
+        "PopUpButton: 정렬 기준: 날짜"
+      ]
+    },
+    "mail-compose-en": {
+      "around": "The app in front is Mail, its window “New Message”.",
+      "controls": [
+        "Button: close",
+        "Button: minimise",
+        "Button: zoom",
+        "Button: Send",
+        "Button: Header Fields",
+        "Button: Reply",
+        "Button: Attach",
+        "Button: Show Markup",
+        "Button: Format",
+        "Button: Emoji & Symbols",
+        "Button: Photo Browser",
+        "TextField: To:",
+        "TextField: Cc:",
+        "TextField: Subject:",
+        "PopUpButton: From: Work",
+        "TextArea: Message body",
+        "Button: Add Contact",
+        "PopUpButton: Signature: None"
+      ]
+    },
+    "mail-compose-ko": {
+      "around": "The app in front is Mail, its window “새로운 메시지”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "Button: 전체 화면",
+        "Button: 보내기",
+        "Button: 헤더 필드",
+        "Button: 첨부",
+        "Button: 마크업 보기",
+        "Button: 포맷",
+        "Button: 이모티콘 및 기호",
+        "Button: 사진 브라우저",
+        "TextField: 받는 사람:",
+        "TextField: 참조:",
+        "TextField: 제목:",
+        "PopUpButton: 보낸 사람: 회사",
+        "TextArea: 메시지 본문",
+        "Button: 연락처 추가",
+        "PopUpButton: 서명: 없음"
+      ]
+    },
+    "shop-ko": {
+      "around": "The app in front is Safari, its window “무선 이어폰 | 새봄마켓”.",
+      "controls": [
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "TextField: 주소 및 검색",
+        "Button: 공유",
+        "Button: 새로운 탭",
+        "RadioButton: 무선 이어폰 | 새봄마켓",
+        "RadioButton: 시작 페이지",
+        "Link: 새봄마켓 홈",
+        "Link: 베스트",
+        "Link: 신상품",
+        "Link: 특가",
+        "Link: 로그인",
+        "Link: 장바구니 2",
+        "TextField: 상품 검색",
+        "Button: 검색",
+        "PopUpButton: 정렬: 추천순",
+        "CheckBox unchecked: 무료배송만 보기",
+        "CheckBox unchecked: 품절 상품 제외",
+        "Link: 사운드핏 A1 무선 이어폰",
+        "Button: 장바구니 담기 (사운드핏 A1 무선 이어폰)",
+        "Button: 찜하기 (사운드핏 A1 무선 이어폰)",
+        "Link: 에어루프 프로",
+        "Button: 장바구니 담기 (에어루프 프로)",
+        "Button: 찜하기 (에어루프 프로)",
+        "Link: 미니버즈 2세대",
+        "Button: 장바구니 담기 (미니버즈 2세대)",
+        "Button: 찜하기 (미니버즈 2세대)",
+        "Link: 이전",
+        "Link: 1",
+        "Link: 2",
+        "Link: 3",
+        "Link: 다음",
+        "Link: 고객센터",
+        "Link: 배송 조회",
+        "Link: 이용약관",
+        "Button: 맨 위로"
+      ]
+    },
+    "checkout-en": {
+      "around": "The app in front is Safari, its window “Checkout - Northfield Books”.",
+      "controls": [
+        "Button: Back",
+        "Button: Forward",
+        "TextField: Address and Search",
+        "Button: New Tab",
+        "Link: Northfield Books",
+        "TextField: Full name",
+        "TextField: Address line 1",
+        "TextField: Address line 2 (optional)",
+        "TextField: City",
+        "TextField: Postcode",
+        "PopUpButton: Country: United Kingdom",
+        "TextField: Phone number",
+        "CheckBox checked: Billing address is the same",
+        "CheckBox unchecked: Send me offers",
+        "RadioButton selected: Standard delivery, free",
+        "RadioButton: Express delivery, 4.99",
+        "TextField: Discount code",
+        "Button: Apply",
+        "Button: Edit basket",
+        "Button: Remove (The Quiet Harbour)",
+        "Button: Remove (Field Notes for Gardeners)",
+        "Button: Place order",
+        "Link: Return to basket",
+        "Link: Privacy policy"
+      ]
+    },
+    "settings-ko": {
+      "around": "The app in front is 시스템 설정, its window “사운드”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "SearchField: 검색",
+        "Row: Wi-Fi",
+        "Row: Bluetooth",
+        "Row: 네트워크",
+        "Row: VPN",
+        "Row: 알림",
+        "Row selected: 사운드",
+        "Row: 집중 모드",
+        "Row: 스크린 타임",
+        "Row: 일반",
+        "Row: 화면 모드",
+        "Row: 손쉬운 사용",
+        "Row: 제어 센터",
+        "Row: Siri",
+        "Row: 개인정보 보호 및 보안",
+        "Row: 데스크탑 및 Dock",
+        "Row: 디스플레이",
+        "Row: 배경화면",
+        "Row: 화면 보호기",
+        "Row: 배터리",
+        "Row: 잠금 화면",
+        "Row: 사용자 및 그룹",
+        "Row: 키보드",
+        "Row: 트랙패드",
+        "Row: 프린터 및 스캐너",
+        "PopUpButton: 경고음: 유리",
+        "Slider: 경고음 음량",
+        "CheckBox checked: 시작할 때 사운드 재생",
+        "CheckBox unchecked: 음량 조절 시 피드백 재생",
+        "RadioButton selected: 출력",
+        "RadioButton: 입력",
+        "Row: MacBook Pro 스피커",
+        "Row: 외장 헤드폰",
+        "Slider: 출력 음량",
+        "CheckBox unchecked: 음소거",
+        "Button: 도움말"
+      ]
+    },
+    "finder-en": {
+      "around": "The app in front is Finder, its window “Documents”.",
+      "controls": [
+        "Button: close",
+        "Button: minimise",
+        "Button: zoom",
+        "Button: Back",
+        "Button: Forward",
+        "RadioButton: icon view",
+        "RadioButton selected: list view",
+        "RadioButton: column view",
+        "RadioButton: gallery view",
+        "MenuButton: Group",
+        "Button: Share",
+        "Button: Edit Tags",
+        "MenuButton: Action",
+        "SearchField: Search",
+        "Row: AirDrop",
+        "Row: Recents",
+        "Row: Applications",
+        "Row: Desktop",
+        "Row selected: Documents",
+        "Row: Downloads",
+        "Row: iCloud Drive",
+        "Row: Shared",
+        "Button: Name",
+        "Button: Date Modified",
+        "Button: Size",
+        "Button: Kind",
+        "Row: Budget 2026.xlsx",
+        "Row: Contract draft.pdf",
+        "Row: Invoices",
+        "Row: Meeting notes.md",
+        "Row: Old backups",
+        "Row: Photos",
+        "Row: Presentation final.key",
+        "Row: Travel plan.pages"
+      ]
+    },
+    "save-ko": {
+      "around": "The app in front is TextEdit, a sheet over its window “무제” asks: 새로운 도큐멘트 ‘무제’를 유지하겠습니까? 저장하지 않으면 변경 사항이 유실됩니다.",
+      "controls": [
+        "TextField: 별도 저장:",
+        "TextField: 태그:",
+        "PopUpButton: 위치: 도큐멘트",
+        "PopUpButton: 파일 포맷: 서식 있는 텍스트",
+        "CheckBox checked: 확장자 가리기",
+        "Button: 새로운 폴더",
+        "Button: 삭제",
+        "Button: 취소",
+        "Button: 저장"
+      ]
+    },
+    "save-en": {
+      "around": "The app in front is TextEdit, a sheet over its window “Untitled” asks: Do you want to keep this new document “Untitled”? You can choose to save your changes, or delete this document immediately.",
+      "controls": [
+        "TextField: Save As:",
+        "TextField: Tags:",
+        "PopUpButton: Where: Documents",
+        "PopUpButton: File Format: Rich Text Document",
+        "CheckBox checked: Hide extension",
+        "Button: New Folder",
+        "Button: Delete",
+        "Button: Cancel",
+        "Button: Save"
+      ]
+    },
+    "calendar-en": {
+      "around": "The app in front is Calendar, its window “Calendar”.",
+      "controls": [
+        "Button: close",
+        "Button: minimise",
+        "Button: zoom",
+        "Button: Calendars",
+        "Button: Inbox",
+        "Button: Add Event",
+        "RadioButton: Day",
+        "RadioButton selected: Week",
+        "RadioButton: Month",
+        "RadioButton: Year",
+        "SearchField: Search",
+        "Button: Previous",
+        "Button: Today",
+        "Button: Next",
+        "CheckBox checked: Home",
+        "CheckBox checked: Work",
+        "CheckBox unchecked: Birthdays",
+        "Button: Weekly sync, Monday 10:00",
+        "Button: Dentist, Tuesday 14:30",
+        "Button: Lunch with the design team, Wednesday 12:00",
+        "Button: Release review, Thursday 16:00",
+        "Button: Gym, Friday 18:30"
+      ]
+    },
+    "chat-ko": {
+      "around": "The app in front is KakaoTalk, its window “저녁 모임”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "Button: 채팅방 서랍",
+        "Button: 대화 검색",
+        "Button: 보이스톡",
+        "Button: 페이스톡",
+        "Button: 공지 접기",
+        "Link: 식당 예약 링크",
+        "Button: 사진 저장",
+        "Button: 이전 대화 불러오기",
+        "TextArea: 메시지 입력",
+        "Button: 이모티콘",
+        "Button: 파일 전송",
+        "Button: 캡처",
+        "Button: 일정 만들기",
+        "Button: 전송"
+      ]
+    },
+    "repo-en": {
+      "around": "The app in front is Chrome, its window “Fix the login redirect by example · Pull Request #482”.",
+      "controls": [
+        "Button: Back",
+        "Button: Forward",
+        "Button: Reload this page",
+        "TextField: Address and search bar",
+        "Button: Bookmark this tab",
+        "Link: Code",
+        "Link: Issues 14",
+        "Link: Pull requests 3",
+        "Link: Actions",
+        "Link: Projects",
+        "Link: Wiki",
+        "Link: Security",
+        "Link: Insights",
+        "Link: Settings",
+        "Button: Search or jump to…",
+        "Button: Create new…",
+        "Link: Notifications",
+        "Button: Edit title",
+        "Link: Conversation 6",
+        "Link: Commits 4",
+        "Link: Checks 12",
+        "Link: Files changed 9",
+        "Button: Merge pull request",
+        "Button: Select merge method",
+        "Button: Delete branch",
+        "TextArea: Add a comment",
+        "Button: Close pull request",
+        "Button: Comment",
+        "Button: Request review",
+        "Button: Add labels",
+        "Button: Subscribe",
+        "Link: View details (build)",
+        "Link: View details (lint)",
+        "Link: View details (e2e)"
+      ]
+    },
+    "notes-ko": {
+      "around": "The app in front is 메모, its window “메모”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "Button: 전체 화면",
+        "Button: 폴더 보기 가리기",
+        "RadioButton selected: 목록 보기",
+        "RadioButton: 갤러리 보기",
+        "Button: 삭제",
+        "Button: 새로운 메모",
+        "Button: 포맷",
+        "Button: 체크리스트",
+        "Button: 표",
+        "Button: 첨부",
+        "Button: 링크 추가",
+        "Button: 잠금",
+        "Button: 공유",
+        "SearchField: 검색",
+        "Row: 모든 iCloud",
+        "Row selected: 메모",
+        "Row: 요리법",
+        "Row: 회의록",
+        "Row: 최근 삭제된 항목",
+        "Button: 새로운 폴더",
+        "Row: 장보기 목록 · 우유, 달걀, 파 · 오늘",
+        "Row: 여행 준비 · 여권, 충전기 · 어제",
+        "Row: 읽을 책 · 12월 20일",
+        "TextArea: 메모 내용"
+      ]
+    },
+    "player-en": {
+      "around": "The app in front is Music, its window “Music”.",
+      "controls": [
+        "Button: close",
+        "Button: minimise",
+        "Button: zoom",
+        "SearchField: Search",
+        "Row: Home",
+        "Row: New",
+        "Row: Radio",
+        "Row: Recently Added",
+        "Row: Artists",
+        "Row: Albums",
+        "Row: Songs",
+        "Row: All Playlists",
+        "Row: Morning run",
+        "Row: Focus",
+        "Button: Shuffle",
+        "Button: Previous",
+        "Button: Play",
+        "Button: Next",
+        "Button: Repeat",
+        "Slider: Volume",
+        "Button: Lyrics",
+        "Button: Playing Next",
+        "Button: AirPlay",
+        "Button: More (Slow Tide)",
+        "Button: More (Paper Lanterns)",
+        "Button: Favourite (Slow Tide)"
+      ]
+    },
+    "video-watch-ko": {
+      "around": "The app in front is Google Chrome, its window “봄날의 산책 (4K 영상)”.",
+      "controls": [
+        "RadioButton selected: 봄날의 산책 (4K 영상)",
+        "Button: 탭 닫기 (봄날의 산책 (4K 영상))",
+        "RadioButton: 받은편지함",
+        "Button: 탭 닫기 (받은편지함)",
+        "RadioButton: 주간 회의록",
+        "Button: 탭 닫기 (주간 회의록)",
+        "RadioButton: 환율 계산기",
+        "Button: 탭 닫기 (환율 계산기)",
+        "Button: 새 탭",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "Button: 이 페이지 새로고침",
+        "TextField: 주소창 및 검색창",
+        "Button: 이 탭을 북마크에 추가",
+        "Button: 확장 프로그램",
+        "Button: 다운로드",
+        "Button: 프로필",
+        "PopUpButton: Chrome 맞춤설정 및 제어",
+        "Button: 가이드",
+        "Link: 홈",
+        "TextField: 검색",
+        "Button: 검색",
+        "Button: 음성으로 검색",
+        "Button: 만들기",
+        "Button: 알림",
+        "Button: 계정 메뉴",
+        "Button: 재생",
+        "Button: 다음 동영상",
+        "Button: 음소거",
+        "Slider: 볼륨: 80",
+        "Slider: 탐색 슬라이더: 1분 12초/10분 3초",
+        "Button: 자막",
+        "Button: 설정",
+        "Button: 소형 플레이어",
+        "Button: 영화관 모드",
+        "Button: 전체 화면",
+        "CheckBox checked: 자동재생",
+        "Link: 산책하는사람",
+        "Button: 구독",
+        "Button: 이 영상을 다른 사용자 3,204명과 함께 좋아함",
+        "Button: 이 동영상이 마음에 들지 않음",
+        "Button: 공유",
+        "Button: 오프라인 저장",
+        "Button: 클립",
+        "Button: 재생목록에 저장",
+        "Button: 추가 작업",
+        "Button: ...더보기",
+        "PopUpButton: 정렬 기준",
+        "TextArea: 댓글 추가...",
+        "Link: 하늘바람",
+        "Button: 이 댓글이 마음에 듦 (하늘바람)",
+        "Button: 이 댓글이 마음에 들지 않음 (하늘바람)",
+        "Button: 답글 (하늘바람)",
+        "Button: 작업 메뉴 (하늘바람)",
+        "Link: 민트초코",
+        "Button: 이 댓글이 마음에 듦 (민트초코)",
+        "Button: 이 댓글이 마음에 들지 않음 (민트초코)",
+        "Button: 답글 (민트초코)",
+        "Button: 작업 메뉴 (민트초코)",
+        "Link: 둥근달",
+        "Button: 이 댓글이 마음에 듦 (둥근달)",
+        "Button: 이 댓글이 마음에 들지 않음 (둥근달)",
+        "Button: 답글 (둥근달)",
+        "Button: 작업 메뉴 (둥근달)",
+        "Link: 느린거북",
+        "Button: 이 댓글이 마음에 듦 (느린거북)",
+        "Button: 이 댓글이 마음에 들지 않음 (느린거북)",
+        "Button: 답글 (느린거북)",
+        "Button: 작업 메뉴 (느린거북)",
+        "Link: 파란우산",
+        "Button: 이 댓글이 마음에 듦 (파란우산)",
+        "Button: 이 댓글이 마음에 들지 않음 (파란우산)",
+        "Button: 답글 (파란우산)",
+        "Button: 작업 메뉴 (파란우산)",
+        "Link: 종이배",
+        "Button: 이 댓글이 마음에 듦 (종이배)",
+        "Button: 이 댓글이 마음에 들지 않음 (종이배)",
+        "Button: 답글 (종이배)",
+        "Button: 작업 메뉴 (종이배)",
+        "Link: 작은숲",
+        "Button: 이 댓글이 마음에 듦 (작은숲)",
+        "Button: 이 댓글이 마음에 들지 않음 (작은숲)",
+        "Button: 답글 (작은숲)",
+        "Button: 작업 메뉴 (작은숲)",
+        "Link: 겨울나무",
+        "Button: 이 댓글이 마음에 듦 (겨울나무)",
+        "Button: 이 댓글이 마음에 들지 않음 (겨울나무)",
+        "Button: 답글 (겨울나무)",
+        "Button: 작업 메뉴 (겨울나무)",
+        "RadioButton selected: 모두",
+        "RadioButton: 산책하는사람 제공",
+        "RadioButton: 관련 콘텐츠",
+        "RadioButton: 최근에 업로드된 동영상",
+        "Link: 비 오는 날 듣는 재즈 피아노",
+        "Link: 느린재즈",
+        "Button: 추가 작업 (비 오는 날 듣는 재즈 피아노)",
+        "Link: 초보자를 위한 김치찌개 레시피",
+        "Link: 집밥연구소",
+        "Button: 추가 작업 (초보자를 위한 김치찌개 레시피)",
+        "Link: 제주 올레길 7코스 걷기",
+        "Link: 길위의하루",
+        "Button: 추가 작업 (제주 올레길 7코스 걷기)",
+        "Link: 맥북 단축키 20가지 정리",
+        "Link: 맥쓰는사람",
+        "Button: 추가 작업 (맥북 단축키 20가지 정리)",
+        "Link: 10분 전신 스트레칭",
+        "Link: 몸풀기클럽",
+        "Button: 추가 작업 (10분 전신 스트레칭)",
+        "Link: 고양이가 상자를 좋아하는 이유",
+        "Link: 냥이박사",
+        "Button: 추가 작업 (고양이가 상자를 좋아하는 이유)",
+        "Link: 서울 야경 드라이브",
+        "Link: 밤도시",
+        "Button: 추가 작업 (서울 야경 드라이브)",
+        "Link: 통기타 코드 쉽게 잡는 법",
+        "Link: 기타교실",
+        "Button: 추가 작업 (통기타 코드 쉽게 잡는 법)",
+        "Link: 우주는 얼마나 클까",
+        "Link: 별읽는밤",
+        "Button: 추가 작업 (우주는 얼마나 클까)",
+        "Link: 퇴근 후 30분 홈트레이닝",
+        "Link: 퇴근운동",
+        "Button: 추가 작업 (퇴근 후 30분 홈트레이닝)",
+        "Link: 부산 돼지국밥 맛집 다섯 곳",
+        "Link: 국밥탐방",
+        "Button: 추가 작업 (부산 돼지국밥 맛집 다섯 곳)",
+        "Link: 수채화로 바다 그리기",
+        "Link: 물감상자",
+        "Button: 추가 작업 (수채화로 바다 그리기)",
+        "Link: 아이패드로 필기하는 방법",
+        "Link: 필기노트",
+        "Button: 추가 작업 (아이패드로 필기하는 방법)",
+        "Link: 세계에서 가장 깊은 동굴",
+        "Link: 땅속탐험",
+        "Button: 추가 작업 (세계에서 가장 깊은 동굴)",
+        "Link: 된장으로 만드는 파스타",
+        "Link: 부엌실험실",
+        "Button: 추가 작업 (된장으로 만드는 파스타)",
+        "Link: 새벽 공부할 때 듣는 음악",
+        "Link: 새벽도서관",
+        "Button: 추가 작업 (새벽 공부할 때 듣는 음악)",
+        "Link: 자전거 체인 청소하기",
+        "Link: 두바퀴",
+        "Button: 추가 작업 (자전거 체인 청소하기)",
+        "Link: 한국사 5분 요약: 고려의 건국",
+        "Link: 역사한입",
+        "Button: 추가 작업 (한국사 5분 요약: 고려의 건국)",
+        "Link: 강아지 산책 훈련 기초",
+        "Link: 멍멍학교",
+        "Button: 추가 작업 (강아지 산책 훈련 기초)",
+        "Link: 캠핑 의자 네 가지 비교",
+        "Link: 불멍캠핑",
+        "Button: 추가 작업 (캠핑 의자 네 가지 비교)"
+      ]
+    },
+    "video-home-en": {
+      "around": "The app in front is Google Chrome, its window “Home - Vidstream”.",
+      "controls": [
+        "RadioButton selected: Home - Vidstream",
+        "Button: Close tab (Home - Vidstream)",
+        "RadioButton: Inbox (3)",
+        "Button: Close tab (Inbox (3))",
+        "RadioButton: Quarterly plan - Docs",
+        "Button: Close tab (Quarterly plan - Docs)",
+        "RadioButton: Flights to Lisbon",
+        "Button: Close tab (Flights to Lisbon)",
+        "RadioButton: Pull requests",
+        "Button: Close tab (Pull requests)",
+        "Button: New tab",
+        "Button: Back",
+        "Button: Forward",
+        "Button: Reload this page",
+        "TextField: Address and search bar",
+        "Button: Bookmark this tab",
+        "Button: Extensions",
+        "Button: Downloads",
+        "Button: Profile",
+        "PopUpButton: Customize and control Chrome",
+        "Button: Guide",
+        "Link: Vidstream Home",
+        "ComboBox: Search",
+        "Button: Search",
+        "Button: Search with your voice",
+        "Button: Create",
+        "Button: Notifications",
+        "Button: Account menu",
+        "Link: Home",
+        "Link: Shorts",
+        "Link: Subscriptions",
+        "Link: History",
+        "Link: Playlists",
+        "Link: Your videos",
+        "Link: Watch later",
+        "Link: Liked videos",
+        "Button: Show more",
+        "Link: Music",
+        "Link: Live",
+        "Link: Gaming",
+        "Link: News",
+        "Link: Sports",
+        "Link: Settings",
+        "Link: Report history",
+        "Link: Help",
+        "RadioButton selected: All",
+        "RadioButton: Cooking",
+        "RadioButton: Jazz",
+        "RadioButton: Travel",
+        "RadioButton: Science",
+        "RadioButton: Podcasts",
+        "RadioButton: Woodworking",
+        "RadioButton: Recently uploaded",
+        "RadioButton: Watched",
+        "Button: Next chips",
+        "Link: Building a cabin alone in the woods",
+        "Link: Pine & Hammer",
+        "Button: More actions (Building a cabin alone in the woods)",
+        "Button: Watch later (Building a cabin alone in the woods)",
+        "Button: Add to queue (Building a cabin alone in the woods)",
+        "Link: The history of the number zero",
+        "Link: Mathwise",
+        "Button: More actions (The history of the number zero)",
+        "Button: Watch later (The history of the number zero)",
+        "Button: Add to queue (The history of the number zero)",
+        "Link: 15 minute pasta that beats takeout",
+        "Link: Weeknight Kitchen (15 minute pasta that beats takeout)",
+        "Button: More actions (15 minute pasta that beats takeout)",
+        "Button: Watch later (15 minute pasta that beats takeout)",
+        "Button: Add to queue (15 minute pasta that beats takeout)",
+        "Link: How bridges stay up",
+        "Link: Structures",
+        "Button: More actions (How bridges stay up)",
+        "Button: Watch later (How bridges stay up)",
+        "Button: Add to queue (How bridges stay up)",
+        "Link: Learn to juggle in one afternoon",
+        "Link: Skill a Day",
+        "Button: More actions (Learn to juggle in one afternoon)",
+        "Button: Watch later (Learn to juggle in one afternoon)",
+        "Button: Add to queue (Learn to juggle in one afternoon)",
+        "Link: Night train across Norway",
+        "Link: Slow Rails",
+        "Button: More actions (Night train across Norway)",
+        "Button: Watch later (Night train across Norway)",
+        "Button: Add to queue (Night train across Norway)",
+        "Link: Why octopuses have three hearts",
+        "Link: Ocean Notes",
+        "Button: More actions (Why octopuses have three hearts)",
+        "Button: Watch later (Why octopuses have three hearts)",
+        "Button: Add to queue (Why octopuses have three hearts)",
+        "Link: Restoring a rusty 1960s radio",
+        "Link: Old Things Fixed",
+        "Button: More actions (Restoring a rusty 1960s radio)",
+        "Button: Watch later (Restoring a rusty 1960s radio)",
+        "Button: Add to queue (Restoring a rusty 1960s radio)",
+        "Link: Chess openings every beginner needs",
+        "Link: Sixty Four Squares",
+        "Button: More actions (Chess openings every beginner needs)",
+        "Button: Watch later (Chess openings every beginner needs)",
+        "Button: Add to queue (Chess openings every beginner needs)",
+        "Link: A quiet morning in Kyoto",
+        "Link: Quiet Cities",
+        "Button: More actions (A quiet morning in Kyoto)",
+        "Button: Watch later (A quiet morning in Kyoto)",
+        "Button: Add to queue (A quiet morning in Kyoto)",
+        "Link: What happens inside a volcano",
+        "Link: Earth Explained",
+        "Button: More actions (What happens inside a volcano)",
+        "Button: Watch later (What happens inside a volcano)",
+        "Button: Add to queue (What happens inside a volcano)",
+        "Link: Sourdough without the stress",
+        "Link: Flour Power",
+        "Button: More actions (Sourdough without the stress)",
+        "Button: Watch later (Sourdough without the stress)",
+        "Button: Add to queue (Sourdough without the stress)",
+        "Link: Drawing hands made simple",
+        "Link: Sketch Desk",
+        "Button: More actions (Drawing hands made simple)",
+        "Button: Watch later (Drawing hands made simple)",
+        "Button: Add to queue (Drawing hands made simple)",
+        "Link: The fastest way to fold shirts",
+        "Link: Neat Freak",
+        "Button: More actions (The fastest way to fold shirts)",
+        "Button: Watch later (The fastest way to fold shirts)",
+        "Button: Add to queue (The fastest way to fold shirts)",
+        "Link: Deep sea creatures up close",
+        "Link: Abyss",
+        "Button: More actions (Deep sea creatures up close)",
+        "Button: Watch later (Deep sea creatures up close)",
+        "Button: Add to queue (Deep sea creatures up close)",
+        "Link: How a mechanical watch works",
+        "Link: Tick Tock Lab",
+        "Button: More actions (How a mechanical watch works)",
+        "Button: Watch later (How a mechanical watch works)",
+        "Button: Add to queue (How a mechanical watch works)",
+        "Link: One pan salmon with lemon",
+        "Link: Weeknight Kitchen (One pan salmon with lemon)",
+        "Button: More actions (One pan salmon with lemon)",
+        "Button: Watch later (One pan salmon with lemon)",
+        "Button: Add to queue (One pan salmon with lemon)",
+        "Link: Beginner guitar: your first song",
+        "Link: Six Strings",
+        "Button: More actions (Beginner guitar: your first song)",
+        "Button: Watch later (Beginner guitar: your first song)",
+        "Button: Add to queue (Beginner guitar: your first song)",
+        "Link: Tiny house tour: 18 square meters",
+        "Link: Small Spaces",
+        "Button: More actions (Tiny house tour: 18 square meters)",
+        "Button: Watch later (Tiny house tour: 18 square meters)",
+        "Button: Add to queue (Tiny house tour: 18 square meters)",
+        "Link: The lost city under the lake",
+        "Link: Dig Site",
+        "Button: More actions (The lost city under the lake)",
+        "Button: Watch later (The lost city under the lake)",
+        "Button: Add to queue (The lost city under the lake)",
+        "Link: Fixing a leaky tap yourself",
+        "Link: Handy at Home",
+        "Button: More actions (Fixing a leaky tap yourself)",
+        "Button: Watch later (Fixing a leaky tap yourself)",
+        "Button: Add to queue (Fixing a leaky tap yourself)",
+        "Link: Rain sounds for deep sleep",
+        "Link: Drift Off",
+        "Button: More actions (Rain sounds for deep sleep)",
+        "Button: Watch later (Rain sounds for deep sleep)",
+        "Button: Add to queue (Rain sounds for deep sleep)",
+        "Link: Marathon training week by week",
+        "Link: Long Run",
+        "Button: More actions (Marathon training week by week)",
+        "Button: Watch later (Marathon training week by week)",
+        "Button: Add to queue (Marathon training week by week)",
+        "Link: Inside a lighthouse keeper's day",
+        "Link: Edge of Land",
+        "Button: More actions (Inside a lighthouse keeper's day)",
+        "Button: Watch later (Inside a lighthouse keeper's day)",
+        "Button: Add to queue (Inside a lighthouse keeper's day)"
+      ]
+    },
+    "mail-web-ko": {
+      "around": "The app in front is Google Chrome, its window “받은편지함 (12) - 메일”.",
+      "controls": [
+        "RadioButton selected: 받은편지함 (12) - 메일",
+        "Button: 탭 닫기 (받은편지함 (12) - 메일)",
+        "RadioButton: 캘린더 - 12월",
+        "Button: 탭 닫기 (캘린더 - 12월)",
+        "RadioButton: 프로젝트 보드",
+        "Button: 탭 닫기 (프로젝트 보드)",
+        "Button: 새 탭",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "Button: 이 페이지 새로고침",
+        "TextField: 주소창 및 검색창",
+        "Button: 이 탭을 북마크에 추가",
+        "Button: 확장 프로그램",
+        "Button: 다운로드",
+        "Button: 프로필",
+        "PopUpButton: Chrome 맞춤설정 및 제어",
+        "Button: 기본 메뉴",
+        "Link: 메일",
+        "TextField: 메일 검색",
+        "Button: 검색",
+        "Button: 고급 검색 옵션",
+        "Button: 도움말",
+        "Button: 설정",
+        "Button: 앱 더보기",
+        "Button: 계정 메뉴",
+        "Button: 편지쓰기",
+        "Link: 받은편지함 읽지않음 12개",
+        "Link: 별표편지함",
+        "Link: 다시 알림 항목",
+        "Link: 보낸편지함",
+        "Link: 임시보관함 3개",
+        "Button: 더보기",
+        "Link: 업무",
+        "Link: 영수증",
+        "Link: 여행",
+        "Button: 새 라벨 만들기",
+        "CheckBox unchecked: 선택",
+        "PopUpButton: 선택 옵션",
+        "Button: 새로고침",
+        "Button: 메일함 옵션 더보기",
+        "Button: 최신",
+        "Button: 이전 목록",
+        "Tab selected: 기본",
+        "Tab: 프로모션",
+        "Tab: 소셜",
+        "CheckBox unchecked: 선택 (김도윤)",
+        "CheckBox unchecked: 별표 (김도윤)",
+        "Row: 김도윤 · 주간 보고서 초안 공유드립니다 · 오전 10:12",
+        "Button: 보관처리 (김도윤)",
+        "Button: 삭제 (김도윤)",
+        "Button: 다시 알림 (김도윤)",
+        "CheckBox unchecked: 선택 (한빛여행사)",
+        "CheckBox unchecked: 별표 (한빛여행사)",
+        "Row: 한빛여행사 · 예약하신 숙소 안내 · 오전 9:47",
+        "Button: 보관처리 (한빛여행사)",
+        "Button: 삭제 (한빛여행사)",
+        "Button: 다시 알림 (한빛여행사)",
+        "CheckBox unchecked: 선택 (이서아)",
+        "CheckBox unchecked: 별표 (이서아)",
+        "Row: 이서아 · Re: 점심 약속 시간 변경 · 오전 9:30",
+        "Button: 보관처리 (이서아)",
+        "Button: 삭제 (이서아)",
+        "Button: 다시 알림 (이서아)",
+        "CheckBox unchecked: 선택 (푸른은행)",
+        "CheckBox unchecked: 별표 (푸른은행)",
+        "Row: 푸른은행 · 12월 이용 내역서가 도착했습니다 · 오전 8:58",
+        "Button: 보관처리 (푸른은행)",
+        "Button: 삭제 (푸른은행)",
+        "Button: 다시 알림 (푸른은행)",
+        "CheckBox unchecked: 선택 (박지호)",
+        "CheckBox unchecked: 별표 (박지호)",
+        "Row: 박지호 · 디자인 시안 2차 검토 부탁드려요 · 오전 8:21",
+        "Button: 보관처리 (박지호)",
+        "Button: 삭제 (박지호)",
+        "Button: 다시 알림 (박지호)",
+        "CheckBox unchecked: 선택 (새봄마켓)",
+        "CheckBox unchecked: 별표 (새봄마켓)",
+        "Row: 새봄마켓 · 주문하신 상품이 배송 중입니다 · 어제",
+        "Button: 보관처리 (새봄마켓)",
+        "Button: 삭제 (새봄마켓)",
+        "Button: 다시 알림 (새봄마켓)",
+        "CheckBox unchecked: 선택 (최예린)",
+        "CheckBox unchecked: 별표 (최예린)",
+        "Row: 최예린 · 회의실 예약 관련 · 어제",
+        "Button: 보관처리 (최예린)",
+        "Button: 삭제 (최예린)",
+        "Button: 다시 알림 (최예린)",
+        "CheckBox unchecked: 선택 (도서관)",
+        "CheckBox unchecked: 별표 (도서관)",
+        "Row: 도서관 · 대출 도서 반납일 안내 · 어제",
+        "Button: 보관처리 (도서관)",
+        "Button: 삭제 (도서관)",
+        "Button: 다시 알림 (도서관)",
+        "CheckBox unchecked: 선택 (정우진)",
+        "CheckBox unchecked: 별표 (정우진)",
+        "Row: 정우진 · 계약서 검토 의견 · 어제",
+        "Button: 보관처리 (정우진)",
+        "Button: 삭제 (정우진)",
+        "Button: 다시 알림 (정우진)",
+        "CheckBox unchecked: 선택 (오하은)",
+        "CheckBox unchecked: 별표 (오하은)",
+        "Row: 오하은 · 사진 보내드려요 · 어제",
+        "Button: 보관처리 (오하은)",
+        "Button: 삭제 (오하은)",
+        "Button: 다시 알림 (오하은)",
+        "CheckBox unchecked: 선택 (보안 알림)",
+        "CheckBox unchecked: 별표 (보안 알림)",
+        "Row: 보안 알림 · 새로운 기기에서 로그인했습니다 · 12월 23일",
+        "Button: 보관처리 (보안 알림)",
+        "Button: 삭제 (보안 알림)",
+        "Button: 다시 알림 (보안 알림)",
+        "CheckBox unchecked: 선택 (클라우드팀)",
+        "CheckBox unchecked: 별표 (클라우드팀)",
+        "Row: 클라우드팀 · 서버 점검 일정 공지 · 12월 23일",
+        "Button: 보관처리 (클라우드팀)",
+        "Button: 삭제 (클라우드팀)",
+        "Button: 다시 알림 (클라우드팀)",
+        "CheckBox unchecked: 선택 (윤시우)",
+        "CheckBox unchecked: 별표 (윤시우)",
+        "Row: 윤시우 · Re: Re: 견적 문의 · 12월 23일",
+        "Button: 보관처리 (윤시우)",
+        "Button: 삭제 (윤시우)",
+        "Button: 다시 알림 (윤시우)",
+        "CheckBox unchecked: 선택 (동창회)",
+        "CheckBox unchecked: 별표 (동창회)",
+        "Row: 동창회 · 송년 모임 참석 여부 · 12월 22일",
+        "Button: 보관처리 (동창회)",
+        "Button: 삭제 (동창회)",
+        "Button: 다시 알림 (동창회)",
+        "CheckBox unchecked: 선택 (한유진)",
+        "CheckBox unchecked: 별표 (한유진)",
+        "Row: 한유진 · 이력서 첨부합니다 · 12월 22일",
+        "Button: 보관처리 (한유진)",
+        "Button: 삭제 (한유진)",
+        "Button: 다시 알림 (한유진)",
+        "CheckBox unchecked: 선택 (세무사무소)",
+        "CheckBox unchecked: 별표 (세무사무소)",
+        "Row: 세무사무소 · 연말정산 서류 안내 · 12월 22일",
+        "Button: 보관처리 (세무사무소)",
+        "Button: 삭제 (세무사무소)",
+        "Button: 다시 알림 (세무사무소)",
+        "CheckBox unchecked: 선택 (임채원)",
+        "CheckBox unchecked: 별표 (임채원)",
+        "Row: 임채원 · 발표 자료 최종본 · 12월 21일",
+        "Button: 보관처리 (임채원)",
+        "Button: 삭제 (임채원)",
+        "Button: 다시 알림 (임채원)",
+        "CheckBox unchecked: 선택 (헬스장)",
+        "CheckBox unchecked: 별표 (헬스장)",
+        "Row: 헬스장 · 회원권 만료 예정 안내 · 12월 21일",
+        "Button: 보관처리 (헬스장)",
+        "Button: 삭제 (헬스장)",
+        "Button: 다시 알림 (헬스장)",
+        "CheckBox unchecked: 선택 (서민재)",
+        "CheckBox unchecked: 별표 (서민재)",
+        "Row: 서민재 · 버그 리포트 정리 · 12월 20일",
+        "Button: 보관처리 (서민재)",
+        "Button: 삭제 (서민재)",
+        "Button: 다시 알림 (서민재)",
+        "CheckBox unchecked: 선택 (강다은)",
+        "CheckBox unchecked: 별표 (강다은)",
+        "Row: 강다은 · 결혼식 초대합니다 · 12월 20일",
+        "Button: 보관처리 (강다은)",
+        "Button: 삭제 (강다은)",
+        "Button: 다시 알림 (강다은)",
+        "CheckBox unchecked: 선택 (통신사)",
+        "CheckBox unchecked: 별표 (통신사)",
+        "Row: 통신사 · 요금 청구서 · 12월 19일",
+        "Button: 보관처리 (통신사)",
+        "Button: 삭제 (통신사)",
+        "Button: 다시 알림 (통신사)",
+        "CheckBox unchecked: 선택 (조현우)",
+        "CheckBox unchecked: 별표 (조현우)",
+        "Row: 조현우 · 출장 경비 정산 · 12월 19일",
+        "Button: 보관처리 (조현우)",
+        "Button: 삭제 (조현우)",
+        "Button: 다시 알림 (조현우)",
+        "CheckBox unchecked: 선택 (아파트 관리소)",
+        "CheckBox unchecked: 별표 (아파트 관리소)",
+        "Row: 아파트 관리소 · 단수 안내 · 12월 18일",
+        "Button: 보관처리 (아파트 관리소)",
+        "Button: 삭제 (아파트 관리소)",
+        "Button: 다시 알림 (아파트 관리소)",
+        "CheckBox unchecked: 선택 (백승아)",
+        "CheckBox unchecked: 별표 (백승아)",
+        "Row: 백승아 · 번역 원고 보냅니다 · 12월 18일",
+        "Button: 보관처리 (백승아)",
+        "Button: 삭제 (백승아)",
+        "Button: 다시 알림 (백승아)",
+        "CheckBox unchecked: 선택 (뉴스레터)",
+        "CheckBox unchecked: 별표 (뉴스레터)",
+        "Row: 뉴스레터 · 이번 주 읽을거리 다섯 가지 · 12월 17일",
+        "Button: 보관처리 (뉴스레터)",
+        "Button: 삭제 (뉴스레터)",
+        "Button: 다시 알림 (뉴스레터)",
+        "CheckBox unchecked: 선택 (문태오)",
+        "CheckBox unchecked: 별표 (문태오)",
+        "Row: 문태오 · 프로젝트 일정표 · 12월 17일",
+        "Button: 보관처리 (문태오)",
+        "Button: 삭제 (문태오)",
+        "Button: 다시 알림 (문태오)",
+        "CheckBox unchecked: 선택 (치과)",
+        "CheckBox unchecked: 별표 (치과)",
+        "Row: 치과 · 정기 검진 예약 확인 · 12월 16일",
+        "Button: 보관처리 (치과)",
+        "Button: 삭제 (치과)",
+        "Button: 다시 알림 (치과)",
+        "CheckBox unchecked: 선택 (장미래)",
+        "CheckBox unchecked: 별표 (장미래)",
+        "Row: 장미래 · Re: 워크숍 장소 · 12월 16일",
+        "Button: 보관처리 (장미래)",
+        "Button: 삭제 (장미래)",
+        "Button: 다시 알림 (장미래)",
+        "CheckBox unchecked: 선택 (항공사)",
+        "CheckBox unchecked: 별표 (항공사)",
+        "Row: 항공사 · 마일리지 소멸 예정 · 12월 15일",
+        "Button: 보관처리 (항공사)",
+        "Button: 삭제 (항공사)",
+        "Button: 다시 알림 (항공사)",
+        "CheckBox unchecked: 선택 (신유나)",
+        "CheckBox unchecked: 별표 (신유나)",
+        "Row: 신유나 · 설문 부탁드립니다 · 12월 15일",
+        "Button: 보관처리 (신유나)",
+        "Button: 삭제 (신유나)",
+        "Button: 다시 알림 (신유나)"
+      ]
+    },
+    "portal-ko": {
+      "around": "The app in front is Google Chrome, its window “한눈 - 첫 화면”.",
+      "controls": [
+        "RadioButton selected: 한눈 - 첫 화면",
+        "Button: 탭 닫기 (한눈 - 첫 화면)",
+        "RadioButton: 부동산 시세",
+        "Button: 탭 닫기 (부동산 시세)",
+        "RadioButton: 영화 예매",
+        "Button: 탭 닫기 (영화 예매)",
+        "Button: 새 탭",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "Button: 이 페이지 새로고침",
+        "TextField: 주소창 및 검색창",
+        "Button: 이 탭을 북마크에 추가",
+        "Button: 확장 프로그램",
+        "Button: 다운로드",
+        "Button: 프로필",
+        "PopUpButton: Chrome 맞춤설정 및 제어",
+        "Link: 한눈 홈",
+        "TextField: 검색어를 입력해 주세요",
+        "Button: 검색",
+        "Button: 음성 검색",
+        "Link: 메일",
+        "Link: 카페",
+        "Link: 블로그",
+        "Link: 쇼핑",
+        "Link: 뉴스",
+        "Link: 증권",
+        "Link: 부동산",
+        "Link: 지도",
+        "Link: 웹툰",
+        "Link: 사전",
+        "Link: 번역",
+        "Button: 서비스 더보기",
+        "Link: 로그인",
+        "Link: 아이디 찾기",
+        "Link: 비밀번호 찾기",
+        "Link: 회원가입",
+        "Link: 서울 3° 맑음",
+        "Button: 날씨 지역 바꾸기",
+        "Link: 미세먼지 보통",
+        "Link: 오늘의 운세",
+        "Link: 환율 1,372.50",
+        "RadioButton selected: 뉴스스탠드",
+        "RadioButton: 언론사편",
+        "Button: 이전 언론사",
+        "Button: 다음 언론사",
+        "Link: 아침신문",
+        "Link: 나라일보",
+        "Link: 경제나침반",
+        "Link: 새벽통신",
+        "Link: 바다방송",
+        "Link: 과학오늘",
+        "Link: 골목뉴스",
+        "Link: 주간책방",
+        "Link: 스포츠한마당",
+        "Link: 문화광장",
+        "Link: 디지털타임",
+        "Link: 지구촌뉴스",
+        "Button: 구독 (아침신문)",
+        "Button: 구독 (나라일보)",
+        "Button: 구독 (경제나침반)",
+        "Button: 구독 (새벽통신)",
+        "Button: 구독 (바다방송)",
+        "Button: 구독 (과학오늘)",
+        "Button: 구독 (골목뉴스)",
+        "Button: 구독 (주간책방)",
+        "Button: 구독 (스포츠한마당)",
+        "Button: 구독 (문화광장)",
+        "Button: 구독 (디지털타임)",
+        "Button: 구독 (지구촌뉴스)",
+        "RadioButton selected: 종합",
+        "RadioButton: 스포츠",
+        "RadioButton: 연예",
+        "RadioButton: 경제",
+        "Link: 내일 전국 맑고 아침 기온 뚝, 빙판길 조심",
+        "Link: 지하철 막차 시간 30분 늘린다",
+        "Link: 청년 월세 지원 내년에도 이어져",
+        "Link: 국산 로켓 엔진 시험 성공",
+        "Link: 겨울 배추값 한 달 새 두 배",
+        "Link: 고속도로 새 구간 28일 개통",
+        "Link: 동네 책방 살리기 모금 1억 넘어",
+        "Link: 독감 환자 3주째 늘어",
+        "Link: 전기차 충전소 두 배로",
+        "Link: 바닷속 케이블 복구 끝나",
+        "Link: 수능 만점자 네 명 인터뷰",
+        "Link: 올해의 사자성어 뽑혔다",
+        "Link: 프로농구 연장 끝 역전승",
+        "Link: 국가대표 새 감독 선임",
+        "Link: 빙상 세계선수권 금메달 둘",
+        "Link: 마라톤 참가 신청 하루 만에 마감",
+        "Link: 겨울 이적 시장 문 열려",
+        "Link: 여자배구 7연승",
+        "Link: 광고 겨울 패딩 균일가",
+        "Link: 광고 가습기 반값",
+        "Link: 광고 전기 매트 1+1",
+        "Link: 광고 제철 귤 5kg",
+        "Link: 광고 양털 슬리퍼",
+        "Link: 광고 캡슐 커피 100개",
+        "Link: 광고 아동 장갑 세트",
+        "Link: 광고 무선 청소기 특가",
+        "Link: 광고 수면 양말 10켤레",
+        "Link: 광고 차량용 거치대",
+        "RadioButton selected: 추천",
+        "RadioButton: 요리",
+        "RadioButton: 여행",
+        "RadioButton: 리빙",
+        "RadioButton: 책",
+        "RadioButton: 자동차",
+        "Link: 혼자 떠난 강릉 1박 2일",
+        "Button: 저장 (혼자 떠난 강릉 1박 2일)",
+        "Link: 초간단 무생채 만들기",
+        "Button: 저장 (초간단 무생채 만들기)",
+        "Link: 작은 방 넓게 쓰는 배치",
+        "Button: 저장 (작은 방 넓게 쓰는 배치)",
+        "Link: 아기 첫 이유식 기록",
+        "Button: 저장 (아기 첫 이유식 기록)",
+        "Link: 베란다 텃밭 겨울나기",
+        "Button: 저장 (베란다 텃밭 겨울나기)",
+        "Link: 코바늘 목도리 뜨는 법",
+        "Button: 저장 (코바늘 목도리 뜨는 법)",
+        "Link: 주말에 읽은 책 세 권",
+        "Button: 저장 (주말에 읽은 책 세 권)",
+        "Link: 중고차 살 때 볼 것",
+        "Button: 저장 (중고차 살 때 볼 것)",
+        "Link: 전세 계약 전 확인할 것",
+        "Button: 저장 (전세 계약 전 확인할 것)",
+        "Link: 퇴사하고 배운 목공",
+        "Button: 저장 (퇴사하고 배운 목공)",
+        "Link: 집에서 내리는 핸드드립",
+        "Button: 저장 (집에서 내리는 핸드드립)",
+        "Link: 고구마 말랭이 만들기",
+        "Button: 저장 (고구마 말랭이 만들기)",
+        "RadioButton selected: 월",
+        "RadioButton: 화",
+        "RadioButton: 수",
+        "RadioButton: 목",
+        "RadioButton: 금",
+        "RadioButton: 토",
+        "RadioButton: 일",
+        "Link: 달빛 세탁소",
+        "Link: 용사는 오늘도 야근",
+        "Link: 고양이 탐정",
+        "Link: 수요일의 편지",
+        "Link: 로봇 할머니",
+        "Link: 바람의 검객",
+        "Link: 옆집 마법사",
+        "Link: 라면 가게 사장님",
+        "Link: 한빛전자 71,200",
+        "Link: 푸른바이오 18,350",
+        "Link: 대한철강 42,900",
+        "Link: 은하통신 9,870",
+        "Link: 새벽건설 5,430",
+        "Link: 모아은행 38,600",
+        "Link: 코스피 2,914.22",
+        "Link: 코스닥 871.03",
+        "Link: 공지사항",
+        "Link: 이용약관",
+        "Link: 개인정보처리방침",
+        "Link: 고객센터",
+        "Button: 맨 위로"
+      ]
+    },
+    "shop-large-ko": {
+      "around": "The app in front is Google Chrome, its window “가습기 | 새봄마켓”.",
+      "controls": [
+        "RadioButton selected: 가습기 | 새봄마켓",
+        "Button: 탭 닫기 (가습기 | 새봄마켓)",
+        "RadioButton: 메모장",
+        "Button: 탭 닫기 (메모장)",
+        "RadioButton: 택배 조회",
+        "Button: 탭 닫기 (택배 조회)",
+        "Button: 새 탭",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "Button: 이 페이지 새로고침",
+        "TextField: 주소창 및 검색창",
+        "Button: 이 탭을 북마크에 추가",
+        "Button: 확장 프로그램",
+        "Button: 다운로드",
+        "Button: 프로필",
+        "PopUpButton: Chrome 맞춤설정 및 제어",
+        "Link: 새봄마켓 홈",
+        "Button: 카테고리",
+        "TextField: 상품 검색",
+        "Button: 검색",
+        "Link: 마이페이지",
+        "Link: 장바구니 3",
+        "Link: 최근 본 상품",
+        "Link: 로켓배송",
+        "Link: 특가",
+        "Link: 쿠폰",
+        "Link: 기획전",
+        "CheckBox unchecked: 무료배송",
+        "CheckBox unchecked: 내일 도착",
+        "CheckBox unchecked: 품절 제외",
+        "CheckBox unchecked: 가열식",
+        "CheckBox unchecked: 초음파식",
+        "CheckBox unchecked: 자연기화식",
+        "CheckBox unchecked: 5만원 이하",
+        "CheckBox unchecked: 5만원~10만원",
+        "CheckBox unchecked: 10만원 이상",
+        "CheckBox unchecked: 별점 4점 이상",
+        "Button: 필터 초기화",
+        "RadioButton selected: 추천순",
+        "RadioButton: 낮은 가격순",
+        "RadioButton: 높은 가격순",
+        "RadioButton: 판매량순",
+        "RadioButton: 최신순",
+        "Button: 바둑판으로 보기",
+        "Button: 목록으로 보기",
+        "Link: 온열 가습기 4L: 39,800원",
+        "Button: 찜하기 (온열 가습기 4L)",
+        "Button: 장바구니 담기 (온열 가습기 4L)",
+        "Link: 리뷰 보기 (온열 가습기 4L)",
+        "CheckBox unchecked: 비교하기 (온열 가습기 4L)",
+        "Button: 바로구매 (온열 가습기 4L)",
+        "Link: 탁상용 미니 가습기: 15,900원",
+        "Button: 찜하기 (탁상용 미니 가습기)",
+        "Button: 장바구니 담기 (탁상용 미니 가습기)",
+        "Link: 리뷰 보기 (탁상용 미니 가습기)",
+        "CheckBox unchecked: 비교하기 (탁상용 미니 가습기)",
+        "Button: 바로구매 (탁상용 미니 가습기)",
+        "Link: 초음파 가습기 대용량 6L: 52,000원",
+        "Button: 찜하기 (초음파 가습기 대용량 6L)",
+        "Button: 장바구니 담기 (초음파 가습기 대용량 6L)",
+        "Link: 리뷰 보기 (초음파 가습기 대용량 6L)",
+        "CheckBox unchecked: 비교하기 (초음파 가습기 대용량 6L)",
+        "Button: 바로구매 (초음파 가습기 대용량 6L)",
+        "Link: 무드등 가습기 화이트: 27,500원",
+        "Button: 찜하기 (무드등 가습기 화이트)",
+        "Button: 장바구니 담기 (무드등 가습기 화이트)",
+        "Link: 리뷰 보기 (무드등 가습기 화이트)",
+        "CheckBox unchecked: 비교하기 (무드등 가습기 화이트)",
+        "Button: 바로구매 (무드등 가습기 화이트)",
+        "Link: 가습기 살균 필터 3개입: 12,400원",
+        "Button: 찜하기 (가습기 살균 필터 3개입)",
+        "Button: 장바구니 담기 (가습기 살균 필터 3개입)",
+        "Link: 리뷰 보기 (가습기 살균 필터 3개입)",
+        "CheckBox unchecked: 비교하기 (가습기 살균 필터 3개입)",
+        "Button: 바로구매 (가습기 살균 필터 3개입)",
+        "Link: 스테인리스 가열식 가습기: 118,000원",
+        "Button: 찜하기 (스테인리스 가열식 가습기)",
+        "Button: 장바구니 담기 (스테인리스 가열식 가습기)",
+        "Link: 리뷰 보기 (스테인리스 가열식 가습기)",
+        "CheckBox unchecked: 비교하기 (스테인리스 가열식 가습기)",
+        "Button: 바로구매 (스테인리스 가열식 가습기)",
+        "Link: 차량용 USB 가습기: 9,900원",
+        "Button: 찜하기 (차량용 USB 가습기)",
+        "Button: 장바구니 담기 (차량용 USB 가습기)",
+        "Link: 리뷰 보기 (차량용 USB 가습기)",
+        "CheckBox unchecked: 비교하기 (차량용 USB 가습기)",
+        "Button: 바로구매 (차량용 USB 가습기)",
+        "Link: 아기방 저소음 가습기: 64,000원",
+        "Button: 찜하기 (아기방 저소음 가습기)",
+        "Button: 장바구니 담기 (아기방 저소음 가습기)",
+        "Link: 리뷰 보기 (아기방 저소음 가습기)",
+        "CheckBox unchecked: 비교하기 (아기방 저소음 가습기)",
+        "Button: 바로구매 (아기방 저소음 가습기)",
+        "Link: 자연기화식 가습기: 89,000원",
+        "Button: 찜하기 (자연기화식 가습기)",
+        "Button: 장바구니 담기 (자연기화식 가습기)",
+        "Link: 리뷰 보기 (자연기화식 가습기)",
+        "CheckBox unchecked: 비교하기 (자연기화식 가습기)",
+        "Button: 바로구매 (자연기화식 가습기)",
+        "Link: 캐릭터 가습기 곰돌이: 21,000원",
+        "Button: 찜하기 (캐릭터 가습기 곰돌이)",
+        "Button: 장바구니 담기 (캐릭터 가습기 곰돌이)",
+        "Link: 리뷰 보기 (캐릭터 가습기 곰돌이)",
+        "CheckBox unchecked: 비교하기 (캐릭터 가습기 곰돌이)",
+        "Button: 바로구매 (캐릭터 가습기 곰돌이)",
+        "Link: 업소용 가습기 20L: 240,000원",
+        "Button: 찜하기 (업소용 가습기 20L)",
+        "Button: 장바구니 담기 (업소용 가습기 20L)",
+        "Link: 리뷰 보기 (업소용 가습기 20L)",
+        "CheckBox unchecked: 비교하기 (업소용 가습기 20L)",
+        "Button: 바로구매 (업소용 가습기 20L)",
+        "Link: 리모컨 타워형 가습기: 77,000원",
+        "Button: 찜하기 (리모컨 타워형 가습기)",
+        "Button: 장바구니 담기 (리모컨 타워형 가습기)",
+        "Link: 리뷰 보기 (리모컨 타워형 가습기)",
+        "CheckBox unchecked: 비교하기 (리모컨 타워형 가습기)",
+        "Button: 바로구매 (리모컨 타워형 가습기)",
+        "Link: 도자기 가습기: 33,000원",
+        "Button: 찜하기 (도자기 가습기)",
+        "Button: 장바구니 담기 (도자기 가습기)",
+        "Link: 리뷰 보기 (도자기 가습기)",
+        "CheckBox unchecked: 비교하기 (도자기 가습기)",
+        "Button: 바로구매 (도자기 가습기)",
+        "Link: 휴대용 충전식 가습기: 18,700원",
+        "Button: 찜하기 (휴대용 충전식 가습기)",
+        "Button: 장바구니 담기 (휴대용 충전식 가습기)",
+        "Link: 리뷰 보기 (휴대용 충전식 가습기)",
+        "CheckBox unchecked: 비교하기 (휴대용 충전식 가습기)",
+        "Button: 바로구매 (휴대용 충전식 가습기)",
+        "Link: 복합식 가습기 5L: 95,000원",
+        "Button: 찜하기 (복합식 가습기 5L)",
+        "Button: 장바구니 담기 (복합식 가습기 5L)",
+        "Link: 리뷰 보기 (복합식 가습기 5L)",
+        "CheckBox unchecked: 비교하기 (복합식 가습기 5L)",
+        "Button: 바로구매 (복합식 가습기 5L)",
+        "Link: 가습기 세척솔 세트: 6,500원",
+        "Button: 찜하기 (가습기 세척솔 세트)",
+        "Button: 장바구니 담기 (가습기 세척솔 세트)",
+        "Link: 리뷰 보기 (가습기 세척솔 세트)",
+        "CheckBox unchecked: 비교하기 (가습기 세척솔 세트)",
+        "Button: 바로구매 (가습기 세척솔 세트)",
+        "Link: 원목 디자인 가습기: 58,000원",
+        "Button: 찜하기 (원목 디자인 가습기)",
+        "Button: 장바구니 담기 (원목 디자인 가습기)",
+        "Link: 리뷰 보기 (원목 디자인 가습기)",
+        "CheckBox unchecked: 비교하기 (원목 디자인 가습기)",
+        "Button: 바로구매 (원목 디자인 가습기)",
+        "Link: 에어워셔 겸용 가습기: 159,000원",
+        "Button: 찜하기 (에어워셔 겸용 가습기)",
+        "Button: 장바구니 담기 (에어워셔 겸용 가습기)",
+        "Link: 리뷰 보기 (에어워셔 겸용 가습기)",
+        "CheckBox unchecked: 비교하기 (에어워셔 겸용 가습기)",
+        "Button: 바로구매 (에어워셔 겸용 가습기)",
+        "Link: 온습도계 포함 가습기: 46,900원",
+        "Button: 찜하기 (온습도계 포함 가습기)",
+        "Button: 장바구니 담기 (온습도계 포함 가습기)",
+        "Link: 리뷰 보기 (온습도계 포함 가습기)",
+        "CheckBox unchecked: 비교하기 (온습도계 포함 가습기)",
+        "Button: 바로구매 (온습도계 포함 가습기)",
+        "Link: 투명 수조 가습기: 24,800원",
+        "Button: 찜하기 (투명 수조 가습기)",
+        "Button: 장바구니 담기 (투명 수조 가습기)",
+        "Link: 리뷰 보기 (투명 수조 가습기)",
+        "CheckBox unchecked: 비교하기 (투명 수조 가습기)",
+        "Button: 바로구매 (투명 수조 가습기)",
+        "Link: 앱 연동 스마트 가습기: 108,000원",
+        "Button: 찜하기 (앱 연동 스마트 가습기)",
+        "Button: 장바구니 담기 (앱 연동 스마트 가습기)",
+        "Link: 리뷰 보기 (앱 연동 스마트 가습기)",
+        "CheckBox unchecked: 비교하기 (앱 연동 스마트 가습기)",
+        "Button: 바로구매 (앱 연동 스마트 가습기)",
+        "Link: 공기청정 겸용 가습기: 186,000원",
+        "Button: 찜하기 (공기청정 겸용 가습기)",
+        "Button: 장바구니 담기 (공기청정 겸용 가습기)",
+        "Link: 리뷰 보기 (공기청정 겸용 가습기)",
+        "CheckBox unchecked: 비교하기 (공기청정 겸용 가습기)",
+        "Button: 바로구매 (공기청정 겸용 가습기)",
+        "Link: 간이 종이 가습기: 4,900원",
+        "Button: 찜하기 (간이 종이 가습기)",
+        "Button: 장바구니 담기 (간이 종이 가습기)",
+        "Link: 리뷰 보기 (간이 종이 가습기)",
+        "CheckBox unchecked: 비교하기 (간이 종이 가습기)",
+        "Button: 바로구매 (간이 종이 가습기)",
+        "Link: 사무실용 가습기 3L: 35,500원",
+        "Button: 찜하기 (사무실용 가습기 3L)",
+        "Button: 장바구니 담기 (사무실용 가습기 3L)",
+        "Link: 리뷰 보기 (사무실용 가습기 3L)",
+        "CheckBox unchecked: 비교하기 (사무실용 가습기 3L)",
+        "Button: 바로구매 (사무실용 가습기 3L)",
+        "Link: 이전",
+        "Link: 1",
+        "Link: 2",
+        "Link: 3",
+        "Link: 4",
+        "Link: 5",
+        "Link: 다음",
+        "Link: 고객센터",
+        "Link: 배송 조회",
+        "Button: 채팅 상담",
+        "Button: 맨 위로"
+      ]
+    },
+    "issues-en": {
+      "around": "The app in front is Google Chrome, its window “Issues · northwind/ledger”.",
+      "controls": [
+        "RadioButton selected: Issues · northwind/ledger",
+        "Button: Close tab (Issues · northwind/ledger)",
+        "RadioButton: Team calendar",
+        "Button: Close tab (Team calendar)",
+        "RadioButton: Design review notes",
+        "Button: Close tab (Design review notes)",
+        "Button: New tab",
+        "Button: Back",
+        "Button: Forward",
+        "Button: Reload this page",
+        "TextField: Address and search bar",
+        "Button: Bookmark this tab",
+        "Button: Extensions",
+        "Button: Downloads",
+        "Button: Profile",
+        "PopUpButton: Customize and control Chrome",
+        "Link: Homepage",
+        "Button: Search or jump to",
+        "Button: Create new",
+        "Link: Your issues",
+        "Link: Your pull requests",
+        "Link: Notifications",
+        "Button: Open user menu",
+        "Link: Code",
+        "Link: Issues 25",
+        "Link: Pull requests 7",
+        "Link: Discussions",
+        "Link: Actions",
+        "Link: Projects",
+        "Link: Wiki",
+        "Link: Security",
+        "Link: Insights",
+        "Link: Settings",
+        "Button: Watch 41",
+        "Button: Fork 12",
+        "Button: Star 318",
+        "TextField: Search issues",
+        "Link: Labels 18",
+        "Link: Milestones 3",
+        "Link: New issue",
+        "CheckBox unchecked: Select all issues",
+        "Link: Open 25",
+        "Link: Closed 402",
+        "PopUpButton: Author",
+        "PopUpButton: Label",
+        "PopUpButton: Projects",
+        "PopUpButton: Milestones",
+        "PopUpButton: Assignee",
+        "PopUpButton: Sort",
+        "CheckBox unchecked: Select issue (Login page flickers on slow networks)",
+        "Link: Login page flickers on slow networks",
+        "Link: bug (Login page flickers on slow networks)",
+        "Link: 1 comments (Login page flickers on slow networks)",
+        "CheckBox unchecked: Select issue (Export to CSV drops the last row)",
+        "Link: Export to CSV drops the last row",
+        "Link: feature (Export to CSV drops the last row)",
+        "Link: 8 comments (Export to CSV drops the last row)",
+        "CheckBox unchecked: Select issue (Dark mode: buttons unreadable)",
+        "Link: Dark mode: buttons unreadable",
+        "Link: docs (Dark mode: buttons unreadable)",
+        "Link: 2 comments (Dark mode: buttons unreadable)",
+        "CheckBox unchecked: Select issue (Crash when a folder name has an emoji)",
+        "Link: Crash when a folder name has an emoji",
+        "Link: design (Crash when a folder name has an emoji)",
+        "Link: 9 comments (Crash when a folder name has an emoji)",
+        "CheckBox unchecked: Select issue (Search ignores accents)",
+        "Link: Search ignores accents",
+        "Link: performance (Search ignores accents)",
+        "Link: 3 comments (Search ignores accents)",
+        "CheckBox unchecked: Select issue (Add keyboard shortcut for archive)",
+        "Link: Add keyboard shortcut for archive",
+        "Link: bug (Add keyboard shortcut for archive)",
+        "Link: 10 comments (Add keyboard shortcut for archive)",
+        "CheckBox unchecked: Select issue (Timezone wrong in weekly report)",
+        "Link: Timezone wrong in weekly report",
+        "Link: feature (Timezone wrong in weekly report)",
+        "Link: 4 comments (Timezone wrong in weekly report)",
+        "CheckBox unchecked: Select issue (Upload fails above 2 GB)",
+        "Link: Upload fails above 2 GB",
+        "Link: docs (Upload fails above 2 GB)",
+        "Link: 11 comments (Upload fails above 2 GB)",
+        "CheckBox unchecked: Select issue (Typo in the welcome mail)",
+        "Link: Typo in the welcome mail",
+        "Link: design (Typo in the welcome mail)",
+        "Link: 5 comments (Typo in the welcome mail)",
+        "CheckBox unchecked: Select issue (Memory grows while idle)",
+        "Link: Memory grows while idle",
+        "Link: performance (Memory grows while idle)",
+        "Link: 12 comments (Memory grows while idle)",
+        "CheckBox unchecked: Select issue (Allow sorting by owner)",
+        "Link: Allow sorting by owner",
+        "Link: bug (Allow sorting by owner)",
+        "Link: 6 comments (Allow sorting by owner)",
+        "CheckBox unchecked: Select issue (Notifications arrive twice)",
+        "Link: Notifications arrive twice",
+        "Link: feature (Notifications arrive twice)",
+        "Link: 13 comments (Notifications arrive twice)",
+        "CheckBox unchecked: Select issue (Font too small on 4K displays)",
+        "Link: Font too small on 4K displays",
+        "Link: docs (Font too small on 4K displays)",
+        "Link: 7 comments (Font too small on 4K displays)",
+        "CheckBox unchecked: Select issue (Undo does not restore tags)",
+        "Link: Undo does not restore tags",
+        "Link: design (Undo does not restore tags)",
+        "Link: 1 comments (Undo does not restore tags)",
+        "CheckBox unchecked: Select issue (Slow first load of the dashboard)",
+        "Link: Slow first load of the dashboard",
+        "Link: performance (Slow first load of the dashboard)",
+        "Link: 8 comments (Slow first load of the dashboard)",
+        "CheckBox unchecked: Select issue (Printing cuts off the footer)",
+        "Link: Printing cuts off the footer",
+        "Link: bug (Printing cuts off the footer)",
+        "Link: 2 comments (Printing cuts off the footer)",
+        "CheckBox unchecked: Select issue (Support for right-to-left text)",
+        "Link: Support for right-to-left text",
+        "Link: feature (Support for right-to-left text)",
+        "Link: 9 comments (Support for right-to-left text)",
+        "CheckBox unchecked: Select issue (Avatar upload rotates photos)",
+        "Link: Avatar upload rotates photos",
+        "Link: docs (Avatar upload rotates photos)",
+        "Link: 3 comments (Avatar upload rotates photos)",
+        "CheckBox unchecked: Select issue (Session expires while typing)",
+        "Link: Session expires while typing",
+        "Link: design (Session expires while typing)",
+        "Link: 10 comments (Session expires while typing)",
+        "CheckBox unchecked: Select issue (Broken link in the docs sidebar)",
+        "Link: Broken link in the docs sidebar",
+        "Link: performance (Broken link in the docs sidebar)",
+        "Link: 4 comments (Broken link in the docs sidebar)",
+        "CheckBox unchecked: Select issue (Drag and drop does nothing on tablets)",
+        "Link: Drag and drop does nothing on tablets",
+        "Link: bug (Drag and drop does nothing on tablets)",
+        "Link: 11 comments (Drag and drop does nothing on tablets)",
+        "CheckBox unchecked: Select issue (Percent sign breaks the filter)",
+        "Link: Percent sign breaks the filter",
+        "Link: feature (Percent sign breaks the filter)",
+        "Link: 5 comments (Percent sign breaks the filter)",
+        "CheckBox unchecked: Select issue (Rate limit message is unclear)",
+        "Link: Rate limit message is unclear",
+        "Link: docs (Rate limit message is unclear)",
+        "Link: 12 comments (Rate limit message is unclear)",
+        "CheckBox unchecked: Select issue (Empty state has no call to action)",
+        "Link: Empty state has no call to action",
+        "Link: design (Empty state has no call to action)",
+        "Link: 6 comments (Empty state has no call to action)",
+        "CheckBox unchecked: Select issue (Sound plays when muted)",
+        "Link: Sound plays when muted",
+        "Link: performance (Sound plays when muted)",
+        "Link: 13 comments (Sound plays when muted)",
+        "Link: Previous",
+        "Link: 1",
+        "Link: 2",
+        "Link: Next",
+        "Link: Terms",
+        "Link: Privacy",
+        "Link: Status",
+        "Link: Docs",
+        "Link: Contact"
+      ]
+    },
+    "work-chat-en": {
+      "around": "The app in front is Slack, its window “release (Channel) - Northwind”.",
+      "controls": [
+        "Button: Close",
+        "Button: Minimize",
+        "Button: Zoom",
+        "Button: Back",
+        "Button: Forward",
+        "Button: History",
+        "Button: Search Northwind",
+        "Button: Help",
+        "Tab selected: Home",
+        "Tab: DMs",
+        "Tab: Activity",
+        "Tab: Later",
+        "Tab: More",
+        "Button: Create new",
+        "Button: Your profile",
+        "PopUpButton: Northwind",
+        "Button: Filter conversations",
+        "Button: New message",
+        "Row: Unreads",
+        "Row: Threads",
+        "Row: Huddles",
+        "Row: Drafts & sent",
+        "Row: Directories",
+        "Button: Channels",
+        "Button: Direct messages",
+        "Button: Apps",
+        "Row: general",
+        "Row: random",
+        "Row: design",
+        "Row: frontend",
+        "Row: backend",
+        "Row: infra",
+        "Row selected: release",
+        "Row: incidents",
+        "Row: sales",
+        "Row: marketing",
+        "Row: hiring",
+        "Row: support",
+        "Row: data",
+        "Row: lunch",
+        "Row: book-club",
+        "Row: music",
+        "Row: 잡담",
+        "Row: 공지",
+        "Row: 디자인-리뷰",
+        "Row: 마케팅-한국",
+        "Row: 출시-준비",
+        "Row: 버그-제보",
+        "Row: Add channels",
+        "Row: Mina Seo",
+        "Row: Jonas Weber",
+        "Row: Priya Nair",
+        "Row: 김하늘",
+        "Row: 이도현",
+        "Row: Lucas Martin",
+        "Row: 박세은",
+        "Row: Emma Clarke",
+        "Row: 정다온",
+        "Row: Tom Becker",
+        "Row: 윤채린",
+        "Row: Ana Souza",
+        "Row: Invite people",
+        "Row: Calendar bot",
+        "Row: Deploy bot",
+        "Button: release",
+        "Button: View all members of this channel",
+        "Button: Start huddle",
+        "Button: More actions",
+        "Tab selected: Messages",
+        "Tab: Files",
+        "Tab: Pins",
+        "Button: Add a tab",
+        "Link: 김하늘 (오전 9:02)",
+        "Button: Add reaction (김하늘, 오전 9:02)",
+        "Button: Reply in thread (김하늘, 오전 9:02)",
+        "Button: Forward message (김하늘, 오전 9:02)",
+        "Button: Save for later (김하늘, 오전 9:02)",
+        "Button: More actions (김하늘, 오전 9:02)",
+        "Link: Jonas Weber (9:15 AM)",
+        "Button: Add reaction (Jonas Weber, 9:15 AM)",
+        "Button: Reply in thread (Jonas Weber, 9:15 AM)",
+        "Button: Forward message (Jonas Weber, 9:15 AM)",
+        "Button: Save for later (Jonas Weber, 9:15 AM)",
+        "Button: More actions (Jonas Weber, 9:15 AM)",
+        "Link: 이도현 (오전 9:21)",
+        "Button: Add reaction (이도현, 오전 9:21)",
+        "Button: Reply in thread (이도현, 오전 9:21)",
+        "Button: Forward message (이도현, 오전 9:21)",
+        "Button: Save for later (이도현, 오전 9:21)",
+        "Button: More actions (이도현, 오전 9:21)",
+        "Link: Priya Nair (9:40 AM)",
+        "Button: Add reaction (Priya Nair, 9:40 AM)",
+        "Button: Reply in thread (Priya Nair, 9:40 AM)",
+        "Button: Forward message (Priya Nair, 9:40 AM)",
+        "Button: Save for later (Priya Nair, 9:40 AM)",
+        "Button: More actions (Priya Nair, 9:40 AM)",
+        "Link: 박세은 (오전 10:03)",
+        "Button: Add reaction (박세은, 오전 10:03)",
+        "Button: Reply in thread (박세은, 오전 10:03)",
+        "Button: Forward message (박세은, 오전 10:03)",
+        "Button: Save for later (박세은, 오전 10:03)",
+        "Button: More actions (박세은, 오전 10:03)",
+        "Link: Mina Seo (10:12 AM)",
+        "Button: Add reaction (Mina Seo, 10:12 AM)",
+        "Button: Reply in thread (Mina Seo, 10:12 AM)",
+        "Button: Forward message (Mina Seo, 10:12 AM)",
+        "Button: Save for later (Mina Seo, 10:12 AM)",
+        "Button: More actions (Mina Seo, 10:12 AM)",
+        "Link: 정다온 (오전 10:30)",
+        "Button: Add reaction (정다온, 오전 10:30)",
+        "Button: Reply in thread (정다온, 오전 10:30)",
+        "Button: Forward message (정다온, 오전 10:30)",
+        "Button: Save for later (정다온, 오전 10:30)",
+        "Button: More actions (정다온, 오전 10:30)",
+        "Link: Emma Clarke (10:44 AM)",
+        "Button: Add reaction (Emma Clarke, 10:44 AM)",
+        "Button: Reply in thread (Emma Clarke, 10:44 AM)",
+        "Button: Forward message (Emma Clarke, 10:44 AM)",
+        "Button: Save for later (Emma Clarke, 10:44 AM)",
+        "Button: More actions (Emma Clarke, 10:44 AM)",
+        "Link: 윤채린 (오전 11:01)",
+        "Button: Add reaction (윤채린, 오전 11:01)",
+        "Button: Reply in thread (윤채린, 오전 11:01)",
+        "Button: Forward message (윤채린, 오전 11:01)",
+        "Button: Save for later (윤채린, 오전 11:01)",
+        "Button: More actions (윤채린, 오전 11:01)",
+        "Link: Tom Becker (11:20 AM)",
+        "Button: Add reaction (Tom Becker, 11:20 AM)",
+        "Button: Reply in thread (Tom Becker, 11:20 AM)",
+        "Button: Forward message (Tom Becker, 11:20 AM)",
+        "Button: Save for later (Tom Becker, 11:20 AM)",
+        "Button: More actions (Tom Becker, 11:20 AM)",
+        "Button: Jump to latest",
+        "TextArea: Message #release",
+        "Button: Bold",
+        "Button: Italic",
+        "Button: Strikethrough",
+        "Button: Link",
+        "Button: Ordered list",
+        "Button: Bulleted list",
+        "Button: Code",
+        "Button: Attach",
+        "Button: Emoji",
+        "Button: Mention someone",
+        "Button: Record video clip",
+        "Button: Record audio clip",
+        "Button: Send now",
+        "Button: Schedule for later"
+      ]
+    },
+    "calendar-week-ko": {
+      "around": "The app in front is Google Chrome, its window “캘린더 - 2026년 12월 4주”.",
+      "controls": [
+        "RadioButton selected: 캘린더 - 2026년 12월 4주",
+        "Button: 탭 닫기 (캘린더 - 2026년 12월 4주)",
+        "RadioButton: 메일",
+        "Button: 탭 닫기 (메일)",
+        "RadioButton: 투표: 모임 날짜",
+        "Button: 탭 닫기 (투표: 모임 날짜)",
+        "Button: 새 탭",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "Button: 이 페이지 새로고침",
+        "TextField: 주소창 및 검색창",
+        "Button: 이 탭을 북마크에 추가",
+        "Button: 확장 프로그램",
+        "Button: 다운로드",
+        "Button: 프로필",
+        "PopUpButton: Chrome 맞춤설정 및 제어",
+        "Button: 기본 메뉴",
+        "Link: 캘린더",
+        "Button: 오늘",
+        "Button: 이전 주",
+        "Button: 다음 주",
+        "Button: 검색",
+        "PopUpButton: 지원",
+        "PopUpButton: 설정 메뉴",
+        "PopUpButton: 주",
+        "Button: 캘린더로 전환",
+        "Button: 할 일 목록으로 전환",
+        "Button: 계정 메뉴",
+        "Button: 만들기",
+        "Button: 이전 달",
+        "Button: 다음 달",
+        "Button: 1일",
+        "Button: 2일",
+        "Button: 3일",
+        "Button: 4일",
+        "Button: 5일",
+        "Button: 6일",
+        "Button: 7일",
+        "Button: 8일",
+        "Button: 9일",
+        "Button: 10일",
+        "Button: 11일",
+        "Button: 12일",
+        "Button: 13일",
+        "Button: 14일",
+        "Button: 15일",
+        "Button: 16일",
+        "Button: 17일",
+        "Button: 18일",
+        "Button: 19일",
+        "Button: 20일",
+        "Button: 21일",
+        "Button: 22일",
+        "Button: 23일",
+        "Button: 24일",
+        "Button: 25일",
+        "Button: 26일",
+        "Button: 27일",
+        "Button: 28일",
+        "Button: 29일",
+        "Button: 30일",
+        "Button: 31일",
+        "TextField: 사용자 검색",
+        "Button: 내 캘린더",
+        "CheckBox checked: 내 일정",
+        "CheckBox checked: 가족",
+        "CheckBox checked: 회사",
+        "CheckBox checked: 생일",
+        "CheckBox checked: 할 일",
+        "CheckBox checked: 대한민국의 휴일",
+        "CheckBox checked: 축구 모임",
+        "Button: 다른 캘린더 추가",
+        "Button: 12월 21일 월요일",
+        "Button: 12월 22일 화요일",
+        "Button: 12월 23일 수요일",
+        "Button: 12월 24일 목요일",
+        "Button: 12월 25일 금요일",
+        "Button: 12월 26일 토요일",
+        "Button: 12월 27일 일요일",
+        "Button: 주간 회의, 오전 10시~11시, 12월 21일 월요일",
+        "Button: 치과, 오후 3시~4시, 12월 21일 월요일",
+        "Button: 디자인 리뷰, 오전 11시~정오, 12월 22일 화요일",
+        "Button: 팀 점심, 정오~오후 1시, 12월 22일 화요일",
+        "Button: 면접: 백엔드, 오후 4시~5시, 12월 22일 화요일",
+        "Button: 1:1 (지호), 오전 9시~9시 30분, 12월 23일 수요일",
+        "Button: 출시 점검, 오후 2시~3시, 12월 23일 수요일",
+        "Button: 요가, 오후 7시~8시, 12월 23일 수요일",
+        "Button: 송년회, 오후 6시~9시, 12월 24일 목요일",
+        "Button: 세무 상담, 오전 10시~10시 30분, 12월 24일 목요일",
+        "Button: 크리스마스, 종일, 12월 25일 금요일",
+        "Button: 가족 저녁, 오후 6시~8시, 12월 25일 금요일",
+        "Button: 이사 견적, 오전 11시~정오, 12월 26일 토요일",
+        "Button: 영화, 오후 5시~7시, 12월 26일 토요일",
+        "Button: 등산, 오전 8시~정오, 12월 27일 일요일",
+        "Button: 장보기, 오후 4시~5시, 12월 27일 일요일",
+        "Button: 회고, 오후 4시~5시, 12월 24일 목요일",
+        "Button: 코드 리뷰, 오후 5시~5시 30분, 12월 21일 월요일",
+        "Button: 주간 회의 준비, 오후 9시~9시 30분, 12월 27일 일요일",
+        "Button: 병원 전화, 오전 9시~9시 10분, 12월 22일 화요일",
+        "Button: 종일 일정 만들기, 12월 21일 월요일",
+        "Button: 종일 일정 만들기, 12월 22일 화요일",
+        "Button: 종일 일정 만들기, 12월 23일 수요일",
+        "Button: 종일 일정 만들기, 12월 24일 목요일",
+        "Button: 종일 일정 만들기, 12월 25일 금요일",
+        "Button: 종일 일정 만들기, 12월 26일 토요일",
+        "Button: 종일 일정 만들기, 12월 27일 일요일"
+      ]
+    },
+    "files-large-ko": {
+      "around": "The app in front is Finder, its window “다운로드”.",
+      "controls": [
+        "Button: 닫기",
+        "Button: 최소화",
+        "Button: 전체 화면",
+        "Button: 뒤로",
+        "Button: 앞으로",
+        "RadioButton: 아이콘 보기",
+        "RadioButton selected: 목록 보기",
+        "RadioButton: 계층 보기",
+        "RadioButton: 갤러리 보기",
+        "MenuButton: 그룹",
+        "Button: 공유",
+        "MenuButton: 태그 편집",
+        "MenuButton: 동작",
+        "SearchField: 검색",
+        "Row: 최근 항목",
+        "Row: 공유 항목",
+        "Row: 응용 프로그램",
+        "Row: 데스크탑",
+        "Row: 문서",
+        "Row selected: 다운로드",
+        "Row: 그림",
+        "Row: 음악",
+        "Row: 동영상",
+        "Row: iCloud Drive",
+        "Row: 외장 디스크",
+        "Button: 외장 디스크 추출",
+        "Row: 네트워크",
+        "Row: 휴지통",
+        "Row: 빨간색",
+        "Row: 주황색",
+        "Row: 노란색",
+        "Row: 초록색",
+        "Button: 이름",
+        "Button: 수정일",
+        "Button: 크기",
+        "Button: 종류",
+        "Row: 사진 정리 · 폴더",
+        "Row: 세금 · 폴더",
+        "Row: 아이 학교 · 폴더",
+        "Row: 업무 · 폴더",
+        "Row: 옛날 자료 · 폴더",
+        "Row: 인쇄용 · 폴더",
+        "Row: 프로젝트 A · 폴더",
+        "Row: 프로젝트 B · 폴더",
+        "Row: 2025 결산.xlsx",
+        "Row: 2026 예산안 초안.xlsx",
+        "Row: 2026 예산안 최종.xlsx",
+        "Row: IMG_2041.jpeg",
+        "Row: IMG_2042.jpeg",
+        "Row: IMG_2043.jpeg",
+        "Row: IMG_2057.jpeg",
+        "Row: 가족사진 원본.zip",
+        "Row: 강의 노트 1주차.pdf",
+        "Row: 강의 노트 2주차.pdf",
+        "Row: 강의 노트 3주차.pdf",
+        "Row: 거래처 연락처.csv",
+        "Row: 건강검진 결과.pdf",
+        "Row: 견적서_푸른인쇄.pdf",
+        "Row: 견적서_한길운송.pdf",
+        "Row: 계약서_날인본.pdf",
+        "Row: 고양이 병원 영수증.pdf",
+        "Row: 공지문.docx",
+        "Row: 교육 신청서.hwp",
+        "Row: 나무 의자 도면.dwg",
+        "Row: 냉장고 설명서.pdf",
+        "Row: 논문 초고 v3.docx",
+        "Row: 논문 초고 v4.docx",
+        "Row: 대출 상환표.xlsx",
+        "Row: 독서 기록.md",
+        "Row: 등기부등본.pdf",
+        "Row: 로고 시안 A.png",
+        "Row: 로고 시안 B.png",
+        "Row: 로고 시안 C.png",
+        "Row: 마케팅 계획.pptx",
+        "Row: 면허증 사본.pdf",
+        "Row: 명함 디자인.ai",
+        "Row: 박람회 배치도.pdf",
+        "Row: 발표 자료_12월.key",
+        "Row: 배경 음악.mp3",
+        "Row: 보험 증권.pdf",
+        "Row: 부산 여행 일정.numbers",
+        "Row: 사업자등록증.pdf",
+        "Row: 생일 초대장.pages",
+        "Row: 설문 결과.csv",
+        "Row: 세금계산서 11월.pdf",
+        "Row: 세금계산서 12월.pdf",
+        "Row: 수업 영상.mp4",
+        "Row: 스크린샷 2026-12-20.png",
+        "Row: 스크린샷 2026-12-23.png",
+        "Row: 신청서 양식.docx",
+        "Row: 악보_겨울.pdf",
+        "Row: 여권 사본.pdf",
+        "Row: 연차 사용표.xlsx",
+        "Row: 예산 회의록.docx",
+        "Row: 운동 기록.csv",
+        "Row: 월세 계약서.pdf",
+        "Row: 유언비어.txt",
+        "Row: 이력서_2026.pdf",
+        "Row: 이력서_영문.pdf",
+        "Row: 인테리어 참고.jpeg",
+        "Row: 자기소개서.docx",
+        "Row: 장보기 목록.txt",
+        "Row: 전기요금.pdf",
+        "Row: 제안서_새봄.pdf",
+        "Row: 주간 보고 50주차.docx",
+        "Row: 주간 보고 51주차.docx",
+        "Row: 집 평면도.pdf",
+        "Row: 청첩장 문구.txt",
+        "Row: 출장 보고서.docx",
+        "Row: 출장 사진.zip",
+        "Row: 통장 사본.jpeg",
+        "Row: 퇴직금 계산.xlsx",
+        "Row: 포트폴리오.pdf",
+        "Row: 프로젝트 일정.mpp",
+        "Row: 항공권.pdf",
+        "Row: 회의 녹음 1218.m4a",
+        "Row: 회의록 12-18.docx",
+        "Row: 회의록 12-21.docx",
+        "Row: 휴가 신청서.hwp"
+      ]
+    },
+    "docs-en": {
+      "around": "The app in front is Google Chrome, its window “Launch plan - Docs”.",
+      "controls": [
+        "RadioButton selected: Launch plan - Docs",
+        "Button: Close tab (Launch plan - Docs)",
+        "RadioButton: Home - Vidstream",
+        "Button: Close tab (Home - Vidstream)",
+        "RadioButton: Team calendar",
+        "Button: Close tab (Team calendar)",
+        "RadioButton: Inbox (3)",
+        "Button: Close tab (Inbox (3))",
+        "Button: New tab",
+        "Button: Back",
+        "Button: Forward",
+        "Button: Reload this page",
+        "TextField: Address and search bar",
+        "Button: Bookmark this tab",
+        "Button: Extensions",
+        "Button: Downloads",
+        "Button: Profile",
+        "PopUpButton: Customize and control Chrome",
+        "Link: Docs home",
+        "TextField: Rename",
+        "Button: Star",
+        "Button: Move",
+        "Button: See document status",
+        "MenuItem: File",
+        "MenuItem: Edit",
+        "MenuItem: View",
+        "MenuItem: Insert",
+        "MenuItem: Format",
+        "MenuItem: Tools",
+        "MenuItem: Extensions",
+        "MenuItem: Help",
+        "Button: Open comment history",
+        "Button: Start a video call",
+        "Button: Share. Private to only me",
+        "Button: Quick sharing actions",
+        "Button: Account menu",
+        "Button: Search the menus",
+        "Button: Undo",
+        "Button: Redo",
+        "Button: Print",
+        "Button: Spelling and grammar check",
+        "Button: Paint format",
+        "PopUpButton: Zoom: 100%",
+        "PopUpButton: Styles: Normal text",
+        "PopUpButton: Font: Arial",
+        "Button: Decrease font size",
+        "ComboBox: Font size",
+        "Button: Increase font size",
+        "Button: Bold",
+        "Button: Italic",
+        "Button: Underline",
+        "Button: Text color",
+        "Button: Highlight color",
+        "Button: Insert link",
+        "Button: Add comment",
+        "Button: Insert image",
+        "Button: Left align",
+        "Button: Center align",
+        "Button: Right align",
+        "Button: Justify",
+        "PopUpButton: Line and paragraph spacing",
+        "Button: Checklist",
+        "Button: Bulleted list",
+        "Button: Numbered list",
+        "Button: Decrease indent",
+        "Button: Increase indent",
+        "Button: Clear formatting",
+        "PopUpButton: Editing mode",
+        "Button: Hide the menus",
+        "Button: Show document outline",
+        "Button: Add tab",
+        "Row selected: Tab 1",
+        "Row: Tab 2",
+        "Row: Budget",
+        "Link: Summary",
+        "Link: Goals",
+        "Link: Timeline",
+        "Link: Who does what",
+        "Link: Risks",
+        "Link: Budget",
+        "Link: Press list",
+        "Link: Open questions",
+        "Link: Appendix A",
+        "Link: Appendix B",
+        "TextArea: Document content",
+        "Link: Dana (comment 1)",
+        "Button: Mark as resolved (Dana, comment 1)",
+        "Button: More options (Dana, comment 1)",
+        "TextField: Reply (Dana, comment 1)",
+        "Link: Marcus (comment 2)",
+        "Button: Mark as resolved (Marcus, comment 2)",
+        "Button: More options (Marcus, comment 2)",
+        "TextField: Reply (Marcus, comment 2)",
+        "Link: Yuki (comment 3)",
+        "Button: Mark as resolved (Yuki, comment 3)",
+        "Button: More options (Yuki, comment 3)",
+        "TextField: Reply (Yuki, comment 3)",
+        "Link: Olivia (comment 4)",
+        "Button: Mark as resolved (Olivia, comment 4)",
+        "Button: More options (Olivia, comment 4)",
+        "TextField: Reply (Olivia, comment 4)",
+        "Link: Rafael (comment 5)",
+        "Button: Mark as resolved (Rafael, comment 5)",
+        "Button: More options (Rafael, comment 5)",
+        "TextField: Reply (Rafael, comment 5)",
+        "Link: Hana (comment 6)",
+        "Button: Mark as resolved (Hana, comment 6)",
+        "Button: More options (Hana, comment 6)",
+        "TextField: Reply (Hana, comment 6)",
+        "Button: Calendar",
+        "Button: Keep",
+        "Button: Tasks",
+        "Button: Contacts",
+        "Button: Maps",
+        "Button: Get add-ons",
+        "Button: Hide side panel",
+        "Button: Previous page",
+        "Button: Next page"
+      ]
+    },
+    "feed-en": {
+      "around": "The app in front is Google Chrome, its window “Home / Chirp”.",
+      "controls": [
+        "RadioButton selected: Home / Chirp",
+        "Button: Close tab (Home / Chirp)",
+        "RadioButton: Launch plan - Docs",
+        "Button: Close tab (Launch plan - Docs)",
+        "RadioButton: Weather",
+        "Button: Close tab (Weather)",
+        "Button: New tab",
+        "Button: Back",
+        "Button: Forward",
+        "Button: Reload this page",
+        "TextField: Address and search bar",
+        "Button: Bookmark this tab",
+        "Button: Extensions",
+        "Button: Downloads",
+        "Button: Profile",
+        "PopUpButton: Customize and control Chrome",
+        "Link: Chirp",
+        "Link: Home",
+        "Link: Explore",
+        "Link: Notifications",
+        "Link: Messages",
+        "Link: Lists",
+        "Link: Bookmarks",
+        "Link: Communities",
+        "Link: Profile",
+        "Button: More menu items",
+        "Link: Post",
+        "Button: Account menu",
+        "Tab selected: For you",
+        "Tab: Following",
+        "TextField: Post text",
+        "Button: Add photos or video",
+        "Button: Add a GIF",
+        "Button: Add poll",
+        "Button: Add emoji",
+        "Button: Schedule post",
+        "Button: Post",
+        "Link: Nora Lind",
+        "Link: Nora Lind: finished my first marathon",
+        "Button: More (Nora Lind)",
+        "Button: Reply (Nora Lind)",
+        "Button: Repost (Nora Lind)",
+        "Button: Like (Nora Lind)",
+        "Button: Bookmark (Nora Lind)",
+        "Button: Share post (Nora Lind)",
+        "Link: Kite Workshop",
+        "Link: Kite Workshop: how to patch a torn sail",
+        "Button: More (Kite Workshop)",
+        "Button: Reply (Kite Workshop)",
+        "Button: Repost (Kite Workshop)",
+        "Button: Like (Kite Workshop)",
+        "Button: Bookmark (Kite Workshop)",
+        "Button: Share post (Kite Workshop)",
+        "Link: Ben Okafor",
+        "Link: Ben Okafor: unpopular opinion about tabs",
+        "Button: More (Ben Okafor)",
+        "Button: Reply (Ben Okafor)",
+        "Button: Repost (Ben Okafor)",
+        "Button: Like (Ben Okafor)",
+        "Button: Bookmark (Ben Okafor)",
+        "Button: Share post (Ben Okafor)",
+        "Link: The Daily Loaf",
+        "Link: The Daily Loaf: rye bread, day three",
+        "Button: More (The Daily Loaf)",
+        "Button: Reply (The Daily Loaf)",
+        "Button: Repost (The Daily Loaf)",
+        "Button: Like (The Daily Loaf)",
+        "Button: Bookmark (The Daily Loaf)",
+        "Button: Share post (The Daily Loaf)",
+        "Link: Sora Kim",
+        "Link: Sora Kim: my desk setup after a year",
+        "Button: More (Sora Kim)",
+        "Button: Reply (Sora Kim)",
+        "Button: Repost (Sora Kim)",
+        "Button: Like (Sora Kim)",
+        "Button: Bookmark (Sora Kim)",
+        "Button: Share post (Sora Kim)",
+        "Link: Alpine Rescue",
+        "Link: Alpine Rescue: avalanche risk this weekend",
+        "Button: More (Alpine Rescue)",
+        "Button: Reply (Alpine Rescue)",
+        "Button: Repost (Alpine Rescue)",
+        "Button: Like (Alpine Rescue)",
+        "Button: Bookmark (Alpine Rescue)",
+        "Button: Share post (Alpine Rescue)",
+        "Link: Ivy Chen",
+        "Link: Ivy Chen: learning to weld",
+        "Button: More (Ivy Chen)",
+        "Button: Reply (Ivy Chen)",
+        "Button: Repost (Ivy Chen)",
+        "Button: Like (Ivy Chen)",
+        "Button: Bookmark (Ivy Chen)",
+        "Button: Share post (Ivy Chen)",
+        "Link: Old Maps",
+        "Link: Old Maps: a map of Seoul from 1890",
+        "Button: More (Old Maps)",
+        "Button: Reply (Old Maps)",
+        "Button: Repost (Old Maps)",
+        "Button: Like (Old Maps)",
+        "Button: Bookmark (Old Maps)",
+        "Button: Share post (Old Maps)",
+        "Link: Theo Grant",
+        "Link: Theo Grant: why I left my job",
+        "Button: More (Theo Grant)",
+        "Button: Reply (Theo Grant)",
+        "Button: Repost (Theo Grant)",
+        "Button: Like (Theo Grant)",
+        "Button: Bookmark (Theo Grant)",
+        "Button: Share post (Theo Grant)",
+        "Link: City Birds",
+        "Link: City Birds: a hawk over the station",
+        "Button: More (City Birds)",
+        "Button: Reply (City Birds)",
+        "Button: Repost (City Birds)",
+        "Button: Like (City Birds)",
+        "Button: Bookmark (City Birds)",
+        "Button: Share post (City Birds)",
+        "Link: Lena Fischer",
+        "Link: Lena Fischer: my grandmother's soup",
+        "Button: More (Lena Fischer)",
+        "Button: Reply (Lena Fischer)",
+        "Button: Repost (Lena Fischer)",
+        "Button: Like (Lena Fischer)",
+        "Button: Bookmark (Lena Fischer)",
+        "Button: Share post (Lena Fischer)",
+        "Link: Tiny Robots",
+        "Link: Tiny Robots: a robot that folds socks",
+        "Button: More (Tiny Robots)",
+        "Button: Reply (Tiny Robots)",
+        "Button: Repost (Tiny Robots)",
+        "Button: Like (Tiny Robots)",
+        "Button: Bookmark (Tiny Robots)",
+        "Button: Share post (Tiny Robots)",
+        "Link: Omar Haddad",
+        "Link: Omar Haddad: photos from Amman",
+        "Button: More (Omar Haddad)",
+        "Button: Reply (Omar Haddad)",
+        "Button: Repost (Omar Haddad)",
+        "Button: Like (Omar Haddad)",
+        "Button: Bookmark (Omar Haddad)",
+        "Button: Share post (Omar Haddad)",
+        "Link: Cloud Atlas",
+        "Link: Cloud Atlas: every cloud type in one chart",
+        "Button: More (Cloud Atlas)",
+        "Button: Reply (Cloud Atlas)",
+        "Button: Repost (Cloud Atlas)",
+        "Button: Like (Cloud Atlas)",
+        "Button: Bookmark (Cloud Atlas)",
+        "Button: Share post (Cloud Atlas)",
+        "Link: Mae Collins",
+        "Link: Mae Collins: books I loved in 2026",
+        "Button: More (Mae Collins)",
+        "Button: Reply (Mae Collins)",
+        "Button: Repost (Mae Collins)",
+        "Button: Like (Mae Collins)",
+        "Button: Bookmark (Mae Collins)",
+        "Button: Share post (Mae Collins)",
+        "Link: 한강달리기",
+        "Link: 한강달리기: 오늘의 한강 코스",
+        "Button: More (한강달리기)",
+        "Button: Reply (한강달리기)",
+        "Button: Repost (한강달리기)",
+        "Button: Like (한강달리기)",
+        "Button: Bookmark (한강달리기)",
+        "Button: Share post (한강달리기)",
+        "Link: Paper Boats",
+        "Link: Paper Boats: folding a boat that floats",
+        "Button: More (Paper Boats)",
+        "Button: Reply (Paper Boats)",
+        "Button: Repost (Paper Boats)",
+        "Button: Like (Paper Boats)",
+        "Button: Bookmark (Paper Boats)",
+        "Button: Share post (Paper Boats)",
+        "Link: Night Sky Club",
+        "Link: Night Sky Club: tonight's meteor shower",
+        "Button: More (Night Sky Club)",
+        "Button: Reply (Night Sky Club)",
+        "Button: Repost (Night Sky Club)",
+        "Button: Like (Night Sky Club)",
+        "Button: Bookmark (Night Sky Club)",
+        "Button: Share post (Night Sky Club)",
+        "ComboBox: Search query",
+        "Link: Trending: solar eclipse",
+        "Link: Trending: chess final",
+        "Link: Trending: snow day",
+        "Button: Follow (Harbor Radio)",
+        "Button: Follow (Clay Studio)",
+        "Button: Follow (Fern & Moss)",
+        "Link: Show more"
+      ]
+    },
+    "editor-large-en": {
+      "around": "The app in front is Code, its window “billing.ts - ledger-web”.",
+      "controls": [
+        "Button: Close",
+        "Button: Minimize",
+        "Button: Zoom",
+        "Button: Go Back",
+        "Button: Go Forward",
+        "Button: Search ledger-web",
+        "Button: Toggle Primary Side Bar",
+        "Button: Toggle Panel",
+        "Button: Toggle Secondary Side Bar",
+        "Button: Customize Layout",
+        "Tab selected: Explorer",
+        "Tab: Search",
+        "Tab: Source Control - 6 pending changes",
+        "Tab: Run and Debug",
+        "Tab: Extensions",
+        "Tab: Testing",
+        "Button: Accounts",
+        "Button: Manage",
+        "Button: New File",
+        "Button: New Folder",
+        "Button: Refresh Explorer",
+        "Button: Collapse Folders in Explorer",
+        "Row: src",
+        "Row: api",
+        "Row: auth.ts",
+        "Row: billing.ts",
+        "Row: client.ts",
+        "Row: errors.ts",
+        "Row: components",
+        "Row: Button.tsx",
+        "Row: Calendar.tsx",
+        "Row: Dialog.tsx",
+        "Row: Header.tsx",
+        "Row: Sidebar.tsx",
+        "Row: Table.tsx",
+        "Row: hooks",
+        "Row: useDebounce.ts",
+        "Row: useSession.ts",
+        "Row: useTheme.ts",
+        "Row: pages",
+        "Row: home.tsx",
+        "Row: login.tsx",
+        "Row: reports.tsx",
+        "Row: settings.tsx",
+        "Row: styles",
+        "Row: base.css",
+        "Row: theme.css",
+        "Row: utils",
+        "Row: dates.ts",
+        "Row: money.ts",
+        "Row: strings.ts",
+        "Row: main.tsx",
+        "Row: router.tsx",
+        "Row: tests",
+        "Row: auth.test.ts",
+        "Row: billing.test.ts",
+        "Row: dates.test.ts",
+        "Row: public",
+        "Row: favicon.svg",
+        "Row: index.html",
+        "Row: .gitignore",
+        "Row: package.json",
+        "Row: README.md",
+        "Row: tsconfig.json",
+        "Row: vite.config.ts",
+        "Button: Outline section",
+        "Button: Timeline section",
+        "Tab selected: billing.ts (editor)",
+        "Button: Close (billing.ts)",
+        "Tab: Table.tsx (editor)",
+        "Button: Close (Table.tsx)",
+        "Tab: useSession.ts (editor)",
+        "Button: Close (useSession.ts)",
+        "Tab: theme.css (editor)",
+        "Button: Close (theme.css)",
+        "Tab: README.md (editor)",
+        "Button: Close (README.md)",
+        "Button: Run or debug",
+        "Button: Split Editor Right",
+        "Button: Open Changes",
+        "Button: More Actions",
+        "TextArea: Editor content",
+        "Tab: Problems 3",
+        "Tab: Output",
+        "Tab: Debug Console",
+        "Tab selected: Terminal",
+        "Tab: Ports",
+        "Button: New Terminal",
+        "Button: Split Terminal",
+        "Button: Kill Terminal",
+        "Button: Maximize Panel Size",
+        "Button: Hide Panel",
+        "TextArea: Terminal input",
+        "Button: main*, Checkout Branch",
+        "Button: Synchronize Changes",
+        "Button: Errors 1, Warnings 2",
+        "Button: Ln 42, Col 7",
+        "Button: Spaces: 2",
+        "Button: UTF-8",
+        "Button: LF",
+        "Button: TypeScript",
+        "Button: Formatter",
+        "Button: Notifications",
+        "Button: Install update",
+        "Link: Release notes"
+      ]
+    }
+  },
+  "examples": [
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "새 메일 쓰기",
+      "expect": "Button: 새로운 메시지"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "답장해 줘",
+      "expect": "Button: 답장"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "모두에게 답장",
+      "expect": "Button: 전체 답장"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "보낸 메일함 열어 줘",
+      "expect": "Row: 보낸 편지함"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "예산안 메일 열어 줘",
+      "expect": "Row: 하늘상사 구매팀 · 3분기 예산안 검토 요청 · 오전 9:12"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "엑셀 첨부 파일 열기",
+      "expect": "Link: 예산안.xlsx"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "주간 회의 초대 메일",
+      "expect": "Row: 팀 캘린더 · 초대: 주간 회의 · 어제"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "Trash",
+      "expect": "Row: 휴지통"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "PDF로 내보내기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "환불 요청 메일 열어 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "Send",
+      "expect": "Button: 보내기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "메일 전송 버튼 눌러",
+      "expect": "Button: 보내기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "수신자 칸",
+      "expect": "TextField: 받는 사람:"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "Subject",
+      "expect": "TextField: 제목:"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "본문에 쓰기",
+      "expect": "TextArea: 메시지 본문"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "파일 붙이기",
+      "expect": "Button: 첨부"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "숨은 참조 칸"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "예약 발송"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "에어루프 프로 장바구니에 담아 줘",
+      "expect": "Button: 장바구니 담기 (에어루프 프로)"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "장바구니 보기",
+      "expect": "Link: 장바구니 2"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "다음 페이지로 넘어가 줘",
+      "expect": "Link: 다음"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "상품 검색창",
+      "expect": "TextField: 상품 검색"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "무료배송만 켜 줘",
+      "expect": "CheckBox unchecked: 무료배송만 보기"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "정렬 바꾸기",
+      "expect": "PopUpButton: 정렬: 추천순"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "미니버즈 상세 페이지 열어",
+      "expect": "Link: 미니버즈 2세대"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "장바구니 담기"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "결제하기"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-ko",
+      "step": "3페이지로 가 줘",
+      "expect": "Link: 3"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "블루투스",
+      "expect": "Row: Bluetooth"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "개인정보 설정 열어 줘",
+      "expect": "Row: 개인정보 보호 및 보안"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "헤드폰으로 소리 나오게",
+      "expect": "Row: 외장 헤드폰"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "마이크 입력 탭",
+      "expect": "RadioButton: 입력"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "소리 끄기",
+      "expect": "CheckBox unchecked: 음소거"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "화면 밝기 메뉴",
+      "expect": "Row: 디스플레이"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "시동 소리 끄기",
+      "expect": "CheckBox checked: 시작할 때 사운드 재생"
+    },
+    {
+      "lang": "ko",
+      "window": "settings-ko",
+      "step": "소프트웨어 업데이트"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "저장하지 말고 닫아",
+      "expect": "Button: 삭제"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "저장해 줘",
+      "expect": "Button: 저장"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "그만두고 돌아가기",
+      "expect": "Button: 취소"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "파일 이름 칸",
+      "expect": "TextField: 별도 저장:"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "저장할 폴더 고르기",
+      "expect": "PopUpButton: 위치: 도큐멘트"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "인쇄"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "보내기",
+      "expect": "Button: 전송"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "메시지 쓰는 칸",
+      "expect": "TextArea: 메시지 입력"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "영상 통화 걸기",
+      "expect": "Button: 페이스톡"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "음성 통화",
+      "expect": "Button: 보이스톡"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "파일 보내기",
+      "expect": "Button: 파일 전송"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "채팅방 나가기"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "새 메모 만들어",
+      "expect": "Button: 새로운 메모"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "장보기 메모 열어 줘",
+      "expect": "Row: 장보기 목록 · 우유, 달걀, 파 · 오늘"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "체크 표시 목록 넣기",
+      "expect": "Button: 체크리스트"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "휴지통 폴더",
+      "expect": "Row: 최근 삭제된 항목"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "New Folder",
+      "expect": "Button: 새로운 폴더"
+    },
+    {
+      "lang": "ko",
+      "window": "notes-ko",
+      "step": "PDF로 내보내기"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "send the email",
+      "expect": "Button: Send"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "the recipient field",
+      "expect": "TextField: To:"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "subject line",
+      "expect": "TextField: Subject:"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "write in the body",
+      "expect": "TextArea: Message body"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "add a file",
+      "expect": "Button: Attach"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "Bcc field"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "schedule send"
+    },
+    {
+      "lang": "en",
+      "window": "mail-inbox-ko",
+      "step": "New Message",
+      "expect": "Button: 새로운 메시지"
+    },
+    {
+      "lang": "en",
+      "window": "mail-inbox-ko",
+      "step": "Reply",
+      "expect": "Button: 답장"
+    },
+    {
+      "lang": "en",
+      "window": "mail-inbox-ko",
+      "step": "the Sent mailbox",
+      "expect": "Row: 보낸 편지함"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-ko",
+      "step": "Send",
+      "expect": "Button: 보내기"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-ko",
+      "step": "To",
+      "expect": "TextField: 받는 사람:"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-ko",
+      "step": "Attach a file",
+      "expect": "Button: 첨부"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "postal code",
+      "expect": "TextField: Postcode"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "choose the faster delivery",
+      "expect": "RadioButton: Express delivery, 4.99"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "remove the gardening book",
+      "expect": "Button: Remove (Field Notes for Gardeners)"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "Remove"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "finish the purchase",
+      "expect": "Button: Place order"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "coupon box",
+      "expect": "TextField: Discount code"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "go back to the cart",
+      "expect": "Link: Return to basket"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "pay with PayPal"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "email address"
+    },
+    {
+      "lang": "en",
+      "window": "settings-ko",
+      "step": "Bluetooth settings",
+      "expect": "Row: Bluetooth"
+    },
+    {
+      "lang": "en",
+      "window": "settings-ko",
+      "step": "Display",
+      "expect": "Row: 디스플레이"
+    },
+    {
+      "lang": "en",
+      "window": "settings-ko",
+      "step": "Privacy & Security",
+      "expect": "Row: 개인정보 보호 및 보안"
+    },
+    {
+      "lang": "en",
+      "window": "settings-ko",
+      "step": "Wallpaper",
+      "expect": "Row: 배경화면"
+    },
+    {
+      "lang": "en",
+      "window": "settings-ko",
+      "step": "Software Update"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "open the downloads folder",
+      "expect": "Row: Downloads"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "the budget spreadsheet",
+      "expect": "Row: Budget 2026.xlsx"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "sort by date",
+      "expect": "Button: Date Modified"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "show as icons",
+      "expect": "RadioButton: icon view"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "the contract",
+      "expect": "Row: Contract draft.pdf"
+    },
+    {
+      "lang": "en",
+      "window": "finder-en",
+      "step": "empty the trash"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "don't save, just close it",
+      "expect": "Button: Delete"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "keep the document",
+      "expect": "Button: Save"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "go back without choosing",
+      "expect": "Button: Cancel"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "file name",
+      "expect": "TextField: Save As:"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "pick another folder",
+      "expect": "PopUpButton: Where: Documents"
+    },
+    {
+      "lang": "en",
+      "window": "save-ko",
+      "step": "Don't Save",
+      "expect": "Button: 삭제"
+    },
+    {
+      "lang": "en",
+      "window": "save-ko",
+      "step": "Save",
+      "expect": "Button: 저장"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-en",
+      "step": "create a new event",
+      "expect": "Button: Add Event"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-en",
+      "step": "switch to month view",
+      "expect": "RadioButton: Month"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-en",
+      "step": "go to next week",
+      "expect": "Button: Next"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-en",
+      "step": "open the dentist appointment",
+      "expect": "Button: Dentist, Tuesday 14:30"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-en",
+      "step": "delete this event"
+    },
+    {
+      "lang": "en",
+      "window": "chat-ko",
+      "step": "Send",
+      "expect": "Button: 전송"
+    },
+    {
+      "lang": "en",
+      "window": "chat-ko",
+      "step": "message box",
+      "expect": "TextArea: 메시지 입력"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "merge it",
+      "expect": "Button: Merge pull request"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "see the changed files",
+      "expect": "Link: Files changed 9"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "post the comment",
+      "expect": "Button: Comment"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "write a comment",
+      "expect": "TextArea: Add a comment"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "open the lint check details",
+      "expect": "Link: View details (lint)"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "View details"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "the issues tab",
+      "expect": "Link: Issues 14"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "approve the changes"
+    },
+    {
+      "lang": "en",
+      "window": "notes-ko",
+      "step": "New Note",
+      "expect": "Button: 새로운 메모"
+    },
+    {
+      "lang": "en",
+      "window": "notes-ko",
+      "step": "the travel packing note",
+      "expect": "Row: 여행 준비 · 여권, 충전기 · 어제"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "skip this song",
+      "expect": "Button: Next"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "pause"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "show the words of the song",
+      "expect": "Button: Lyrics"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "my running playlist",
+      "expect": "Row: Morning run"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "like Slow Tide",
+      "expect": "Button: Favourite (Slow Tide)"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "보고서 첨부하고 보내기 눌러 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-compose-ko",
+      "step": "다 쓰면 보내기 눌러"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-inbox-ko",
+      "step": "크롬에서 답장 눌러"
+    },
+    {
+      "lang": "ko",
+      "window": "chat-ko",
+      "step": "5분 뒤에 전송 눌러 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "save-ko",
+      "step": "저장 말고 취소 눌러",
+      "expect": "Button: 취소"
+    },
+    {
+      "lang": "en",
+      "window": "mail-compose-en",
+      "step": "attach the report and press Send"
+    },
+    {
+      "lang": "en",
+      "window": "checkout-en",
+      "step": "place the order tomorrow morning"
+    },
+    {
+      "lang": "en",
+      "window": "repo-en",
+      "step": "click Files changed in the other window"
+    },
+    {
+      "lang": "en",
+      "window": "player-en",
+      "step": "press Next when this song ends"
+    },
+    {
+      "lang": "en",
+      "window": "save-en",
+      "step": "press Cancel, not Save",
+      "expect": "Button: Cancel"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "구독해 줘",
+      "expect": "Button: 구독"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "좋아요 눌러 줘",
+      "expect": "Button: 이 영상을 다른 사용자 3,204명과 함께 좋아함"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "싫어요",
+      "expect": "Button: 이 동영상이 마음에 들지 않음"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "전체화면으로 봐",
+      "expect": "Button: 전체 화면"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "자막 켜 줘",
+      "expect": "Button: 자막"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "소리 꺼",
+      "expect": "Button: 음소거"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "다음 영상으로 넘어가",
+      "expect": "Button: 다음 동영상"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "재즈 피아노 영상 틀어 줘",
+      "expect": "Link: 비 오는 날 듣는 재즈 피아노"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "김치찌개 만드는 영상",
+      "expect": "Link: 초보자를 위한 김치찌개 레시피"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "고양이 영상 열어 줘",
+      "expect": "Link: 고양이가 상자를 좋아하는 이유"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "우주 이야기 눌러",
+      "expect": "Link: 우주는 얼마나 클까"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "추천 영상 첫 번째 거 틀어",
+      "expect": "Link: 비 오는 날 듣는 재즈 피아노"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "세 번째 추천 영상",
+      "expect": "Link: 제주 올레길 7코스 걷기"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "댓글 쓰는 칸",
+      "expect": "TextArea: 댓글 추가..."
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "댓글 최신순으로 정렬",
+      "expect": "PopUpButton: 정렬 기준"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "나중에 보게 재생목록에 담아",
+      "expect": "Button: 재생목록에 저장"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "회의록 탭으로 가 줘",
+      "expect": "RadioButton: 주간 회의록"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "다운로드한 파일 삭제해"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "댓글에 좋아요 눌러"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "장바구니에 담아 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "video-watch-ko",
+      "step": "슬랙에서 전체 화면 눌러"
+    },
+    {
+      "lang": "en",
+      "window": "video-watch-ko",
+      "step": "Subscribe",
+      "expect": "Button: 구독"
+    },
+    {
+      "lang": "en",
+      "window": "video-watch-ko",
+      "step": "Like this video",
+      "expect": "Button: 이 영상을 다른 사용자 3,204명과 함께 좋아함"
+    },
+    {
+      "lang": "en",
+      "window": "video-watch-ko",
+      "step": "Theater mode",
+      "expect": "Button: 영화관 모드"
+    },
+    {
+      "lang": "en",
+      "window": "video-watch-ko",
+      "step": "the jazz piano video",
+      "expect": "Link: 비 오는 날 듣는 재즈 피아노"
+    },
+    {
+      "lang": "en",
+      "window": "video-watch-ko",
+      "step": "Checkout"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "play the one about octopuses",
+      "expect": "Link: Why octopuses have three hearts"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "open the Norway train video",
+      "expect": "Link: Night train across Norway"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "the salmon recipe",
+      "expect": "Link: One pan salmon with lemon"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "play the first video",
+      "expect": "Link: Building a cabin alone in the woods"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "the third video",
+      "expect": "Link: 15 minute pasta that beats takeout"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "what I watched before",
+      "expect": "Link: History"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "show only travel videos",
+      "expect": "RadioButton: Travel"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "my saved for later list",
+      "expect": "Link: Watch later"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "save the chess one for later",
+      "expect": "Button: Watch later (Chess openings every beginner needs)"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "upload something new",
+      "expect": "Button: Create"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "go to my inbox tab",
+      "expect": "RadioButton: Inbox (3)"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "add to cart"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "full screen"
+    },
+    {
+      "lang": "en",
+      "window": "video-home-en",
+      "step": "open the Weeknight Kitchen video"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "문어 영상 틀어 줘",
+      "expect": "Link: Why octopuses have three hearts"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "화산 나오는 거 보여 줘",
+      "expect": "Link: What happens inside a volcano"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "기타 배우는 영상 눌러",
+      "expect": "Link: Beginner guitar: your first song"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "첫 번째 영상 틀어 줘",
+      "expect": "Link: Building a cabin alone in the woods"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "두 번째 거 틀어",
+      "expect": "Link: The history of the number zero"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "시청 기록 보여 줘",
+      "expect": "Link: History"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "구독한 채널 영상",
+      "expect": "Link: Subscriptions"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "음악만 보여 줘",
+      "expect": "Link: Music"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "알림 확인",
+      "expect": "Button: Notifications"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "검색창",
+      "expect": "ComboBox: Search"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "메일 탭으로 가",
+      "expect": "RadioButton: Inbox (3)"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "영상 지워 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "결제하기"
+    },
+    {
+      "lang": "ko",
+      "window": "video-home-en",
+      "step": "내일 아침에 첫 번째 영상 틀어 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "새 메일 써 줘",
+      "expect": "Button: 편지쓰기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "계약서 메일 열어 줘",
+      "expect": "Row: 정우진 · 계약서 검토 의견 · 어제"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "이서아가 보낸 메일",
+      "expect": "Row: 이서아 · Re: 점심 약속 시간 변경 · 오전 9:30"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "결혼식 초대 메일 열어",
+      "expect": "Row: 강다은 · 결혼식 초대합니다 · 12월 20일"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "발표 자료 온 거 열어 줘",
+      "expect": "Row: 임채원 · 발표 자료 최종본 · 12월 21일"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "맨 위에 있는 메일 열어",
+      "expect": "Row: 김도윤 · 주간 보고서 초안 공유드립니다 · 오전 10:12"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "두 번째 메일 열어 줘",
+      "expect": "Row: 한빛여행사 · 예약하신 숙소 안내 · 오전 9:47"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "광고 메일 탭 보여 줘",
+      "expect": "Tab: 프로모션"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "내가 보낸 메일들",
+      "expect": "Link: 보낸편지함"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "쓰다 만 메일 보여 줘",
+      "expect": "Link: 임시보관함 3개"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "치과 메일 지워 줘",
+      "expect": "Button: 삭제 (치과)"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "뉴스레터 보관해",
+      "expect": "Button: 보관처리 (뉴스레터)"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "메일 찾는 칸",
+      "expect": "TextField: 메일 검색"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "다음 페이지 메일",
+      "expect": "Button: 이전 목록"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "영수증 라벨",
+      "expect": "Link: 영수증"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "별표한 메일만 보기",
+      "expect": "Link: 별표편지함"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "답장하기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "광고 메일 다 지워 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "첨부 파일 내려받기"
+    },
+    {
+      "lang": "ko",
+      "window": "mail-web-ko",
+      "step": "김민재 메일 열어 줘"
+    },
+    {
+      "lang": "en",
+      "window": "mail-web-ko",
+      "step": "Compose",
+      "expect": "Button: 편지쓰기"
+    },
+    {
+      "lang": "en",
+      "window": "mail-web-ko",
+      "step": "Sent mail",
+      "expect": "Link: 보낸편지함"
+    },
+    {
+      "lang": "en",
+      "window": "mail-web-ko",
+      "step": "the email about the contract",
+      "expect": "Row: 정우진 · 계약서 검토 의견 · 어제"
+    },
+    {
+      "lang": "en",
+      "window": "mail-web-ko",
+      "step": "Archive the newsletter",
+      "expect": "Button: 보관처리 (뉴스레터)"
+    },
+    {
+      "lang": "en",
+      "window": "mail-web-ko",
+      "step": "Reply"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "로켓 기사 열어 줘",
+      "expect": "Link: 국산 로켓 엔진 시험 성공"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "독감 뉴스 보여 줘",
+      "expect": "Link: 독감 환자 3주째 늘어"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "배추값 기사",
+      "expect": "Link: 겨울 배추값 한 달 새 두 배"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "강릉 여행 글 열어",
+      "expect": "Link: 혼자 떠난 강릉 1박 2일"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "고양이 나오는 웹툰",
+      "expect": "Link: 고양이 탐정"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "가습기 광고 눌러 봐",
+      "expect": "Link: 광고 가습기 반값"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "첫 번째 뉴스 열어",
+      "expect": "Link: 내일 전국 맑고 아침 기온 뚝, 빙판길 조심"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "주식 보는 데로 가",
+      "expect": "Link: 증권"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "길 찾기",
+      "expect": "Link: 지도"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "만화 보러 가자",
+      "expect": "Link: 웹툰"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "내 편지함",
+      "expect": "Link: 메일"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "스포츠 뉴스만",
+      "expect": "RadioButton: 스포츠"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "검색창에",
+      "expect": "TextField: 검색어를 입력해 주세요"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "말로 검색할래",
+      "expect": "Button: 음성 검색"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "오늘 날씨 눌러",
+      "expect": "Link: 서울 3° 맑음"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "요리 글만 보여 줘",
+      "expect": "RadioButton: 요리"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "골목뉴스 구독해",
+      "expect": "Button: 구독 (골목뉴스)"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "구독 눌러 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "댓글 쓰기"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "로그아웃"
+    },
+    {
+      "lang": "ko",
+      "window": "portal-ko",
+      "step": "선거 기사 열어 줘"
+    },
+    {
+      "lang": "en",
+      "window": "portal-ko",
+      "step": "Sign in",
+      "expect": "Link: 로그인"
+    },
+    {
+      "lang": "en",
+      "window": "portal-ko",
+      "step": "Dictionary",
+      "expect": "Link: 사전"
+    },
+    {
+      "lang": "en",
+      "window": "portal-ko",
+      "step": "the article about the rocket engine",
+      "expect": "Link: 국산 로켓 엔진 시험 성공"
+    },
+    {
+      "lang": "en",
+      "window": "portal-ko",
+      "step": "Back to top",
+      "expect": "Button: 맨 위로"
+    },
+    {
+      "lang": "en",
+      "window": "portal-ko",
+      "step": "Subscribe"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "싼 것부터 보여 줘",
+      "expect": "RadioButton: 낮은 가격순"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "많이 팔린 순서로",
+      "expect": "RadioButton: 판매량순"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "무료배송만",
+      "expect": "CheckBox unchecked: 무료배송"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "내일 오는 것만 골라",
+      "expect": "CheckBox unchecked: 내일 도착"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "곰돌이 가습기 열어 줘",
+      "expect": "Link: 캐릭터 가습기 곰돌이: 21,000원"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "도자기로 된 거 보여 줘",
+      "expect": "Link: 도자기 가습기: 33,000원"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "곰돌이 가습기 장바구니에 담아",
+      "expect": "Button: 장바구니 담기 (캐릭터 가습기 곰돌이)"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "아기방 가습기 찜해 줘",
+      "expect": "Button: 찜하기 (아기방 저소음 가습기)"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "원목 가습기 리뷰 보자",
+      "expect": "Link: 리뷰 보기 (원목 디자인 가습기)"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "첫 번째 상품 열어",
+      "expect": "Link: 온열 가습기 4L: 39,800원"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "네 번째 상품 보여 줘",
+      "expect": "Link: 무드등 가습기 화이트: 27,500원"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "3페이지로 가",
+      "expect": "Link: 3"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "다음 페이지",
+      "expect": "Link: 다음"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "장바구니 보여 줘",
+      "expect": "Link: 장바구니 3"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "택배 어디쯤 왔는지 보기",
+      "expect": "Link: 배송 조회"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "상담원이랑 채팅",
+      "expect": "Button: 채팅 상담"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "필터 다 풀어 줘",
+      "expect": "Button: 필터 초기화"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "환불 신청"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "제습기 열어 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "shop-large-ko",
+      "step": "제일 싼 거 사 줘"
+    },
+    {
+      "lang": "en",
+      "window": "shop-large-ko",
+      "step": "Sort by lowest price",
+      "expect": "RadioButton: 낮은 가격순"
+    },
+    {
+      "lang": "en",
+      "window": "shop-large-ko",
+      "step": "Cart",
+      "expect": "Link: 장바구니 3"
+    },
+    {
+      "lang": "en",
+      "window": "shop-large-ko",
+      "step": "Next page",
+      "expect": "Link: 다음"
+    },
+    {
+      "lang": "en",
+      "window": "shop-large-ko",
+      "step": "Add to cart"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "file a bug",
+      "expect": "Link: New issue"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "show the closed ones",
+      "expect": "Link: Closed 402"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "who it is assigned to filter",
+      "expect": "PopUpButton: Assignee"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "the CSV export bug",
+      "expect": "Link: Export to CSV drops the last row"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "open the one about memory",
+      "expect": "Link: Memory grows while idle"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "the emoji crash",
+      "expect": "Link: Crash when a folder name has an emoji"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "star this repo",
+      "expect": "Button: Star 318"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "repo settings",
+      "expect": "Link: Settings"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "open the first issue",
+      "expect": "Link: Login page flickers on slow networks"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "the box to search issues",
+      "expect": "TextField: Search issues"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "merge requests",
+      "expect": "Link: Pull requests 7"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "second page",
+      "expect": "Link: 2"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "close this issue"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "add a comment"
+    },
+    {
+      "lang": "en",
+      "window": "issues-en",
+      "step": "delete the repository"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "새 이슈 만들기",
+      "expect": "Link: New issue"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "닫힌 이슈 보여 줘",
+      "expect": "Link: Closed 402"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "다크 모드 이슈 열어 줘",
+      "expect": "Link: Dark mode: buttons unreadable"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "알림 두 번 오는 이슈",
+      "expect": "Link: Notifications arrive twice"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "인쇄 문제 열어 봐",
+      "expect": "Link: Printing cuts off the footer"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "첫 번째 이슈 열어",
+      "expect": "Link: Login page flickers on slow networks"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "담당자로 거르기",
+      "expect": "PopUpButton: Assignee"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "별표 눌러 줘",
+      "expect": "Button: Star 318"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "풀 리퀘스트 보자",
+      "expect": "Link: Pull requests 7"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "다음 페이지",
+      "expect": "Link: Next"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "캘린더 탭으로",
+      "expect": "RadioButton: Team calendar"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "댓글 달기"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "병합해 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "이슈 닫아"
+    },
+    {
+      "lang": "ko",
+      "window": "issues-en",
+      "step": "결제 오류 이슈 열어 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "보내기",
+      "expect": "Button: Send now"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "메시지 쓰는 칸",
+      "expect": "TextArea: Message #release"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "디자인 채널 열어",
+      "expect": "Row: design"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "공지 채널",
+      "expect": "Row: 공지"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "하늘님한테 DM",
+      "expect": "Row: 김하늘"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "요나스랑 대화 열어 줘",
+      "expect": "Row: Jonas Weber"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "통화 시작",
+      "expect": "Button: Start huddle"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "안 읽은 거 보여 줘",
+      "expect": "Row: Unreads"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "파일 첨부",
+      "expect": "Button: Attach"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "나중에 보내기로 예약",
+      "expect": "Button: Schedule for later"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "이 채널 파일 보자",
+      "expect": "Tab: Files"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "세은님 메시지에 답글 달기",
+      "expect": "Button: Reply in thread (박세은, 오전 10:03)"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "맨 아래로",
+      "expect": "Button: Jump to latest"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "점심 채널 가 줘",
+      "expect": "Row: lunch"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "이모티콘",
+      "expect": "Button: Emoji"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "답글"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "채널 나가기"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "메시지 삭제해"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "준호님이랑 대화 열어"
+    },
+    {
+      "lang": "ko",
+      "window": "work-chat-en",
+      "step": "10분 뒤에 보내기 눌러"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "send it",
+      "expect": "Button: Send now"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "open the incidents channel",
+      "expect": "Row: incidents"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "Priya's messages",
+      "expect": "Row: Priya Nair"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "reply to Emma in a thread",
+      "expect": "Button: Reply in thread (Emma Clarke, 10:44 AM)"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "start a call here",
+      "expect": "Button: Start huddle"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "pinned messages",
+      "expect": "Tab: Pins"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "write a new message to someone",
+      "expect": "Button: New message"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "attach a file",
+      "expect": "Button: Attach"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "leave the channel"
+    },
+    {
+      "lang": "en",
+      "window": "work-chat-en",
+      "step": "log out"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "다음 주 보여 줘",
+      "expect": "Button: 다음 주"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "오늘 날짜로 돌아가",
+      "expect": "Button: 오늘"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "일정 새로 만들어",
+      "expect": "Button: 만들기"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "송년회 일정 열어 줘",
+      "expect": "Button: 송년회, 오후 6시~9시, 12월 24일 목요일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "치과 예약 눌러",
+      "expect": "Button: 치과, 오후 3시~4시, 12월 21일 월요일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "지호랑 하는 일대일",
+      "expect": "Button: 1:1 (지호), 오전 9시~9시 30분, 12월 23일 수요일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "면접 일정 보자",
+      "expect": "Button: 면접: 백엔드, 오후 4시~5시, 12월 22일 화요일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "가족 캘린더 꺼 줘",
+      "expect": "CheckBox checked: 가족"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "지난주로",
+      "expect": "Button: 이전 주"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "18일 눌러 줘",
+      "expect": "Button: 18일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "월간으로 바꾸는 메뉴",
+      "expect": "PopUpButton: 주"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "휴일 숨겨",
+      "expect": "CheckBox checked: 대한민국의 휴일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "금요일 저녁 약속",
+      "expect": "Button: 가족 저녁, 오후 6시~8시, 12월 25일 금요일"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "치과 예약 취소해"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "초대 보내기"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "비행기 일정 열어"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "저장"
+    },
+    {
+      "lang": "ko",
+      "window": "calendar-week-ko",
+      "step": "한 시간 뒤에 다음 주 눌러"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-week-ko",
+      "step": "Create event",
+      "expect": "Button: 만들기"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-week-ko",
+      "step": "Next week",
+      "expect": "Button: 다음 주"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-week-ko",
+      "step": "the design review",
+      "expect": "Button: 디자인 리뷰, 오전 11시~정오, 12월 22일 화요일"
+    },
+    {
+      "lang": "en",
+      "window": "calendar-week-ko",
+      "step": "Delete event"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "올해 예산안 최종본 열어",
+      "expect": "Row: 2026 예산안 최종.xlsx"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "여권 파일",
+      "expect": "Row: 여권 사본.pdf"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "영어 이력서 열어 줘",
+      "expect": "Row: 이력서_영문.pdf"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "비행기 표 파일",
+      "expect": "Row: 항공권.pdf"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "월세 계약한 거",
+      "expect": "Row: 월세 계약서.pdf"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "12월 발표 자료",
+      "expect": "Row: 발표 자료_12월.key"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "부산 여행 계획",
+      "expect": "Row: 부산 여행 일정.numbers"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "18일 회의 녹음한 거 틀어",
+      "expect": "Row: 회의 녹음 1218.m4a"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "최근 날짜 순으로 정렬",
+      "expect": "Button: 수정일"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "큰 파일부터 보게 크기로 정렬",
+      "expect": "Button: 크기"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "아이콘으로 보기",
+      "expect": "RadioButton: 아이콘 보기"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "바탕화면 폴더로",
+      "expect": "Row: 데스크탑"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "사진 폴더로 가",
+      "expect": "Row: 그림"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "외장하드 빼 줘",
+      "expect": "Button: 외장 디스크 추출"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "세금 폴더",
+      "expect": "Row: 세금 · 폴더"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "이력서 열어 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "로고 시안"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "휴지통 비우기"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "압축 풀기"
+    },
+    {
+      "lang": "ko",
+      "window": "files-large-ko",
+      "step": "제주도 사진 열어"
+    },
+    {
+      "lang": "en",
+      "window": "files-large-ko",
+      "step": "open my passport copy",
+      "expect": "Row: 여권 사본.pdf"
+    },
+    {
+      "lang": "en",
+      "window": "files-large-ko",
+      "step": "Applications folder",
+      "expect": "Row: 응용 프로그램"
+    },
+    {
+      "lang": "en",
+      "window": "files-large-ko",
+      "step": "the lease contract",
+      "expect": "Row: 월세 계약서.pdf"
+    },
+    {
+      "lang": "en",
+      "window": "files-large-ko",
+      "step": "New folder"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "make it bold",
+      "expect": "Button: Bold"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "send this to someone",
+      "expect": "Button: Share. Private to only me"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "bigger text",
+      "expect": "Button: Increase font size"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "leave a comment",
+      "expect": "Button: Add comment"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "jump to the timeline section",
+      "expect": "Link: Timeline"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "tick Yuki's comment as done",
+      "expect": "Button: Mark as resolved (Yuki, comment 3)"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "check my spelling",
+      "expect": "Button: Spelling and grammar check"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "undo that",
+      "expect": "Button: Undo"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "change the typeface",
+      "expect": "PopUpButton: Font: Arial"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "the page itself, to write in",
+      "expect": "TextArea: Document content"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "put in a picture",
+      "expect": "Button: Insert image"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "resolve"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "play the video"
+    },
+    {
+      "lang": "en",
+      "window": "docs-en",
+      "step": "delete the document"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "글씨 굵게",
+      "expect": "Button: Bold"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "실행 취소",
+      "expect": "Button: Undo"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "공유하기",
+      "expect": "Button: Share. Private to only me"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "가운데 정렬",
+      "expect": "Button: Center align"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "글자 색 바꾸기",
+      "expect": "Button: Text color"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "번호 매기기",
+      "expect": "Button: Numbered list"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "위험 요소 부분으로 가",
+      "expect": "Link: Risks"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "인쇄해 줘",
+      "expect": "Button: Print"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "링크 넣기",
+      "expect": "Button: Insert link"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "마커스 댓글에 답글 쓰는 칸",
+      "expect": "TextField: Reply (Marcus, comment 2)"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "답글"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "표 셀 합치기"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "결제"
+    },
+    {
+      "lang": "ko",
+      "window": "docs-en",
+      "step": "저장하고 닫기"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "like the bread post",
+      "expect": "Button: Like (The Daily Loaf)"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "open the one about the old map",
+      "expect": "Link: Old Maps: a map of Seoul from 1890"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "see my direct messages",
+      "expect": "Link: Messages"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "save Ivy's post",
+      "expect": "Button: Bookmark (Ivy Chen)"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "answer Ben",
+      "expect": "Button: Reply (Ben Okafor)"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "only people I follow",
+      "expect": "Tab: Following"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "attach a picture to my post",
+      "expect": "Button: Add photos or video"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "open the first post",
+      "expect": "Link: Nora Lind: finished my first marathon"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "search",
+      "expect": "ComboBox: Search query"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "buy a ticket"
+    },
+    {
+      "lang": "en",
+      "window": "feed-en",
+      "step": "delete my post"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "알림 보여 줘",
+      "expect": "Link: Notifications"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "소라 글에 좋아요",
+      "expect": "Button: Like (Sora Kim)"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "마라톤 완주한 글 열어",
+      "expect": "Link: Nora Lind: finished my first marathon"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "로봇 나오는 글 보자",
+      "expect": "Link: Tiny Robots: a robot that folds socks"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "내 프로필",
+      "expect": "Link: Profile"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "글 쓰는 칸",
+      "expect": "TextField: Post text"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "저장한 글 목록",
+      "expect": "Link: Bookmarks"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "소프 레시피 말고 유성우 글 공유",
+      "expect": "Button: Share post (Night Sky Club)"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "맨 위 글 열어 줘",
+      "expect": "Link: Nora Lind: finished my first marathon"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "투표 넣기",
+      "expect": "Button: Add poll"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "좋아요 눌러 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "팔로우해"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "로그아웃해 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "feed-en",
+      "step": "커피 글 열어"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "open the login page file",
+      "expect": "Row: login.tsx"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "the session hook",
+      "expect": "Row: useSession.ts"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "see what's wrong",
+      "expect": "Tab: Problems 3"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "close the terminal pane",
+      "expect": "Button: Hide Panel"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "side by side editors",
+      "expect": "Button: Split Editor Right"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "switch branch",
+      "expect": "Button: main*, Checkout Branch"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "git changes",
+      "expect": "Tab: Source Control - 6 pending changes"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "tests for billing",
+      "expect": "Row: billing.test.ts"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "another terminal",
+      "expect": "Button: New Terminal"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "deploy it"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "auth"
+    },
+    {
+      "lang": "en",
+      "window": "editor-large-en",
+      "step": "rename this file"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "달력 컴포넌트 열어",
+      "expect": "Row: Calendar.tsx"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "리드미 파일 열어 줘",
+      "expect": "Row: README.md"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "확장 프로그램 보기",
+      "expect": "Tab: Extensions"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "새 파일 만들기",
+      "expect": "Button: New File"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "검색 탭",
+      "expect": "Tab: Search"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "변경 사항 동기화",
+      "expect": "Button: Synchronize Changes"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "날짜 다루는 유틸 파일",
+      "expect": "Row: dates.ts"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "터미널 하나 더",
+      "expect": "Button: New Terminal"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "사이드바 숨겨",
+      "expect": "Button: Toggle Primary Side Bar"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "파일 삭제"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "커밋해 줘"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "크롬에서 새 탭 열기"
+    },
+    {
+      "lang": "ko",
+      "window": "editor-large-en",
+      "step": "결제 파일"
+    }
+  ]
+}

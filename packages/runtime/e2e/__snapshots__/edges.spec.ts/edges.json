@@ -1,0 +1,516 @@
+{
+  "tag": "div",
+  "id": "desk",
+  "class": "desk",
+  "box": [
+    0,
+    0,
+    1280,
+    800
+  ],
+  "style": {
+    "display": "grid",
+    "background-color": "rgb(20, 19, 17)",
+    "color": "rgb(243, 241, 236)",
+    "border-top-color": "rgb(243, 241, 236)",
+    "opacity": "1"
+  },
+  "children": [
+    {
+      "tag": "aside",
+      "class": "desk-edge desk-edge--left",
+      "box": [
+        0,
+        0,
+        240,
+        772
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(243, 241, 236)",
+        "border-top-color": "rgb(243, 241, 236)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "section",
+          "class": "desk-surface desk-surface--edge",
+          "data-surface": "endue.sidebar",
+          "tabindex": "-1",
+          "box": [
+            12,
+            12,
+            228,
+            748
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Apps",
+              "box": [
+                13,
+                13,
+                226,
+                746
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "main",
+      "class": "desk-surfaces",
+      "box": [
+        240,
+        0,
+        720,
+        700
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(243, 241, 236)",
+        "border-top-color": "rgb(243, 241, 236)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "section",
+          "class": "desk-surface",
+          "data-surface": "example.hello-ui",
+          "tabindex": "-1",
+          "box": [
+            252,
+            12,
+            224,
+            332
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "header",
+              "class": "desk-surface-title",
+              "box": [
+                253,
+                13,
+                222,
+                28
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              },
+              "text": "Hello"
+            },
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Hello",
+              "box": [
+                253,
+                41,
+                222,
+                302
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "section",
+          "class": "desk-surface",
+          "data-surface": "test.counter",
+          "tabindex": "-1",
+          "box": [
+            488,
+            12,
+            224,
+            332
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "header",
+              "class": "desk-surface-title",
+              "box": [
+                489,
+                13,
+                222,
+                28
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              },
+              "text": "Counter"
+            },
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Counter",
+              "box": [
+                489,
+                41,
+                222,
+                302
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "aside",
+      "class": "desk-edge desk-edge--right",
+      "box": [
+        960,
+        0,
+        320,
+        772
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(243, 241, 236)",
+        "border-top-color": "rgb(243, 241, 236)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "section",
+          "class": "desk-surface desk-surface--edge",
+          "data-surface": "endue.eris",
+          "tabindex": "-1",
+          "box": [
+            960,
+            12,
+            308,
+            368
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Eris",
+              "box": [
+                961,
+                13,
+                306,
+                366
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "section",
+          "class": "desk-surface desk-surface--edge",
+          "data-surface": "endue.toolbar",
+          "tabindex": "-1",
+          "box": [
+            960,
+            392,
+            308,
+            368
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Status",
+              "box": [
+                961,
+                393,
+                306,
+                366
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "aside",
+      "class": "desk-edge desk-edge--bottom",
+      "box": [
+        240,
+        700,
+        720,
+        72
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(243, 241, 236)",
+        "border-top-color": "rgb(243, 241, 236)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "section",
+          "class": "desk-surface desk-surface--edge",
+          "data-surface": "endue.dock",
+          "tabindex": "-1",
+          "box": [
+            252,
+            700,
+            696,
+            60
+          ],
+          "style": {
+            "display": "grid",
+            "background-color": "rgb(29, 28, 25)",
+            "color": "rgb(243, 241, 236)",
+            "border-top-color": "rgb(50, 48, 43)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "iframe",
+              "class": "desk-surface-frame",
+              "sandbox": "allow-scripts",
+              "title": "Dock",
+              "box": [
+                253,
+                701,
+                694,
+                58
+              ],
+              "style": {
+                "display": "block",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(243, 241, 236)",
+                "border-top-color": "rgb(243, 241, 236)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "footer",
+      "class": "desk-status",
+      "role": "status",
+      "aria-live": "polite",
+      "box": [
+        0,
+        772,
+        1280,
+        28
+      ],
+      "style": {
+        "display": "block",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(50, 48, 43)",
+        "opacity": "1"
+      }
+    },
+    {
+      "tag": "button",
+      "class": "btn btn-xs desk-notify-bell",
+      "title": "Notifications",
+      "box": [
+        1246,
+        774,
+        30,
+        24
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(179, 175, 165)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "svg",
+          "box": [
+            1254,
+            779,
+            14,
+            14
+          ],
+          "style": {
+            "display": "block",
+            "background-color": "rgba(0, 0, 0, 0)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "path",
+              "box": [
+                1256,
+                780,
+                11,
+                12
+              ],
+              "style": {
+                "display": "inline",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "class": "desk-notify-count",
+          "box": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "style": {
+            "display": "none",
+            "background-color": "rgb(35, 33, 30)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "class": "desk-settings-launcher",
+      "title": "Open settings",
+      "box": [
+        1226,
+        726,
+        36,
+        36
+      ],
+      "style": {
+        "display": "grid",
+        "background-color": "rgb(29, 28, 25)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(50, 48, 43)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "svg",
+          "box": [
+            1234,
+            734,
+            20,
+            20
+          ],
+          "style": {
+            "display": "block",
+            "background-color": "rgba(0, 0, 0, 0)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "path",
+              "box": [
+                1237,
+                737,
+                15,
+                14
+              ],
+              "style": {
+                "display": "inline",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

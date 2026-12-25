@@ -1,0 +1,269 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-community.schema.json",
+  "title": "Signed-in shell access to the space lobby and wall",
+  "$defs": {
+    "StudioLobbyViewParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "before": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    },
+    "StudioLobbyViewRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.lobby.view"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioLobbyViewParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioLobbyViewResult": {
+      "$ref": "studio-community-lobby.schema.json#/$defs/StudioLobbyPage"
+    },
+    "StudioLobbyPostParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "client_key": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "body", "client_key"],
+      "additionalProperties": false
+    },
+    "StudioLobbyPostRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.lobby.post"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioLobbyPostParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioLobbyPostResult": {
+      "$ref": "studio-community-lobby.schema.json#/$defs/StudioLobbyPost"
+    },
+    "StudioLobbyReadParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "message_id": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "message_id"],
+      "additionalProperties": false
+    },
+    "StudioLobbyReadRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.lobby.read"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioLobbyReadParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioLobbyReadResult": {
+      "$ref": "studio-community-lobby.schema.json#/$defs/StudioLobbyCursor"
+    },
+    "StudioWallListParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    },
+    "StudioWallListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.wall.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWallListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWallListResult": {
+      "$ref": "studio-community-wall.schema.json#/$defs/StudioWallPage"
+    },
+    "StudioWallPostParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": ["scope", "spaceId", "body"],
+      "additionalProperties": false
+    },
+    "StudioWallPostRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.wall.post"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWallPostParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWallPostResult": {
+      "$ref": "studio-community-wall.schema.json#/$defs/StudioWallNote"
+    },
+    "StudioWallModerateParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "status": {
+          "$ref": "#/$defs/StudioWallVisibility"
+        },
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["scope", "spaceId", "number", "status", "expected_revision"],
+      "additionalProperties": false
+    },
+    "StudioWallModerateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.wall.moderate"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWallModerateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWallModerateResult": {
+      "$ref": "studio-community-wall.schema.json#/$defs/StudioWallNote"
+    },
+    "StudioWallRemoveParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["scope", "spaceId", "number"],
+      "additionalProperties": false
+    },
+    "StudioWallRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.wall.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWallRemoveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWallRemoveResult": {
+      "$ref": "studio-community-wall.schema.json#/$defs/StudioWallRemoval"
+    },
+    "StudioWallVisibility": {
+      "type": "string",
+      "enum": ["visible", "hidden"]
+    }
+  }
+}

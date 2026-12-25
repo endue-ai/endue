@@ -1,0 +1,10 @@
+{
+  "target": "StudioAgentsTraitParams",
+  "description": "Dream is turned on or off on endue.ai",
+  "instance": {
+    "agentId": "ag_fixture",
+    "key": "dream",
+    "enabled": true,
+    "scope": { "permission": "studio:manage" }
+  }
+}

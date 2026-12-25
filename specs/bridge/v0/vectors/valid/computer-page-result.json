@@ -1,0 +1,19 @@
+{
+  "target": "ComputerPageResult",
+  "description": "a page longer than the answer may be",
+  "instance": {
+    "pid": 412,
+    "app": {
+      "pid": 412,
+      "name": "Google Chrome",
+      "bundleId": "com.google.Chrome",
+      "active": true,
+      "hidden": false,
+      "regular": true
+    },
+    "title": "견적서 - 문서",
+    "url": "https://docs.example/quote",
+    "text": "견적서\n품목 | 금액\n데스크 | 1,200,000\n[x] 확인함",
+    "cut": true
+  }
+}

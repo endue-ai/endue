@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "the person's line",
+  "instance": {
+    "event": "messenger.line",
+    "data": {
+      "kind": "text",
+      "messageId": 40,
+      "text": "어제 받은 견적서 PDF 김민수 팀장님께 메일로 보내줘."
+    }
+  }
+}

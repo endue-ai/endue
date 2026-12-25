@@ -1,0 +1,233 @@
+{
+ "tag": "nav",
+ "class": "modes has-menu",
+ "aria-label": "프로필",
+ "children": [
+  {
+   "tag": "div",
+   "class": "modes-row",
+   "children": [
+    {
+     "tag": "button",
+     "class": "mode-chip is-current",
+     "aria-label": "Morning",
+     "aria-expanded": "true",
+     "data-mode": "morning",
+     "style": {
+      "background": "rgb(29, 28, 25)",
+      "border": "solid rgb(243, 241, 236)"
+     },
+     "children": [
+      {
+       "tag": "svg",
+       "icon": "sunrise"
+      },
+      {
+       "tag": "span",
+       "class": "mode-name",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "Morning"
+      },
+      {
+       "tag": "svg",
+       "icon": "chevron-down"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tag": "div",
+   "class": "modes-menu-slot",
+   "children": [
+    {
+     "tag": "div",
+     "class": "popover mode-menu",
+     "role": "menu",
+     "aria-label": "프로필 · Morning",
+     "style": {
+      "background": "rgb(42, 40, 36)",
+      "border": "solid rgb(50, 48, 43)"
+     },
+     "children": [
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "data-mode": "deep-work",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "target"
+        },
+        {
+         "tag": "span",
+         "class": "mode-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Deep work"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "data-mode": "review",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "review"
+        },
+        {
+         "tag": "span",
+         "class": "mode-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Review"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "aria-label": "Studio · jin 님의 프로필",
+       "data-mode": "studio",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "palette"
+        },
+        {
+         "tag": "span",
+         "class": "mode-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Studio"
+        },
+        {
+         "tag": "span",
+         "class": "mode-copied",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "jin",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "copy"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "data-mode": "night",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "moon"
+        },
+        {
+         "tag": "span",
+         "class": "mode-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Night"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "data-mode": "default",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "sparkle"
+        },
+        {
+         "tag": "span",
+         "class": "mode-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Default"
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "mode-menu-rule",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "새 프로필"
+      },
+      {
+       "tag": "div",
+       "class": "mode-menu-rule",
+       "role": "separator",
+       "style": {
+        "background": "rgb(50, 48, 43)",
+        "color": "rgb(243, 241, 236)"
+       }
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "disabled": "",
+       "style": {
+        "color": "rgb(243, 241, 236)",
+        "opacity": "0.5"
+       },
+       "text": "이 프로필에 저장"
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "disabled": "",
+       "style": {
+        "color": "rgb(243, 241, 236)",
+        "opacity": "0.5"
+       },
+       "text": "되돌리기"
+      },
+      {
+       "tag": "button",
+       "class": "menu-item",
+       "role": "menuitem",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "이름 바꾸기…"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

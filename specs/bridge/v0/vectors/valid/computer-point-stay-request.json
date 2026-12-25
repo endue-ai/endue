@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Eris marks the second step of a lesson, and the mark stays until it is cleared",
+  "instance": {
+    "id": 24,
+    "method": "computer.point",
+    "params": {
+      "frame": { "x": 412.5, "y": 220.5, "width": 160.0, "height": 32.0 },
+      "caption": "두 번째: 여기서 형식을 고르세요",
+      "stay": true,
+      "step": 2,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "CrashReport",
+  "description": "a report written before reports had an id is still a report; the desk derives one when it sends it",
+  "instance": {
+    "schema": 1,
+    "kind": "start",
+    "at": "2026-12-01T00:00:00.000Z",
+    "version": "0.4.0",
+    "os": "macos",
+    "arch": "aarch64",
+    "message": "the data folder cannot be written",
+    "backtrace": [],
+    "apps": []
+  }
+}

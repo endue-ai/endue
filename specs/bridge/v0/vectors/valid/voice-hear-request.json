@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a final heard line in Korean",
+  "instance": {
+    "id": 1,
+    "method": "voice.hear",
+    "params": {
+      "text": "슬랙 열어",
+      "final": true,
+      "lang": "ko"
+    }
+  }
+}

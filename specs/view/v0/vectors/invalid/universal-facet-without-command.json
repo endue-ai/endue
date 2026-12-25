@@ -1,0 +1,22 @@
+{
+  "target": "UniversalView",
+  "description": "a facet asks a command for each entry: one without a command says nothing",
+  "instance": {
+    "id": "example.runs",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"]
+      }
+    },
+    "facets": [
+      {
+        "id": "ports",
+        "title": "Ports",
+        "args": {
+          "run": "{id}"
+        }
+      }
+    ]
+  }
+}

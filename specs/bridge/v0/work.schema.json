@@ -1,0 +1,416 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/work.schema.json",
+  "title": "endue bridge v0: work",
+  "description": "The folder a conversation with Eris works in (ADR 0892). The person gives a conversation one folder; Eris then reads and searches it and, with access edit, changes its files and runs programs confined to it, through the desk's own commands desk.work.*, which every turn of that conversation offers. The person choosing the folder is the permission (fs:work): one question per folder, never one per file. These methods are the person's surfaces' alone (the desk, the built-in Eris app), under brain:converse; the events go to the runtime.",
+  "$defs": {
+    "WorkGetRequest": {
+      "description": "The folder brain.say's conversation works in now, the folders worked in before, whether programs are confined on this computer and the programs still running.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "work.get"
+        },
+        "params": {
+          "$ref": "#/$defs/WorkGetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkGetParams": {
+      "description": "Parameters of work.get.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "WorkGetResult": {
+      "description": "Result of work.get. folder is absent while the conversation works in none. recent: the folders conversations worked in, newest first, each once. confined: whether this computer confines the programs Eris runs in the folder (macOS); where it does not, each program waits for the person. runs: every program she runs now, in this conversation or another.",
+      "type": "object",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/WorkFolder"
+        },
+        "recent": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkFolder"
+          },
+          "maxItems": 8
+        },
+        "confined": {
+          "type": "boolean"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkRun"
+          }
+        }
+      },
+      "required": ["recent", "confined", "runs"],
+      "additionalProperties": false
+    },
+    "WorkSetRequest": {
+      "description": "Give brain.say's conversation the folder to work in, in place of the one it had.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "work.set"
+        },
+        "params": {
+          "$ref": "#/$defs/WorkSetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkSetParams": {
+      "description": "Parameters of work.set. The person chose the folder, so nothing is asked: Eris holds fs:work on it for the session, or always with keep, so a later conversation in it asks nothing either. not_found when the folder is not there; invalid_value for one too wide to work in (a disk, the home folder or one above it) or the desk's own.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "bridge.schema.json#/$defs/Path"
+        },
+        "access": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/WorkAccess"
+        },
+        "keep": {
+          "description": "true keeps the permission until the person takes it back, here or in Permissions; false lets a kept one last this session only; absent leaves it as it is.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["path", "access", "scope"],
+      "additionalProperties": false
+    },
+    "WorkSetResult": {
+      "description": "Result of work.set: the folder as the conversation now works in it.",
+      "type": "object",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/WorkFolder"
+        }
+      },
+      "required": ["folder"],
+      "additionalProperties": false
+    },
+    "WorkClearRequest": {
+      "description": "End brain.say's conversation's work in its folder: Eris's permission for the session goes, and what she still runs there is stopped.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "work.clear"
+        },
+        "params": {
+          "$ref": "#/$defs/WorkClearParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkClearParams": {
+      "description": "Parameters of work.clear.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "WorkClearResult": {
+      "description": "Result of work.clear: whether there was a folder to end the work in.",
+      "type": "object",
+      "properties": {
+        "cleared": {
+          "type": "boolean"
+        }
+      },
+      "required": ["cleared"],
+      "additionalProperties": false
+    },
+    "WorkStopRequest": {
+      "description": "Stop a program Eris runs in the folder, with everything it started.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "work.stop"
+        },
+        "params": {
+          "$ref": "#/$defs/WorkStopParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "WorkStopParams": {
+      "description": "Parameters of work.stop.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/WorkRunId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["runId", "scope"],
+      "additionalProperties": false
+    },
+    "WorkStopResult": {
+      "description": "Result of work.stop: whether it was running and is now stopped.",
+      "type": "object",
+      "properties": {
+        "stopped": {
+          "type": "boolean"
+        }
+      },
+      "required": ["stopped"],
+      "additionalProperties": false
+    },
+    "WorkFolder": {
+      "description": "A folder a conversation works in: its path as grants name it (from ~ when it is in the home folder), its name for people, what Eris may do there, the git branch checked out in it, whether her permission is kept until taken back, and missing when it is no longer there.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "bridge.schema.json#/$defs/Path"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "access": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/WorkAccess"
+        },
+        "branch": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "kept": {
+          "type": "boolean"
+        },
+        "missing": {
+          "type": "boolean"
+        }
+      },
+      "required": ["path", "name", "access"],
+      "additionalProperties": false
+    },
+    "WorkRunId": {
+      "description": "A program Eris runs in the folder, as desk.work.run named it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "WorkRun": {
+      "description": "A program running in the folder: the command line, the folder it runs in as people read it, the turn that started it and when.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/WorkRunId"
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "folder": {
+          "type": "string",
+          "minLength": 1
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "startedAt": {
+          "description": "RFC 3339.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["runId", "command", "folder", "startedAt"],
+      "additionalProperties": false
+    },
+    "WorkFileChange": {
+      "description": "A file Eris's work changed: its path from the folder, what became of it (moved: from path to to) and, for text, how many lines were added and removed.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "type": "string",
+          "minLength": 1
+        },
+        "change": {
+          "$ref": "#/$defs/WorkFileChangeKind"
+        },
+        "to": {
+          "type": "string",
+          "minLength": 1
+        },
+        "added": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["path", "change"],
+      "additionalProperties": false
+    },
+    "WorkFileChangeKind": {
+      "description": "What became of a file: added, changed, deleted or moved.",
+      "type": "string",
+      "enum": ["added", "changed", "deleted", "moved"]
+    },
+    "WorkChangedEvent": {
+      "description": "The folder brain.say's conversation works in changed: another folder or access, none, or another conversation. Sent to the runtime.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "work.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/WorkChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "WorkChangedData": {
+      "description": "Payload of work.changed: the folder now, absent when there is none.",
+      "type": "object",
+      "properties": {
+        "folder": {
+          "$ref": "#/$defs/WorkFolder"
+        }
+      },
+      "additionalProperties": false
+    },
+    "WorkRunEvent": {
+      "description": "A program in the folder started, printed or ended. Sent to the runtime, which shows it beside the turn that started it.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "work.run"
+        },
+        "data": {
+          "$ref": "#/$defs/WorkRunData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "WorkRunData": {
+      "description": "Payload of work.run. started carries the program; output the text it printed since the last one, in order, with control sequences taken out (of a great deal at once only its end); ended its exit code (absent when a signal or a stop ended it), stopped when the person or Eris stopped it, and refused, the hosts and paths the confinement kept it from.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "$ref": "#/$defs/WorkRunId"
+        },
+        "kind": {
+          "$ref": "#/$defs/WorkRunKind"
+        },
+        "turnId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "run": {
+          "description": "started only.",
+          "$ref": "#/$defs/WorkRun"
+        },
+        "text": {
+          "description": "output only.",
+          "type": "string"
+        },
+        "code": {
+          "description": "ended only.",
+          "type": "integer"
+        },
+        "stopped": {
+          "description": "ended only.",
+          "type": "boolean"
+        },
+        "refused": {
+          "description": "ended only.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "maxItems": 16
+        }
+      },
+      "required": ["runId", "kind"],
+      "additionalProperties": false
+    },
+    "WorkRunKind": {
+      "description": "What a work.run says of its program.",
+      "type": "string",
+      "enum": ["started", "output", "ended"]
+    },
+    "WorkFilesEvent": {
+      "description": "Eris's work changed files in the folder: an edit of hers, or a program she ran. Sent to the runtime, which lists them with the turn.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "work.files"
+        },
+        "data": {
+          "$ref": "#/$defs/WorkFilesData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "WorkFilesData": {
+      "description": "Payload of work.files: the turn, the program when one changed them, the files (at most 200) and how many more there were.",
+      "type": "object",
+      "properties": {
+        "turnId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "runId": {
+          "$ref": "#/$defs/WorkRunId"
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/WorkFileChange"
+          },
+          "minItems": 1,
+          "maxItems": 200
+        },
+        "more": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["files"],
+      "additionalProperties": false
+    }
+  }
+}

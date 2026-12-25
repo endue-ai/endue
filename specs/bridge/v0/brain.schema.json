@@ -1,0 +1,1776 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/brain.schema.json",
+  "title": "endue bridge v0: brain",
+  "description": "Talk to the brain through the core: the core holds the session, its lease and the brain client, and streams the answer back as brain.turn events. The core also reads the brain's agent directory (agents, A2A cards, spaces and A2A tasks, specs/brain/v0) and says whether the brain can be reached. Scoped by brain:converse (brain.run, an agent's own turn through the desk's loop, too); brain.ask, one question answered through a tool in a session of its own, by brain:ask.",
+  "$defs": {
+    "BrainSayRequest": {
+      "description": "Say something to the brain in the desk's current session.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.say" },
+        "params": { "$ref": "#/$defs/BrainSayParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainSayParams": {
+      "description": "Parameters of brain.say.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "desk": { "$ref": "#/$defs/BrainDesk" },
+        "attachments": {
+          "description": "What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAttachment" },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "after": {
+          "description": "The turn this line follows (ADR 0779): a turn of the same caller that is still going on, or still waiting for its own turn before it. The line waits until that turn ends, then runs in the same brain session, so it hears all that turn did; a stop of the turn it follows does not stop it. A turn that has ended or is unknown leaves the line to run at once, as without it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "spoken": {
+          "description": "The person said the line aloud and hears her answer spoken (ADR 0881). The core then tells the brain, in the turn's context, to answer as speech: short and plain, with no Markdown, lists, tables or code, and a link, a path or a number in words. Only the person's own surfaces (the desk, the built-in Eris app) may mark a line spoken; from any other caller it is ignored. Absent or false: a typed line.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "BrainAttachment": {
+      "description": "One thing the person hands Eris with the line: a file by its path, or bytes without one.",
+      "oneOf": [{ "$ref": "#/$defs/BrainAttachedFile" }, { "$ref": "#/$defs/BrainAttachedBytes" }]
+    },
+    "BrainAttachedFile": {
+      "description": "A file the person dropped or picked, by its absolute path or one under ~.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "BrainAttachedBytes": {
+      "description": "Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mediaType": { "type": "string", "minLength": 1, "maxLength": 127 },
+        "data": { "type": "string", "maxLength": 6990508, "contentEncoding": "base64" }
+      },
+      "required": ["name", "mediaType", "data"],
+      "additionalProperties": false
+    },
+    "BrainDesk": {
+      "description": "What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82).",
+      "type": "object",
+      "properties": {
+        "screen": { "$ref": "#/$defs/BrainDeskSize" },
+        "windows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskWindow" },
+          "maxItems": 64
+        },
+        "desktops": {
+          "description": "The desktops (window views, ADR 0117) in their order; `current` marks the one in front. Absent from a runtime before ADR 0124: every window that is not hidden is on the screen.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskDesktop" },
+          "maxItems": 32
+        },
+        "closed": {
+          "description": "The windows closed recently, the last one closed first; desk.windows.reopen brings one back where it was.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskClosed" },
+          "maxItems": 20
+        },
+        "capabilities": { "$ref": "#/$defs/BrainDeskCapabilities" },
+        "about": { "$ref": "#/$defs/BrainDeskAbout" },
+        "answers": { "$ref": "#/$defs/BrainDeskAnswers" },
+        "afar": { "$ref": "#/$defs/BrainDeskAfar" }
+      },
+      "required": ["screen", "windows"],
+      "additionalProperties": false
+    },
+    "BrainDeskAfar": {
+      "description": "The person is not at this computer: they wrote the line in the messenger chat paired with the desk (ADR 0960). They see her words and what she sends there, and nothing the desk shows. Absent: the line was typed or said here.",
+      "type": "object",
+      "properties": {
+        "via": { "$ref": "#/$defs/BrainDeskAfarVia" },
+        "locked": {
+          "description": "The screen is locked or asleep: what needs the pointer or the keyboard in an app cannot be done until the person is back.",
+          "type": "boolean"
+        }
+      },
+      "required": ["via"],
+      "additionalProperties": false
+    },
+    "BrainDeskAfarVia": {
+      "description": "Where the line was written: messenger (the paired chat of messenger.*).",
+      "type": "string",
+      "enum": ["messenger"]
+    },
+    "BrainDeskAnswers": {
+      "description": "Eris's answers on the desk as the person sees them (ADR 0875): how many she keeps, and those on screen, the one her answer place under her seat shows first, then those the person set out in windows of their own. Each says what it shows in short words and what the person did in it. \"This\" or \"that\" in the line may mean the first one. It grants nothing. Absent: none of her answers shows.",
+      "type": "object",
+      "properties": {
+        "count": { "type": "integer", "minimum": 1, "maximum": 8 },
+        "seen": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskAnswer" },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": ["count", "seen"],
+      "additionalProperties": false
+    },
+    "BrainDeskAnswer": {
+      "description": "One of her answers on screen.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "maxLength": 80 },
+        "position": {
+          "description": "Where it stands among the answers she keeps, 1 the oldest.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+        },
+        "where": { "$ref": "#/$defs/BrainDeskAnswerWhere" },
+        "shows": {
+          "description": "What it shows, in short words.",
+          "type": "string",
+          "maxLength": 600
+        },
+        "did": {
+          "description": "What the person did in it: the step they are on, the boxes they ticked, the choice they picked.",
+          "type": "array",
+          "items": { "type": "string", "maxLength": 120 },
+          "maxItems": 8
+        }
+      },
+      "required": ["title", "position", "where", "shows"],
+      "additionalProperties": false
+    },
+    "BrainDeskAnswerWhere": {
+      "description": "Where an answer of hers shows: `place`, her answer place under her seat; `window`, a window of its own the person dragged it out to.",
+      "type": "string",
+      "enum": ["place", "window"]
+    },
+    "BrainDeskAbout": {
+      "description": "What the line is about (FT-04, ADR 0407): the windows the talk line names, by id, each one of this snapshot's windows. \"This\" in the line means them, and their apps' tools come first. It grants nothing: a line about a window still asks every question it would ask without. Absent: the line is about nothing in particular.",
+      "type": "object",
+      "properties": {
+        "windows": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      },
+      "required": ["windows"],
+      "additionalProperties": false
+    },
+    "BrainDeskDesktop": {
+      "description": "One desktop (window view): its id, which windows name in `desktop`, its name for people, whether it is the one in front, and how far its canvas is panned.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "name": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "current": { "type": "boolean" },
+        "pan": {
+          "description": "Where its canvas's origin is on screen, in CSS pixels: a normal window on it is drawn this far from its place on the canvas (#82). Absent from a runtime before #82.",
+          "$ref": "#/$defs/BrainDeskOffset"
+        }
+      },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "BrainDeskOffset": {
+      "description": "An offset in whole CSS pixels.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "BrainDeskOutFrame": {
+      "description": "Where a window out of the canvas is, in an OS window of its own (#235, ADR 0205): its frame in whole points of the OS's desktop, from the top left of the main display.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "w": { "type": "integer", "minimum": 0 },
+        "h": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["x", "y", "w", "h"],
+      "additionalProperties": false
+    },
+    "BrainDeskSize": {
+      "description": "The desk's size in CSS pixels.",
+      "type": "object",
+      "properties": {
+        "w": { "type": "integer", "minimum": 0 },
+        "h": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["w", "h"],
+      "additionalProperties": false
+    },
+    "BrainDeskWindow": {
+      "description": "One window: where the person sees it in CSS pixels from the desk's top left, each number rounded to the nearest whole pixel, halves up (a window off screen has a rect outside the screen; one on another desktop, where it is when that desktop is in front), its place in its desktop's stacking order, how it is placed (state, and the part of the app a snapped or filled one takes), whether it floats above the canvas, whether it is pinned, whether it has the focus, whether it is put away in the drawer (its rect is where it comes back), whether it is out of the canvas in an OS window of its own (its rect is where it docks back), the desktop it is on, and its panes.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "w": { "type": "integer", "minimum": 0 },
+        "h": { "type": "integer", "minimum": 0 },
+        "z": {
+          "description": "Its place in the stacking order of its desktop, from 0 at the back: a window with a higher z is drawn above one with a lower z (floating windows above the normal ones; within each, the window in use on top and pinned ones above the rest). Absent for a window in the drawer or out of the canvas, and from a runtime before #82.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "state": { "$ref": "#/$defs/BrainDeskWindowState" },
+        "fill": { "$ref": "#/$defs/BrainDeskFill" },
+        "floating": { "type": "boolean" },
+        "pinned": {
+          "description": "Pinned from its title bar: drawn above the windows of its kind that are not, below the one in use.",
+          "type": "boolean"
+        },
+        "focused": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "desktop": {
+          "description": "The id of the desktop it is on (BrainDeskDesktop), or docks back to when it is out of the canvas; absent for a window in the drawer, and from a runtime before ADR 0124.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "out": {
+          "description": "Out of the canvas, in an OS window of its own, and where that is (#235): desk.windows.dock brings it back to its rect on its desktop's canvas. Absent for a window on the canvas or in the drawer, and from a runtime before #235.",
+          "$ref": "#/$defs/BrainDeskOutFrame"
+        },
+        "panes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskPane" },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      },
+      "required": ["id", "x", "y", "w", "h", "panes"],
+      "additionalProperties": false
+    },
+    "BrainDeskWindowState": {
+      "description": "How a window is placed (#82): normal, on its desktop's canvas, moving with the canvas's pan; floating, above the canvas, staying where it is on screen while the canvas moves; snapped, taking a half or a quarter of the app (ADR 0128, `fill` names which); filled, taking the whole app (ADR 0132, `fill` is `full`). A snapped or filled window floats too. Absent from a runtime before #82.",
+      "type": "string",
+      "enum": ["normal", "floating", "snapped", "filled"]
+    },
+    "BrainDeskFill": {
+      "description": "The part of the app a snapped or filled window takes: the whole app, an edge's half or a corner's quarter (ADR 0128, ADR 0132). Absent for a window that is neither.",
+      "type": "string",
+      "enum": [
+        "full",
+        "left",
+        "right",
+        "top",
+        "bottom",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right"
+      ]
+    },
+    "BrainDeskPane": {
+      "description": "A pane of a window: its id in the window, the view it shows (app:<id>, launcher, an item view), the app that draws it, its title for people, whether it is the pane in use, whether that app's frame sleeps, and whether it stopped answering the desk.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The pane's id in its window (p1, p2, ...). Absent from a runtime before #82.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "view": { "type": "string", "minLength": 1, "maxLength": 256 },
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "focused": { "type": "boolean" },
+        "asleep": {
+          "description": "Its app's frame sleeps (the live budget, ADR 0070, ADR 0134): the window shows a placeholder and the app's last desk:state waits for it until it is in sight or in use again. Absent while the frame is live, and for a frame that was stopped (responsiveness).",
+          "type": "boolean"
+        },
+        "responsiveness": { "$ref": "#/$defs/BrainDeskResponsiveness" }
+      },
+      "required": ["view"],
+      "additionalProperties": false
+    },
+    "BrainDeskResponsiveness": {
+      "description": "How a pane's app frame answers the desk (#39), absent while it answers: late, it has not answered for 5 seconds and its window shows Not responding with Wait and Stop (desk.frames.wait, desk.frames.stop); stopped, it was stopped and its window offers Reload (desk.frames.reload).",
+      "type": "string",
+      "enum": ["late", "stopped"]
+    },
+    "BrainDeskClosed": {
+      "description": "A window closed recently (ADR 0124): its id, the app and title of what it showed, where it was in CSS pixels as for a window on its desktop, whether it floated, the desktop it was on (absent: it was in the drawer, or that desktop is gone) and when it closed.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "x": { "type": "integer" },
+        "y": { "type": "integer" },
+        "w": { "type": "integer", "minimum": 0 },
+        "h": { "type": "integer", "minimum": 0 },
+        "floating": { "type": "boolean" },
+        "desktop": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "closedAt": {
+          "description": "When it closed, RFC 3339 on the desk's clock.",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "x", "y", "w", "h", "closedAt"],
+      "additionalProperties": false
+    },
+    "BrainDeskCapabilities": {
+      "description": "What the person can do, in short (ADR 0124): how many commands the desk knows (registered, contributed by an app that is on, or bound to a key), how many of them can run now and how many have a key, and the apps that are on. desk.capabilities lists every command with its title, owner, keys and whether it is available.",
+      "type": "object",
+      "properties": {
+        "commands": { "type": "integer", "minimum": 0 },
+        "available": { "type": "integer", "minimum": 0 },
+        "keyed": { "type": "integer", "minimum": 0 },
+        "apps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDeskApp" },
+          "maxItems": 128
+        }
+      },
+      "required": ["commands", "available", "apps"],
+      "additionalProperties": false
+    },
+    "BrainDeskApp": {
+      "description": "An app that is on: its title for people, how many of the desk's commands it provides and how many of those can run now, whether its window is on the desk, and the views it opens.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "commands": { "type": "integer", "minimum": 0 },
+        "available": { "type": "integer", "minimum": 0 },
+        "open": { "type": "boolean" },
+        "views": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 },
+          "maxItems": 16
+        }
+      },
+      "required": ["id", "commands", "available"],
+      "additionalProperties": false
+    },
+    "BrainSayResult": {
+      "description": "Result of brain.say: the answer arrives as brain.turn events with this id.",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["turnId"],
+      "additionalProperties": false
+    },
+    "BrainRunRequest": {
+      "description": "Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.run" },
+        "params": { "$ref": "#/$defs/BrainRunParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainRunParams": {
+      "description": "Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 32000 },
+        "attachments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAttachedBytes" },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "BrainRunResult": {
+      "description": "Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval.",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["turnId"],
+      "additionalProperties": false
+    },
+    "BrainStopRequest": {
+      "description": "Stop a brain.say turn the caller started (FT-06, ADR 0409): the core starts no further tool call of it, drops what the brain still streams, stops a local agent run it started, and ends it with an error whose reason is stopped. A call already sent to a command runs on; it cannot be taken back.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.stop" },
+        "params": { "$ref": "#/$defs/BrainStopParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainStopParams": {
+      "description": "Parameters of brain.stop: the turn, by the id brain.say answered. Only the caller that said the line may stop it.",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["turnId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainStopResult": {
+      "description": "Result of brain.stop: whether the turn was running and is now stopped. False for a turn that had already ended.",
+      "type": "object",
+      "properties": {
+        "stopped": { "type": "boolean" }
+      },
+      "required": ["stopped"],
+      "additionalProperties": false
+    },
+    "BrainForeseeRequest": {
+      "description": "Read the person's line while they still say it (ADR 0800): the core asks the decision model about the words so far on a thread of its own, answers at once, and tells the runtime with brain.foreseen. The quick path at the line's end takes that decision for the same words instead of asking again. Only the runtime calls it, while her ear is open, and with no words when a line begins, said or typed (ADR 0982).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.foresee" },
+        "params": { "$ref": "#/$defs/BrainForeseeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainForeseeParams": {
+      "description": "Parameters of brain.foresee: the words heard so far. Lines are the same line when their letters and digits match, case aside; such words already asked are not asked again. Without words the line has only begun: the core opens the connections it will be asked on, to the brain and to the decision model, and sends nothing of the line (ADR 0982).",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "additionalProperties": false
+    },
+    "BrainForeseeResult": {
+      "description": "Result of brain.foresee: whether the decision model is asked about these words, or was already. False where the quick path asks no decision model (signed out, offline, another brain, a language with no scored thresholds): the runtime asks no more for this line. False too for a line that only begins, which says nothing of its words.",
+      "type": "object",
+      "properties": {
+        "asked": { "type": "boolean" }
+      },
+      "required": ["asked"],
+      "additionalProperties": false
+    },
+    "BrainHaltRequest": {
+      "description": "Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken \"stop everything\" and the shell's shortcut.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.halt" },
+        "params": { "$ref": "#/$defs/BrainHaltParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainHaltParams": {
+      "description": "Parameters of brain.halt. resume ends the halt instead: routine starts go on (a time missed meanwhile follows the routine's missed) and the computer stop is lowered.",
+      "type": "object",
+      "properties": {
+        "resume": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "BrainHaltResult": {
+      "description": "Result of brain.halt: whether the halt is on now, and on a halt what it stopped.",
+      "type": "object",
+      "properties": {
+        "halted": { "type": "boolean" },
+        "stopped": { "$ref": "#/$defs/BrainHalted" }
+      },
+      "required": ["halted"],
+      "additionalProperties": false
+    },
+    "BrainHalted": {
+      "description": "What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, whether the computer stop was raised just now, and the names of the person's shortcuts whose runs it ended, once per run (left out when it ended none).",
+      "type": "object",
+      "properties": {
+        "turns": { "type": "integer", "minimum": 0 },
+        "routines": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        },
+        "agents": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        },
+        "computer": { "type": "boolean" },
+        "shortcuts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        }
+      },
+      "required": ["turns", "routines", "agents", "computer"],
+      "additionalProperties": false
+    },
+    "BrainUndoRequest": {
+      "description": "Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.undo" },
+        "params": { "$ref": "#/$defs/BrainUndoParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainUndoParams": {
+      "description": "Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. requests takes her newest that many requests (as brain.acts lists them) as one, such as the steps of one protocol run (ADR 0622): undone newest first, done again oldest first. Absent: one. turnId takes what that turn of hers did instead, wherever it lies among her requests (ADR 0892); requests is then not read.",
+      "type": "object",
+      "properties": {
+        "redo": { "type": "boolean" },
+        "requests": { "type": "integer", "minimum": 1, "maximum": 20 },
+        "turnId": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "additionalProperties": false
+    },
+    "BrainUndoResult": {
+      "description": "Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.",
+      "type": "object",
+      "properties": {
+        "request": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "done": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "kept": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "after": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "invocations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 64
+        },
+        "error": { "type": "string", "minLength": 1 }
+      },
+      "required": ["done", "kept"],
+      "additionalProperties": false
+    },
+    "BrainActsRequest": {
+      "description": "What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.acts" },
+        "params": { "$ref": "#/$defs/BrainActsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainActsParams": {
+      "description": "Parameters of brain.acts: how many requests, newest first (5 when absent).",
+      "type": "object",
+      "properties": {
+        "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      "additionalProperties": false
+    },
+    "BrainActsResult": {
+      "description": "Result of brain.acts: her requests that did something, newest first.",
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainActs" },
+          "maxItems": 20
+        }
+      },
+      "required": ["requests"],
+      "additionalProperties": false
+    },
+    "BrainActs": {
+      "description": "One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order.",
+      "type": "object",
+      "properties": {
+        "request": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "at": { "type": "string", "format": "date-time" },
+        "stopped": { "type": "boolean" },
+        "acts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAct" },
+          "maxItems": 64
+        }
+      },
+      "required": ["request", "at", "acts"],
+      "additionalProperties": false
+    },
+    "BrainAct": {
+      "description": "One act of hers: the command, its title, and whether it can be undone.",
+      "type": "object",
+      "properties": {
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "undo": { "$ref": "#/$defs/BrainActUndo" }
+      },
+      "required": ["command", "title", "undo"],
+      "additionalProperties": false
+    },
+    "BrainActUndo": {
+      "description": "Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back).",
+      "type": "string",
+      "enum": ["can", "cannot", "nothing", "undone"]
+    },
+    "BrainAskRequest": {
+      "description": "Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.ask" },
+        "params": { "$ref": "#/$defs/BrainAskParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainAskParams": {
+      "description": "Parameters of brain.ask: what to ask and the tool whose arguments are the answer.",
+      "type": "object",
+      "properties": {
+        "prompt": {
+          "description": "The question, with everything the brain needs to answer it. The desk's conversation is not sent.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32000
+        },
+        "tool": { "$ref": "#/$defs/BrainAskTool" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainAskPermission"
+        }
+      },
+      "required": ["prompt", "tool", "scope"],
+      "additionalProperties": false
+    },
+    "BrainAskTool": {
+      "description": "The tool the brain must call to answer, a ToolDefinition of specs/brain/v0. The core never runs it: the arguments go back to the caller.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The tool's name, for example propose_theme.",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "description": {
+          "description": "What the tool is for and when to call it, for the brain.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "schema": {
+          "description": "A JSON Schema 2020-12 of the arguments. Its type is object; it may $ref the desk's own specs by their $id.",
+          "type": "object"
+        }
+      },
+      "required": ["name", "description", "schema"],
+      "additionalProperties": false
+    },
+    "BrainAskResult": {
+      "description": "Result of brain.ask: the answer arrives as brain.turn events with this id, for the caller only.",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["turnId"],
+      "additionalProperties": false
+    },
+    "BrainAgentsListRequest": {
+      "description": "List the person's agents one page at a time, as the brain's listAgents does.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.agents.list" },
+        "params": { "$ref": "#/$defs/BrainAgentsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainAgentsListParams": {
+      "description": "Parameters of brain.agents.list: the query of listAgents (specs/brain/v0). A field left out takes the brain's default.",
+      "type": "object",
+      "properties": {
+        "spaceId": {
+          "description": "Only agents in this space.",
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "description": "Only agents with this status, an AgentStatus of specs/brain/v0.",
+          "type": "string",
+          "pattern": "^(active|inactive|archived)$"
+        },
+        "page": {
+          "description": "The page to read, from 1 (the brain's default is 1).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "description": "Items per page, 1 to 100 (the brain's default is 20).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainAgentsListResult": {
+      "description": "Result of brain.agents.list: the brain's AgentList (specs/brain/v0), items newest first and pagination, passed through unchanged.",
+      "type": "object"
+    },
+    "BrainAgentsCardRequest": {
+      "description": "Read one agent's A2A card, as the brain's getAgentCard does.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.agents.card" },
+        "params": { "$ref": "#/$defs/BrainAgentsCardParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainAgentsCardParams": {
+      "description": "Parameters of brain.agents.card.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "description": "The agent's id, as brain.agents.list lists it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainAgentsCardResult": {
+      "description": "Result of brain.agents.card: the brain's AgentCard (specs/brain/v0), passed through unchanged.",
+      "type": "object"
+    },
+    "BrainSpacesListRequest": {
+      "description": "List the spaces the person can open, as the brain's listSpaces does.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.spaces.list" },
+        "params": { "$ref": "#/$defs/BrainSpacesListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainSpacesListParams": {
+      "description": "Parameters of brain.spaces.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainSpacesListResult": {
+      "description": "Result of brain.spaces.list: the brain's SpaceList (specs/brain/v0), passed through unchanged.",
+      "type": "object"
+    },
+    "BrainTasksListRequest": {
+      "description": "List the A2A tasks agents handed each other one page at a time, as the brain's listA2ATasks does.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.tasks.list" },
+        "params": { "$ref": "#/$defs/BrainTasksListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainTasksListParams": {
+      "description": "Parameters of brain.tasks.list: the query of listA2ATasks (specs/brain/v0). A field left out takes the brain's default.",
+      "type": "object",
+      "properties": {
+        "targetAgentId": {
+          "description": "Only tasks this agent is doing.",
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "description": "Only tasks with this status, an A2ATaskStatus of specs/brain/v0.",
+          "type": "string",
+          "pattern": "^(submitted|working|input_required|completed|failed|canceled)$"
+        },
+        "page": {
+          "description": "The page to read, from 1 (the brain's default is 1).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "description": "Items per page, 1 to 100 (the brain's default is 20).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainTasksListResult": {
+      "description": "Result of brain.tasks.list: the brain's A2ATaskList (specs/brain/v0), items newest first and pagination, passed through unchanged.",
+      "type": "object"
+    },
+    "BrainStatusRequest": {
+      "description": "Which brain the desk talks to, and whether it can be reached now.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.status" },
+        "params": { "$ref": "#/$defs/BrainStatusParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainStatusParams": {
+      "description": "Parameters of brain.status.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainStatusResult": {
+      "description": "Result of brain.status: a brain on this machine with its model, a brain in the cloud, or offline.",
+      "oneOf": [
+        { "$ref": "#/$defs/BrainStatusLocal" },
+        { "$ref": "#/$defs/BrainStatusCloud" },
+        { "$ref": "#/$defs/BrainStatusOffline" }
+      ]
+    },
+    "BrainConversationId": {
+      "description": "A conversation with Eris, as the desk keeps it (ADR 0506).",
+      "type": "string",
+      "pattern": "^c-[0-9a-z-]{1,80}$"
+    },
+    "BrainConversation": {
+      "description": "One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "startedAt": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "updatedAt": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "brain": { "$ref": "#/$defs/BrainName" },
+        "lines": { "type": "integer", "minimum": 0 },
+        "current": { "type": "boolean" },
+        "match": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["conversationId", "title", "startedAt", "updatedAt", "lines"],
+      "additionalProperties": false
+    },
+    "BrainConversationLine": {
+      "description": "One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept.",
+      "type": "object",
+      "properties": {
+        "at": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/BrainConversationLineKind" },
+        "text": { "type": "string" },
+        "command": { "type": "string" },
+        "title": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "attachments": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "maxItems": 20
+        },
+        "brain": { "$ref": "#/$defs/BrainName" },
+        "turnId": { "type": "string", "minLength": 1 },
+        "cut": {
+          "description": "True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again.",
+          "const": true
+        }
+      },
+      "required": ["at", "kind"],
+      "additionalProperties": false
+    },
+    "BrainConversationLineKind": {
+      "description": "person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.",
+      "type": "string",
+      "enum": ["person", "eris", "step", "error"]
+    },
+    "BrainConversationFormat": {
+      "description": "What brain.conversations.export writes.",
+      "type": "string",
+      "enum": ["markdown", "json"]
+    },
+    "BrainConversationsListRequest": {
+      "description": "The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.list" },
+        "params": { "$ref": "#/$defs/BrainConversationsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsListParams": {
+      "description": "Parameters of brain.conversations.list.",
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Only conversations whose title or a line holds this text, case ignored.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "offset": {
+          "description": "How many to skip, for the next page.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "description": "At most this many (default 50).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsListResult": {
+      "description": "Result of brain.conversations.list. next is the offset of the next page, absent on the last.",
+      "type": "object",
+      "properties": {
+        "conversations": { "type": "array", "items": { "$ref": "#/$defs/BrainConversation" } },
+        "next": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["conversations"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetRequest": {
+      "description": "One conversation and its lines.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.get" },
+        "params": { "$ref": "#/$defs/BrainConversationsGetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetParams": {
+      "description": "Parameters of brain.conversations.get.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetResult": {
+      "description": "Result of brain.conversations.get.",
+      "type": "object",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/BrainConversation" },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/BrainConversationLine" } }
+      },
+      "required": ["conversation", "lines"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeRequest": {
+      "description": "Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.resume" },
+        "params": { "$ref": "#/$defs/BrainConversationsResumeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeParams": {
+      "description": "Parameters of brain.conversations.resume.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeResult": {
+      "description": "Result of brain.conversations.resume.",
+      "type": "object",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/BrainConversation" },
+        "continued": { "type": "boolean" }
+      },
+      "required": ["conversation", "continued"],
+      "additionalProperties": false
+    },
+    "BrainDelegationTaskId": {
+      "description": "A delegated task's id, as its receipt gave it (batch-<time>-<n>).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "BrainDelegationState": {
+      "description": "Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again.",
+      "type": "string",
+      "enum": ["queued", "running", "done", "failed", "stopped", "needs_input", "interrupted"]
+    },
+    "BrainDelegationSource": {
+      "description": "Who works on a delegated task: a local agent program or an endue AI agent.",
+      "type": "string",
+      "enum": ["local", "endue"]
+    },
+    "BrainDelegationFollowsHow": {
+      "description": "add: one more piece of work for the same agent; hand: work handed over from it.",
+      "type": "string",
+      "enum": ["add", "hand"]
+    },
+    "BrainDelegationFollows": {
+      "description": "The task a delegated task follows (ADR 0764): add, one more piece of work for the same agent; hand, work handed over from it.",
+      "type": "object",
+      "properties": {
+        "task": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "how": { "$ref": "#/$defs/BrainDelegationFollowsHow" }
+      },
+      "required": ["task", "how"],
+      "additionalProperties": false
+    },
+    "BrainDelegationTask": {
+      "description": "One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainDelegationTaskId" },
+        "batch": { "$ref": "#/$defs/BrainDelegationTaskId" },
+        "source": { "$ref": "#/$defs/BrainDelegationSource" },
+        "agent": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "task": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "changeFiles": { "type": "boolean" },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "after": {
+          "description": "Earlier task numbers of its batch, from 1, whose replies it needs.",
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 16 },
+          "maxItems": 15
+        },
+        "state": { "$ref": "#/$defs/BrainDelegationState" },
+        "text": { "type": "string", "maxLength": 8000 },
+        "conversationUrl": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "session": {
+          "description": "The program's session it continues (ADR 0761): a local claude or codex task only.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "fork": {
+          "description": "With session, codex only: it continues a copy of the session.",
+          "type": "boolean"
+        },
+        "sessionId": {
+          "description": "The session its run works in, once the run said it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "baton": {
+          "description": "What the earlier tasks handed it, as its agent reads it (ADR 0762).",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "added": {
+          "description": "Lines the person added to its baton before it started.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "maxItems": 5
+        },
+        "why": {
+          "description": "Why Eris chose this agent for it, in her words (ADR 0763).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "sessionTitle": {
+          "description": "The title of the session it continues, as the program's files said it when the task started.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "sessionAt": {
+          "description": "RFC 3339: when the session it continues was last active before the task started.",
+          "type": "string",
+          "maxLength": 64
+        },
+        "follows": { "$ref": "#/$defs/BrainDelegationFollows" },
+        "updatedAt": {
+          "description": "RFC 3339, set by the core when it keeps the task.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "batch", "source", "agent", "name", "task", "state", "text"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveRequest": {
+      "description": "Keep delegated tasks as they change: each replaces the one with its id, or is added.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.save" },
+        "params": { "$ref": "#/$defs/BrainDelegationsSaveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveParams": {
+      "description": "Parameters of brain.delegations.save.",
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDelegationTask" },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["tasks", "scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveResult": {
+      "description": "Result of brain.delegations.save.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainDelegationsListRequest": {
+      "description": "The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.list" },
+        "params": { "$ref": "#/$defs/BrainDelegationsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsListParams": {
+      "description": "Parameters of brain.delegations.list.",
+      "type": "object",
+      "properties": {
+        "offset": {
+          "description": "How many tasks to skip, for the next page.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "description": "At most this many (default 40).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsListResult": {
+      "description": "Result of brain.delegations.list. next: the offset of the next page, when there is one.",
+      "type": "object",
+      "properties": {
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/BrainDelegationTask" } },
+        "next": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["tasks"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearRequest": {
+      "description": "Remove the finished history: every batch none of whose tasks is queued or running.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.clear" },
+        "params": { "$ref": "#/$defs/BrainDelegationsClearParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearParams": {
+      "description": "Parameters of brain.delegations.clear.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearResult": {
+      "description": "Result of brain.delegations.clear: how many tasks went.",
+      "type": "object",
+      "properties": { "cleared": { "type": "integer", "minimum": 0 } },
+      "required": ["cleared"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteRequest": {
+      "description": "Remove a conversation: its file and its index entry, in the same call.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.delete" },
+        "params": { "$ref": "#/$defs/BrainConversationsDeleteParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteParams": {
+      "description": "Parameters of brain.conversations.delete.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteResult": {
+      "description": "Result of brain.conversations.delete.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainConversationsExportRequest": {
+      "description": "A conversation as Markdown or JSON, with a file name for it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.export" },
+        "params": { "$ref": "#/$defs/BrainConversationsExportParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsExportParams": {
+      "description": "Parameters of brain.conversations.export.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "format": { "$ref": "#/$defs/BrainConversationFormat" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "format", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsExportResult": {
+      "description": "Result of brain.conversations.export.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "fileName": { "type": "string", "minLength": 1 }
+      },
+      "required": ["text", "fileName"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewRequest": {
+      "description": "Start a new conversation: brain.say goes on in it, in a new brain session.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.new" },
+        "params": { "$ref": "#/$defs/BrainConversationsNewParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewParams": {
+      "description": "Parameters of brain.conversations.new.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewResult": {
+      "description": "Result of brain.conversations.new.",
+      "type": "object",
+      "properties": { "conversation": { "$ref": "#/$defs/BrainConversation" } },
+      "required": ["conversation"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsListRequest": {
+      "description": "The connections Eris's brain can be (#1411): those the person added and those init.yaml names, and the OpenAI-compatible servers found on this computer at their usual ports (Ollama 11434, LM Studio 1234, llama.cpp 8080). The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.list" },
+        "params": { "$ref": "#/$defs/BrainConnectionsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsListParams": {
+      "description": "Parameters of brain.connections.list.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsListResult": {
+      "description": "Result of brain.connections.list: the connections, by id, and the servers found that no connection names yet.",
+      "type": "object",
+      "properties": {
+        "connections": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainConnectionInfo" },
+          "maxItems": 100
+        },
+        "found": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainFoundServer" },
+          "maxItems": 10
+        }
+      },
+      "required": ["connections", "found"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetRequest": {
+      "description": "Add a connection, or change the one with its id (#1411). A key given is kept in the OS keychain (brain/<id>) and never answered, written to settings or logged; forgetKey forgets it; neither keeps what is kept. The change is kept in the brain settings' history, so brain.revert can put it back. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.set" },
+        "params": { "$ref": "#/$defs/BrainConnectionsSetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetParams": {
+      "description": "Parameters of brain.connections.set.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "connection": { "$ref": "#/$defs/BrainConnection" },
+        "key": {
+          "description": "The connection's key. Never answered.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "forgetKey": { "description": "Forget the key kept for the connection.", "const": true }
+      },
+      "required": ["scope", "connection"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsSetResult": {
+      "description": "Result of brain.connections.set: the connection as brain.connections.list shows it.",
+      "type": "object",
+      "properties": { "connection": { "$ref": "#/$defs/BrainConnectionInfo" } },
+      "required": ["connection"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteRequest": {
+      "description": "Remove a connection the person added, and forget its key (#1411). A connection a role (brain.use, brain.work) names is refused with invalid_params, naming the role. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.delete" },
+        "params": { "$ref": "#/$defs/BrainConnectionsDeleteParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteParams": {
+      "description": "Parameters of brain.connections.delete.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "id": { "$ref": "#/$defs/BrainConnectionId" }
+      },
+      "required": ["scope", "id"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsDeleteResult": {
+      "description": "Result of brain.connections.delete.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckRequest": {
+      "description": "Ask a connection whether it answers, which models it lists and whether its model calls a tool when asked (#1411): one small request that may cost the person's key a few tokens. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.connections.check" },
+        "params": { "$ref": "#/$defs/BrainConnectionsCheckParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckParams": {
+      "description": "Parameters of brain.connections.check.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" },
+        "id": { "$ref": "#/$defs/BrainConnectionId" }
+      },
+      "required": ["scope", "id"],
+      "additionalProperties": false
+    },
+    "BrainConnectionsCheckResult": {
+      "description": "Result of brain.connections.check. ok: the model answered. tools: whether it called the tool it was asked to, absent when that was not learned. error: why it did not answer, or why it answered without tools; never a key.",
+      "type": "object",
+      "properties": {
+        "ok": { "type": "boolean" },
+        "ms": { "type": "integer", "minimum": 0 },
+        "models": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 2000
+        },
+        "listed": {
+          "description": "The connection's model is among the models the server lists.",
+          "type": "boolean"
+        },
+        "tools": { "type": "boolean" },
+        "window": { "type": "integer", "minimum": 1 },
+        "error": { "type": "string", "maxLength": 500 }
+      },
+      "required": ["ok", "ms", "models", "listed"],
+      "additionalProperties": false
+    },
+    "BrainRevertRequest": {
+      "description": "Put Eris's brain settings back as they were before their last change (#1411): brain.use, brain.work, brain.fallback, brain.local-only, brain.model, brain.claude-model, brain.endue-model and brain.connections, as the runtime last set them. Keys are not put back. The runtime alone may ask.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.revert" },
+        "params": { "$ref": "#/$defs/BrainRevertParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainRevertParams": {
+      "description": "Parameters of brain.revert.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainRevertResult": {
+      "description": "Result of brain.revert: whether there was a change to put back, and the settings it put back (each without the brain. prefix it has in the runtime's settings).",
+      "type": "object",
+      "properties": {
+        "reverted": { "type": "boolean" },
+        "keys": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 10 }
+      },
+      "required": ["reverted", "keys"],
+      "additionalProperties": false
+    },
+    "BrainConnectionId": {
+      "description": "A connection's id: lowercase letters, digits and -, as brain.use names it after connection:.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,39}$"
+    },
+    "BrainConnectionKind": {
+      "description": "What a connection speaks: openai-compatible, OpenAI's chat completions (LM Studio, llama.cpp, vLLM, MLX, OpenRouter, OpenAI, Gemini, Groq).",
+      "type": "string",
+      "enum": ["openai-compatible"]
+    },
+    "BrainConnection": {
+      "description": "A server Eris's brain can be (#1411): its id, kind, the name people see, its address (with its version path, such as /v1), the model, the window when the person sets it (otherwise what the server says), and whether the model reads pictures.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainConnectionId" },
+        "kind": { "$ref": "#/$defs/BrainConnectionKind" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "^https?://" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 1024, "maximum": 10000000 },
+        "images": { "type": "boolean" }
+      },
+      "required": ["id", "kind", "name", "url", "model"],
+      "additionalProperties": false
+    },
+    "BrainConnectionInfo": {
+      "description": "A connection as brain.connections.list shows it: what BrainConnection says, whether a key is kept for it (never the key), and whether it is on this computer (localhost or a loopback address), where a turn never falls to a brain off it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainConnectionId" },
+        "kind": { "$ref": "#/$defs/BrainConnectionKind" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "model": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 1024, "maximum": 10000000 },
+        "images": { "type": "boolean" },
+        "hasKey": { "type": "boolean" },
+        "onThisComputer": { "type": "boolean" }
+      },
+      "required": ["id", "kind", "name", "url", "model", "hasKey", "onThisComputer"],
+      "additionalProperties": false
+    },
+    "BrainFoundServer": {
+      "description": "An OpenAI-compatible server found on this computer that no connection names: what it is (Ollama, LM Studio, llama.cpp), its address and the models it lists.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "models": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 500
+        }
+      },
+      "required": ["name", "url", "models"],
+      "additionalProperties": false
+    },
+    "BrainName": {
+      "description": "A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109), codex (the person's own Codex CLI, asked the same way) or custom (a connection the person added, named beside it, ADR 0712). A chosen brain that cannot answer hands the turn to the work brain, the person's fallback order, then the next of endue, codex, claude and local that can.",
+      "type": "string",
+      "enum": ["endue", "local", "echo", "claude", "codex", "custom"]
+    },
+    "BrainStatusLocal": {
+      "description": "A brain on this machine, named by the model it runs. fallback is true when it answers in place of the chosen brain, which cannot be reached now (ADR 0094).",
+      "type": "object",
+      "properties": {
+        "mode": { "const": "local" },
+        "model": { "type": "string", "minLength": 1 },
+        "brain": {
+          "description": "The brain the desk chose. Absent from desks that cannot choose.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        },
+        "fallback": { "type": "boolean" },
+        "answering": {
+          "description": "The brain on this machine that answers in place of the chosen one, when fallback is true and the desk can say.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "answeringConnection": {
+          "description": "The connection that answers in place of the chosen brain, when the brain answering is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        }
+      },
+      "required": ["mode", "model"],
+      "additionalProperties": false
+    },
+    "BrainStatusCloud": {
+      "description": "A brain over the network, such as endue AI. credits is left out while the brain reports none.",
+      "type": "object",
+      "properties": {
+        "mode": { "const": "cloud" },
+        "credits": { "description": "Credits left.", "type": "integer", "minimum": 0 },
+        "brain": {
+          "description": "The brain the desk chose. Absent from desks that cannot choose.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "answering": {
+          "description": "The brain that answers in place of the chosen one, which cannot answer now. Absent while the chosen brain answers.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        },
+        "answeringConnection": {
+          "description": "The connection that answers in place of the chosen brain, when the brain answering is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "BrainStatusOffline": {
+      "description": "The brain cannot be reached now, or the desk has none.",
+      "type": "object",
+      "properties": {
+        "mode": { "const": "offline" },
+        "brain": {
+          "description": "The brain the desk chose, which cannot be reached now. Absent from desks that cannot choose.",
+          "$ref": "#/$defs/BrainName"
+        },
+        "connection": {
+          "description": "The connection the desk chose, when brain is custom.",
+          "$ref": "#/$defs/BrainConnectionId"
+        }
+      },
+      "required": ["mode"],
+      "additionalProperties": false
+    },
+    "BrainTurnEvent": {
+      "description": "Progress of a brain.say or brain.ask turn.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "brain.turn" },
+        "data": { "$ref": "#/$defs/BrainTurnData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainHaltedEvent": {
+      "description": "Everything was stopped, or goes on again (brain.halt, a spoken \"stop everything\", the shell's shortcut), so the runtime ends her voice and its own queue of delegated tasks and says what stopped. Sent to the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "brain.halted" },
+        "data": { "$ref": "#/$defs/BrainHaltedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainHaltedData": {
+      "description": "Payload of brain.halted: whether the halt is on now, and on a halt what it stopped.",
+      "type": "object",
+      "properties": {
+        "halted": { "type": "boolean" },
+        "stopped": { "$ref": "#/$defs/BrainHalted" }
+      },
+      "required": ["halted"],
+      "additionalProperties": false
+    },
+    "BrainForeseenEvent": {
+      "description": "What the decision model read of words brain.foresee asked about (ADR 0800). Sent to the runtime alone, once per words asked, and only when the model answered.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "brain.foreseen" },
+        "data": { "$ref": "#/$defs/BrainForeseenData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainForeseenData": {
+      "description": "Payload of brain.foreseen: the words as asked, and how likely the model holds the line finished, 0 to 1 (absent when it did not say).",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "finished": { "type": "number", "minimum": 0, "maximum": 1 }
+      },
+      "required": ["text"],
+      "additionalProperties": false
+    },
+    "BrainTurnData": {
+      "description": "Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089).",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/BrainTurnKind" },
+        "text": { "type": "string" },
+        "structured": {
+          "description": "brain.ask only, on completed: the arguments the brain called the tool with, checked against its schema. Absent when the brain answered in text instead.",
+          "type": "object"
+        },
+        "tool": { "$ref": "#/$defs/BrainTurnTool" },
+        "reason": { "$ref": "#/$defs/BrainTurnReason" }
+      },
+      "required": ["turnId", "kind"],
+      "additionalProperties": false
+    },
+    "BrainTurnReason": {
+      "description": "error and offline only: why, for the desk to offer what fixes it (FT-01). no_brain: no brain the desk has can answer now; signed_out: the brain wants an endue ID the desk does not hold; read_only: another desk holds the conversation; too_many_steps: past the turn's tool calls; stopped: the person stopped it (brain.stop, FT-06); failed: anything else, kept in the desk's log. text stays the sentence for people.",
+      "type": "string",
+      "enum": ["no_brain", "signed_out", "read_only", "too_many_steps", "stopped", "failed"]
+    },
+    "BrainTurnKind": {
+      "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits).",
+      "type": "string",
+      "enum": [
+        "started",
+        "delta",
+        "completed",
+        "error",
+        "offline",
+        "online",
+        "tool",
+        "tool-result",
+        "waiting"
+      ]
+    },
+    "BrainTurnTool": {
+      "description": "tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).",
+      "type": "object",
+      "properties": {
+        "callId": {
+          "description": "The brain's tool call id; a tool-result names the call it ends.",
+          "type": "string",
+          "minLength": 1
+        },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "provider": {
+          "description": "Who provides the command: an app id, or desk for the runtime's own.",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "title": { "description": "The command's title, for people.", "type": "string" },
+        "ok": {
+          "description": "tool-result only: whether the command answered without an error.",
+          "type": "boolean"
+        },
+        "message": {
+          "description": "tool-result with ok false only: the first line of the command's error, for people (FT-06). Never its arguments or its result.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "focus": {
+          "description": "tool-result only: where in its provider's window the call read or wrote, as the provider answered it (cmd.answer's focus, ADR 0760).",
+          "$ref": "cmd.schema.json#/$defs/CmdFocus"
+        },
+        "gist": {
+          "description": "tool-result with ok true only: the provider's one line of what the call found or did (cmd.answer's gist, ADR 0760).",
+          "$ref": "cmd.schema.json#/$defs/CmdGist"
+        }
+      },
+      "required": ["callId", "command", "provider"],
+      "additionalProperties": false
+    }
+  }
+}

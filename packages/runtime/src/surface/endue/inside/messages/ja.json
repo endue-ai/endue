@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "ルームを見る",
+  "spaceInside.search": "ルームを検索",
+  "spaceInside.empty": "ルームはありません",
+  "spaceInside.noMatch": "一致するルームはありません",
+  "spaceInside.last": "最後のメッセージ",
+  "spaceInside.live": "議論中",
+  "spaceInside.messages": "未読のメッセージ",
+  "spaceInside.active": "進行中のスレッド",
+  "spaceInside.needs": "確認待ちのスレッド",
+  "spaceInside.unread": "未読のスレッド",
+  "spaceInside.continue": "会話を続ける",
+  "spaceInside.back": "スペースに戻る",
+  "spaceInside.reply": "窓口に返信",
+  "spaceInside.loadFailed": "会話を読み込めませんでした：{why}",
+  "spaceInside.awaiting": "返答が必要です。",
+  "spaceInside.backRooms": "ルーム一覧に戻る"
+}

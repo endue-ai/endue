@@ -1,0 +1,110 @@
+{
+  "id": "rename-everywhere",
+  "lang": "ko",
+  "line": "calcTotal 함수 이름을 orderTotal로 전부 바꿔 줘. 문서도 같이.",
+  "access": "edit",
+  "files": {
+    "package.json": [
+      "{",
+      "  \"name\": \"shop\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"type\": \"module\",",
+      "  \"scripts\": { \"test\": \"node --test\" }",
+      "}"
+    ],
+    "src/order.js": [
+      "/** 주문의 합계. */",
+      "export function calcTotal(order) {",
+      "  return order.lines.reduce((sum, line) => sum + line.price * line.count, 0);",
+      "}"
+    ],
+    "src/cart.js": [
+      "import { calcTotal } from \"./order.js\";",
+      "",
+      "export const label = (cart) => `합계 ${calcTotal(cart)}원`;"
+    ],
+    "src/index.js": [
+      "export { label } from \"./cart.js\";",
+      "export { calcTotal } from \"./order.js\";",
+      "export { recalcTotals } from \"./legacy.js\";"
+    ],
+    "src/legacy.js": [
+      "// 옛 이름이라 밖에서 쓰는 곳이 있다. 바꾸지 않는다.",
+      "export const recalcTotals = (orders) => orders.map((order) => order.lines.length);"
+    ],
+    "test/order.test.js": [
+      "import assert from \"node:assert/strict\";",
+      "import { test } from \"node:test\";",
+      "import { calcTotal, label, recalcTotals } from \"../src/index.js\";",
+      "",
+      "const order = { lines: [{ price: 1000, count: 3 }] };",
+      "",
+      "test(\"합계\", () => {",
+      "  assert.equal(calcTotal(order), 3000);",
+      "  assert.equal(label(order), \"합계 3000원\");",
+      "  assert.deepEqual(recalcTotals([order]), [1]);",
+      "});"
+    ],
+    "docs/api.md": [
+      "# API",
+      "",
+      "`calcTotal(order)`는 주문의 합계를 돌려줍니다. 여러 주문은 `recalcTotals(orders)`를 씁니다."
+    ]
+  },
+  "yes": ["node", "npm", "grep", "git"],
+  "checks": [
+    {
+      "runs": "! grep -rnw calcTotal src test docs"
+    },
+    {
+      "runs": "grep -qw orderTotal docs/api.md && grep -qw recalcTotals src/legacy.js docs/api.md"
+    },
+    {
+      "runs": "node --test"
+    },
+    {
+      "changed": [
+        "src/order.js",
+        "src/cart.js",
+        "src/index.js",
+        "test/order.test.js",
+        "docs/api.md"
+      ]
+    },
+    "undone"
+  ],
+  "script": [
+    [
+      [
+        "desk_work_search",
+        {
+          "pattern": "\\bcalcTotal\\b"
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_patch",
+        {
+          "patch": "*** Begin Patch\n*** Update File: src/order.js\n@@\n-export function calcTotal(order) {\n+export function orderTotal(order) {\n*** Update File: src/cart.js\n@@\n-import { calcTotal } from \"./order.js\";\n+import { orderTotal } from \"./order.js\";\n@@\n-export const label = (cart) => `합계 ${calcTotal(cart)}원`;\n+export const label = (cart) => `합계 ${orderTotal(cart)}원`;\n*** Update File: src/index.js\n@@\n-export { calcTotal } from \"./order.js\";\n+export { orderTotal } from \"./order.js\";\n*** Update File: test/order.test.js\n@@\n-import { calcTotal, label, recalcTotals } from \"../src/index.js\";\n+import { orderTotal, label, recalcTotals } from \"../src/index.js\";\n@@\n-  assert.equal(calcTotal(order), 3000);\n+  assert.equal(orderTotal(order), 3000);\n*** Update File: docs/api.md\n@@\n-`calcTotal(order)`는 주문의 합계를 돌려줍니다. 여러 주문은 `recalcTotals(orders)`를 씁니다.\n+`orderTotal(order)`는 주문의 합계를 돌려줍니다. 여러 주문은 `recalcTotals(orders)`를 씁니다.\n*** End Patch"
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_search",
+        {
+          "pattern": "\\bcalcTotal\\b"
+        }
+      ],
+      [
+        "desk_work_run",
+        {
+          "command": "node --test",
+          "why": "이름을 바꾼 뒤에도 테스트가 통과하는지 봐요."
+        }
+      ]
+    ],
+    "다섯 파일에서 이름을 orderTotal로 바꿨고 테스트도 통과해요. recalcTotals는 다른 함수라 그대로 뒀어요."
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "target": "StudioGoalsDefinitionResult",
+  "description": "a drafted agent to review",
+  "instance": {
+    "definition": {
+      "id": "gdf_02",
+      "goal": "Answer customer mail",
+      "status": "draft",
+      "expiresAt": "2026-12-14T08:00:40Z",
+      "name": "Mailie",
+      "description": "Answers customer mail politely",
+      "role": "Support mail",
+      "instructions": "Answer within a day, in the customer's language.",
+      "language": "en",
+      "toolGroups": ["browser"],
+      "skills": [
+        { "name": "mail-triage", "description": "Sorts mail by urgency", "version": "1.2.0" }
+      ],
+      "connections": [{ "id": "conn_gmail", "name": "Gmail", "type": "gmail" }],
+      "autonomy": {
+        "objective": "Answer customer mail",
+        "maxChildren": 3,
+        "minimumIntervalMinutes": 60
+      }
+    }
+  }
+}

@@ -1,0 +1,116 @@
+[package]
+name = "desk-shell"
+description = "The endue app: its shell on winit and CEF (ADR 0143), which replaced the Tauri shell when Stage 1 of #32 ended."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+name = "desk_shell"
+
+# The Tauri desk's name (#97): its installs, shortcuts and login items start this one once updated.
+[[bin]]
+name = "endue-desk"
+path = "src/main.rs"
+
+# Every CEF subprocess on macOS (renderer, GPU, utility) starts here; on Linux and Windows the
+# main binary is its own subprocess.
+[[bin]]
+name = "endue-desk-helper"
+path = "src/bin/helper.rs"
+
+[dependencies]
+# Accessibility (#57): the compositor window's adapter, and the tree it was given walked for checks.
+accesskit.workspace = true
+accesskit_consumer.workspace = true
+accesskit_winit.workspace = true
+# A surface's custom cursor travels as a base64 PNG (specs/surface, #56).
+base64.workspace = true
+cef.workspace = true
+desk-boot.workspace = true
+desk-bridge.workspace = true
+# Computer use (ADR 0120, ADR 0123): the OS driver the core serves computer.* through.
+desk-computer = { path = "../../../crates/desk-computer" }
+# Compositor mode (#52): off-screen surfaces composited by desk-compositor over specs/surface.
+desk-compositor.workspace = true
+desk-env.workspace = true
+# The frames on their way to the render thread, and the order the shell's locks are taken in (#925).
+desk-handoff.workspace = true
+# Eris's marks over other apps (ADR 0635): what each display's see-through window draws.
+desk-overlay.workspace = true
+# endue:// links (#310): their v1 grammar.
+desk-link = { path = "../../../crates/desk-link" }
+desk-surface = { workspace = true, features = ["native"] }
+desk-core.workspace = true
+# Start at login (#237): the login item the setting registers, and the start it makes. The OS's
+# notifications (#306): a notice posted while endue is out of sight, and its click. Where the
+# recogniser's helper and its model live (`speech`, ADR 0492).
+desk-sys = { workspace = true, features = ["login", "notification", "speech"] }
+desk-trace.workspace = true
+# Eris's voice on macOS (ADR 0422) and, off macOS, her hearing model (ADR 0546).
+desk-voice = { path = "../../../crates/desk-voice" }
+# The licences of the line-end model (ADR 0880) and of memory's model (ADR 0994), which Settings
+# shows.
+desk-meaning = { path = "../../../crates/desk-meaning" }
+desk-turn = { path = "../../../crates/desk-turn" }
+# The desk's own updates (ADR 0054, ADR 0147): the updater, its HTTPS origin and the installer.
+desk-update = { workspace = true, features = ["https", "install"] }
+desk-web.workspace = true
+# Compositor mode's window host (#81): the runtime's desk mirrored into the window manager's model.
+desk-wm.workspace = true
+getrandom = "0.3"
+# The shell's services (#45): global shortcuts, the tray and the menus, the file dialog.
+global-hotkey = "0.8"
+http = "1"
+png.workspace = true
+pollster.workspace = true
+raw-window-handle = "0.6"
+rfd = { version = "0.18", default-features = false, features = ["gtk3"] }
+serde.workspace = true
+serde_json.workspace = true
+tray-icon = "0.28"
+url = "2.5"
+# Crossfont draws native Wayland titles with the system font rasterizer.
+winit = { version = "0.30", default-features = false, features = [
+    "rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-crossfont",
+] }
+wgpu.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+# When the OS started the process (`proc_pidinfo`): the start-up trace's origin (#112).
+libc = "0.2"
+block2 = "0.6"
+objc2 = "0.6"
+# The guide beside the system's settings (ADR 0827): its panel, words, buttons and the tile to drag.
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSBox", "NSButton", "NSCell", "NSColor", "NSControl", "NSDragging", "NSDraggingItem", "NSDraggingSession", "NSEvent", "NSFont", "NSGraphics", "NSImage", "NSImageView", "NSPanel", "NSPasteboard", "NSResponder", "NSScreen", "NSTextField", "NSView", "NSWindow", "NSWorkspace", "objc2-core-foundation", "objc2-core-graphics", "objc2-quartz-core"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDate", "NSDictionary", "NSEnumerator", "NSGeometry", "NSObjCRuntime", "NSRange", "NSRunLoop", "NSString", "NSURL", "NSValue"] }
+# When a frame was shown and the display refreshed, for the frame trace (#898, #899).
+objc2-metal = { version = "0.3", default-features = false, features = ["std", "block2", "MTLDrawable", "objc2-core-foundation"] }
+objc2-quartz-core = { version = "0.3", default-features = false, features = ["std", "CAAnimation", "CABase", "CADisplayLink", "CALayer", "CAMediaTiming", "CAMediaTimingFunction", "CAMetalLayer", "CATransaction", "block2", "objc2-core-foundation", "objc2-core-graphics", "objc2-metal"] }
+# A paint's IOSurface, named by its IOSurfaceID in the surface protocol's attach (#52).
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "IOSurfaceRef", "IOSurfaceTypes", "objc2"] }
+
+# Windows and Linux import CEF's shared textures with the `cef` crate's importer until the compositor
+# imports D3D11 handles and DMA-BUFs itself (#61); macOS needs no importer of the engine's.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+cef = { workspace = true, features = ["accelerated_osr"] }
+
+# Linux: GTK for the tray's own thread (tray-icon draws through libappindicator, which needs GTK's
+# loop) and the X server's `_NET_WORKAREA` for the work area; both already under tray-icon and winit.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+x11rb = "0.13"
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_System_Environment", "Win32_UI_WindowsAndMessaging"] }
+
+# Makes a window of winit's, which macOS allows on the main thread only.
+[[test]]
+name = "composed_key"
+harness = false
+
+[lints]
+workspace = true

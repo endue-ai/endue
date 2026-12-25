@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <section id="live" role="status" aria-live="polite" hidden>
+      <span class="desk-star is-small" data-working="true" aria-hidden="true"></span>
+      <div class="what">
+        <strong id="live-title"></strong>
+        <span id="live-detail"></span>
+      </div>
+      <button id="live-stop" class="desk-btn" type="button" data-t="stop"></button>
+    </section>
+    <header id="bar" class="desk-header">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title sr-only" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="bar.title"></p>
+      </div>
+    </header>
+    <main>
+      <p class="intro" data-t="bar.text"></p>
+      <section aria-labelledby="os-title">
+        <h2 id="os-title" data-t="os.title"></h2>
+        <p id="message" class="hint"></p>
+        <ul id="permissions" class="desk-list"></ul>
+        <button id="refresh" class="desk-btn" type="button" data-t="os.refresh"></button>
+      </section>
+      <section id="stopped" aria-labelledby="stop-title">
+        <h2 id="stop-title" data-t="stop"></h2>
+        <p id="stopped-text" class="intro"></p>
+        <button id="stop" class="desk-btn" type="button" data-t="stop.now"></button>
+        <button id="resume" class="desk-btn" type="button" data-t="resume" hidden></button>
+      </section>
+      <section id="only" aria-labelledby="only-title" hidden>
+        <h2 id="only-title" data-t="only.title"></h2>
+        <p id="only-text" class="intro"></p>
+        <form id="only-form">
+          <select id="only-window" class="desk-field" data-label="only.label"></select>
+          <button id="only-choose" class="desk-btn" type="submit" data-t="only.choose"></button>
+          <button id="only-lift" class="desk-btn" type="button" data-t="only.lift" hidden></button>
+        </form>
+      </section>
+      <section id="choosing" aria-labelledby="apps-title">
+        <h2 id="apps-title" data-t="apps.title"></h2>
+        <ul id="apps" class="desk-list"></ul>
+        <form id="app-form" role="search">
+          <input
+            id="new-app"
+            class="desk-field"
+            type="search"
+            maxlength="200"
+            autocomplete="off"
+            spellcheck="false"
+            aria-controls="offered"
+            data-example="apps.example"
+            data-label="apps.label"
+          />
+        </form>
+        <p id="offered-title" class="hint" role="status" hidden></p>
+        <ul id="offered" class="desk-list" hidden></ul>
+      </section>
+      <section aria-labelledby="recent-title">
+        <h2 id="recent-title" data-t="recent.title"></h2>
+        <p id="recent-none" class="hint" data-t="recent.empty"></p>
+        <ol id="recent" class="desk-timeline"></ol>
+      </section>
+      <section id="checking" aria-labelledby="check-title" hidden>
+        <h2 id="check-title" data-t="check.title"></h2>
+        <p class="intro" data-t="check.text"></p>
+        <ul id="checks" class="desk-list"></ul>
+        <div id="check-form">
+          <button id="check" class="desk-btn" type="button" data-t="check.now"></button>
+          <input
+            id="check-field"
+            class="desk-field"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            data-label="check.field"
+            hidden
+          />
+        </div>
+      </section>
+      <section id="timing" aria-labelledby="times-title" hidden>
+        <h2 id="times-title" data-t="times.title"></h2>
+        <p class="intro" data-t="times.text"></p>
+        <ul id="times" class="desk-list"></ul>
+      </section>
+      <section id="tallying" aria-labelledby="tally-title" hidden>
+        <h2 id="tally-title" data-t="tally.title"></h2>
+        <p class="intro" data-t="tally.text"></p>
+        <ul id="tally" class="desk-list"></ul>
+      </section>
+    </main>
+    <footer><p id="status" role="status"></p></footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

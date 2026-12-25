@@ -1,0 +1,24 @@
+Line: 牛乳が飲めないから、ラテ以外のおすすめを教えて
+{"about":"asks for another drink, tells they cannot drink milk","facts":[{"copy":"牛乳が飲めないから","fact":"牛乳が飲めない","lasts":"yes"}]}
+Line: 金曜の夜に美容院を予約して
+{"about":"asks for an appointment","facts":[]}
+Line: 車は売って、今は自転車で通ってる
+{"about":"tells they sold the car and cycle from now on","facts":[{"copy":"今は自転車で通ってる","fact":"自転車で通っている","lasts":"yes"}]}
+Line: 予定のお知らせはいつも十分前に鳴らして
+{"about":"tells how they want reminders every time","facts":[{"copy":"予定のお知らせはいつも十分前に鳴らして","fact":"予定のお知らせは十分前がよい","lasts":"yes"}]}
+Line: 姉の誕生日は何日だった？
+{"about":"asks for a date","facts":[]}
+Line: 私の兄は名古屋で医者をしていて、名前は健太
+{"about":"tells of their brother","facts":[{"copy":"私の兄は名古屋で医者をしていて","fact":"兄は名古屋で医者をしている","lasts":"yes"},{"copy":"名前は健太","fact":"兄の名前は健太","lasts":"yes"}]}
+Line: のどが渇いた、近くのコンビニを探して
+{"about":"asks for a shop, tells they are thirsty now","facts":[{"copy":"のどが渇いた","fact":"のどが渇いている","lasts":"no"}]}
+Line: 夜の十時を過ぎたら通知を鳴らさないで
+{"about":"tells they want no alerts late at night","facts":[{"copy":"夜の十時を過ぎたら通知を鳴らさないで","fact":"夜の十時を過ぎたら通知は鳴らさないでほしい","lasts":"yes"}]}
+Line: 次の文を韓国語にして、私は教師です
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: もし海の近くに住んだら、何を始めようか
+{"about":"asks about an if","facts":[]}
+Line: この返事だけ短くしておいて
+{"about":"asks for one short reply, this once","facts":[]}
+Line: 音を下げて、この窓を閉じて
+{"about":"asks to lower the sound and to close a window","facts":[]}

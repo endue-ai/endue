@@ -1,0 +1,248 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-projects-2.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectsTicketsParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "code": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "state": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectTicketState"
+        },
+        "kind": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectTicketKind"
+        },
+        "cursor": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["scope", "spaceId", "code", "state"],
+      "additionalProperties": false
+    },
+    "StudioProjectsTicketsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.tickets"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsTicketsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsTicketsResult": {
+      "$ref": "studio-project-ticket.schema.json#/$defs/StudioProjectTicketPage"
+    },
+    "StudioProjectsTicketParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "key": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "key"],
+      "additionalProperties": false
+    },
+    "StudioProjectsTicketRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.ticket"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsTicketParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsTicketResult": {
+      "$ref": "studio-project-ticket.schema.json#/$defs/StudioProjectTicket"
+    },
+    "StudioProjectsCreateTicketParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "code": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "draft": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectCreateTicket"
+        }
+      },
+      "required": ["scope", "spaceId", "code", "draft"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCreateTicketRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.createTicket"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsCreateTicketParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCreateTicketResult": {
+      "$ref": "studio-project-ticket.schema.json#/$defs/StudioProjectTicket"
+    },
+    "StudioProjectsStartTicketParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "key": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["scope", "spaceId", "key", "revision"],
+      "additionalProperties": false
+    },
+    "StudioProjectsStartTicketRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.startTicket"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsStartTicketParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsStartTicketResult": {
+      "$ref": "studio-project-input.schema.json#/$defs/StudioProjectChange"
+    },
+    "StudioProjectsCloseTicketParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "key": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["scope", "spaceId", "key", "revision"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCloseTicketRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.closeTicket"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsCloseTicketParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCloseTicketResult": {
+      "$ref": "studio-project-input.schema.json#/$defs/StudioProjectChange"
+    },
+    "StudioProjectsAssignTicketParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "key": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "assignee": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectAssignee"
+        }
+      },
+      "required": ["scope", "spaceId", "key", "revision"],
+      "additionalProperties": false
+    },
+    "StudioProjectsAssignTicketRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.assignTicket"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsAssignTicketParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsAssignTicketResult": {
+      "$ref": "studio-project-input.schema.json#/$defs/StudioProjectChange"
+    }
+  }
+}

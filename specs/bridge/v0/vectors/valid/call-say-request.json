@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "the last piece of a line into the call",
+  "instance": {
+    "id": 52,
+    "method": "call.say",
+    "params": {
+      "call": "call-1",
+      "line": "eris-7",
+      "pcm": "AAEAAQ==",
+      "sampleRate": 24000,
+      "last": true
+    }
+  }
+}

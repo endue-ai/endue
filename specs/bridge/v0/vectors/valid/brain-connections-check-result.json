@@ -1,0 +1,12 @@
+{
+  "target": "BrainConnectionsCheckResult",
+  "description": "the model answered and called the tool",
+  "instance": {
+    "ok": true,
+    "ms": 812,
+    "models": ["qwen3-30b-a3b"],
+    "listed": true,
+    "tools": true,
+    "window": 32768
+  }
+}

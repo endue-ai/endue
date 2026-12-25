@@ -1,0 +1,12 @@
+{
+  "target": "TurnEvent",
+  "description": "the tokens read and the tokens written are both said, or neither",
+  "instance": {
+    "type": "turn.completed",
+    "turnId": "t1",
+    "stopReason": "end_turn",
+    "usage": {
+      "input": 18204
+    }
+  }
+}

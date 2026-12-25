@@ -1,0 +1,8 @@
+{
+  "target": "MessagePinEnvelope",
+  "description": "a message pinned",
+  "instance": {
+    "success": true,
+    "data": { "message_id": "msg_2", "pinned_at": "2026-12-12T09:05:00Z" }
+  }
+}

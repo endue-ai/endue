@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "a line of hers was said to its end",
+  "instance": {
+    "event": "call.said",
+    "data": {
+      "call": "call-1",
+      "line": "eris-7",
+      "hushed": false
+    }
+  }
+}

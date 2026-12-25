@@ -1,0 +1,11 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "an advertised tool's name is lowercase",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "/Mail sort",
+    "invoked_tool": "Mail__Sort",
+    "client_message_id": "desk_0123456789abcdef",
+    "stream": true
+  }
+}

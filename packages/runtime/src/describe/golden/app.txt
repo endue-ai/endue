@@ -1,0 +1,8 @@
+desk.palette (Palette) is a UI app, on.
+What it is: a UI app, version 0.1.0, built in
+What it does: System search and the shared picker.
+Folder: /desk/apps/palette
+Commands: desk.palette.open
+Settings: desk.palette.history
+Grants: g1 run commands (ids: *), for this session
+File: /desk/apps/palette/app.json

@@ -1,0 +1,24 @@
+{
+  "target": "Item",
+  "description": "a run that ended on its account's limit waits for the reset",
+  "instance": {
+    "id": "run-7",
+    "source": {
+      "connector": "desk.agents.local",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Review the open changes",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "codex",
+    "state": "failed",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "cwd": "/home/person/work/api",
+    "access": "read-only",
+    "waitingFor": "limit",
+    "resumesAt": "2026-11-05T13:20:00Z",
+    "activeAt": "2026-11-05T09:30:04Z",
+    "endedAt": "2026-11-05T09:30:04Z",
+    "result": "You’ve hit your usage limit. Upgrade to Pro or try again at 1:20 PM."
+  }
+}

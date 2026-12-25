@@ -1,0 +1,374 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/market.schema.json",
+  "title": "endue bridge v0: market",
+  "description": "The market for every kind (ADR 0107): list what the markets offer, install from them and remove what they installed. Every call needs app:manage.",
+  "$defs": {
+    "MarketListRequest": {
+      "description": "List what the markets offer, every kind (ADR 0107).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "market.list" },
+        "params": { "$ref": "#/$defs/MarketListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MarketListParams": {
+      "description": "Parameters of market.list.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "MarketListResult": {
+      "description": "Result of market.list: every entry of every market in force, the first market that lists an id winning, the markets that could not be read, and the installed market apps that are off because their market withdrew the version installed.",
+      "type": "object",
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/MarketListing" } },
+        "problems": { "type": "array", "items": { "$ref": "#/$defs/MarketProblem" } },
+        "withdrawn": {
+          "description": "The installed market apps that are off because their market withdrew the version installed (ADR 0836), named at every read until another version installs or the app goes back (ADR 0915).",
+          "type": "array",
+          "items": { "$ref": "#/$defs/MarketWithdrawn" }
+        }
+      },
+      "required": ["entries", "problems"],
+      "additionalProperties": false
+    },
+    "MarketListing": {
+      "description": "One entry as this desk sees it.",
+      "type": "object",
+      "properties": {
+        "market": {
+          "description": "The index it came from, by URL.",
+          "type": "string",
+          "minLength": 1
+        },
+        "entry": { "$ref": "../../market/v0/market.schema.json#/$defs/MarketEntry" },
+        "verified": {
+          "description": "It comes from the desk's official list (ADR 0861), from a market whose signature the desk checked (ADR 0836) or from the endue index (ADR 0107). Code apps install only when it does; anything else is shown as not verified.",
+          "type": "boolean"
+        },
+        "signer": { "$ref": "#/$defs/MarketSigner" },
+        "groups": {
+          "description": "The bundle groups the desk's release list puts the app in, by id (dev-tools). Only on a listing whose signer is release, copied from the verified list; no index puts an app in a group (ADR 0863).",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,47}$" },
+          "maxItems": 16,
+          "uniqueItems": true
+        },
+        "state": { "$ref": "#/$defs/MarketState" },
+        "installed": {
+          "description": "The installed version, when there is one.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
+        },
+        "previous": {
+          "description": "The version kept to go back to (app.go_back, ADR 0912): the one an update of a market app replaced, as it landed. Never on an official app's listing, and gone once its market withdraws it.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
+        },
+        "updates": {
+          "description": "How this installed market app is updated (ADR 0914), as app.set_updates last chose: automatic (the default) installs an update by itself when automatic says it may, ask always asks first, pinned keeps this version and is not told of updates. Only on the listing of an app a market installed, never an official one.",
+          "$ref": "#/$defs/MarketUpdates"
+        },
+        "automatic": {
+          "description": "This update may install without asking (ADR 0914): a signed market's key checked it, it comes from the market the installed version came from and names the same publisher, its version is higher, it asks no permission the installed version was not given, this desk can run it, the installed version was not withdrawn and the app's updates are automatic. Absent otherwise. The desk itself also waits until the app is not in use.",
+          "type": "boolean"
+        },
+        "needs": {
+          "description": "The endue version the entry's engines.desk asks for, when this desk is older: nothing offers the entry and app.install refuses it (ADR 0910). A candidate or canary desk counts as the release it leads to; a development build is never older.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
+        },
+        "added": {
+          "description": "The permissions it asks that the installed version was not given: all of them for a new install. Shown before installing; app.install needs them accepted.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
+        }
+      },
+      "required": ["market", "entry", "verified", "state", "added"],
+      "additionalProperties": false
+    },
+    "MarketSigner": {
+      "description": "The kind of key whose signature the desk checked for an entry: release, the updater key that signs this desk version's own release list (ADR 0861); market, a signed market's key (ADR 0836). Absent when no key checked it. The desk sets it from its own check, never from the entry's or the index's words (ADR 0863).",
+      "type": "string",
+      "enum": ["release", "market"]
+    },
+    "MarketState": {
+      "description": "available: not installed; installed: this version is, or for a market's entry a later one (ADR 0910); update: an older version is, or for the desk's own release list (signer release) any other version.",
+      "type": "string",
+      "enum": ["available", "installed", "update"]
+    },
+    "MarketUpdates": {
+      "description": "How an installed market app is updated (ADR 0914): automatic, an update that changes nothing the person must judge installs by itself; ask, every update asks first; pinned, this version stays and its updates are not told, though the person can still update it by hand.",
+      "type": "string",
+      "enum": ["automatic", "ask", "pinned"]
+    },
+    "MarketProblem": {
+      "description": "A market that could not be read.",
+      "type": "object",
+      "properties": {
+        "market": { "type": "string" },
+        "message": { "type": "string", "minLength": 1 }
+      },
+      "required": ["market", "message"],
+      "additionalProperties": false
+    },
+    "MarketWithdrawn": {
+      "description": "An installed market app that is off because its market withdrew the version installed (ADR 0836): the version, the market and its reason, and the version kept to go back to (app.go_back, ADR 0912) when one is.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "market": { "type": "string" },
+        "reason": { "type": "string", "minLength": 1 },
+        "previous": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" }
+      },
+      "required": ["app", "version", "market", "reason"],
+      "additionalProperties": false
+    },
+    "AppInstallRequest": {
+      "description": "Install or update an app from a market (ADR 0107).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.install" },
+        "params": { "$ref": "#/$defs/AppInstallParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppInstallReason": {
+      "description": "Why app.install runs, kept with the app for Settings › Apps (ADR 0930): person when absent; eris for Eris's tool, as the person's own words asked; automatic for an automatic update. Only the desk's runtime may say eris or automatic: another caller's install is kept as person.",
+      "type": "string",
+      "enum": ["person", "eris", "automatic"]
+    },
+    "AppInstallParams": {
+      "description": "Parameters of app.install: the entry by id (in the first market that lists it, or in market), and the permissions the person accepted, which must hold every permission the entry asks.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "market": {
+          "description": "The index to take it from, by URL; the first that lists it when absent.",
+          "type": "string",
+          "minLength": 1
+        },
+        "accept": {
+          "description": "The permissions the person accepted; the app is granted them.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
+        },
+        "sha256": {
+          "description": "The bundle the person reviewed, as the listing's entry.sha256 gave it: when the list now names another bundle, the install refuses with invalid_params before anything is downloaded (ADR 0863). Absent: the bundle the list names now.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "why": {
+          "$ref": "#/$defs/AppInstallReason"
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["id", "accept", "scope"],
+      "additionalProperties": false
+    },
+    "AppInstallResult": {
+      "description": "Result of app.install: the app as installed.",
+      "type": "object",
+      "properties": { "app": { "$ref": "apps.schema.json#/$defs/AppInfo" } },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "AppRemoveRequest": {
+      "description": "Remove an app a market installed, or one inside local. in the local apps folder (app.save's, temporary or kept, or one copied there): its folder, its grants and its lock line.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.remove" },
+        "params": { "$ref": "#/$defs/AppRemoveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppRemoveParams": {
+      "description": "Parameters of app.remove.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" },
+        "keep": {
+          "description": "Keep it for seven days so app.restore can put it back (ADR 0929): the app leaves app.list and its grants are taken back at once, while its folder, record and data (its store with its connectors' instances, its secrets, database passwords and SSH hosts) wait untouched and go when the seven days end or another install of its id comes first. Only an app a market or the desk's release list installed, not a pack: invalid_params otherwise.",
+          "type": "boolean"
+        }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppRemoveResult": {
+      "description": "Result of app.remove: with keep, what went with the app and until when it can be put back.",
+      "type": "object",
+      "properties": {
+        "kept": { "$ref": "#/$defs/AppKept" }
+      },
+      "additionalProperties": false
+    },
+    "AppKept": {
+      "description": "An app removed with keep (ADR 0929): until when app.restore can put it back, how many grants were taken back, and how many keys of its own store wait with it (its data, its connectors' instances among them).",
+      "type": "object",
+      "properties": {
+        "until": { "type": "string", "format": "date-time" },
+        "grants": { "type": "integer", "minimum": 0 },
+        "keys": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["until", "grants", "keys"],
+      "additionalProperties": false
+    },
+    "AppRestoreRequest": {
+      "description": "Put back an app app.remove kept (ADR 0929), within its seven days: its folder, version and record, the grants taken back and its data, as it was; enabled as it was. not_found when none is kept, already_exists when an app with its id is installed now.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.restore" },
+        "params": { "$ref": "#/$defs/AppRestoreParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppRestoreParams": {
+      "description": "Parameters of app.restore.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppRestoreResult": {
+      "description": "Result of app.restore: the app as it is now.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "apps.schema.json#/$defs/AppInfo" }
+      },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "AppGoBackRequest": {
+      "description": "Put back the version an update of a market app replaced (ADR 0912): its folder as it landed and the permissions it was given. not_found when none is kept, permission_denied for an official app or a version its market withdrew. The version gone back from is not offered again until its market lists another.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.go_back" },
+        "params": { "$ref": "#/$defs/AppGoBackParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppGoBackParams": {
+      "description": "Parameters of app.go_back.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppGoBackResult": {
+      "description": "Result of app.go_back: the app as it is now, the version it went back from and the one it went back to.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "apps.schema.json#/$defs/AppInfo" },
+        "from": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "to": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" }
+      },
+      "required": ["app", "from", "to"],
+      "additionalProperties": false
+    },
+    "MarketSearchRequest": {
+      "description": "Find what the markets offer by its words and what it can do (ADR 0916): every entry market.list gives, ranked by the scoring the official apps use. An entry's own words and its commands count: the catalog's titles in every language and keywords for an official app, the commands its market's detail serves for a signed market's app. What the letters of an id, name, description or publisher meet is found too, after the word matches. A signed market's details are read here, never by market.list, once per version.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "market.search" },
+        "params": { "$ref": "#/$defs/MarketSearchParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MarketSearchParams": {
+      "description": "Parameters of market.search: the words, the kind to keep (every kind when absent) and the language `does` is said in (English when absent or not had).",
+      "type": "object",
+      "properties": {
+        "query": { "type": "string", "maxLength": 500 },
+        "kind": { "$ref": "../../market/v0/market.schema.json#/$defs/MarketKind" },
+        "language": {
+          "description": "A display language as an IETF BCP 47 tag; its first part names the language of `does`.",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+          "maxLength": 35
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["query", "scope"],
+      "additionalProperties": false
+    },
+    "MarketSearchResult": {
+      "description": "Result of market.search: the entries found, the best first, a tie in market.list's order; every entry of the kind for an empty query.",
+      "type": "object",
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/MarketFound" } }
+      },
+      "required": ["entries"],
+      "additionalProperties": false
+    },
+    "MarketFound": {
+      "description": "An entry market.search found: its listing as market.list gives it, what it scored on the words (0 when only its letters met them, or for an empty query), and the titles of up to three of its commands that bear most on the words, the best first, in the asked language where the entry has it.",
+      "type": "object",
+      "properties": {
+        "listing": { "$ref": "#/$defs/MarketListing" },
+        "score": { "type": "integer", "minimum": 0 },
+        "does": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 3
+        }
+      },
+      "required": ["listing", "score", "does"],
+      "additionalProperties": false
+    },
+    "AppSetUpdatesRequest": {
+      "description": "Choose how an installed market app is updated (ADR 0914): automatic, ask or pinned. The choice is kept with its market record, across updates and app.go_back. not_found when no market installed the app, permission_denied for an official app, which follows the desk's release list.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.set_updates" },
+        "params": { "$ref": "#/$defs/AppSetUpdatesParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSetUpdatesParams": {
+      "description": "Parameters of app.set_updates.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "updates": { "$ref": "#/$defs/MarketUpdates" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "updates", "scope"],
+      "additionalProperties": false
+    },
+    "AppSetUpdatesResult": {
+      "description": "Result of app.set_updates: the app and the choice now kept.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "updates": { "$ref": "#/$defs/MarketUpdates" }
+      },
+      "required": ["app", "updates"],
+      "additionalProperties": false
+    }
+  }
+}

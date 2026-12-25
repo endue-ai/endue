@@ -1,0 +1,7 @@
+{
+  "erisContext.cmdClosed": "ウィンドウ · 最近閉じたもの",
+  "erisContext.cmdReopen": "ウィンドウ · 閉じたウィンドウを開き直す",
+  "erisContext.cmdCapabilities": "ここでできること",
+  "erisContext.noneClosed": "最近閉じたウィンドウはありません。",
+  "erisContext.notClosed": "最近閉じたウィンドウに {id} はありません。"
+}

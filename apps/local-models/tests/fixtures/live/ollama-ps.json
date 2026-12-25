@@ -1,0 +1,33 @@
+{
+  "models": [
+    {
+      "name": "sample-chat:8b",
+      "model": "sample-chat:8b",
+      "size": 6654289920,
+      "digest": "0000000000000000000000000000000000000000000000000000000000000000",
+      "details": {
+        "format": "gguf",
+        "family": "sample",
+        "parameter_size": "8.0B",
+        "quantization_level": "Q4_K_M"
+      },
+      "expires_at": "2026-11-29T10:05:00Z",
+      "size_vram": 6654289920,
+      "context_length": 8192
+    },
+    {
+      "name": "sample-embed:latest",
+      "model": "sample-embed:latest",
+      "size": 621805568,
+      "digest": "1111111111111111111111111111111111111111111111111111111111111111",
+      "details": {
+        "format": "gguf",
+        "family": "sample-embed",
+        "parameter_size": "137M",
+        "quantization_level": "F16"
+      },
+      "expires_at": "2026-11-29T10:05:00Z",
+      "size_vram": 621805568
+    }
+  ]
+}

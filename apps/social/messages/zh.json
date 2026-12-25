@@ -1,0 +1,5 @@
+{
+  "command.post.publish": "发布帖子",
+  "command.post.reply": "回复帖子",
+  "command.post.delete": "删除帖子"
+}

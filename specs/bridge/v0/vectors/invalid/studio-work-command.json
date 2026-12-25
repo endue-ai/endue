@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Unknown run command",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.command",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "runId": "resource_1",
+      "command": "delete",
+      "revision": 2
+    }
+  }
+}

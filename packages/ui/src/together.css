@@ -1,0 +1,47 @@
+/* A page two people use together (ADR 0964, docs/design/together.md): who uses it, whose change a
+   row was, and her gold over what the other one changed just now. The light ends by itself; what a
+   person set to see less movement keeps is the light without the way in. */
+.desk-together {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  overflow-wrap: anywhere;
+}
+.desk-by {
+  flex: none;
+  max-width: 14ch;
+  overflow: hidden;
+  margin-inline-start: auto;
+  padding: 2px 9px;
+  border-radius: var(--desk-radius-full);
+  background: color-mix(in srgb, var(--desk-star, var(--desk-primary)) 16%, transparent);
+  color: color-mix(in srgb, var(--desk-star, var(--desk-primary)) 62%, var(--desk-text));
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-lit {
+  animation: desk-lit calc(var(--desk-motion-slow) * 3.5) linear;
+}
+.desk-lit.is-new {
+  animation:
+    desk-lit calc(var(--desk-motion-slow) * 3.5) linear,
+    desk-lit-in var(--desk-motion-base) ease-out;
+}
+@keyframes desk-lit {
+  from {
+    background-color: color-mix(in srgb, var(--desk-eris, var(--desk-chart-3)) 30%, transparent);
+  }
+}
+@keyframes desk-lit-in {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-lit.is-new {
+    animation: desk-lit calc(var(--desk-motion-slow) * 3.5) linear;
+  }
+}

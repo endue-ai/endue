@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "hear through another microphone at a lower input volume",
+  "instance": {
+    "id": 7,
+    "method": "system.set",
+    "params": {
+      "microphone": "BuiltInMicrophoneDevice",
+      "inputVolume": 40,
+      "scope": { "permission": "system:control", "groups": ["sound"] }
+    }
+  }
+}

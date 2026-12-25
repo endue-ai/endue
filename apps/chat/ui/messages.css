@@ -1,0 +1,358 @@
+/* Messages and composers, in every layout. Colours, type, spacing and radii are the desk's tokens. */
+.log {
+  flex: 1;
+  min-height: 0;
+  padding: var(--desk-space-2) 0;
+  overflow: auto;
+  outline: none;
+  overscroll-behavior: contain;
+}
+
+.msg {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  column-gap: var(--desk-space-3);
+  padding: var(--desk-space-1) var(--desk-space-4);
+  margin-top: var(--desk-space-2);
+  outline: none;
+}
+
+.msg.continued {
+  margin-top: 0;
+  padding-top: 1px;
+  padding-bottom: 1px;
+}
+
+.msg:hover,
+.msg:focus-within,
+.msg.selected {
+  background: var(--desk-hover);
+}
+
+.msg.selected {
+  box-shadow: inset 2px 0 0 var(--desk-ring);
+}
+
+.msg.mentioned {
+  background: var(--desk-warning-soft);
+  box-shadow: inset 2px 0 0 var(--desk-warning);
+}
+
+.msg.editing {
+  background: var(--desk-primary-subtle);
+}
+
+.msg.pending {
+  opacity: 0.7;
+}
+
+.msg.pending.failed {
+  opacity: 1;
+}
+
+.gutter {
+  visibility: hidden;
+  padding-top: 2px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-align: right;
+}
+
+.msg:hover .gutter,
+.msg.selected .gutter {
+  visibility: visible;
+}
+
+.content {
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+}
+
+.author {
+  font-weight: 700;
+}
+
+.head time,
+.head .muted {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A bot's or an app's tag beside its name: a badge (type: label). */
+.tag {
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+}
+
+/* Where a Timeline message was written: secondary words on a neutral chip. */
+.where {
+  min-height: 0;
+  padding: 0 var(--desk-space-2);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.text {
+  overflow-wrap: anywhere;
+}
+
+.text p,
+.text blockquote,
+.text pre {
+  margin: 0;
+}
+
+.text p + p,
+.text p + blockquote,
+.text blockquote + p,
+.text pre + p,
+.text p + pre {
+  margin-top: var(--desk-space-1);
+}
+
+.text blockquote {
+  padding-left: var(--desk-space-3);
+  border-left: 3px solid var(--desk-input);
+  color: var(--desk-text-muted);
+}
+
+.text code {
+  padding: 0 4px;
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-muted);
+  font-family: var(--desk-font-mono);
+  font-size: 0.92em;
+}
+
+.text pre code {
+  padding: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+.text a {
+  color: var(--desk-primary-text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mention,
+.channel-ref {
+  padding: 0 2px;
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-primary-soft);
+  color: var(--desk-primary-text);
+  font-weight: 600;
+}
+
+.mention.broad {
+  background: var(--desk-warning-soft);
+  color: var(--desk-warning-text);
+}
+
+.emoji {
+  font-size: 1.15em;
+  line-height: 1;
+}
+
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-1) var(--desk-space-2);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+}
+
+.files li desk-icon {
+  color: var(--desk-text-muted);
+}
+
+.reactions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  margin-top: var(--desk-space-1);
+}
+
+.reaction {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  padding: 0 var(--desk-space-2);
+  border-color: var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-background);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* The person's own reaction is the chosen surface, never a colour. */
+.reaction.mine {
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+
+.replies {
+  margin-top: var(--desk-space-1);
+  padding: 0 var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.replies:hover {
+  color: var(--desk-text);
+}
+
+.msg .desk-error-panel {
+  margin-top: var(--desk-space-1);
+}
+
+/* The tools that show on hover and focus */
+.tools {
+  position: absolute;
+  top: -12px;
+  right: var(--desk-space-4);
+  display: none;
+  gap: 2px;
+  padding: 2px;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-sm);
+}
+
+.msg:hover .tools,
+.msg:focus-within .tools,
+.msg.selected .tools {
+  display: flex;
+}
+
+.tool {
+  display: inline-grid;
+  min-width: var(--desk-control-xs);
+  padding: 0 var(--desk-space-1);
+  place-items: center;
+}
+
+/* A saved message's star is pressed: the hover surface. */
+.tool[aria-pressed="true"] {
+  background: var(--desk-hover);
+}
+
+/* Separators */
+.day,
+.new-line {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-3) var(--desk-space-4) var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+
+.day::before,
+.day::after,
+.new-line::after {
+  content: "";
+  flex: 1;
+  border-top: var(--desk-border-width) solid var(--desk-border);
+}
+
+.new-line {
+  color: var(--desk-danger-text);
+}
+
+.new-line::after {
+  border-color: var(--desk-danger-border);
+}
+
+.earlier {
+  display: block;
+  margin: var(--desk-space-2) auto;
+  border-color: var(--desk-border);
+}
+
+/* Composers */
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0 var(--desk-space-3) var(--desk-space-3);
+  padding: var(--desk-space-2);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-background);
+}
+
+.composer:focus-within {
+  border-color: var(--desk-ring);
+}
+
+.composer.is-editing {
+  border-color: var(--desk-primary-border);
+}
+
+.composer textarea {
+  width: 100%;
+  min-height: 1.45em;
+  padding: 0 var(--desk-space-1);
+  border: 0;
+  background: transparent;
+  outline: none;
+  resize: none;
+}
+
+.composer-tools,
+.editing-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.editing-banner {
+  color: var(--desk-primary-text);
+  font-weight: 600;
+}
+
+.send {
+  background: var(--desk-primary);
+  color: var(--desk-primary-foreground);
+  font-weight: 600;
+}
+
+.send:hover:not(:disabled) {
+  background: var(--desk-primary-hover);
+}

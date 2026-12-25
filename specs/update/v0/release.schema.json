@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/update/v0/release.schema.json",
+  "title": "endue update v0: the release manifest",
+  "description": "desk/releases/<version>/release.json on the release origin (ADR 0054), signed in release.json.sig: the Tauri updater's static manifest with an additional desk block for the endue updater. Unknown fields are allowed.",
+  "$defs": {
+    "ReleaseManifest": {
+      "description": "One build: where each target's updater artifact is, its signature, and the digest and size a desk checks before the signature.",
+      "type": "object",
+      "properties": {
+        "version": { "$ref": "index.schema.json#/$defs/ReleaseVersion" },
+        "notes": {
+          "description": "Where the release notes are: the GitHub release of a tag, or the commit of a pre-release.",
+          "type": "string",
+          "maxLength": 2048
+        },
+        "pub_date": {
+          "$ref": "index.schema.json#/$defs/ReleaseTime",
+          "description": "When it was published."
+        },
+        "platforms": {
+          "description": "Each target's artifact, as the Tauri updater reads it.",
+          "type": "object",
+          "propertyNames": { "$ref": "index.schema.json#/$defs/ReleaseTarget" },
+          "additionalProperties": { "$ref": "#/$defs/ReleasePlatform" },
+          "minProperties": 1
+        },
+        "desk": { "$ref": "#/$defs/ReleaseDesk" }
+      },
+      "required": ["version", "platforms", "desk"]
+    },
+    "ReleasePlatform": {
+      "description": "One target's updater artifact.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "The artifact, absolute (the Tauri updater needs that): https://releases.endue.ai/desk/releases/0.2.0/endue-desk_0.2.0_linux-x86_64.deb.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "signature": { "$ref": "#/$defs/ReleaseSignature" }
+      },
+      "required": ["url", "signature"]
+    },
+    "ReleaseSignature": {
+      "description": "A minisign signature as the Tauri CLI writes it: the base64 of the .sig file, whose trusted comment names the signed file's version (version:<v>). One updater key signs the index, the manifests and the artifacts.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9+/]+={0,2}$",
+      "minLength": 16,
+      "maxLength": 4096
+    },
+    "ReleaseDesk": {
+      "description": "What endue adds to the Tauri format.",
+      "type": "object",
+      "properties": {
+        "commit": { "$ref": "index.schema.json#/$defs/ReleaseCommit" },
+        "minFrom": {
+          "$ref": "index.schema.json#/$defs/ReleaseVersion",
+          "description": "The same as the listing's minFrom."
+        },
+        "artifacts": {
+          "description": "Each target's digest and size, the same keys as platforms.",
+          "type": "object",
+          "propertyNames": { "$ref": "index.schema.json#/$defs/ReleaseTarget" },
+          "additionalProperties": { "$ref": "#/$defs/ReleaseArtifact" },
+          "minProperties": 1
+        },
+        "apps": {
+          "description": "The official apps this build offers for download, keyed by app id, so an id is listed at most once. A desk installs only the apps the release.json of its own version lists.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/ReleaseAppId" },
+          "additionalProperties": { "$ref": "#/$defs/ReleaseApp" }
+        }
+      },
+      "required": ["artifacts"]
+    },
+    "ReleaseArtifact": {
+      "description": "An artifact's digest and length, checked when it arrives and again before it is installed.",
+      "type": "object",
+      "properties": {
+        "sha256": {
+          "description": "The lowercase hex SHA-256 of the artifact.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "description": "Its length in bytes.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["sha256", "size"]
+    },
+    "ReleaseAppId": {
+      "description": "An official app's id: the desk's own names only (endue. or desk.), with the characters of an app manifest's id: endue.database.",
+      "type": "string",
+      "pattern": "^(endue|desk)\\.[a-z0-9][a-z0-9.-]*$",
+      "maxLength": 128
+    },
+    "ReleaseAppKind": {
+      "description": "What the bundle holds, in the words of specs/market/v0 MarketKind: a view app, a pack, a theme, a design system, or any other app (a connector included).",
+      "type": "string",
+      "enum": ["app", "view", "pack", "theme", "design-system"]
+    },
+    "ReleaseApp": {
+      "description": "One official app a build offers: what a desk needs to fetch the bundle, check it and show it before an install. Bundles are named by their digest (<id>-<sha256>.desk-app), so an unchanged app keeps one file across releases.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The app's own version, as its manifest gives it (SemVer), not the desk's.",
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\\+[0-9A-Za-z.-]+)?$"
+        },
+        "kind": { "$ref": "#/$defs/ReleaseAppKind" },
+        "name": {
+          "description": "Its display name, as its manifest gives it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "url": {
+          "description": "The bundle, absolute and over https: https://github.com/endue-ai/endue/releases/download/v0.2.0/endue.database-<sha256>.desk-app.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "^https://[^\\s]+$"
+        },
+        "sha256": {
+          "description": "The lowercase hex SHA-256 of the bundle: a download that differs is refused.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "description": "The bundle's length in bytes, 16 MiB at most (specs/market/v0 AppBundle).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 16777216
+        },
+        "permissions": {
+          "description": "What its manifest declares, each an object as specs/app/v0 Permission writes it: shown before an install. The desk checks them against Permission when it reads them.",
+          "type": "array",
+          "items": { "type": "object" },
+          "maxItems": 64
+        },
+        "groups": {
+          "description": "Short lowercase names (dev-tools) that bundle several apps for one review.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][a-z0-9-]*$", "maxLength": 32 },
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": ["version", "kind", "name", "url", "sha256", "size", "permissions"]
+    }
+  }
+}

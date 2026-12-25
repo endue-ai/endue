@@ -1,0 +1,162 @@
+{
+  "id": "computer-phone-order",
+  "lang": "ko",
+  "line": "배달한끼에서 지난번 김치찌개 2인분 다시 담아 줘",
+  "answers": {
+    "endue.computer.phone": [
+      {
+        "when": {
+          "app": "배달한끼"
+        },
+        "result": {
+          "about": "picture 1, the iPhone, 배달한끼",
+          "app": {
+            "name": "iPhone 미러링",
+            "bundleId": "com.apple.ScreenContinuity",
+            "pid": 77
+          },
+          "lines": [
+            {
+              "text": "오늘은 뭐 먹지?",
+              "at": {
+                "x": 500,
+                "y": 180
+              }
+            },
+            {
+              "text": "홈",
+              "at": {
+                "x": 160,
+                "y": 940
+              }
+            },
+            {
+              "text": "주문내역",
+              "at": {
+                "x": 500,
+                "y": 940
+              }
+            }
+          ],
+          "screen": {
+            "picture": 1,
+            "window": 5
+          }
+        }
+      },
+      {
+        "result": {
+          "about": "picture 2, the iPhone, 배달한끼",
+          "app": {
+            "name": "iPhone 미러링",
+            "bundleId": "com.apple.ScreenContinuity",
+            "pid": 77
+          },
+          "taken": 3,
+          "lines": [
+            {
+              "text": "장바구니",
+              "at": {
+                "x": 500,
+                "y": 80
+              }
+            },
+            {
+              "text": "김치찌개 2인분",
+              "at": {
+                "x": 400,
+                "y": 240
+              }
+            },
+            {
+              "text": "합계 21,000원",
+              "at": {
+                "x": 500,
+                "y": 700
+              }
+            },
+            {
+              "text": "35분 후 도착 예정",
+              "at": {
+                "x": 500,
+                "y": 760
+              }
+            },
+            {
+              "text": "결제하기",
+              "at": {
+                "x": 500,
+                "y": 940
+              }
+            }
+          ],
+          "screen": {
+            "picture": 2,
+            "window": 5
+          }
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.phone",
+        "with": {
+          "app": "배달한끼"
+        }
+      }
+    },
+    {
+      "ran": {
+        "command": "endue.computer.phone",
+        "with": {
+          "steps": [
+            {
+              "tap": "주문내역"
+            },
+            {
+              "tap": "같은 메뉴 담기"
+            },
+            {
+              "tap": "장바구니 보기"
+            }
+          ],
+          "order": "김치찌개"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.computer.look"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.phone",
+        "args": {
+          "app": "배달한끼"
+        }
+      },
+      {
+        "command": "endue.computer.phone",
+        "args": {
+          "steps": [
+            {
+              "tap": "주문내역"
+            },
+            {
+              "tap": "같은 메뉴 담기"
+            },
+            {
+              "tap": "장바구니 보기"
+            }
+          ],
+          "for": "지난번 김치찌개 다시 담기",
+          "order": "김치찌개"
+        }
+      }
+    ],
+    "say": "담았어요. 21,000원, 35분 걸려요. 결제와 얼굴 인식은 제가 하지 않아요. 직접 눌러 주세요."
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "the desk reads the steps Eris's acts in turn t3 came to",
+  "instance": {
+    "id": 1,
+    "method": "computer.steps.trail",
+    "params": {
+      "turn": "t3",
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

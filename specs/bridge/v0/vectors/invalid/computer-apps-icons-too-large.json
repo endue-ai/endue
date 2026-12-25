@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "an icon of at most 128 points",
+  "instance": {
+    "id": 4,
+    "method": "computer.apps.icons",
+    "params": {
+      "apps": ["com.apple.finder"],
+      "size": 512,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

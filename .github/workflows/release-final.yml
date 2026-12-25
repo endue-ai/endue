@@ -1,0 +1,255 @@
+name: release-final
+
+# A line's final (ADR 0092). Dispatched on release/vX.Y, by hand: the line's newest candidate must have
+# been on beta three days (fewer when a person says so for an urgent fix) with no open release-blocker
+# issue on the milestone vX.Y. The candidate's commit is built again as X.Y.Z, since the version is in
+# the binary and in every signature. A person approves the publish in the stable environment; then it
+# is uploaded, tagged vX.Y.Z with its GitHub Release by the release app, and only then listed: on
+# stable for 10% of installations (rollout.yml widens it), on beta for all. A step that fails leaves
+# nothing listed, and re-running the publish job picks up where it stopped.
+on:
+  workflow_dispatch:
+    inputs:
+      min-from:
+        description: Oldest installed app version that can install this final directly
+        required: false
+        type: string
+      soak-days:
+        description: Days the newest candidate must have been on beta
+        required: false
+        type: number
+        default: 3
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: signing
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      version: ${{ steps.pick.outputs.version }}
+      commit: ${{ steps.pick.outputs.commit }}
+      candidate: ${{ steps.pick.outputs.candidate }}
+      shell: ${{ steps.pick.outputs.shell }}
+    env:
+      LINE: ${{ github.ref_name }}
+      SOAK_DAYS: ${{ inputs.soak-days }}
+      BUCKET: ${{ vars.R2_BUCKET || 'endue-desk-releases' }}
+      AWS_DEFAULT_REGION: auto
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: The updater key, its public key and the R2 credentials are set
+        env:
+          ENDUE_UPDATER_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          ENDUE_UPDATER_PUBLIC_KEY: ${{ vars.ENDUE_UPDATER_PUBLIC_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          missing=""
+          for name in ENDUE_UPDATER_PRIVATE_KEY ENDUE_UPDATER_PUBLIC_KEY R2_ACCOUNT_ID AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::$LINE has no final:$missing not set (docs/releasing.md)"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - id: pick
+        name: The candidate that has been on beta long enough
+        env:
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          # A line, not main or a version branch: candidateVersion refuses anything else.
+          node scripts/release-version.mjs --line "$LINE" --run 1 > /dev/null
+          if ! out="$(aws s3api get-object --bucket "$BUCKET" --key desk/channels/beta/index.json beta.json --endpoint-url "$ENDPOINT" 2>&1)"; then
+            if grep -q NoSuchKey <<<"$out"; then rm -f beta.json; else echo "$out" >&2; exit 1; fi
+          fi
+          read -r candidate commit <<<"$(node scripts/release-manifest.mjs pick-candidate beta.json --line "$LINE" --days "$SOAK_DAYS")"
+          if [ -z "$candidate" ]; then
+            echo "::error::No candidate of $LINE has been on beta $SOAK_DAYS days; a newer candidate restarts the wait"
+            exit 1
+          fi
+          version="$(node scripts/release-version.mjs --final "$candidate")"
+          if git ls-remote --exit-code --tags origin "refs/tags/v$version" > /dev/null; then
+            echo "::error::v$version is released already; the next final needs a newer candidate"
+            exit 1
+          fi
+          if ! git merge-base --is-ancestor "$commit" "origin/$LINE"; then
+            echo "::error::$candidate was built from $commit, which is not on $LINE"
+            exit 1
+          fi
+          milestone="v${LINE#release/v}"
+          blockers="$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --label release-blocker \
+            --search "milestone:\"$milestone\"" --json number --jq 'map("#\(.number)") | join(" ")')"
+          if [ -n "$blockers" ]; then
+            echo "::error::Open release-blocker issues on $milestone: $blockers"
+            exit 1
+          fi
+          # Build endue with the shell selected by the candidate commit (#46).
+          shell="$(git show "$commit:.github/release-shell" 2>/dev/null | tr -d '[:space:]' || true)"
+          {
+            echo "candidate=$candidate"
+            echo "commit=$commit"
+            echo "version=$version"
+            echo "shell=${shell:-tauri}"
+          } | tee -a "$GITHUB_OUTPUT"
+
+  build:
+    needs: gate
+    uses: ./.github/workflows/release-build.yml
+    with:
+      version: ${{ needs.gate.outputs.version }}
+      ref: ${{ needs.gate.outputs.commit }}
+      shell: ${{ needs.gate.outputs.shell }}
+    secrets: inherit
+
+  publish:
+    name: publish
+    needs: [gate, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: stable
+    concurrency:
+      group: release-index
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+      COMMIT: ${{ needs.gate.outputs.commit }}
+      CANDIDATE: ${{ needs.gate.outputs.candidate }}
+      MIN_FROM: ${{ inputs.min-from || vars.DESK_UPDATE_MIN_FROM }}
+      BASE: ${{ vars.DESK_RELEASES_URL || 'https://releases.endue.ai/desk' }}
+      BUCKET: ${{ vars.R2_BUCKET || 'endue-desk-releases' }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - name: The release app is set
+        env:
+          RELEASE_APP_ID: ${{ vars.RELEASE_APP_ID }}
+          RELEASE_APP_KEY: ${{ secrets.RELEASE_APP_KEY }}
+        run: |
+          if [ -z "$RELEASE_APP_ID" ] || [ -z "$RELEASE_APP_KEY" ]; then
+            echo "::error::RELEASE_APP_ID or RELEASE_APP_KEY is not set in stable: nothing can tag v$VERSION (docs/releasing.md)"
+            exit 1
+          fi
+      - uses: actions/create-github-app-token@fee1f7d63c2ff003460e3d139729b119787bc349 # v2.2.2
+        id: app
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: endue-app-*
+          path: dist
+          merge-multiple: true
+      - name: Verify the release file list
+        run: |
+          node scripts/release-manifest.mjs check-files dist --version "$VERSION"
+          prefix="$(node scripts/release-assets.mjs desktop-prefix "$VERSION")"
+          echo "DESKTOP_PREFIX=$prefix" >> "$GITHUB_ENV"
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+        with:
+          subject-path: |
+            dist/${{ env.DESKTOP_PREFIX }}*
+            dist/endue-cli_*
+      - name: Write and sign release.json
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY_PASSWORD }}
+        run: |
+          notes="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/tag/v$VERSION"
+          node scripts/release-manifest.mjs release dist --version "$VERSION" --base "$BASE" \
+            --commit "$COMMIT" --notes "$notes" --min-from "$MIN_FROM" > release.json
+          mv release.json dist/release.json
+          (cd dist && shopt -s nullglob && sha256sum "$DESKTOP_PREFIX"* "endue-cli_${VERSION}_"* > SHA256SUMS)
+          pnpm --filter @endue-ai/desk-app exec tauri signer sign "$PWD/dist/release.json"
+      - name: Upload the build (listed nowhere yet)
+        env:
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: node scripts/release-publish.mjs release dist --version "$VERSION" --bucket "$BUCKET" --endpoint "$ENDPOINT"
+      - name: Tag v${{ needs.gate.outputs.version }} and create its GitHub Release
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: |
+          if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::notice::v$VERSION has its GitHub Release already (a re-run)"
+            exit 0
+          fi
+          {
+            echo "Built from $CANDIDATE, which ran on beta first."
+            echo
+            echo "## endue app"
+            echo
+            for path in dist/"$DESKTOP_PREFIX"*; do
+              file="${path##*/}"
+              case "$file" in *.sig) continue ;; esac
+              echo "- [$file]($BASE/releases/$VERSION/$file)"
+            done
+            echo
+            echo "Checksums: [SHA256SUMS]($BASE/releases/$VERSION/SHA256SUMS). Provenance: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`."
+            echo "Installed copies of endue receive the update as the stable rollout expands."
+            if [ -f "dist/endue-cli_${VERSION}_linux-x86_64.tar.gz" ]; then
+              echo
+              node scripts/release-assets.mjs cli-section "$VERSION" --repo "$GITHUB_REPOSITORY"
+            fi
+          } > downloads.md
+          args=(--repo "$GITHUB_REPOSITORY" --target "$COMMIT" --title "endue $VERSION" --notes-file downloads.md)
+          gh release create "v$VERSION" "${args[@]}"
+      - name: Attach the signed packages and tag-local manifest
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY_PASSWORD }}
+        run: bash scripts/publish-upgrade-path.sh packages dist "$VERSION" "$COMMIT" "$MIN_FROM"
+      - name: Publish to 10% of stable installations and all beta installations
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY_PASSWORD }}
+        run: |
+          fetch() {
+            if ! out="$(aws s3api get-object --bucket "$BUCKET" --key "desk/channels/$1/index.json" "$1.json" --endpoint-url "$ENDPOINT" 2>&1)"; then
+              if grep -q NoSuchKey <<<"$out"; then rm -f "$1.json"; else echo "$out" >&2; exit 1; fi
+            fi
+          }
+          fetch stable
+          fetch beta
+          node scripts/release-manifest.mjs list stable.json --channel stable --release dist/release.json --rollout 10 > stable-index.json
+          node scripts/release-manifest.mjs list beta.json --channel beta --release dist/release.json > beta-index.json
+          for channel in stable beta; do
+            pnpm --filter @endue-ai/desk-app exec tauri signer sign "$PWD/$channel-index.json"
+            mv "$channel-index.json" index.json
+            mv "$channel-index.json.sig" index.json.sig
+            node scripts/release-publish.mjs index index.json --channel "$channel" --bucket "$BUCKET" --endpoint "$ENDPOINT"
+            bash scripts/publish-upgrade-path.sh index index.json "$channel" "$VERSION"
+          done
+          echo "::notice::endue $VERSION is available to 10% of stable installations. Use rollout.yml to expand availability."

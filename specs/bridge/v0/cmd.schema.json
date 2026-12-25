@@ -1,0 +1,898 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/cmd.schema.json",
+  "title": "endue bridge v0: cmd",
+  "description": "The command registry, kept by the core. Clicks, keys, the palette, Eris, agents and the CLI all invoke commands through it, and the desk's built-in commands are registered in it like any other (ADR 0017). Callers register, unregister and answer their own commands without a scope; listing and invoking need cmd:invoke. Commands marked agent are offered to agents as tools (cmd.tools, ADR 0088). Commands that name an `undo` land on the desk's undo stack, which cmd.undo and cmd.redo walk (ADR 0077).",
+  "$defs": {
+    "CommandInfo": {
+      "description": "A registered command as cmd.list returns it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "title": {
+          "description": "Shown in the palette and menus.",
+          "type": "string"
+        },
+        "description": {
+          "description": "One or two sentences for people.",
+          "type": "string"
+        },
+        "keywords": {
+          "description": "More words the palette matches.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 32
+        },
+        "argsSchema": {
+          "description": "JSON Schema (2020-12) for the args of cmd.invoke; absent means the command takes none.",
+          "type": "object"
+        },
+        "when": {
+          "description": "A context expression the runtime evaluates to offer the command; absent means always.",
+          "type": "string"
+        },
+        "provider": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "undo": {
+          "description": "The command that undoes this one: cmd.undo runs it with { args, result } of an invocation. Absent when the command cannot be undone.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "resultSchema": {
+          "description": "JSON Schema (2020-12) of what the command answers; absent when it is not described. The core does not check answers.",
+          "type": "object"
+        },
+        "agent": {
+          "description": "Agents are offered the command as a tool (cmd.tools, ADR 0088). Absent means false.",
+          "type": "boolean"
+        },
+        "readOnly": {
+          "description": "The command only reads: it answers data and changes nothing the person keeps. Absent means false.",
+          "type": "boolean"
+        },
+        "irreversible": {
+          "description": "The provider's manifest marks the command irreversible: an agent's call waits for the person's approval (ADR 0078). Absent means false.",
+          "type": "boolean"
+        },
+        "risk": {
+          "description": "Why an irreversible command waits, as its provider says (ADR 0464): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
+        }
+      },
+      "required": ["id", "title", "provider"],
+      "additionalProperties": false
+    },
+    "CmdRegisterRequest": {
+      "description": "Register one of the caller's commands, or update it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.register"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdRegisterParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdRegisterParams": {
+      "description": "Parameters of cmd.register. The caller becomes the command's provider.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "description": {
+          "description": "What the command does and answers, for people and agents. Every agent offered the command reads it with each turn, so a few sentences serve best; the desk's own card for Eris's answers says every part it draws (ADR 0891), which takes more. Absent: the manifest's, if any.",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "keywords": {
+          "description": "More words the palette matches.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "maxItems": 32
+        },
+        "argsSchema": {
+          "description": "JSON Schema (2020-12) for the args of cmd.invoke. Absent: the manifest's (args), if any.",
+          "type": "object"
+        },
+        "when": {
+          "description": "A context expression, as keybindings use; absent means always available.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512
+        },
+        "undo": {
+          "description": "The command that undoes this one, which the caller provides too. Absent: the one the caller's manifest names for this id in contributes.commands, if any.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "resultSchema": {
+          "description": "JSON Schema (2020-12) of what the command answers. Absent: the one the caller's manifest names for this id (result), if any.",
+          "type": "object"
+        },
+        "agent": {
+          "description": "Offer the command to agents as a tool (ADR 0088); it needs a description, here or in the manifest. Absent: the manifest's, else false.",
+          "type": "boolean"
+        },
+        "readOnly": {
+          "description": "The command only reads: it answers data and changes nothing the person keeps. Absent: the manifest's, else false. An irreversible command is never read-only.",
+          "type": "boolean"
+        },
+        "irreversible": {
+          "description": "The desk provider may mark its own command for approval on each agent invocation. App commands use the manifest declaration. MCP commands use the server's read-only policy.",
+          "type": "boolean"
+        },
+        "risk": {
+          "description": "Why the desk's own irreversible command waits (ADR 0464). App commands use the manifest declaration; MCP commands have none.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
+        }
+      },
+      "required": ["id", "title"],
+      "additionalProperties": false
+    },
+    "CmdRegisterResult": {
+      "description": "Result of cmd.register.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CmdUnregisterRequest": {
+      "description": "Remove one of the caller's commands.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.unregister"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdUnregisterParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdUnregisterParams": {
+      "description": "Parameters of cmd.unregister.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "CmdUnregisterResult": {
+      "description": "Result of cmd.unregister.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CmdListRequest": {
+      "description": "List the registered commands the scope covers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.list"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdListParams": {
+      "description": "Parameters of cmd.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "CmdListResult": {
+      "description": "Result of cmd.list, in registration order.",
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommandInfo"
+          }
+        }
+      },
+      "required": ["commands"],
+      "additionalProperties": false
+    },
+    "CmdInvokeRequest": {
+      "description": "Invoke a command, whoever provides it. The core records the caller.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.invoke"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdInvokeParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdInvokeParams": {
+      "description": "Parameters of cmd.invoke. args must match the command's argsSchema.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "args": {
+          "type": "object"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
+        },
+        "onBehalfOf": {
+          "description": "The caller this call is made for, when the caller runs it on another's word (a view an agent opened, an action it named). The core checks that caller too, and holds an agent's irreversible call for the person, so naming one only ever narrows what runs.",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "view": { "$ref": "view.schema.json#/$defs/ViewFor" }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false
+    },
+    "CmdInvokeResult": {
+      "description": "Result of cmd.invoke: the provider receives a cmd.invoked event with this id, and its answer reaches the caller as cmd.answered.",
+      "type": "object",
+      "properties": {
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["invocationId"],
+      "additionalProperties": false
+    },
+    "CmdAnswerRequest": {
+      "description": "Answer one invocation of a command the caller provides: its result, or why it failed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.answer"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdAnswerParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdAnswerParams": {
+      "description": "Parameters of cmd.answer: a result, or an error, not both.",
+      "type": "object",
+      "properties": {
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "result": {
+          "description": "What the command returns. Any JSON value."
+        },
+        "error": {
+          "$ref": "#/$defs/CommandFailure"
+        },
+        "focus": {
+          "description": "Where in the provider's own window the invocation read or wrote, for the desk to show Eris at work there without drawing over it (ADR 0760).",
+          "$ref": "#/$defs/CmdFocus"
+        },
+        "gist": {
+          "description": "With a result only: one line of what the invocation found or did (ADR 0760).",
+          "$ref": "#/$defs/CmdGist"
+        }
+      },
+      "required": ["invocationId"],
+      "additionalProperties": false,
+      "not": {
+        "properties": {
+          "result": true,
+          "error": true
+        },
+        "required": ["result", "error"]
+      }
+    },
+    "CmdAnswerResult": {
+      "description": "Result of cmd.answer.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CmdFocus": {
+      "description": "Where an answer lies in its provider's own window (ADR 0760): a surface from the provider's manifest, main when absent, and up to eight regions of it; or, with window, in another app's window the invocation read or acted in through computer.* (ADR 0792). The desk marks them from outside the window, beside its frame, and never draws over them.",
+      "type": "object",
+      "properties": {
+        "surface": {
+          "description": "A surface id from the provider's manifest; main when absent. Not with window.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$"
+        },
+        "window": {
+          "description": "Another app's window, by the number the OS gives it (computer.windows): the regions lie in it, in points from its top left corner (ADR 0792).",
+          "type": "integer",
+          "minimum": 0
+        },
+        "regions": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/CmdFocusRegion" }
+        }
+      },
+      "required": ["regions"],
+      "not": {
+        "properties": { "surface": true, "window": true },
+        "required": ["surface", "window"]
+      },
+      "additionalProperties": false
+    },
+    "CmdFocusRegion": {
+      "description": "One region an answer read or wrote: a row, a cell, a paragraph, a control. x and y are its top left corner in the surface's CSS pixels, from the surface's top left corner; with the focus's window, in points from that window's top left corner.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number", "minimum": 0 },
+        "y": { "type": "number", "minimum": 0 },
+        "width": { "type": "number", "exclusiveMinimum": 0 },
+        "height": { "type": "number", "exclusiveMinimum": 0 },
+        "kind": { "$ref": "#/$defs/CmdFocusKind" }
+      },
+      "required": ["x", "y", "width", "height", "kind"],
+      "additionalProperties": false
+    },
+    "CmdFocusKind": {
+      "description": "read: the answer came from the region; write: the invocation changed it.",
+      "type": "string",
+      "enum": ["read", "write"]
+    },
+    "CmdGist": {
+      "description": "One line of what an answer found or did, chosen by its provider for the person to see beside Eris's work (ADR 0760): a number, a name, a time. Never a secret or a whole result: the desk shows it on screen, keeps it with the step, and hides it while the screen is shared.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "CmdToolsRequest": {
+      "description": "List the commands offered to agents as tools (ADR 0088): what the desk's brain turns offer, and what the desk-tools tool answers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.tools"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdToolsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdToolsParams": {
+      "description": "Parameters of cmd.tools. It needs no scope: an agent sees the agent commands its allowlist could let it run, any other caller the ones its cmd:invoke grants cover.",
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "limit": {
+          "description": "How many tools at most; 50 when absent.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "CmdToolsResult": {
+      "description": "Result of cmd.tools: with a query, the best match first; without one, in registration order.",
+      "type": "object",
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommandTool"
+          },
+          "maxItems": 200
+        },
+        "more": {
+          "description": "How many more commands matched past the limit. Absent when none did.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["tools"],
+      "additionalProperties": false
+    },
+    "CommandTool": {
+      "description": "A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The tool's name in a brain turn: the command id with every dot an underscore (endue.git.state is endue_git_state). Absent when the id is longer than 64 characters; desk-run still runs it.",
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$"
+        },
+        "command": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1
+        },
+        "argsSchema": {
+          "description": "JSON Schema (2020-12) of the args; absent means the command takes none.",
+          "type": "object"
+        },
+        "resultSchema": {
+          "description": "JSON Schema (2020-12) of the answer; absent when it is not described.",
+          "type": "object"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "irreversible": {
+          "description": "An agent's call waits for the person's approval, every time (ADR 0078).",
+          "type": "boolean"
+        },
+        "provider": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "granted": {
+          "description": "A grant the caller holds covers the command now. An agent's call without one asks the person first.",
+          "type": "boolean"
+        }
+      },
+      "required": ["command", "title", "description", "provider", "granted"],
+      "additionalProperties": false
+    },
+    "CmdRecentRequest": {
+      "description": "List the last command invocations the core saw, for an inspector.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.recent"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdRecentParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdRecentParams": {
+      "description": "Parameters of cmd.recent.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "CmdRecentResult": {
+      "description": "Result of cmd.recent: the last 200 invocations at most, oldest first.",
+      "type": "object",
+      "properties": {
+        "invocations": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CommandInvocation"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": ["invocations"],
+      "additionalProperties": false
+    },
+    "CommandInvocation": {
+      "description": "One cmd.invoke the core saw: who ran which command, who provided it, when, and once it was answered how long it took and how it ended. One still waiting has no durationMs and no ok.",
+      "type": "object",
+      "properties": {
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "provider": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "at": {
+          "description": "When it was invoked, RFC 3339 on the core's clock.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "durationMs": {
+          "description": "Milliseconds from cmd.invoke to its answer.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "ok": {
+          "description": "Whether it was answered with a result rather than an error.",
+          "type": "boolean"
+        },
+        "error": {
+          "$ref": "#/$defs/CommandFailureCode"
+        }
+      },
+      "required": ["invocationId", "id", "caller", "provider", "at"],
+      "additionalProperties": false
+    },
+    "CommandFailure": {
+      "description": "Why an invocation failed.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/CommandFailureCode"
+        },
+        "message": {
+          "description": "For people; never parse it.",
+          "type": "string"
+        }
+      },
+      "required": ["code", "message"],
+      "additionalProperties": false
+    },
+    "CommandFailureCode": {
+      "description": "failed: the command ran and failed; cancelled: the person or the provider gave up (a pick dismissed, a provider that stopped).",
+      "type": "string",
+      "enum": ["failed", "cancelled"]
+    },
+    "CmdChangedEvent": {
+      "description": "A command was registered, updated or unregistered. Sent to callers subscribed to cmd.changed.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "cmd.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/CmdChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CmdChangedData": {
+      "description": "Payload of cmd.changed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "change": {
+          "$ref": "#/$defs/CommandChange"
+        },
+        "provider": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        }
+      },
+      "required": ["id", "change", "provider"],
+      "additionalProperties": false
+    },
+    "CommandChange": {
+      "description": "What happened to the command.",
+      "type": "string",
+      "enum": ["registered", "updated", "unregistered"]
+    },
+    "CmdInvokedEvent": {
+      "description": "A command was invoked. Sent to its provider, which runs it, and to callers subscribed to cmd.invoked.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "cmd.invoked"
+        },
+        "data": {
+          "$ref": "#/$defs/CmdInvokedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CmdInvokedData": {
+      "description": "Payload of cmd.invoked: which command, with what, and who asked.",
+      "type": "object",
+      "properties": {
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "args": {
+          "type": "object"
+        },
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "onBehalfOf": {
+          "description": "The caller the invocation was made for (cmd.invoke's onBehalfOf), when that was not the caller: a provider that runs commands on its asker's word makes them for this one in turn.",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "approved": {
+          "description": "True when the pending invocation carries approval of its provider operation. Pass its invocationId only to the matching provider request.",
+          "type": "boolean"
+        },
+        "turn": {
+          "description": "The turn of an agent's conversation the invocation was made in, so a provider keeps what one request saw apart from another's; absent outside a turn.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "fileOpenGranted": {
+          "description": "Set by the core when a person's turn lets Eris pass its readable file to the desk-selected opener. The caller cannot set it.",
+          "type": "boolean"
+        },
+        "officialAsked": {
+          "description": "Set by the core on desk.market.install when Eris installs, in the person's own turn, an official app the desk offered for the person's own words in that turn (ADR 0867), kind app and its exact id, and her approval level is not every: the app installs at once with the permissions it declares, then a notice offers Undo (ADR 0901). The caller cannot set it.",
+          "type": "boolean"
+        },
+        "appsAsked": {
+          "description": "Set by the core on desk.apps.update and desk.apps.remove when Eris runs them, in the person's own turn, for what the person's own words in that turn asked (ADR 0929): an update of an app they named or of all, a removal of an app they named that the desk does not carry. The runtime runs them only with it. The caller cannot set it.",
+          "type": "boolean"
+        }
+      },
+      "required": ["invocationId", "id", "caller"],
+      "additionalProperties": false
+    },
+    "CmdAnsweredEvent": {
+      "description": "A command's provider answered an invocation. Sent to the caller that invoked it.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "cmd.answered"
+        },
+        "data": {
+          "$ref": "#/$defs/CmdAnsweredData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CmdAnsweredData": {
+      "description": "Payload of cmd.answered: the invocation, who invoked it, and the answer.",
+      "type": "object",
+      "properties": {
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "id": {
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "ok": {
+          "type": "boolean"
+        },
+        "result": {
+          "description": "What the command returned, when ok. Any JSON value."
+        },
+        "error": {
+          "$ref": "#/$defs/CommandFailure"
+        }
+      },
+      "required": ["invocationId", "id", "caller", "ok"],
+      "additionalProperties": false
+    },
+    "UndoGroup": {
+      "description": "A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "UndoEntry": {
+      "description": "One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it.",
+      "type": "object",
+      "properties": {
+        "command": {
+          "description": "The command that ran; fs.write or fs.restore for a write the core kept a version of.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "args": {
+          "description": "The args it ran with.",
+          "type": "object"
+        },
+        "result": {
+          "description": "What it answered. For a write: { version }, the version that keeps the bytes it replaced."
+        },
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "at": {
+          "description": "When the answer arrived (for a write, when it ran). RFC 3339.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "inverse": {
+          "description": "The command that undoes it: its `undo`, or fs.restore for a write.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "group": {
+          "description": "The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step.",
+          "$ref": "#/$defs/UndoGroup"
+        },
+        "request": {
+          "description": "The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": ["command", "caller", "at", "inverse"],
+      "additionalProperties": false
+    },
+    "CmdUndoRequest": {
+      "description": "Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.undo"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdUndoParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdUndoParams": {
+      "description": "Parameters of cmd.undo. The scope must cover the inverse the entry names (fs.restore for a write).",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "CmdUndoResult": {
+      "description": "Result of cmd.undo: the entry undone, absent when there was none; for a command, the invocation of its inverse, whose answer reaches the caller as cmd.answered. A write is undone before this answers.",
+      "type": "object",
+      "properties": {
+        "undone": {
+          "$ref": "#/$defs/UndoEntry"
+        },
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "CmdRedoRequest": {
+      "description": "Redo the entry cmd.undo undid last: run its command again with its args (a write: put back what the undo replaced).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "cmd.redo"
+        },
+        "params": {
+          "$ref": "#/$defs/CmdRedoParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CmdRedoParams": {
+      "description": "Parameters of cmd.redo. The scope must cover the entry's command (fs.restore for a write).",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/CmdInvokePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "CmdRedoResult": {
+      "description": "Result of cmd.redo: the entry redone, absent when there was none; for a command, the invocation that runs it again.",
+      "type": "object",
+      "properties": {
+        "undone": {
+          "$ref": "#/$defs/UndoEntry"
+        },
+        "invocationId": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "CmdUndoneEvent": {
+      "description": "An entry of the desk's undo stack was undone or redone. Sent to the caller that did it and to callers subscribed to cmd.undone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "cmd.undone"
+        },
+        "data": {
+          "$ref": "#/$defs/CmdUndoneData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CmdUndoneData": {
+      "description": "Payload of cmd.undone.",
+      "type": "object",
+      "properties": {
+        "entry": {
+          "$ref": "#/$defs/UndoEntry"
+        },
+        "by": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "redo": {
+          "description": "true for cmd.redo, false for cmd.undo.",
+          "type": "boolean"
+        }
+      },
+      "required": ["entry", "by", "redo"],
+      "additionalProperties": false
+    }
+  }
+}

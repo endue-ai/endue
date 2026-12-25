@@ -1,0 +1,141 @@
+/* endue.computer: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css)
+   over the base sheet (/_desk/base.css), so the theme in force restyles the page. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* While an agent acts: who and what, beside the star, and Stop. */
+#live {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+
+#live[hidden] {
+  display: none;
+}
+
+#live .what {
+  display: flex;
+  flex: 1 1 10rem;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#live-detail {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#bar {
+  padding: var(--desk-space-3);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+
+/* A section's title: UI text at 600. */
+h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.intro {
+  margin: 0;
+}
+
+.hint,
+.desk-list-desc.note,
+#status {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+main {
+  display: grid;
+  flex: 1;
+  gap: var(--desk-space-4);
+  align-content: start;
+  overflow: auto;
+  padding: var(--desk-space-3);
+}
+
+.desk-list {
+  margin: 0 0 var(--desk-space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.desk-list-row {
+  flex-wrap: wrap;
+}
+
+.desk-list-desc {
+  margin: 0;
+  white-space: normal;
+}
+
+.permission[data-granted="true"] .state {
+  color: var(--desk-success-text);
+}
+
+#checks li[data-ok="false"] .state {
+  color: var(--desk-warning-text);
+}
+
+#checks li[data-ok="true"] .state {
+  color: var(--desk-success-text);
+}
+
+/* An app's icon at the start of a row, as Finder draws it. */
+.app-icon {
+  display: block;
+  width: var(--desk-space-6);
+  height: var(--desk-space-6);
+}
+
+#offered-title {
+  margin-top: var(--desk-space-2);
+}
+
+#app-form,
+#only-form,
+#check-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+
+#app-form input,
+#only-form select,
+#check-form input {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+/* A window's own title may be any length. */
+#only-text {
+  margin-bottom: var(--desk-space-2);
+  overflow-wrap: anywhere;
+}
+
+#checks,
+#times,
+#tally {
+  margin-top: var(--desk-space-2);
+}
+
+footer {
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-top: var(--desk-border-width) solid var(--desk-border);
+}
+
+.permission .note {
+  color: var(--desk-warning-text);
+}

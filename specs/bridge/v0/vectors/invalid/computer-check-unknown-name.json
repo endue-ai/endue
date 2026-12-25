@@ -1,0 +1,15 @@
+{
+  "target": "ComputerCheckResult",
+  "description": "a check has one of the names",
+  "instance": {
+    "checks": [
+      {
+        "check": "mood",
+        "ok": true,
+        "ms": 1
+      }
+    ],
+    "times": [],
+    "apps": []
+  }
+}

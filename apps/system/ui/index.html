@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title sr-only" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+    </header>
+    <main>
+      <section aria-labelledby="sound-title">
+        <h2 id="sound-title" data-t="sound.title"></h2>
+        <div class="line">
+          <input id="volume" type="range" min="0" max="100" step="1" value="0" data-label="sound.volume" />
+          <output id="volume-value" for="volume"></output>
+        </div>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="sound.muted"></span>
+          <input id="muted" class="desk-check" type="checkbox" role="switch" />
+        </label>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="sound.output"></span>
+          <select id="output" class="desk-field" disabled></select>
+        </label>
+        <div class="line wrap" role="group" aria-labelledby="sound-title">
+          <button class="desk-btn" type="button" data-media="previous" data-t="media.previous"></button>
+          <button class="desk-btn" type="button" data-media="play-pause" data-t="media.playPause"></button>
+          <button class="desk-btn" type="button" data-media="next" data-t="media.next"></button>
+          <button class="desk-btn" type="button" data-pane="sound" data-t="pane.sound"></button>
+        </div>
+      </section>
+      <section aria-labelledby="mic-title">
+        <h2 id="mic-title" data-t="mic.title"></h2>
+        <div class="line">
+          <input id="mic-volume" type="range" min="0" max="100" step="1" value="0" data-label="mic.volume" disabled />
+          <output id="mic-volume-value" for="mic-volume"></output>
+        </div>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="mic.input"></span>
+          <select id="microphone" class="desk-field" disabled></select>
+        </label>
+      </section>
+      <section aria-labelledby="appearance-title">
+        <h2 id="appearance-title" data-t="appearance.title"></h2>
+        <div class="desk-tabs" role="group" aria-labelledby="appearance-title">
+          <button id="light" class="desk-tab" type="button" aria-pressed="false" data-t="appearance.light"></button>
+          <button id="dark" class="desk-tab" type="button" aria-pressed="false" data-t="appearance.dark"></button>
+        </div>
+      </section>
+      <section aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title" data-t="keyboard.title"></h2>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="keyboard.source"></span>
+          <select id="input-source" class="desk-field" disabled></select>
+        </label>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="keyboard" data-t="pane.keyboard"></button>
+        </div>
+      </section>
+      <section aria-labelledby="radios-title">
+        <h2 id="radios-title" data-t="radios.title"></h2>
+        <label class="desk-setting">
+          <span class="desk-setting-text">
+            <span data-t="radios.wifi"></span>
+            <span id="wifi-network" class="desk-hint"></span>
+          </span>
+          <input id="wifi" class="desk-check" type="checkbox" role="switch" />
+        </label>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="radios.bluetooth"></span>
+          <input id="bluetooth" class="desk-check" type="checkbox" role="switch" />
+        </label>
+        <ul id="bluetooth-devices" class="devices"></ul>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="wifi" data-t="pane.wifi"></button>
+          <button class="desk-btn" type="button" data-pane="bluetooth" data-t="pane.bluetooth"></button>
+        </div>
+      </section>
+      <section aria-labelledby="display-title">
+        <h2 id="display-title" data-t="display.title"></h2>
+        <div class="line">
+          <input id="brightness" type="range" min="0" max="100" step="1" value="0" data-label="display.brightness" />
+          <output id="brightness-value" for="brightness"></output>
+        </div>
+        <label class="desk-setting">
+          <span class="desk-setting-text" data-t="display.focus"></span>
+          <input id="focus" class="desk-check" type="checkbox" role="switch" />
+        </label>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="displays" data-t="pane.displays"></button>
+          <button class="desk-btn" type="button" data-pane="focus" data-t="pane.focus"></button>
+        </div>
+      </section>
+      <section aria-labelledby="awake-title">
+        <h2 id="awake-title" data-t="awake.title"></h2>
+        <p id="awake" class="state"></p>
+        <div class="line wrap">
+          <button id="keep-awake" class="desk-btn" type="button" data-t="awake.keep"></button>
+          <button id="allow-sleep" class="desk-btn" type="button" data-t="awake.allow" hidden></button>
+        </div>
+      </section>
+      <section aria-labelledby="power-title" hidden>
+        <h2 id="power-title" data-t="power.title"></h2>
+        <p id="power" class="state"></p>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="battery" data-t="pane.battery"></button>
+        </div>
+      </section>
+      <section aria-labelledby="acts-title">
+        <h2 id="acts-title" data-t="acts.title"></h2>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-act="sleep-display" data-t="act.sleep-display"></button>
+          <button class="desk-btn" type="button" data-act="lock" data-t="act.lock"></button>
+          <button class="desk-btn" type="button" data-act="sleep" data-t="act.sleep"></button>
+          <button class="desk-btn" type="button" data-act="screenshot" data-t="act.screenshot"></button>
+          <button class="desk-btn" type="button" data-act="record" data-t="act.record"></button>
+        </div>
+      </section>
+      <section class="ends" aria-labelledby="ends-title">
+        <h2 id="ends-title" data-t="ends.title"></h2>
+        <p class="hint" data-t="ends.note"></p>
+        <div class="line wrap">
+          <button class="desk-btn desk-btn-danger" type="button" data-act="restart" data-t="act.restart"></button>
+          <button class="desk-btn desk-btn-danger" type="button" data-act="shut-down" data-t="act.shut-down"></button>
+          <button class="desk-btn desk-btn-danger" type="button" data-act="log-out" data-t="act.log-out"></button>
+        </div>
+      </section>
+    </main>
+    <footer><div id="status" class="desk-status-line" role="status"></div></footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

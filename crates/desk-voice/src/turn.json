@@ -1,0 +1,10 @@
+{
+  "revision": "f766f81d3cfdf7737ac64aad813d91bbfd56bf93",
+  "files": [
+    {
+      "name": "smart-turn-v3.2-gpu.onnx",
+      "size": 32411198,
+      "hash": "ab8dc64b88713f90b571c15b714bd1330e6c883cad8763dacf65c9376dc539be"
+    }
+  ]
+}

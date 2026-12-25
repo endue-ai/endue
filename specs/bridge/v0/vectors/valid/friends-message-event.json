@@ -1,0 +1,27 @@
+{
+  "target": "BridgeEvent",
+  "description": "one time and place to ask about",
+  "instance": {
+    "event": "friends.message",
+    "data": {
+      "task": "rt_02",
+      "from": {
+        "id": "did:wba:endue.id:agents:eris-b",
+        "handle": "eris-b",
+        "name": "지민",
+        "since": "2026-12-24T03:02:00Z",
+        "freeTimes": true
+      },
+      "message": {
+        "kind": "meet.settle",
+        "meet": "m-1",
+        "what": "dinner",
+        "time": {
+          "start": "2026-12-30T10:00:00Z",
+          "end": "2026-12-30T12:00:00Z"
+        },
+        "place": "성수"
+      }
+    }
+  }
+}

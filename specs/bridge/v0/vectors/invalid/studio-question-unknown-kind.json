@@ -1,0 +1,12 @@
+{
+  "target": "StudioQuestion",
+  "description": "a kind the desk does not draw",
+  "instance": {
+    "correlationId": "call_1",
+    "kind": "rank",
+    "text": "Rank these",
+    "options": [],
+    "multi": false,
+    "always": false
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "target": "RunInteractionEvent",
+  "description": "a plan to approve before the agent starts",
+  "instance": {
+    "run_id": "run_5",
+    "correlation_id": "call_plan_5",
+    "interaction_type": "choice",
+    "payload": {
+      "type": "choice",
+      "message": "Shall I go ahead with this plan?",
+      "options": [
+        { "value": "approve", "label": "Go ahead" },
+        { "value": "reject", "label": "Not now" }
+      ],
+      "plan": {
+        "goal": "Tidy the shared folder",
+        "steps": [
+          { "title": "List the files", "tool": "drive__list" },
+          { "title": "Move old drafts", "detail": "Older than a year" }
+        ],
+        "note": "Nothing is deleted."
+      }
+    }
+  }
+}

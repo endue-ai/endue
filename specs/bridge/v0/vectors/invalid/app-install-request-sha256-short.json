@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.install's sha256 is 64 lowercase hex digits",
+  "instance": {
+    "id": 76,
+    "method": "app.install",
+    "params": {
+      "id": "acme.tracker",
+      "accept": [],
+      "sha256": "0123456789abcdef",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

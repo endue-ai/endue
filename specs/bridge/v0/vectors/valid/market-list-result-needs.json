@@ -1,0 +1,51 @@
+{
+  "target": "MarketListResult",
+  "description": "on a desk at 0.6.0: an entry whose engines.desk asks for 0.7.0, with an older version installed, and a market's entry older than the copy installed",
+  "instance": {
+    "entries": [
+      {
+        "market": "https://apps.market.test/index.json",
+        "entry": {
+          "id": "acme.tracker",
+          "kind": "app",
+          "name": "Tracker",
+          "version": "2.1.0",
+          "publisher": "Acme",
+          "license": "Apache-2.0",
+          "url": "https://apps.market.test/tracker-2.1.0.desk-app",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "size": 48211,
+          "permissions": [],
+          "engines": { "desk": ">=0.7.0" }
+        },
+        "verified": true,
+        "signer": "market",
+        "state": "update",
+        "installed": "2.0.0",
+        "needs": "0.7.0",
+        "added": []
+      },
+      {
+        "market": "https://apps.market.test/index.json",
+        "entry": {
+          "id": "acme.clock",
+          "kind": "app",
+          "name": "Clock",
+          "version": "1.2.0",
+          "publisher": "Acme",
+          "license": "Apache-2.0",
+          "url": "https://apps.market.test/clock-1.2.0.desk-app",
+          "sha256": "89abcdef0123456789abcdef0123456789abcdef0123456789abcdef01234567",
+          "size": 9120,
+          "permissions": []
+        },
+        "verified": true,
+        "signer": "market",
+        "state": "installed",
+        "installed": "1.3.0",
+        "added": []
+      }
+    ],
+    "problems": []
+  }
+}

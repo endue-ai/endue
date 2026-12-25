@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "watching sees: it carries computer:see",
+  "instance": {
+    "id": 7,
+    "method": "computer.watch.start",
+    "params": {
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

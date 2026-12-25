@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "put back an app app.remove kept",
+  "instance": {
+    "id": 172,
+    "method": "app.restore",
+    "params": { "app": "market.clock", "scope": { "permission": "app:manage" } }
+  }
+}

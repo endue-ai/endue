@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "empty a field: an empty value is the field's whole new text",
+  "instance": {
+    "id": 11,
+    "method": "computer.ax.set",
+    "params": {
+      "element": { "pid": 518, "path": [0, 2, 0, 14] },
+      "value": "",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

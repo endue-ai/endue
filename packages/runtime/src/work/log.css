@@ -1,0 +1,64 @@
+/* Her steps in a folder, in her turn's card (log-view.ts, ADR 0892), under the folder's row in the
+   rows' columns (eris.css): quiet lines, a program's in mono with what it prints under it, then the
+   files that changed. Colour only for how a program failed. */
+.work-log { display: flex; flex-direction: column; gap: var(--space-1); font-size: var(--text-xs); }
+.work-log[hidden] { display: none; }
+.work-head { margin: 0; padding: 0; font-size: var(--text-sm); list-style: none; }
+.work-head .turn-row-main { grid-template-columns: var(--space-4) auto 1fr auto; }
+.work-steps,
+.work-files { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.work-steps,
+.work-earlier,
+.work-changed { margin-inline-start: var(--space-4); }
+.work-steps[hidden],
+.work-earlier[hidden] { display: none; }
+.work-earlier { align-self: flex-start; color: var(--desk-text-muted); }
+
+.work-step-line {
+  display: flex; align-items: center; gap: var(--space-2);
+  min-width: 0; height: auto; min-height: var(--control-xs);
+  padding: 0 var(--space-2);
+  color: var(--desk-text-muted); text-align: start;
+}
+.work-step-line > svg { flex: none; }
+.work-step-head { display: flex; align-items: center; gap: var(--space-1); }
+.work-step-head > .work-step-line { flex: 1; }
+.work-step-head > .btn { flex: none; }
+.work-step-head > .btn[hidden] { display: none; }
+.work-step-what { min-width: 0; overflow: hidden; color: var(--desk-text); text-overflow: ellipsis; white-space: nowrap; }
+code.work-step-what { font-family: var(--desk-font-mono); }
+.work-step[data-state="working"] > .work-step-line > .work-step-what { color: var(--desk-text-muted); }
+.work-step-how { flex: none; margin-inline-start: auto; }
+.work-step-how:empty { display: none; }
+.work-step[data-state="failed"] .work-step-how { color: var(--desk-danger-text); }
+/* Under a step's own words: why it failed, what it was kept from, what it printed. */
+.work-step-note,
+.work-out { margin: 0 0 var(--space-1) calc(var(--space-6) + var(--space-1)); }
+.work-step-note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+  overflow: hidden; color: var(--desk-text-muted); overflow-wrap: anywhere;
+}
+.work-step-note[hidden],
+.work-out[hidden] { display: none; }
+.work-out { max-height: 5.5lh; color: var(--desk-text-muted); }
+.work-out.is-open { max-height: 18lh; color: var(--desk-text); }
+
+.work-changed { display: flex; flex-direction: column; gap: var(--space-1); }
+.work-changed[hidden] { display: none; }
+.work-changed-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.work-changed-head > .btn { flex: none; }
+.work-changed-head > .work-fold { flex: 0 1 auto; min-width: 0; gap: var(--space-2); }
+.work-kept { margin: 0; padding: 0 var(--space-2); color: var(--desk-text); overflow-wrap: anywhere; }
+.work-file {
+  display: flex; align-items: baseline; gap: var(--space-2);
+  width: 100%; height: auto; min-height: var(--control-xs);
+  padding: var(--space-1) var(--space-2);
+  text-align: start;
+}
+.work-file-name { flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-file-in,
+.work-file-became { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.work-file-became { margin-inline-start: auto; }
+.work-file-said { flex: none; color: var(--desk-text-muted); font-variant-numeric: tabular-nums; }
+.work-file > :empty { display: none; }
+.work-file > .work-file-became:empty + .work-file-said { margin-inline-start: auto; }

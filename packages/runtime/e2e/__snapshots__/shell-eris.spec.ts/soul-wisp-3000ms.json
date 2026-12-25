@@ -1,0 +1,320 @@
+{
+ "tag": "div",
+ "class": "soul",
+ "box": [
+  493,
+  637,
+  454,
+  32
+ ],
+ "children": [
+  {
+   "tag": "p",
+   "class": "soul-line soul-wisp",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "letterSpacing": "-0.2px"
+   },
+   "children": [
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "G"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "o"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "o"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "d"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "m"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "o"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "r"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "n"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "i"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "n"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "g"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "."
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph is-eris",
+       "style": {
+        "color": "rgb(232, 201, 138)"
+       },
+       "text": "E"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph is-eris",
+       "style": {
+        "color": "rgb(232, 201, 138)"
+       },
+       "text": "r"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph is-eris",
+       "style": {
+        "color": "rgb(232, 201, 138)"
+       },
+       "text": "i"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph is-eris",
+       "style": {
+        "color": "rgb(232, 201, 138)"
+       },
+       "text": "s"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "h"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "a"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "s"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "y"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "o"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "u"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "r"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "d"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "a"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "y"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "r"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "e"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "a"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "d"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "y"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

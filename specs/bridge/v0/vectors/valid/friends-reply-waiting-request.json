@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person is being asked",
+  "instance": {
+    "id": 51,
+    "method": "friends.reply",
+    "params": {
+      "task": "rt_02",
+      "waiting": true
+    }
+  }
+}

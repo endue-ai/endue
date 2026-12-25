@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "save a replay as a video to share, addresses and amounts hidden",
+  "instance": {
+    "id": 22,
+    "method": "computer.replays.export",
+    "params": { "id": "turn-41", "mask": true, "scope": { "permission": "computer:see" } }
+  }
+}

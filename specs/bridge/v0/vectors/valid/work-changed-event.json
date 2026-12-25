@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "the conversation works in a folder now",
+  "instance": {
+    "event": "work.changed",
+    "data": {
+      "folder": {
+        "path": "~/Project/desk",
+        "name": "desk",
+        "access": "edit",
+        "branch": "main"
+      }
+    }
+  }
+}

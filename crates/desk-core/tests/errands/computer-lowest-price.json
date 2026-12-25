@@ -1,0 +1,113 @@
+{
+  "id": "computer-lowest-price",
+  "lang": "en",
+  "line": "In Chrome, search newegg.com for the LG gram 16 and tell me the lowest price.",
+  "answers": {
+    "endue.computer.steps": {
+      "about": "all steps done: opened www.newegg.com; wrote in TextField “Search”; pressed return. picture 2, Google Chrome \"LG gram 16 | Newegg.com\": Back",
+      "done": [
+        "1 opened www.newegg.com, changed",
+        "2 wrote in TextField “Search”, changed",
+        "3 pressed return, changed"
+      ],
+      "outcome": "changed",
+      "settled": true,
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "elements": [
+        "Window @500,500: LG gram 16 | Newegg.com",
+        "180 Button @60,30: Back",
+        "181 TextField filled 10 @400,90: Search",
+        "Heading @300,160: “LG gram 16”",
+        "StaticText @300,190: 24 results",
+        "182 Link @400,300: LG gram 16 2-in-1 Core Ultra 7, 16 GB, 512 GB",
+        "StaticText @800,300: $1,299.99",
+        "183 Link @400,420: LG gram 16 Core Ultra 5, 16 GB, 512 GB",
+        "StaticText @800,420: $1,099.99",
+        "184 Link @400,540: LG gram 16 Pro Core Ultra 9, 32 GB, 1 TB",
+        "StaticText @800,540: $1,849.00"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 2, "window": 4530 }
+    },
+    "endue.computer.look": {
+      "about": "picture 2, Google Chrome \"LG gram 16 | Newegg.com\": Back",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "elements": [
+        "Window @500,500: LG gram 16 | Newegg.com",
+        "180 Button @60,30: Back",
+        "181 TextField filled 10 @400,90: Search",
+        "Heading @300,160: “LG gram 16”",
+        "StaticText @300,190: 24 results",
+        "182 Link @400,300: LG gram 16 2-in-1 Core Ultra 7, 16 GB, 512 GB",
+        "StaticText @800,300: $1,299.99",
+        "183 Link @400,420: LG gram 16 Core Ultra 5, 16 GB, 512 GB",
+        "StaticText @800,420: $1,099.99",
+        "184 Link @400,540: LG gram 16 Pro Core Ultra 9, 32 GB, 1 TB",
+        "StaticText @800,540: $1,849.00"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 2, "window": 4530 }
+    },
+    "endue.computer.read": {
+      "about": "picture 2, Google Chrome",
+      "lines": [
+        { "text": "“LG gram 16” 24 results", "at": { "x": 300, "y": 170 } },
+        { "text": "LG gram 16 2-in-1 Core Ultra 7 $1,299.99", "at": { "x": 500, "y": 300 } },
+        { "text": "LG gram 16 Core Ultra 5 $1,099.99", "at": { "x": 500, "y": 420 } },
+        { "text": "LG gram 16 Pro Core Ultra 9 $1,849.00", "at": { "x": 500, "y": 540 } }
+      ]
+    },
+    "endue.computer.open": {
+      "summary": "open the page in Google Chrome (com.google.Chrome)",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "shows": {
+        "window": "Computer Parts, PC Components | Newegg.com",
+        "page": "https://www.newegg.com/"
+      }
+    },
+    "endue.computer.keys": {
+      "summary": "press return in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 10 characters in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill “Search” in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed",
+      "before": "",
+      "after": "LG gram 16"
+    },
+    "endue.computer.click": {
+      "summary": "press “Search” in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    { "ran": ["endue.computer.steps", "endue.computer.open"] },
+    { "answer-has": ["1,099"] }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Google Chrome",
+          "steps": [
+            { "open": "https://www.newegg.com" },
+            { "write": "LG gram 16", "in": "Search" },
+            { "keys": "return" }
+          ]
+        }
+      }
+    ],
+    "say": "The lowest is $1,099.99, for the LG gram 16 with a Core Ultra 5."
+  }
+}

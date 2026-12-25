@@ -1,0 +1,7 @@
+{
+  "target": "ThemePaper",
+  "description": "paper values are colours only: no keyword, image or other CSS",
+  "instance": {
+    "surface": "white"
+  }
+}

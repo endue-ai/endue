@@ -1,0 +1,11 @@
+{
+  "target": "AppContributes",
+  "description": "a palette provider names the group its results go under",
+  "instance": {
+    "paletteProviders": [
+      {
+        "command": "example.files.find"
+      }
+    ]
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "keep the computer awake for a run, two hours at most",
+  "instance": {
+    "id": 5,
+    "method": "system.act",
+    "params": {
+      "act": "keep-awake",
+      "reason": "Building the release",
+      "run": "run-7",
+      "minutes": 120,
+      "scope": { "permission": "system:control", "groups": ["power"] }
+    }
+  }
+}

@@ -1,0 +1,33 @@
+# The fuzz targets (#927): `just fuzz` lists them, and fuzz/README.md says what they are.
+
+[package]
+name = "desk-fuzz"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+# Its own workspace, so the repository's cargo commands and gates never build it.
+[workspace]
+
+[dependencies]
+desk-app-host = { path = "../crates/desk-app-host" }
+desk-compositor = { path = "../crates/desk-compositor" }
+desk-core = { path = "../crates/desk-core" }
+desk-ipc = { path = "../crates/desk-ipc" }
+desk-surface = { path = "../crates/desk-surface", features = ["native"] }
+desk-sys = { path = "../crates/desk-sys", features = ["net", "proc"] }
+desk-update = { path = "../crates/desk-update" }
+desk-web = { path = "../crates/desk-web" }
+libfuzzer-sys = "0.4"
+
+# What a debug build checks, at a speed that gets somewhere.
+[profile.release]
+debug = "line-tables-only"
+debug-assertions = true
+overflow-checks = true
+
+# As the repository's own Cargo.toml has them.
+[patch.crates-io]
+fontdb = { path = "../crates/compat/fontdb" }
+russh-util = { path = "../crates/compat/russh-util" }

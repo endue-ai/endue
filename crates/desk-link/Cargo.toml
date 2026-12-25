@@ -1,0 +1,21 @@
+[package]
+name = "desk-link"
+description = "endue:// links (ADR 0244): the v1 grammar that opens a file, an app or a command in the desk, parsed and formatted without I/O."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-text.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

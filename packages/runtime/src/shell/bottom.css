@@ -1,0 +1,377 @@
+/* Bottom edge: composer, running work, drop zone, the absorbed line; the strip under the canvas map
+   with the desktop's name, the drawer and the way back to the origin. */
+
+/* What lies left of the map's strip ends 12 before it: the running chips, the open talk line. */
+/* The talk pill at rest (issue 297, ADR 0254): with the default theme 440 by 40, Eris's small orb 24;
+   narrower where 440 would not keep 12 clear of the map's strip on both sides (issue 367). */
+.bottom {
+  --running-right: calc(var(--map-right) + var(--map-width) + var(--space-3));
+  --talk-rest-width: calc(var(--desk-control-md) * 11);
+  --talk-room: min(calc(100vw - 280px), calc(100vw - 2 * var(--running-right)));
+  --talk-rest-shown: min(var(--talk-rest-width), var(--talk-room));
+  --talk-rest-height: var(--desk-control-md);
+  --talk-orb: var(--desk-space-6);
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+.bottom > * { pointer-events: auto; }
+
+/* The strip under the map the compositor draws (issue 296, scale.css' --map-*): the bars' card in a
+   1 border, its top corners square and its bottom ones the map's, laid against the map's box. While
+   the map is folded to its button the strip is a card of its own. Above the rail, which comes
+   first: the drawer's panel opens over it. */
+.map-strip {
+  position: absolute;
+  right: var(--map-right);
+  bottom: var(--map-strip-bottom);
+  z-index: var(--z-float);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: var(--map-width);
+  height: var(--map-strip);
+  padding: 0 1px 0 var(--space-3);
+  border: 1px solid var(--desk-border);
+  border-top-width: 0;
+  border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  background: var(--desk-card);
+  pointer-events: auto;
+}
+.map-strip.is-map-folded { border-top-width: 1px; border-radius: var(--radius-lg); }
+.map-strip-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-strip .icon-button {
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+}
+.map-strip .icon-button:hover:not(:disabled) { background: var(--desk-hover); }
+.map-strip .canvas-reset:disabled { color: var(--desk-text-muted); cursor: default; }
+/* The drawer's panel opens above the strip, its right edge on the strip's. */
+.drawer-panel {
+  position: absolute;
+  right: -1px;
+  bottom: calc(100% + var(--space-2));
+  width: 360px;
+  padding: var(--space-2);
+}
+.drawer-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.drawer-section {
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+.drawer-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-md);
+}
+.drawer-item:hover { background: var(--desk-hover); }
+.thumb {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 28px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-sm);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
+}
+.thumb-recent { border-color: var(--desk-primary-border); color: var(--desk-accent); }
+.drawer-name { display: grid; flex: 1; min-width: 0; font-size: var(--text-sm); }
+.drawer-meta { color: var(--desk-text-muted); font-size: var(--text-xs); }
+
+.composer {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-5);
+  z-index: var(--z-float);
+  width: min(560px, calc(100% - 640px));
+  transform: translateX(-50%);
+}
+.composer-hint {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  text-align: center;
+  cursor: text;
+}
+.composer.is-open .composer-hint { visibility: hidden; position: absolute; }
+.composer-field {
+  height: 2px;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--desk-border);
+}
+.composer.is-open .composer-field { border: 1px solid var(--desk-input); background: var(--desk-card); }
+.composer-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--text-base);
+  outline: none;
+}
+.composer-input::placeholder { color: var(--desk-text-muted); }
+.composer.is-open .composer-field:focus-within { outline: 2px solid var(--desk-accent); outline-offset: 2px; }
+.composer-list {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: var(--space-1);
+  list-style: none;
+}
+.composer-option {
+  display: flex;
+  align-items: center;
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.composer-option:hover,
+.composer-option.is-selected { background: var(--desk-hover); }
+
+/* The talk line (ADR 0254, ADR 0407, ADR 0729): one capsule, folded and open, every part on its
+   centre line. At rest [face] [Talk to …] … [key]; under the pointer, or with the keyboard on it, it
+   widens to 560 from its centre, and under the pointer the grip leads the row. Open, still one
+   row, a control taller: [grip] [face] [field] [microphone, or Send once the field holds words];
+   the grip keeps its cell and shows under the pointer only (ER-03). What goes with the next line,
+   the list and her question sit over it (talk-over.css). The compositor draws it above the canvas
+   map (`desk.talk`). No part is placed by offsets. It is a pill while buttons have corners and
+   square where the design system or the theme makes them square (Blueprint, Amber CRT): a square
+   button's radius times anything is 0. */
+.talk-pill {
+  --talk-hover-width: calc(var(--desk-control-md) * 14);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: var(--talk-rest-shown);
+  height: var(--talk-rest-height);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--desk-primary-border);
+  border-radius: calc(var(--desk-button-radius) * 999);
+  background: var(--desk-card);
+  box-shadow: var(--desk-shadow-md);
+  transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing),
+    border-radius var(--motion-base) var(--desk-easing), border-color var(--motion-base) var(--desk-easing),
+    box-shadow var(--motion-base) var(--desk-easing);
+}
+.talk-pill:not(.is-open) { overflow: hidden; }
+.talk-pill[data-state="hover"] {
+  z-index: var(--z-float-top);
+  width: min(var(--talk-hover-width), var(--talk-room));
+}
+.talk-pill.is-open {
+  display: grid;
+  grid-template-columns: auto var(--talk-orb) minmax(0, 1fr) auto;
+  grid-template-areas: "grip orb field act";
+  align-items: center;
+  gap: var(--space-2);
+  width: min(640px, var(--talk-room));
+  /* A control taller than at rest, the field's 40 inside it: still the capsule it was. */
+  height: var(--desk-control-lg);
+  padding: 0 var(--space-2);
+}
+@media (prefers-reduced-motion: reduce) { .talk-pill { transition: none; } }
+[data-motion="reduce"] .talk-pill { transition: none; }
+.talk-pill .composer-hint { display: none; }
+/* Folded, the field stays focusable but takes no room; open, it is the row's middle. */
+.talk-pill .composer-field {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  pointer-events: none;
+}
+.talk-pill.is-open .composer-field {
+  position: static;
+  grid-area: field;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  opacity: 1;
+  pointer-events: auto;
+}
+.talk-pill.is-open .composer-field:focus-within { outline: none; }
+.talk-pill .composer-input { height: var(--desk-control-md); padding: 0; font-size: var(--text-base); }
+.talk-pill .composer-input:focus-visible { outline: none; }
+.talk-launch {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  white-space: nowrap;
+}
+.talk-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* Eris at the size of a control (eris/orb.ts, ADR 0570): the dots of her outer shell, the mesh of
+   her middle one and its gold face, in her gold over the glow of her core. */
+.talk-orb {
+  width: var(--talk-orb); height: var(--talk-orb); flex: none;
+  fill: none; stroke: var(--desk-eris); stroke-linecap: round;
+  border-radius: var(--radius-full);
+  background: radial-gradient(circle, color-mix(in srgb, var(--desk-eris) 30%, transparent), transparent 64%);
+}
+.talk-orb-dots { stroke-width: 1.1; } .talk-orb-far { stroke-width: 0.8; opacity: 0.45; }
+.talk-orb-links { stroke-width: 0.3; opacity: 0.8; } .talk-orb-face { fill: var(--desk-eris-gold-deep); stroke: none; }
+/* She turns while the line is in use. Turning at rest keeps the whole desk drawing (ADR 0164). */
+.talk-orb g { transform-origin: center; animation: talk-orb-turn calc(var(--desk-motion-slow) * 225) linear infinite paused; }
+.talk-pill:is([data-state="hover"], .is-open) .talk-orb g { animation-play-state: running; }
+@keyframes talk-orb-turn { to { transform: rotate(1turn); } }
+[data-motion="reduce"] .talk-orb g { animation: none; }
+@media (prefers-reduced-motion: reduce) { .talk-orb g { animation: none; } }
+.talk-field-orb { display: none; grid-area: orb; }
+.talk-pill.is-open .talk-field-orb { display: grid; }
+/* The key: the shell's keycaps (`.kbd`), one per key; a sequence's chords a little apart. */
+.talk-shortcut { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); margin-left: auto; order: 2; }
+.talk-chord { display: inline-flex; gap: var(--space-1); }
+.talk-grip { display: none; grid-area: grip; color: var(--desk-text-muted); cursor: grab; text-align: center; }
+.talk-pill[data-pointer] .talk-grip { display: block; order: -1; }
+.talk-pill.is-open .talk-grip { display: block; visibility: hidden; }
+.talk-pill.is-open[data-pointer] .talk-grip,
+.talk-grip:focus-visible { visibility: visible; }
+/* Kept listening (ADR 0711): the microphone in her colour while a long press keeps her ear open. */
+.talk-mic[data-kept] { color: var(--desk-eris); }
+/* Moved by the person (talk-place.ts): drawn at its own left and bottom, gliding there when it grows
+   near an edge, but never while dragged. High up, its lists open below it. */
+.talk-pill.is-placed {
+  z-index: var(--z-float-top);
+  transform: none;
+  transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing),
+    border-radius var(--motion-base) var(--desk-easing), border-color var(--motion-base) var(--desk-easing),
+    box-shadow var(--motion-base) var(--desk-easing), left var(--motion-base) ease, bottom var(--motion-base) ease;
+}
+.talk-pill.is-moving { transition: width var(--motion-base) var(--desk-easing), height var(--motion-base) var(--desk-easing), border-radius var(--motion-base) var(--desk-easing); }
+/* Open, the line and the list it opens over it are drawn above her card (a popover of the same
+   layer, before the bottom edge in the page) and the rail's popovers: the list is a popover too, and
+   nothing on the desk covers what the person types or the row Enter runs (issue 1681). */
+.talk-pill.is-open { z-index: var(--desk-z-popover); }
+
+/* Clear of the map's strip, 12 past it, and of the talk pill at rest, 16 past its half (440 / 2,
+   issue 297); the pill under the pointer is drawn over them. While the line is open it reaches the
+   strip's 12 and leaves no room beside it: the chips rise above the line, clear of the left bars'
+   reach. */
+.running {
+  position: absolute;
+  right: var(--running-right);
+  bottom: var(--space-5);
+  z-index: var(--z-float);
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  max-width: calc(50% - var(--running-right) - var(--space-4) - var(--talk-rest-shown) / 2);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  list-style: none;
+}
+.running > li { display: flex; min-width: 0; }
+.bottom:has(.composer.is-open:not(.is-placed)) .running {
+  bottom: calc(var(--space-5) + var(--desk-control-lg) + var(--space-2));
+  max-width: calc(100% - var(--running-right) - var(--bar-reach));
+}
+/* Over what goes with the next line, when the open line carries some (talk-over.css). */
+.bottom:has(.composer.is-open[data-with]:not(.is-placed)) .running {
+  bottom: calc(var(--space-5) + var(--desk-control-lg) + var(--control-xs) + 2 * var(--space-2));
+}
+/* Where the pill at rest would leave them less than 120 beside it (an app under 1188 wide, or under
+   1324 in one under 734 high, whose map sits 92 from the right: scale.css), they rise above it as
+   they do above the open line. */
+@media (width < 1188px), (width < 1324px) and (height < 734px) {
+  .bottom:has(.composer:not(.is-placed)) .running {
+    bottom: calc(var(--space-5) + var(--talk-rest-height) + var(--space-2));
+    max-width: calc(100% - var(--running-right) - var(--bar-reach));
+  }
+}
+/* While the open line shows its suggestions, the chips risen above it would lie on the list: they
+   step out of sight, keeping their place, and are back once the list closes (issue 350). A list
+   that opens downwards, under a pill placed high, is away from them. */
+.bottom:has(.composer.is-open:not(.is-placed) .composer-list:not([hidden])) .running {
+  visibility: hidden;
+}
+.run-chip {
+  position: relative;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-sm);
+  padding: 0 var(--space-3) 0 var(--space-1);
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-md);
+  background: var(--desk-card);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  transition: background-color var(--motion-fast) ease;
+}
+.run-chip:hover { background: var(--desk-hover); }
+.run-title { max-width: 140px; overflow: hidden; text-overflow: ellipsis; }
+.run-time { color: var(--desk-text-muted); font-variant-numeric: tabular-nums; }
+.run-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; }
+.run-bar { display: block; height: 2px; background: var(--desk-primary); }
+
+.drop-zone {
+  position: absolute;
+  inset: 66.67% var(--space-6) var(--space-6);
+  z-index: var(--z-float-top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 2px dashed var(--desk-primary-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-primary-subtle);
+  color: var(--desk-accent);
+  font-size: var(--text-base);
+  pointer-events: none;
+}
+
+.absorb {
+  position: absolute;
+  z-index: var(--z-float-top);
+  max-width: 560px;
+  color: var(--desk-text);
+  font-size: var(--text-base);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* On a narrow screen the open composer takes the available width above the map strip. */
+@media (max-width: 480px) {
+  .bottom { --talk-room: calc(100vw - 2 * var(--space-2)); }
+  .talk-pill:not(.is-placed) { left: 50vw; bottom: calc(var(--map-strip-bottom) + var(--map-strip) + var(--space-2)); }
+}

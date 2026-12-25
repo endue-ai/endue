@@ -1,0 +1,9 @@
+{
+  "erisCard.cmdCard": "Eris · カードを表示",
+  "erisCard.cmdUpdate": "Eris · 画面の答えを直す",
+  "erisCard.cmdKeep": "Eris · 最後のカードをビューとして残す",
+  "erisCard.cmdRemove": "Eris · 残したカードのビューを削除",
+  "erisCard.untitled": "Eris のカード",
+  "erisCard.kept": "Eris がカードをビューとして残しました: {where}",
+  "erisCard.undo": "元に戻す"
+}

@@ -1,0 +1,51 @@
+{
+  "target": "UniversalView",
+  "description": "Fleet's board as it was written before attention: five columns of runs and three actions, which still validates",
+  "instance": {
+    "id": "desk.fleet",
+    "title": "Fleet",
+    "description": "Every agent's runs: what waits for your approval, what runs, what finished and what it answered.",
+    "type": "kanban",
+    "types": ["kanban", "list", "timeline"],
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "sort": [
+          {
+            "field": "startedAt",
+            "dir": "desc"
+          }
+        ],
+        "limit": 500
+      }
+    },
+    "options": {
+      "groups": ["waiting", "running", "done", "failed", "cancelled"]
+    },
+    "actions": [
+      {
+        "command": "endue.permissions.approve",
+        "title": "Approve",
+        "args": {
+          "approval": "{approval}"
+        }
+      },
+      {
+        "command": "endue.permissions.deny",
+        "title": "Deny",
+        "args": {
+          "approval": "{approval}"
+        }
+      },
+      {
+        "command": "endue.permissions.cancel-run",
+        "title": "Stop",
+        "args": {
+          "run": "{id}",
+          "source": "{source}"
+        }
+      }
+    ],
+    "empty": "No agent has run anything yet. When Eris, a local agent or an app over MCP works, it shows here."
+  }
+}

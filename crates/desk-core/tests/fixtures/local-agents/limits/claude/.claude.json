@@ -1,0 +1,9 @@
+{
+  "numStartups": 4,
+  "oauthAccount": {
+    "accountUuid": "eeeeeeee-0000-4000-8000-000000000001",
+    "emailAddress": "person@example.com",
+    "displayName": "Person",
+    "organizationName": "Example Studio"
+  }
+}

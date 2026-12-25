@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "listen only for her name during a call",
+  "instance": {
+    "id": 3,
+    "method": "voice.mode",
+    "params": {
+      "lang": "ko",
+      "mode": "named"
+    }
+  }
+}

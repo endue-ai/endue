@@ -1,0 +1,8 @@
+{
+  "target": "AppListResult",
+  "description": "lost names apps by their ids, never by a name for people",
+  "instance": {
+    "apps": [],
+    "lost": ["Docker"]
+  }
+}

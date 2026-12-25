@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "a device id is 11 base64url characters",
+  "instance": {
+    "id": 5,
+    "method": "phone.unpair",
+    "params": {
+      "deviceId": "phone-1"
+    }
+  }
+}

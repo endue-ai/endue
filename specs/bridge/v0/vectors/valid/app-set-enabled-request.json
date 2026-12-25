@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "turn an app off",
+  "instance": {
+    "id": 10,
+    "method": "app.setEnabled",
+    "params": {
+      "app": "example.hello-ui",
+      "enabled": false,
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

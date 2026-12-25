@@ -1,0 +1,32 @@
+{
+  "target": "RunInteractionEvent",
+  "description": "an approval of a tool call, which may be kept for the agent; the device and the judgement are on the wire and never read",
+  "instance": {
+    "type": "interaction",
+    "run_id": "run_2",
+    "correlation_id": "call_ask_2",
+    "interaction_type": "choice",
+    "payload": {
+      "type": "choice",
+      "message": "Send the invitation to 4 people?",
+      "options": [
+        { "value": "approve", "label": "Send" },
+        { "value": "cancel", "label": "Cancel" }
+      ],
+      "default_selected": "cancel",
+      "approval": {
+        "risk": "send",
+        "approve_value": "approve",
+        "safe_value": "cancel",
+        "remember_scopes": ["agent"],
+        "device": {
+          "kind": "workspace",
+          "station_id": "stn_1",
+          "device_id": "res_1",
+          "alias": "Laptop"
+        },
+        "decision": { "reason": "It mails people outside the team" }
+      }
+    }
+  }
+}

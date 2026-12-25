@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app quit at once, for an agent's invocation of endue.computer.force-quit",
+  "instance": {
+    "id": 7,
+    "method": "computer.apps.quit",
+    "params": {
+      "pid": 812,
+      "force": true,
+      "invocationId": "inv-8",
+      "scope": { "permission": "computer:control", "apps": ["com.google.Chrome"] }
+    }
+  }
+}

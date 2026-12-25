@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Data</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="title desk-header-text">
+        <h1 id="name" class="desk-header-title"></h1>
+        <p id="detail" class="desk-header-desc">
+          <span id="path"></span> <desk-edit-tier id="tier" hidden></desk-edit-tier>
+        </p>
+      </div>
+      <div id="toolbar" class="desk-header-actions" role="toolbar" data-label="title" hidden>
+        <div class="desk-tabs modes" role="group" data-label="mode.show">
+          <button type="button" id="mode-tree" class="desk-tab" data-t="mode.tree" aria-pressed="false"></button>
+          <button type="button" id="mode-raw" class="desk-tab" data-t="mode.raw" aria-pressed="false"></button>
+          <button type="button" id="mode-both" class="desk-tab" data-t="mode.both" aria-pressed="true"></button>
+        </div>
+        <button type="button" id="expand-all" class="desk-btn desk-btn-quiet" data-t="tree.expand"></button>
+        <button type="button" id="collapse-all" class="desk-btn desk-btn-quiet" data-t="tree.collapse"></button>
+        <div class="search" role="search">
+          <input
+            id="search" class="desk-field"
+            type="search"
+            data-label="find.label"
+            aria-keyshortcuts="Meta+F Control+F"
+            data-placeholder="find.label"
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" id="search-next" class="desk-btn desk-btn-quiet" aria-keyshortcuts="Meta+G Control+G" data-t="find.next"></button>
+          <span id="search-count" aria-live="polite"></span>
+        </div>
+        <button type="button" id="validate" class="desk-btn" data-t="validate.button"></button>
+      </div>
+    </header>
+    <desk-progress id="progress" cancelable hidden></desk-progress>
+    <p id="note" hidden></p>
+    <main id="panes" hidden>
+      <section id="tree-pane" data-label="pane.tree">
+        <div id="tree" class="desk-tree is-dense" role="tree" tabindex="0"></div>
+      </section>
+      <section id="raw-pane" data-label="pane.raw">
+        <div id="raw" role="region" tabindex="0"></div>
+      </section>
+    </main>
+    <section id="details" tabindex="-1" data-label="details.title" hidden>
+      <div id="details-reason"></div>
+      <dl>
+        <dt data-t="details.name"></dt>
+        <dd id="details-name"></dd>
+        <dt data-t="details.size"></dt>
+        <dd id="details-size"></dd>
+        <dt data-t="details.format"></dt>
+        <dd id="details-format"></dd>
+      </dl>
+    </section>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
+    </div>
+    <footer>
+      <div id="where" hidden>
+        <span class="label" data-t="where.pointer"></span> <code id="pointer"></code>
+        <span class="label" data-t="where.path"></span> <code id="dotted"></code>
+        <button type="button" id="reveal" class="desk-btn desk-btn-quiet" hidden></button>
+      </div>
+      <section id="problems" data-label="panel.label" hidden></section>
+      <div id="status" class="desk-status-line" role="status"></div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "a switch is on, off or mixed",
+  "instance": {
+    "id": 4,
+    "method": "computer.ax.perform",
+    "params": {
+      "element": {
+        "pid": 412,
+        "path": [0, 1],
+        "checked": "yes"
+      },
+      "action": "press",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

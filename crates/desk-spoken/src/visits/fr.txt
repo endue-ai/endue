@@ -1,0 +1,25 @@
+# How people ask Eris for a web page in French (visits.rs, ADR 0987), written as ko.txt says.
+go | (va|vas|aller|allez|navigue|rends toi) (sur|à|au|vers) {}
+go | (emmène moi|amène moi|mène moi) (sur|à|vers) {}
+go | (accède|accéder|accédez) (à|au) {}
+go | (visite|visiter|visitez|affiche|charge) {}
+
+search | (ouvre|ouvrez|ouvrir|va sur|allez sur|aller sur) {} et (cherche|recherche|cherchez|recherchez) {w}
+search | (cherche|recherche|chercher|rechercher|cherchez|recherchez|fais une recherche) (sur|dans|avec) {} {w}
+search | (cherche moi|cherche|recherche|chercher|rechercher|cherchez|recherchez|fais une recherche sur) {w} (sur|dans|avec) {}
+search | (sur|dans|avec) {} (cherche|recherche|chercher|rechercher|cherchez|recherchez) {w}
+google | (google|googlise|googler) {w}
+words | (cherche|recherche|chercher|rechercher|cherchez|recherchez) (sur|dans|avec) {} {w}
+words | (cherche|recherche|chercher|rechercher|cherchez|recherchez) {w}
+
+browser | (ouvre|lance|ouvrez|lancez) {} et
+browser | (dans|sur|avec|via) (le navigateur|) {}
+tab | dans un (nouvel|autre) onglet (de|dans|sur) {}
+tab | dans un (nouvel|autre) onglet
+tab | ouvre un (nouvel|autre) onglet et
+
+page | site, site web, site internet, site officiel, page, page web, page d accueil, dans le navigateur, dans mon navigateur
+before | le, la, l, les, moi, de, d, du
+noun | est, a, ne, et, ou, sur
+alone | le, la, l, les, lui, eux, ça, ceci, cela, encore
+leave | sélectionné, copié, et dis, et montre, et ouvre, et joue, et lis, et trouve, et donne, et envoie, et écris, et résume, puis, sauf, au lieu de, trié par, plus tard

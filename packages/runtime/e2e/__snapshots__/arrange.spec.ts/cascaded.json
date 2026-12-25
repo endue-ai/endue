@@ -1,0 +1,1350 @@
+{
+ "tag": "div",
+ "class": "surfaces",
+ "children": [
+  {
+   "tag": "section",
+   "class": "surface",
+   "role": "region",
+   "aria-label": "Calendar",
+   "data-surface": "calendar",
+   "box": [
+    76,
+    190,
+    773,
+    389
+   ],
+   "style": {
+    "background": "rgb(29, 28, 25)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "header",
+     "class": "surface-title",
+     "children": [
+      {
+       "tag": "span",
+       "class": "surface-heading",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "calendar"
+        },
+        {
+         "tag": "span",
+         "class": "surface-name",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "Calendar"
+        },
+        {
+         "tag": "span",
+         "class": "surface-sub",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "This week"
+        }
+       ]
+      },
+      {
+       "tag": "span",
+       "class": "surface-tools",
+       "children": [
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Pinned",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pin"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Floating",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "floating"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Window menu",
+         "aria-expanded": "false",
+         "box": [
+          764,
+          197,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "more"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Pop out",
+         "box": [
+          790,
+          197,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pop-out"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Close",
+         "box": [
+          816,
+          197,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "close"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "surface-body",
+     "children": [
+      {
+       "tag": "div",
+       "class": "tabs",
+       "children": [
+        {
+         "tag": "div",
+         "class": "tab-strip",
+         "role": "tablist",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "div",
+           "class": "tab is-active",
+           "role": "tab",
+           "children": [
+            {
+             "tag": "span",
+             "class": "tab-name",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "Calendar",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "calendar"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "icon-button tool tab-close",
+             "aria-label": "Close tab · Calendar",
+             "box": [
+              0,
+              0,
+              0,
+              0
+             ],
+             "style": {
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "pane",
+         "role": "group",
+         "aria-label": "Calendar",
+         "children": [
+          {
+           "tag": "div",
+           "class": "pane-body",
+           "children": [
+            {
+             "tag": "desk-universal-view",
+             "class": "sample-view",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "section",
+   "class": "surface is-focused",
+   "role": "region",
+   "aria-label": "Notes",
+   "data-surface": "notes",
+   "box": [
+    140,
+    254,
+    773,
+    389
+   ],
+   "style": {
+    "background": "rgb(29, 28, 25)",
+    "border": "solid rgb(133, 129, 119)"
+   },
+   "children": [
+    {
+     "tag": "header",
+     "class": "surface-title",
+     "children": [
+      {
+       "tag": "span",
+       "class": "surface-heading",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "note"
+        },
+        {
+         "tag": "span",
+         "class": "surface-name",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Notes"
+        },
+        {
+         "tag": "span",
+         "class": "surface-sub",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "What came up today"
+        }
+       ]
+      },
+      {
+       "tag": "span",
+       "class": "surface-tools",
+       "children": [
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Pinned",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pin"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Floating",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "floating"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Window menu",
+         "aria-expanded": "false",
+         "box": [
+          828,
+          261,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "more"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Pop out",
+         "box": [
+          854,
+          261,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pop-out"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Close",
+         "box": [
+          880,
+          261,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "close"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "surface-body",
+     "children": [
+      {
+       "tag": "div",
+       "class": "tabs",
+       "children": [
+        {
+         "tag": "div",
+         "class": "tab-strip",
+         "role": "tablist",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "div",
+           "class": "tab is-active",
+           "role": "tab",
+           "children": [
+            {
+             "tag": "span",
+             "class": "tab-name",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "Notes",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "note"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "icon-button tool tab-close",
+             "aria-label": "Close tab · Notes",
+             "box": [
+              0,
+              0,
+              0,
+              0
+             ],
+             "style": {
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "pane",
+         "role": "group",
+         "aria-label": "Notes",
+         "children": [
+          {
+           "tag": "div",
+           "class": "pane-body",
+           "children": [
+            {
+             "tag": "div",
+             "class": "notes",
+             "children": [
+              {
+               "tag": "desk-universal-view",
+               "class": "sample-view",
+               "style": {
+                "color": "rgb(243, 241, 236)"
+               }
+              },
+              {
+               "tag": "textarea",
+               "class": "notes-input",
+               "aria-label": "Write a note; Enter adds it",
+               "style": {
+                "color": "rgb(243, 241, 236)",
+                "border": "solid rgb(50, 48, 43)"
+               },
+               "value": ""
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "section",
+   "class": "surface is-eris",
+   "role": "region",
+   "aria-label": "Tomorrow",
+   "data-surface": "tomorrow",
+   "box": [
+    108,
+    222,
+    773,
+    389
+   ],
+   "style": {
+    "background": "rgb(29, 28, 25)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "header",
+     "class": "surface-title",
+     "children": [
+      {
+       "tag": "span",
+       "class": "surface-heading",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "list"
+        },
+        {
+         "tag": "span",
+         "class": "surface-name",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "Tomorrow"
+        },
+        {
+         "tag": "span",
+         "class": "surface-sub",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "For tomorrow"
+        },
+        {
+         "tag": "span",
+         "class": "eris-badge",
+         "style": {
+          "background": "rgb(53, 50, 45)",
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "Made by Eris"
+        }
+       ]
+      },
+      {
+       "tag": "span",
+       "class": "surface-tools",
+       "children": [
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Pinned",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pin"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Floating",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "floating"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Window menu",
+         "aria-expanded": "false",
+         "box": [
+          796,
+          229,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "more"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Pop out",
+         "box": [
+          822,
+          229,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pop-out"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Close",
+         "box": [
+          848,
+          229,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "close"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "surface-body",
+     "children": [
+      {
+       "tag": "div",
+       "class": "tabs",
+       "children": [
+        {
+         "tag": "div",
+         "class": "tab-strip",
+         "role": "tablist",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "div",
+           "class": "tab is-active",
+           "role": "tab",
+           "children": [
+            {
+             "tag": "span",
+             "class": "tab-name",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "Tomorrow",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "list"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "icon-button tool tab-close",
+             "aria-label": "Close tab · Tomorrow",
+             "box": [
+              0,
+              0,
+              0,
+              0
+             ],
+             "style": {
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "pane is-eris",
+         "role": "group",
+         "aria-label": "Tomorrow",
+         "children": [
+          {
+           "tag": "div",
+           "class": "pane-body",
+           "children": [
+            {
+             "tag": "desk-universal-view",
+             "class": "sample-view",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             }
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "section",
+   "class": "surface",
+   "role": "region",
+   "aria-label": "New surface",
+   "data-surface": "window-1",
+   "box": [
+    260,
+    420,
+    480,
+    380
+   ],
+   "style": {
+    "background": "rgb(29, 28, 25)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "header",
+     "class": "surface-title",
+     "children": [
+      {
+       "tag": "span",
+       "class": "surface-heading",
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "plus"
+        },
+        {
+         "tag": "span",
+         "class": "surface-name",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "New surface"
+        },
+        {
+         "tag": "span",
+         "class": "surface-sub",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "Choose what to open"
+        }
+       ]
+      },
+      {
+       "tag": "span",
+       "class": "surface-tools",
+       "children": [
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Pinned",
+         "hidden": "",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pin"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "surface-mark",
+         "role": "img",
+         "aria-label": "Floating",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "floating"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Window menu",
+         "aria-expanded": "false",
+         "box": [
+          681,
+          427,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "more"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Pop out",
+         "hidden": "",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "display": "none",
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "pop-out"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "icon-button tool",
+         "aria-label": "Close",
+         "box": [
+          707,
+          427,
+          24,
+          24
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "close"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "surface-body",
+     "children": [
+      {
+       "tag": "div",
+       "class": "tabs",
+       "children": [
+        {
+         "tag": "div",
+         "class": "tab-strip",
+         "role": "tablist",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "div",
+           "class": "tab is-active",
+           "role": "tab",
+           "children": [
+            {
+             "tag": "span",
+             "class": "tab-name",
+             "style": {
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "New surface",
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "plus"
+              }
+             ]
+            },
+            {
+             "tag": "button",
+             "class": "icon-button tool tab-close",
+             "aria-label": "Close tab · New surface",
+             "box": [
+              0,
+              0,
+              0,
+              0
+             ],
+             "style": {
+              "border": "solid rgba(0, 0, 0, 0)"
+             },
+             "children": [
+              {
+               "tag": "svg",
+               "icon": "close"
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "pane",
+         "role": "group",
+         "aria-label": "New surface",
+         "children": [
+          {
+           "tag": "div",
+           "class": "pane-body",
+           "children": [
+            {
+             "tag": "div",
+             "class": "launcher",
+             "children": [
+              {
+               "tag": "p",
+               "class": "launcher-hint",
+               "style": {
+                "color": "rgb(179, 175, 165)"
+               },
+               "text": "Choose what to open"
+              },
+              {
+               "tag": "div",
+               "class": "launcher-grid",
+               "role": "list",
+               "children": [
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "calendar"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Calendar"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "list"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Tomorrow"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "note"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Notes"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "settings"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Keyboard shortcuts"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "user"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Mira's screen"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "user"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Theo's screen"
+                  }
+                 ]
+                },
+                {
+                 "tag": "button",
+                 "class": "launcher-item",
+                 "role": "listitem",
+                 "style": {
+                  "border": "solid rgb(50, 48, 43)"
+                 },
+                 "children": [
+                  {
+                   "tag": "svg",
+                   "icon": "user"
+                  },
+                  {
+                   "tag": "span",
+                   "style": {
+                    "color": "rgb(243, 241, 236)"
+                   },
+                   "text": "Juno's screen"
+                  }
+                 ]
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "surface-resize",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  }
+ ]
+}

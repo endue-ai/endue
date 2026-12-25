@@ -1,0 +1,529 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/view/v0/universal.schema.json",
+  "title": "endue universal view v0",
+  "description": "A universal view: one presentation (timeline, calendar, kanban, list, text, chat or agent) of entries from any source that serves the universal data format, written as data (ADR 0087). Every source answers the same document, so a view written for an inline list works on a file, a URL, an app's command or the desk's item index alike. People and apps write both as YAML; on the wire they are JSON of the same shape.",
+  "$defs": {
+    "UniversalView": {
+      "description": "One universal view: what it shows (type), where its entries come from (source), which entry field plays which role (map), and the commands it runs.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "view.schema.json#/$defs/ViewId" },
+        "title": {
+          "description": "Shown above the view; the data's title when absent.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "description": "One sentence about what the view shows.",
+          "type": "string"
+        },
+        "params": { "$ref": "#/$defs/UniversalParams" },
+        "type": { "$ref": "#/$defs/UniversalType" },
+        "types": {
+          "description": "The presentations the person may switch between over the same entries, in the switcher's order; absent, only type.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalType" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "source": { "$ref": "#/$defs/UniversalSource" },
+        "map": { "$ref": "#/$defs/UniversalMap" },
+        "fields": {
+          "description": "An entry's lines under its title in attention, list, kanban and timeline, in order; a line whose when fails, or that fills to nothing, is left out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalField" },
+          "maxItems": 24
+        },
+        "options": { "$ref": "#/$defs/UniversalOptions" },
+        "actions": {
+          "description": "Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}). attention draws a button for each action offered on every card; the other types on the card in focus.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalAction" }
+        },
+        "move": {
+          "description": "kanban: the command run when the person moves an entry to another column; {move.from} and {move.to} are the columns, the rest of the args read the entry.",
+          "$ref": "view.schema.json#/$defs/ViewAction"
+        },
+        "send": {
+          "description": "chat and agent: the command run when the person sends text from the composer; {send.text} is what they wrote. Without it there is no composer.",
+          "$ref": "view.schema.json#/$defs/ViewAction"
+        },
+        "keys": {
+          "description": "Keys for commands that belong to no entry (move the focus, switch the presentation), while the view has the focus and no text field does; an action's own key is on the action.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/contributes.schema.json#/$defs/KeyBinding" },
+          "maxItems": 32
+        },
+        "seen": {
+          "description": "Keep which entries the person has seen, in the store of the app that draws the view, by view id and entry id: an action with seen marks its entry, and conditions read the mark as the field seen. The index is not changed.",
+          "type": "boolean"
+        },
+        "empty": {
+          "description": "Shown when the source has no entries; in attention, when no counting rule keeps one.",
+          "type": "string",
+          "minLength": 1
+        },
+        "emptyMessage": {
+          "description": "A key in the drawing app's messages catalog for empty; empty is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "refresh": {
+          "description": "Load an asset, file, URL or command source again this often, in seconds; an items source is live without it.",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 86400
+        },
+        "facets": {
+          "description": "What each entry holds, read from other apps' commands with the entry's fields as args (ADR 0544): a count, a number or a short text on the entry in attention, list, kanban and timeline, and the items as rows in detail. Only the entries in view ask, when they come into view, when they change and every refresh seconds; a facet whose command is not there, is refused or answers unsupported is not drawn.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalFacet" },
+          "maxItems": 12
+        },
+        "provenance": { "$ref": "view.schema.json#/$defs/ViewProvenance" }
+      },
+      "required": ["type", "source"],
+      "additionalProperties": false
+    },
+    "UniversalParams": {
+      "description": "Values the person or a caller gives when opening the view, as an item view's params (ADR 0032): read as {params.<name>} in an items source's query and in the title.",
+      "type": "object",
+      "propertyNames": { "$ref": "view.schema.json#/$defs/ParamName" },
+      "additionalProperties": { "$ref": "view.schema.json#/$defs/ViewParam" }
+    },
+    "UniversalPage": {
+      "description": "Several universal views laid out together, each over its own source: what a layout of components was in an item view (Today, a digest), ADR 0103. Its params reach every section.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "view.schema.json#/$defs/ViewId" },
+        "title": {
+          "description": "Shown above the sections.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": { "type": "string" },
+        "params": { "$ref": "#/$defs/UniversalParams" },
+        "columns": {
+          "description": "How many sections sit side by side; one when absent, fewer on a narrow surface.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "sections": {
+          "description": "The views, in reading order; none has an id, params or provenance of its own.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalSection" },
+          "minItems": 1,
+          "maxItems": 12
+        },
+        "provenance": { "$ref": "view.schema.json#/$defs/ViewProvenance" }
+      },
+      "required": ["sections"],
+      "additionalProperties": false
+    },
+    "UniversalSection": {
+      "description": "One section of a page: a universal view; the page's id, params and provenance stand for all, so a section has none of its own (the desk refuses one that does).",
+      "$ref": "#/$defs/UniversalView"
+    },
+    "UniversalType": {
+      "description": "timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected. attention: what needs the person, the entries options.rules keep, under the first rule that keeps each, each rule's oldest first.",
+      "type": "string",
+      "enum": [
+        "timeline",
+        "calendar",
+        "kanban",
+        "list",
+        "text",
+        "chat",
+        "agent",
+        "chart",
+        "stat",
+        "detail",
+        "attention"
+      ]
+    },
+    "UniversalSource": {
+      "description": "Where the entries come from. Every source but items answers a UniversalData document (YAML or JSON); items are the desk's index, turned into entries.",
+      "oneOf": [
+        { "$ref": "#/$defs/UniversalInlineSource" },
+        { "$ref": "#/$defs/UniversalAssetSource" },
+        { "$ref": "#/$defs/UniversalUrlSource" },
+        { "$ref": "#/$defs/UniversalFileSource" },
+        { "$ref": "#/$defs/UniversalCommandSource" },
+        { "$ref": "#/$defs/UniversalItemsSource" }
+      ]
+    },
+    "UniversalInlineSource": {
+      "description": "The data, written in the view itself.",
+      "type": "object",
+      "properties": { "data": { "$ref": "#/$defs/UniversalData" } },
+      "required": ["data"],
+      "additionalProperties": false
+    },
+    "UniversalAssetSource": {
+      "description": "A file in the folder of the app that opens the view, fetched by its own frame: no permission.",
+      "type": "object",
+      "properties": {
+        "asset": {
+          "description": "A path relative to the app's folder, with forward slashes and no ..: data/board.yaml.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 512,
+          "pattern": "^(?![/~])(?!.*(^|/)\\.\\.(/|$))[^\\\\:]+$"
+        }
+      },
+      "required": ["asset"],
+      "additionalProperties": false
+    },
+    "UniversalUrlSource": {
+      "description": "A document served over HTTP(S), fetched with net.fetch under a net:fetch grant for its host.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "An http or https URL that answers a UniversalData document as YAML or JSON.",
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https?://[^\\s/?#]+([/?#]\\S*)?$"
+        }
+      },
+      "required": ["url"],
+      "additionalProperties": false
+    },
+    "UniversalFileSource": {
+      "description": "A file on the desk, read with fs.read under an fs:read grant for its path.",
+      "type": "object",
+      "properties": {
+        "file": {
+          "description": "An absolute path, or one rooted at ~, ${workspace} or ${home}, with forward slashes.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(/|~(/|$)|[A-Za-z]:/|\\$\\{(workspace|home)\\}(/|$))[^\\\\]*$"
+        }
+      },
+      "required": ["file"],
+      "additionalProperties": false
+    },
+    "UniversalCommandSource": {
+      "description": "A command another app provides, run with cmd.invoke under a cmd:invoke grant: its answer is the UniversalData document, as an object or as YAML text.",
+      "type": "object",
+      "properties": {
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandArgs" }
+      },
+      "required": ["command"],
+      "additionalProperties": false
+    },
+    "UniversalItemsSource": {
+      "description": "The desk's item index (data.query under data:read), live: each item becomes an entry with its kind's fields in the roles they play (an event's start and end, a task's status as its group, a message's sender as its author). Strings in its query's where values may read {today}, {tomorrow} and {now} (the clock, as in item views) and {params.<name>}, filled when it loads.",
+      "type": "object",
+      "properties": {
+        "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemQuery" }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "UniversalMap": {
+      "description": "Which entry field plays which role, as a dotted path: map a source's own names (due, owner, column) onto the roles the views draw. A role left out reads the field of its own name.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "title": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "text": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "detail": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "start": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "end": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "group": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "author": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "role": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "status": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "tags": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "url": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "value": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" }
+      },
+      "additionalProperties": false
+    },
+    "UniversalAggregate": {
+      "description": "stat and a facet: count the entries (the default), sum their value, show the latest value by start, or the largest value.",
+      "type": "string",
+      "enum": ["count", "sum", "latest", "max"]
+    },
+    "UniversalFacet": {
+      "description": "One thing an entry holds, read from a command another app provides (cmd:invoke): command with args, whose strings are templates over the entry and the clock ({id}, {cwd}, {yesterday}); entries, the dotted path to the list in the answer, taking every item where a step lands on a list (absent: the answer if it is a list, its entries if it is universal data, else the answer as one item); where, the items kept (values are templates over the entry); map, the roles of an item; aggregate over the kept items. On an entry it is drawn as text (a template over {count}, {value}, {values}, each kept item's value joined, and {answer.<path>}), or as title and number, with a thin bar where full is the value that fills it; with no item kept nothing is drawn. In detail its items are rows by their title and detail, each with the facet's actions (args read the entry and {item.<path>}); on the entry the first action runs on a click. when limits it to the entries where its conditions hold.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "titleMessage": { "$ref": "#/$defs/UniversalMessageId" },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandArgs" },
+        "entries": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "map": { "$ref": "#/$defs/UniversalFacetMap" },
+        "aggregate": { "$ref": "#/$defs/UniversalAggregate" },
+        "full": {
+          "description": "The value that fills the bar drawn under the value (100 for a percent).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": { "$ref": "#/$defs/UniversalTemplate" },
+        "textMessage": {
+          "description": "A key in the drawing app's messages catalog for text, picked by {count} where it has plural forms; text is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "when": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalAction" },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "refresh": {
+          "description": "Ask again this often, in seconds, while the entry is in view; 10 when absent.",
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 86400
+        },
+        "changed": { "$ref": "#/$defs/UniversalFacetChange" }
+      },
+      "required": ["id", "title", "command"],
+      "additionalProperties": false
+    },
+    "UniversalFacetMap": {
+      "description": "The roles of a facet's item, as dotted paths: title and detail for its row, start for latest, value for aggregate, {values} and the bar. A value of several paths is their numbers added.",
+      "type": "object",
+      "properties": {
+        "title": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "detail": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "start": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "value": { "$ref": "#/$defs/UniversalFacetValue" }
+      },
+      "additionalProperties": false
+    },
+    "UniversalFacetValue": {
+      "description": "Where a facet's item keeps its value: one dotted path, or several whose numbers are added.",
+      "oneOf": [
+        { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        { "$ref": "#/$defs/UniversalFacetPaths" }
+      ]
+    },
+    "UniversalFacetPaths": {
+      "description": "Dotted paths whose numbers are added.",
+      "type": "array",
+      "items": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "UniversalFacetChange": {
+      "description": "A bridge event the drawing app receives that says some entries' facets changed: event is its name, ids the dotted path in its data to the entry ids it names (taking every item where a step lands on a list).",
+      "type": "object",
+      "properties": {
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$" },
+        "ids": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" }
+      },
+      "required": ["event", "ids"],
+      "additionalProperties": false
+    },
+    "UniversalOrder": {
+      "description": "Earliest first (asc) or latest first (desc).",
+      "type": "string",
+      "enum": ["asc", "desc"]
+    },
+    "UniversalOptions": {
+      "description": "How a presentation draws. Each type reads the options it knows and ignores the rest, so one set serves every type in types.",
+      "type": "object",
+      "properties": {
+        "groups": {
+          "description": "kanban: the columns in order, shown even when empty; entries of other groups follow in the order they first appear.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        },
+        "range": { "$ref": "view.schema.json#/$defs/CalendarRange" },
+        "order": { "$ref": "#/$defs/UniversalOrder" },
+        "zone": {
+          "description": "The IANA time zone days and times are drawn in; the desk's when absent.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "me": {
+          "description": "chat: the author or role whose messages are the person's own, drawn on the other side; me and user are when absent.",
+          "type": "string",
+          "minLength": 1
+        },
+        "placeholder": {
+          "description": "chat and agent: the composer's hint.",
+          "type": "string",
+          "minLength": 1
+        },
+        "chart": {
+          "description": "chart: bar (the default), line or sparkline.",
+          "$ref": "view.schema.json#/$defs/ChartKind"
+        },
+        "aggregate": { "$ref": "#/$defs/UniversalAggregate" },
+        "rules": {
+          "description": "attention: why an entry needs the person, in order. An entry is drawn under the first rule that keeps it; an entry no rule keeps is left out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalRule" },
+          "minItems": 1,
+          "maxItems": 16
+        }
+      },
+      "additionalProperties": false
+    },
+    "UniversalRule": {
+      "description": "attention: one reason an entry needs the person. It keeps the entries where every where condition holds; condition values read {now} and {params.<name>}, and the field seen is the view's seen mark.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The rule's name: conditions on fields and actions read it as the field rule of the entries it keeps.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "since": {
+          "description": "The time field the wait is counted from: the rule's entries oldest first. Absent, they keep their order.",
+          "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath"
+        },
+        "after": { "$ref": "#/$defs/UniversalMinutes" },
+        "counts": {
+          "description": "false: drawn under the counting rules and left out of the count.",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "where"],
+      "additionalProperties": false
+    },
+    "UniversalMinutes": {
+      "description": "attention: keep an entry only once this many minutes have passed since its since field: a number, or {params.<name>}.",
+      "oneOf": [{ "$ref": "#/$defs/UniversalMinuteCount" }, { "$ref": "#/$defs/UniversalParamRef" }]
+    },
+    "UniversalMinuteCount": {
+      "description": "A whole number of minutes.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 525600
+    },
+    "UniversalParamRef": {
+      "description": "A param of the view, {params.<name>}, read when it opens.",
+      "type": "string",
+      "pattern": "^\\{params\\.[a-z][a-zA-Z0-9]*\\}$"
+    },
+    "UniversalField": {
+      "description": "One line of an entry: a template over it, with an optional label.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "value": { "$ref": "#/$defs/UniversalTemplate" },
+        "valueMessage": {
+          "description": "A key in the drawing app's messages catalog for value, whose {placeholders} fill as value's do; value is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "when": {
+          "description": "Conditions on the entry, all of which must hold for the line to show.",
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "UniversalMessageId": {
+      "description": "A key in the drawing app's messages catalog, as specs/app/v0's MessageId: camelCase words joined by dots (line.approval). Kept here so the view language reads without the app spec.",
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)*$"
+    },
+    "UniversalAction": {
+      "description": "A command offered on an entry: an item view's action, offered only where its conditions hold, and marking the entry seen when it runs.",
+      "type": "object",
+      "properties": {
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "title": {
+          "description": "Shown on the button and in the action menu.",
+          "type": "string",
+          "minLength": 1
+        },
+        "titleMessage": {
+          "description": "A key in the drawing app's messages catalog for title; title is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "args": {
+          "description": "Passed to the command. Any JSON value; strings in it are templates over the entry ({id})."
+        },
+        "key": {
+          "description": "Runs the action on the entry in focus, while no text field has the focus.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/KeyCombo"
+        },
+        "when": {
+          "description": "Conditions on the entry, all of which must hold for the action to be offered; they read the field rule (the attention rule that kept it) and seen too.",
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "seen": {
+          "description": "Running it marks the entry seen (the view's seen).",
+          "type": "boolean"
+        }
+      },
+      "required": ["command"],
+      "additionalProperties": false
+    },
+    "UniversalTemplate": {
+      "description": "An item view's template over the entry, plus the format since ({activeAt|since}: the time passed, without ago) and the form {a@b}: field b of the view's entries whose ids field a holds, joined by commas. A line with relative or since is drawn again when its text changes.",
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^(\\{\\{|\\}\\}|[^{}]|\\{[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*(@[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*)?(\\|(time|date|relative|number|since))?\\})*$"
+    },
+    "UniversalData": {
+      "description": "The universal data format: what every source but items answers. A YAML file, an HTTP response, a command's answer and inline data are all this document.",
+      "type": "object",
+      "properties": {
+        "universal": {
+          "description": "The format's version, v0; absent means v0.",
+          "const": "v0"
+        },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string" },
+        "updatedAt": { "$ref": "../../item/v0/item.schema.json#/$defs/Timestamp" },
+        "map": {
+          "description": "The roles the data's own fields play, so any view on it draws without a map of its own; a view's map wins.",
+          "$ref": "#/$defs/UniversalMap"
+        },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalEntry" },
+          "maxItems": 10000
+        }
+      },
+      "required": ["entries"],
+      "additionalProperties": false
+    },
+    "UniversalEntry": {
+      "description": "One entry: any fields the source has. By name (or through a map) id, title, text (Markdown), detail, start and end (RFC 3339 with an offset, or a YYYY-MM-DD date for a whole day), group, author, role, status (pending, running, done, failed, waiting, or any other word), tags (a list of strings), url and value (a number, for charts and stats) play the roles the views draw; the rest travels with the entry to its actions.",
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^[A-Za-z_][A-Za-z0-9_-]*$",
+        "maxLength": 64
+      },
+      "maxProperties": 100
+    }
+  }
+}

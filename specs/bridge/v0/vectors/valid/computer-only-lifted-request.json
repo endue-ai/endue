@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "and to none in particular again",
+  "instance": {
+    "id": 4,
+    "method": "computer.only",
+    "params": {
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

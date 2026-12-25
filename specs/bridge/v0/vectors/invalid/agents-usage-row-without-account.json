@@ -1,0 +1,16 @@
+{
+  "target": "UsageRow",
+  "description": "a row that adds accounts together",
+  "instance": {
+    "agent": "claude",
+    "model": "claude-opus-5-5",
+    "input": 55,
+    "output": 730,
+    "cacheRead": 8800,
+    "cacheWrite": 900,
+    "turns": 5,
+    "side": 0,
+    "firstAt": "2026-11-03T09:00:10Z",
+    "lastAt": "2026-11-04T08:00:00Z"
+  }
+}

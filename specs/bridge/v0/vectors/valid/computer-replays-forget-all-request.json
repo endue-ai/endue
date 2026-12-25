@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "forget every replay",
+  "instance": {
+    "id": 23,
+    "method": "computer.replays.forget",
+    "params": { "scope": { "permission": "computer:see" } }
+  }
+}

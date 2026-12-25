@@ -1,0 +1,45 @@
+// The shell's stylesheets in cascade order: the scale first, then the parts.
+import "@endue-ai/ui/tokens.css";
+import "./scale.css";
+import "./shell.css";
+import "./kit.css";
+// The kit's sidebar and its places (ADR 0943), which Settings stands on (ADR 0945).
+import "@endue-ai/ui/nav.css";
+import "../wallpaper/wallpaper.css";
+import "./chrome.css";
+import "./bottom.css";
+import "./talk-over.css";
+import "./talk-ask.css";
+import "./talk-glow.css";
+import "../work/work.css";
+import "./task-panel.css";
+import "./attachments.css";
+import "./floats.css";
+import "./agent-said.css";
+import "../islands/islands.css";
+import "../hands/hud.css";
+import "../system/system.css";
+import "../system/shortcuts.css";
+import "../eris/eris.css";
+import "../eris/errand.css";
+import "../eris/threads.css";
+import "../eris/trail.css";
+import "../surface/surface.css";
+import "../surface/tabs.css";
+import "../surface/local-agent/local-agent.css";
+import "../surface/local-agent/codex-tools.css";
+import "../surface/local-agent/codex-tools.css";
+import "../surface/endue/endue.css";
+import "../surface/endue/board.css";
+import "../arrange/arrange.css";
+import "../sweep/sweep.css";
+import "./away.css";
+import "./bloom.css";
+import "./seat.css";
+import "./edges.css";
+import "./names.css";
+import "../theme-studio/studio.css";
+import "../theme-studio/editor.css";
+import "../design-studio/studio.css";
+// Last, as in base.css: the kit's parts for a person who picked their own few colours.
+import "@endue-ai/ui/forced-colors.css";

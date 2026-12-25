@@ -1,0 +1,56 @@
+{
+  "whole": {
+    "ko": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.86,
+      "stricter": 0.97,
+      "false_acts": 0.0,
+      "acts": 0.661,
+      "examples": 59
+    },
+    "en": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.83,
+      "stricter": 0.92,
+      "false_acts": 0.0,
+      "acts": 0.6716,
+      "examples": 67
+    }
+  },
+  "parts": {
+    "ko": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.97,
+      "stricter": 1.0,
+      "false_acts": 0.0048,
+      "acts": 0.4333,
+      "examples": 210
+    },
+    "en": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.97,
+      "stricter": 1.0,
+      "false_acts": 0.0,
+      "acts": 0.4563,
+      "examples": 103
+    }
+  },
+  "again": {
+    "ko": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.89,
+      "stricter": 1.0,
+      "false_acts": 0.0095,
+      "acts": 0.6048,
+      "examples": 210
+    },
+    "en": {
+      "model": "typesafe/jev-1.16-20261216",
+      "threshold": 0.89,
+      "stricter": 1.0,
+      "false_acts": 0.0097,
+      "acts": 0.6117,
+      "examples": 103
+    }
+  }
+}

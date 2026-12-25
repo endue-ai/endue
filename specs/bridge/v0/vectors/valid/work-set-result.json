@@ -1,0 +1,13 @@
+{
+  "target": "WorkSetResult",
+  "description": "the folder the conversation now works in",
+  "instance": {
+    "folder": {
+      "path": "~/Project/desk",
+      "name": "desk",
+      "access": "edit",
+      "branch": "main",
+      "kept": true
+    }
+  }
+}

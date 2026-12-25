@@ -1,0 +1,20 @@
+{
+  "target": "MemoryEnvelope",
+  "description": "a promise as the inspector reads it",
+  "instance": {
+    "success": true,
+    "data": {
+      "id": "mem_01J0000000000000000000000A",
+      "category": "prospective",
+      "scope": "agent",
+      "key": null,
+      "value": { "text": "Send the report by Friday morning." },
+      "status": "open",
+      "pinned": false,
+      "source": "manual",
+      "archived_at": null,
+      "created_at": "2026-12-13T09:00:00Z",
+      "updated_at": "2026-12-13T09:00:00Z"
+    }
+  }
+}

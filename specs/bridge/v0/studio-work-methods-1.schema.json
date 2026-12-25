@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-methods-1.schema.json",
+  "title": "Native space work, results and insights",
+  "$defs": {
+    "StudioWorkAccessParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    },
+    "StudioWorkAccessRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.access"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkAccessParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkAccessResult": {
+      "$ref": "studio-work-paging.schema.json#/$defs/StudioWorkAccess"
+    },
+    "StudioWorkListParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "status": {
+          "$ref": "studio-work-details.schema.json#/$defs/StudioWorkStatusFilter"
+        },
+        "rooms": {
+          "$ref": "studio-work-details.schema.json#/$defs/StudioWorkRoomFilter"
+        }
+      },
+      "required": ["scope", "spaceId", "page", "limit", "status", "rooms"],
+      "additionalProperties": false
+    },
+    "StudioWorkListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkListResult": {
+      "$ref": "studio-work-paging.schema.json#/$defs/StudioWorkItems"
+    },
+    "StudioWorkGetParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "itemId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "itemId"],
+      "additionalProperties": false
+    },
+    "StudioWorkGetRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.get"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkGetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkGetResult": {
+      "$ref": "studio-work-details.schema.json#/$defs/StudioWorkItemDetail"
+    },
+    "StudioWorkCreateParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "requestId": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 120
+        },
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "kind": {
+          "$ref": "studio-work-details.schema.json#/$defs/StudioWorkDeliverableKind"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": ["scope", "spaceId", "requestId", "goal", "kind"],
+      "additionalProperties": false
+    },
+    "StudioWorkCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkCreateResult": {
+      "$ref": "studio-work-details.schema.json#/$defs/StudioWorkItemDetail"
+    }
+  }
+}

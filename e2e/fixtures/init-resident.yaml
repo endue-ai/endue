@@ -1,0 +1,27 @@
+# e2e fixture for the resident spec (#237): init-no-first-run.yaml with the start at login on, so the
+# desk writes its login item (under the spec's own HOME, DESK_LOGIN_ITEMS).
+version: 0
+
+profile: default
+
+apps:
+  disabled: [endue.onboarding]
+
+settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
+  desk.login.start: true
+  # The test observes notices in the desk without prompting for OS authorization.
+  desk.notify.system: never
+  # The specs press the rail, the bell and the profile chip: each thing in one place (ADR 0816).
+  # The default keeps five places and Eris holds the rest (ADR 0841).
+  desk.shell.edges: one
+  # Eris's feed and briefing ask for the calendar, the mail and the weather once the desk is clear
+  # (ADR 0625, ADR 0626): off, so that no question comes over what a spec presses.
+  desk.eris.feed.calendar: false
+  desk.eris.feed.mail: false
+  desk.eris.briefing.morning: false
+  desk.eris.briefing.evening: false
+
+sync:
+  enabled: false

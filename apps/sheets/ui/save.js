@@ -1,0 +1,112 @@
+// What Sheets saves, and how (ADR 0071). Each open file has an edit tier: CSV and TSV read as UTF-8
+// are lossless, everything else is read-only and says why. A lossless file holds a document of its
+// edits over the grid's sheet; a save writes the whole file with fs.write under the app's grants,
+// asking once for the file's folder when they do not cover it, as reading does.
+import { createCsvDoc, editableSheet } from "./csv-edit.js";
+import { extensionOf } from "./detect.js";
+import { over } from "./telling.js";
+
+/**
+ * @typedef {import("@endue-ai/bridge").Permission} Permission
+ * @typedef {import("./book.js").Book} Book
+ * @typedef {import("./csv-edit.js").CsvDoc} CsvDoc
+ * @typedef {{ tier: "lossless" | "read-only", format: string, why?: "encoding", encoding?: string }} Tier
+ *   format: the label's prefix ("CSV"); why: when the tier's own words do not say it, and the
+ *   encoding the file was read in (say.js words both)
+ * @typedef {{
+ *   book: Book, tier: Tier, doc: CsvDoc | undefined, reported: boolean,
+ *   editable: ((r: number, c: number) => boolean) | undefined,
+ * }} Editing
+ * @typedef {{ call(method: string, params: Record<string, unknown>): Promise<any> }} Bridge
+ */
+
+const TEXT = new Set(["csv", "tsv"]);
+
+/**
+ * The edit tier of a file as it opened.
+ * @param {string} name
+ * @param {Book} book
+ * @returns {Tier}
+ */
+export function tierOf(name, book) {
+  const format = extensionOf(name).toUpperCase();
+  if (book.kind === "sheets" && book.csv) return { tier: "lossless", format };
+  if (book.kind === "sheets" && TEXT.has(extensionOf(name))) {
+    return { tier: "read-only", format, why: "encoding", encoding: book.encoding };
+  }
+  return { tier: "read-only", format };
+}
+
+/**
+ * A file as Sheets holds it once open: its tier and, when lossless, the document of its edits and
+ * the sheet that shows them. Every key is set, so assigning it over a reverted file replaces all.
+ * @param {{ name: string, book: Book }} file
+ * @returns {Editing}
+ */
+export function editing({ name, book }) {
+  const tier = tierOf(name, book);
+  if (book.kind !== "sheets" || !book.csv) {
+    return { book, tier, doc: undefined, reported: false, editable: undefined };
+  }
+  const doc = createCsvDoc(book.csv);
+  // The document keeps the model; the book does not need it twice.
+  const sheets = book.sheets.map((sheet) => editableSheet(sheet, doc));
+  const shown = { ...book, csv: undefined, sheets };
+  return { book: shown, tier, doc, reported: false, editable: doc.editable };
+}
+
+/** Bytes to base64, a slice at a time, as fs.write takes binary content. */
+export function base64Of(/** @type {Uint8Array} */ bytes) {
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(binary);
+}
+
+const codeOf = (/** @type {unknown} */ error) =>
+  /** @type {{ code?: string }} */ (error)?.code ?? "error";
+
+/**
+ * Write a whole file. When the grants do not cover it, ask once for its folder and try again; every
+ * failure is an Error whose message is what the person reads, in the desk's language.
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages
+ * @param {Bridge} bridge
+ * @param {string} path
+ * @param {Uint8Array} bytes
+ * @param {string} [invocationId] an agent's trusted Sheets save
+ */
+export async function writeFile(messages, bridge, path, bytes, invocationId) {
+  const { t } = messages;
+  const content = base64Of(bytes);
+  if (invocationId)
+    return bridge.call("fs.write", {
+      path,
+      content,
+      encoding: "base64",
+      invocationId,
+      scope: { permission: "fs:write", paths: [path] },
+    });
+  const slash = path.lastIndexOf("/");
+  const folder = slash < 0 ? path : path.slice(0, slash);
+  const scope = { permission: "fs:write", paths: [`${folder}/**`] };
+  const call = () => bridge.call("fs.write", { path, content, encoding: "base64", scope });
+  const failed = (/** @type {unknown} */ error) =>
+    over(messages, t("error.writeFailed", { path }), error);
+  let refused;
+  try {
+    return await call();
+  } catch (error) {
+    refused = failed(error);
+    if (codeOf(error) !== "permission_denied") throw refused;
+  }
+  // perm.request answers a refusal as a result; a failed ask counts as one.
+  const reason = t("perm.save", { path });
+  const decision = await bridge
+    .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })
+    .catch(() => ({ granted: false }));
+  if (!decision.granted) throw refused;
+  return call().catch((error) => {
+    throw failed(error);
+  });
+}

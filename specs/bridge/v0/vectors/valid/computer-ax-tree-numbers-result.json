@@ -1,0 +1,37 @@
+{
+  "target": "ComputerAxTreeResult",
+  "description": "a field and a button, numbered in reading order; the text between them has no number",
+  "instance": {
+    "pid": 412,
+    "nodes": [
+      {
+        "path": [0, 0],
+        "role": "AXTextField",
+        "title": "받는 사람",
+        "field": true,
+        "number": 1,
+        "enabled": true,
+        "focused": true,
+        "actions": []
+      },
+      {
+        "path": [0, 1],
+        "role": "AXStaticText",
+        "value": "3명",
+        "enabled": true,
+        "focused": false,
+        "actions": []
+      },
+      {
+        "path": [0, 2],
+        "role": "AXButton",
+        "title": "보내기",
+        "number": 2,
+        "enabled": true,
+        "focused": false,
+        "actions": ["AXPress"]
+      }
+    ],
+    "truncated": false
+  }
+}

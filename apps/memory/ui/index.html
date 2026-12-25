@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Memory</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header id="bar">
+      <div class="desk-header">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title sr-only" data-t="title">Memory</h1>
+          <p id="where" class="desk-header-desc" data-t="page.where">Kept on this computer only. Edit a fact, or forget anything.</p>
+        </div>
+        <div class="desk-header-actions">
+          <button id="forget-all" class="desk-btn desk-btn-quiet" type="button" data-t="forgetAll.button">
+            Forget everything
+          </button>
+        </div>
+      </div>
+      <div class="row">
+        <input
+          id="search"
+          class="desk-field"
+          type="search"
+          placeholder="Search her memory"
+          aria-label="Search her memory"
+          data-placeholder="page.search"
+          data-label="page.search"
+        />
+        <div id="kinds" class="desk-tabs" role="tablist" aria-label="What to show" data-label="page.kinds"></div>
+      </div>
+    </header>
+    <main>
+      <form id="remember-form">
+        <input
+          id="new-fact"
+          class="desk-field"
+          type="text"
+          maxlength="2000"
+          placeholder="Tell Eris something to remember"
+          aria-label="A new fact"
+          data-placeholder="add.placeholder"
+          data-label="add.label"
+        />
+        <button class="desk-btn" type="submit" data-t="add.button">Remember</button>
+      </form>
+      <ul id="entries" class="desk-list" aria-label="What Eris remembers" data-label="list.label"></ul>
+      <p id="more" hidden data-t="list.more">Only the newest 200 are shown. Search to find older ones.</p>
+    </main>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

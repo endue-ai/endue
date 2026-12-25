@@ -1,0 +1,5 @@
+{
+  "target": "KnowledgeDocumentPatch",
+  "description": "a change changes something",
+  "instance": { "expected_version": 3 }
+}

@@ -1,0 +1,1037 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/agents.schema.json",
+  "title": "endue bridge v0: agents",
+  "description": "The agent programs on this computer, served by the core (ADR 0110): Claude Code and Codex, found by their own data folders and programs, their sessions read from the files the programs keep, imported into the desk, and asked for work through their non-interactive modes. agents.list, agents.sessions, agents.transcript, agents.accounts, agents.usage, agents.limits and agents.reporter.plan only read (agents.usage counts the tokens each session used from the programs' own records, by account; agents.limits answers the limit windows the programs state; nothing is fetched and no credential is opened); agents.accounts.label keeps the person's name for an account; agents.reporter.install and agents.reporter.remove change a program's settings file on the person's yes, keeping what they replace; agents.import copies sessions into the desk's own folder; agents.ask runs the program, read-only unless the call asks for agent access, and reports the run as agents.run events. Every call needs agents:manage, which the desk grants to the runtime only; agents.run, agents.changed, agents.usage.changed and agents.limits.changed go to its holders, and agents.usage.changed and agents.limits.changed also to callers that subscribe to them. Not the brain's agent directory, which brain.agents.* serves.",
+  "$defs": {
+    "LocalAgentId": {
+      "description": "A program the core knows: claude (Claude Code, Anthropic) or codex (Codex, OpenAI).",
+      "type": "string",
+      "enum": ["claude", "codex"]
+    },
+    "LocalAgentSessionId": {
+      "description": "A session's id as its program names it: a UUID for both programs today.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$"
+    },
+    "LocalAgentAccess": {
+      "description": "read-only: the program runs in its read-only mode (Claude Code's plan mode, Codex's read-only sandbox). agent: the program uses its own permission settings and may change files. No flag that widens a program's permissions beyond its own settings is ever passed.",
+      "type": "string",
+      "enum": ["read-only", "agent"]
+    },
+    "LocalAgentSource": {
+      "description": "Which sessions: local (the program's sessions on this computer that are not archived), archive (the ones archived), desk (the ones imported into the desk).",
+      "type": "string",
+      "enum": ["local", "archive", "desk"]
+    },
+    "LocalAgent": {
+      "description": "One agent program found on this computer. program is where it runs from when it is on the PATH (or in a folder its installer uses); without it the desk reads its sessions but cannot ask it. version is the one its newest session recorded; finding an agent never starts it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/LocalAgentId" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "vendor": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "program": {
+          "description": "The program's absolute path.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "version": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "home": {
+          "description": "The program's own data folder, an absolute path (~/.claude, ~/.codex).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "sessions": {
+          "description": "How many sessions it keeps that are not archived.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "archived": {
+          "description": "How many of its sessions are archived.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "imported": {
+          "description": "How many of its sessions the desk imported.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "running": {
+          "description": "How many runs of it are going on now.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["id", "name", "vendor", "sessions", "archived", "imported", "running"],
+      "additionalProperties": false
+    },
+    "LocalAgentSession": {
+      "description": "One session as the program's files say it: its title (the program's own, else the first thing the person asked), the folder it worked in, the branch there, when it started and was last active, and the program's version and model. imported says whether the desk holds a copy; importedAt when it was made.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "cwd": {
+          "description": "The folder the session worked in, an absolute path.",
+          "type": "string",
+          "maxLength": 4096
+        },
+        "projectRoot": {
+          "description": "The main Git worktree's root when known. cwd still names the session's actual work folder.",
+          "type": "string",
+          "maxLength": 4096
+        },
+        "preview": { "type": "string", "maxLength": 260 },
+        "originCwd": {
+          "description": "The original working folder, when the agent records it separately from the checkout used by the session.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "parentSessionId": {
+          "description": "The session this one was forked or spawned from, in the same ID format as id.",
+          "$ref": "#/$defs/LocalAgentSessionId"
+        },
+        "branch": { "type": "string", "maxLength": 256 },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "archived": { "type": "boolean" },
+        "imported": { "type": "boolean" },
+        "importedAt": { "type": "string", "format": "date-time" },
+        "size": {
+          "description": "The bytes of the session's file.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "version": { "type": "string", "maxLength": 80 },
+        "model": { "type": "string", "maxLength": 128 },
+        "account": {
+          "description": "The account the session ran under (agents.accounts).",
+          "$ref": "#/$defs/LocalAgentAccountId"
+        }
+      },
+      "required": ["id", "agent", "title", "updatedAt", "archived", "imported", "size"],
+      "additionalProperties": false
+    },
+    "LocalAgentRole": {
+      "description": "Who a turn is: the person (user), the agent (assistant), or a tool the agent used (tool).",
+      "type": "string",
+      "enum": ["user", "assistant", "tool"]
+    },
+    "LocalAgentMessage": {
+      "description": "One turn of a session: what the person said (user), what the agent answered (assistant), or a tool it used (tool, with the tool's name and the start of its input). Text past 8000 characters is cut and says so with cut.",
+      "type": "object",
+      "properties": {
+        "role": { "$ref": "#/$defs/LocalAgentRole" },
+        "text": { "type": "string", "maxLength": 8000 },
+        "name": { "type": "string", "maxLength": 128 },
+        "at": { "type": "string", "format": "date-time" },
+        "cut": { "type": "boolean" }
+      },
+      "required": ["role", "text"],
+      "additionalProperties": false
+    },
+    "LocalAgentRunState": {
+      "description": "running until the program ends: done when it answered, failed when it could not, stopped when agents.stop ended it.",
+      "type": "string",
+      "enum": ["running", "done", "failed", "stopped"]
+    },
+    "LocalAgentRun": {
+      "description": "One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. limit is there when the run failed on its program's own limit message. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.",
+      "type": "object",
+      "properties": {
+        "runId": { "$ref": "#/$defs/LocalAgentRunId" },
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "prompt": { "type": "string", "maxLength": 500 },
+        "cwd": { "type": "string", "maxLength": 4096 },
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "access": { "$ref": "#/$defs/LocalAgentAccess" },
+        "state": { "$ref": "#/$defs/LocalAgentRunState" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "endedAt": { "type": "string", "format": "date-time" },
+        "text": { "type": "string", "maxLength": 8000 },
+        "tools": { "type": "integer", "minimum": 0 },
+        "error": { "type": "string", "maxLength": 2000 },
+        "pid": {
+          "description": "The OS process id of the run's program, while the run is running.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "sessionBusy": {
+          "description": "Codex refused to resume because another writer owns this session.",
+          "type": "boolean"
+        },
+        "limit": { "$ref": "#/$defs/LocalAgentRunLimit" }
+      },
+      "required": [
+        "runId",
+        "agent",
+        "caller",
+        "prompt",
+        "cwd",
+        "access",
+        "state",
+        "startedAt",
+        "text",
+        "tools"
+      ],
+      "additionalProperties": false
+    },
+    "LocalAgentRunId": {
+      "description": "A run's id, given by the core.",
+      "type": "string",
+      "pattern": "^run-[0-9]+$"
+    },
+    "AgentsParams": {
+      "description": "Parameters of agents.list: the scope alone.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AgentsListRequest": {
+      "description": "The agent programs found on this computer: each one whose data folder or program is there, with its counts. Nothing is started.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.list" },
+        "params": { "$ref": "#/$defs/AgentsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsListResult": {
+      "description": "Result of agents.list: the agents found, Claude Code first. None found is an empty list.",
+      "type": "object",
+      "properties": {
+        "agents": { "type": "array", "items": { "$ref": "#/$defs/LocalAgent" } }
+      },
+      "required": ["agents"],
+      "additionalProperties": false
+    },
+    "AgentsSessionsRequest": {
+      "description": "One agent's sessions from one source, the most recently active first by default.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.sessions" },
+        "params": { "$ref": "#/$defs/AgentsSessionsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsSessionsParams": {
+      "description": "Parameters of agents.sessions. from is local unless given. query keeps the sessions whose title, working or original folder, or branch hold every one of its words (any case). Sorting applies before pagination. offset and limit page through the results; limit is 50 unless given.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "from": { "$ref": "#/$defs/LocalAgentSource" },
+        "query": { "type": "string", "maxLength": 200 },
+        "sortBy": { "$ref": "#/$defs/LocalAgentSessionSort" },
+        "direction": { "$ref": "#/$defs/LocalAgentSortDirection" },
+        "offset": { "type": "integer", "minimum": 0 },
+        "project": {
+          "description": "Filter sessions by the exact projectRoot, falling back to the session's cwd.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "hideReviews": { "type": "boolean" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 200 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "scope"],
+      "additionalProperties": false
+    },
+    "LocalAgentProject": {
+      "description": "A project folder and the number of matching sessions in it.",
+      "type": "object",
+      "properties": {
+        "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "count": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["root", "count"],
+      "additionalProperties": false
+    },
+    "LocalAgentSessionSort": {
+      "description": "Order by last activity (updated, the default), creation (created, falling back to last activity), or case-insensitive name (title).",
+      "type": "string",
+      "enum": ["updated", "created", "title"]
+    },
+    "LocalAgentSortDirection": {
+      "description": "Ascending or descending (the default) order.",
+      "type": "string",
+      "enum": ["asc", "desc"]
+    },
+    "AgentsSessionsResult": {
+      "description": "Result of agents.sessions: one page, and how many sessions match in all.",
+      "type": "object",
+      "properties": {
+        "sessions": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentSession" } },
+        "total": { "type": "integer", "minimum": 0 },
+        "projects": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentProject" } }
+      },
+      "required": ["sessions", "total"],
+      "additionalProperties": false
+    },
+    "AgentsTranscriptRequest": {
+      "description": "One session's turns: from the program's file while it is there, else from the desk's copy. A session neither holds is not_found.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.transcript" },
+        "params": { "$ref": "#/$defs/AgentsTranscriptParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsTranscriptParams": {
+      "description": "Parameters of agents.transcript: the last limit turns (200 unless given).",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "sessionId", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsTranscriptResult": {
+      "description": "Result of agents.transcript: the session, its last turns in order, and whether earlier ones were left out (truncated).",
+      "type": "object",
+      "properties": {
+        "session": { "$ref": "#/$defs/LocalAgentSession" },
+        "messages": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentMessage" } },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["session", "messages", "truncated"],
+      "additionalProperties": false
+    },
+    "AgentsImportRequest": {
+      "description": "Copy sessions into the desk's own folder: the ones sessionIds names, else the newest 500 of the source from names (local unless given). Each copy holds the session and its last 1000 turns, so it stays readable when the program drops or compresses its file. A session imported before is copied again only when its file changed. agents.changed follows.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.import" },
+        "params": { "$ref": "#/$defs/AgentsImportParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsImportParams": {
+      "description": "Parameters of agents.import. from is local or archive; desk is invalid_params.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "from": { "$ref": "#/$defs/LocalAgentSource" },
+        "sessionIds": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/LocalAgentSessionId" },
+          "minItems": 1,
+          "maxItems": 500,
+          "uniqueItems": true
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsImportResult": {
+      "description": "Result of agents.import: how many sessions were copied, how many were already up to date, and how many could not be read.",
+      "type": "object",
+      "properties": {
+        "imported": { "type": "integer", "minimum": 0 },
+        "unchanged": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["imported", "unchanged", "failed"],
+      "additionalProperties": false
+    },
+    "CodexEffort": {
+      "type": "string",
+      "enum": ["none", "minimal", "low", "medium", "high", "xhigh", "max", "ultra"]
+    },
+    "CodexModel": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "efforts": { "type": "array", "items": { "$ref": "#/$defs/CodexEffort" } },
+        "defaultEffort": { "$ref": "#/$defs/CodexEffort" },
+        "isDefault": { "type": "boolean" },
+        "images": { "type": "boolean" }
+      },
+      "required": ["id", "label", "efforts", "isDefault", "images"],
+      "additionalProperties": false
+    },
+    "AgentsModelsRequest": {
+      "description": "List the model choices from the local Codex App Server.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.models" },
+        "params": { "$ref": "#/$defs/AgentsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsModelsResult": {
+      "type": "object",
+      "properties": { "models": { "type": "array", "items": { "$ref": "#/$defs/CodexModel" } } },
+      "required": ["models"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveRequest": {
+      "description": "Archive or restore a local Codex thread using Codex's thread store.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.archive" },
+        "params": { "$ref": "#/$defs/AgentsArchiveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveParams": {
+      "type": "object",
+      "properties": {
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "archived": { "type": "boolean" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["sessionId", "archived", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsArchiveResult": {
+      "type": "object",
+      "properties": { "archived": { "type": "boolean" } },
+      "required": ["archived"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesRequest": {
+      "description": "List one directory within a project from Codex's sessions, without reading file contents.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.projectFiles" },
+        "params": { "$ref": "#/$defs/AgentsProjectFilesParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesParams": {
+      "type": "object",
+      "properties": {
+        "root": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "directory": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["root", "scope"],
+      "additionalProperties": false
+    },
+    "CodexProjectEntry": {
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "path": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "directory": { "type": "boolean" }
+      },
+      "required": ["name", "path", "directory"],
+      "additionalProperties": false
+    },
+    "AgentsProjectFilesResult": {
+      "type": "object",
+      "properties": {
+        "entries": { "type": "array", "items": { "$ref": "#/$defs/CodexProjectEntry" } },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["entries", "truncated"],
+      "additionalProperties": false
+    },
+    "AgentsAskRequest": {
+      "description": "Ask an agent for work: the core runs its program once, without a shell, in its non-interactive mode, in cwd (the session's folder when sessionId resumes one, else the home folder), continuing sessionId when given. The prompt is one argument that a leading dash cannot turn into an option. The answer is the run's id at once; the run reports itself as agents.run events and agents.runs. An agent the core found no program for is unsupported.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.ask" },
+        "params": { "$ref": "#/$defs/AgentsAskParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsAskParams": {
+      "description": "Parameters of agents.ask. access is read-only unless given. model is passed as the program's --model.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 100000 },
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "cwd": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "fork": {
+          "description": "Codex only, with sessionId. Copy the source thread into a new thread before asking.",
+          "type": "boolean"
+        },
+        "images": {
+          "description": "Codex only. Local image files to attach to this prompt.",
+          "type": "array",
+          "maxItems": 8,
+          "items": { "$ref": "bridge.schema.json#/$defs/Path" }
+        },
+        "access": { "$ref": "#/$defs/LocalAgentAccess" },
+        "model": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,127}$" },
+        "effort": { "$ref": "#/$defs/CodexEffort" },
+        "invocationId": {
+          "description": "The pending invocation of the asker's own command this ask answers, when an agent, MCP server or routine invoked it (the desk's desk.agents.ask, desk.agents.dispatch or desk.agents.work): the run is the invoker's, confined to its grants and the program's (ADR 0665). Access agent is taken only when the invocation is desk.agents.work. Naming one only ever narrows what runs; one not pending, or another provider's, is invalid_params.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "prompt", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsAskResult": {
+      "description": "Result of agents.ask: the run as it starts.",
+      "type": "object",
+      "properties": { "run": { "$ref": "#/$defs/LocalAgentRun" } },
+      "required": ["run"],
+      "additionalProperties": false
+    },
+    "AgentsRunsRequest": {
+      "description": "The runs the core keeps (the last 50), the newest first: every agent's, or one's.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.runs" },
+        "params": { "$ref": "#/$defs/AgentsRunsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsRunsParams": {
+      "description": "Parameters of agents.runs.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AgentsRunsResult": {
+      "description": "Result of agents.runs.",
+      "type": "object",
+      "properties": {
+        "runs": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentRun" } }
+      },
+      "required": ["runs"],
+      "additionalProperties": false
+    },
+    "AgentsStopRequest": {
+      "description": "End a run that is going on: its program is ended and the run is stopped. A run that already ended, or one the core does not keep, is not_found.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.stop" },
+        "params": { "$ref": "#/$defs/AgentsStopParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsStopParams": {
+      "description": "Parameters of agents.stop.",
+      "type": "object",
+      "properties": {
+        "runId": { "$ref": "#/$defs/LocalAgentRunId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["runId", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsStopResult": {
+      "description": "Result of agents.stop: the run, stopped.",
+      "type": "object",
+      "properties": { "run": { "$ref": "#/$defs/LocalAgentRun" } },
+      "required": ["run"],
+      "additionalProperties": false
+    },
+    "LocalAgentRunKind": {
+      "description": "What happened in a run: started; text (a block of the agent's answer); tool (it used one); done, failed or stopped, its end, which carries the whole run.",
+      "type": "string",
+      "enum": ["started", "text", "tool", "done", "failed", "stopped"]
+    },
+    "LocalAgentRunData": {
+      "description": "One step of a run. text is the block a text step adds; tool names the tool a tool step used, with the start of its input in detail; sessionId is there once the program said which session it is in. run is the whole run on started and on its end.",
+      "type": "object",
+      "properties": {
+        "runId": { "$ref": "#/$defs/LocalAgentRunId" },
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "kind": { "$ref": "#/$defs/LocalAgentRunKind" },
+        "text": { "type": "string", "maxLength": 8000 },
+        "tool": { "type": "string", "maxLength": 128 },
+        "detail": { "type": "string", "maxLength": 500 },
+        "sessionId": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "run": { "$ref": "#/$defs/LocalAgentRun" }
+      },
+      "required": ["runId", "agent", "kind"],
+      "additionalProperties": false
+    },
+    "AgentsRunEvent": {
+      "description": "A step of a run of agents.ask. Sent to holders of agents:manage.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "agents.run" },
+        "data": { "$ref": "#/$defs/LocalAgentRunData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AgentsChangedData": {
+      "description": "Which agent's imported sessions changed.",
+      "type": "object",
+      "properties": { "agent": { "$ref": "#/$defs/LocalAgentId" } },
+      "required": ["agent"],
+      "additionalProperties": false
+    },
+    "AgentsChangedEvent": {
+      "description": "agents.import changed what the desk holds of an agent. Sent to holders of agents:manage.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "agents.changed" },
+        "data": { "$ref": "#/$defs/AgentsChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "LocalAgentAccountId": {
+      "description": "An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "LocalAgentCapability": {
+      "description": "What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it.",
+      "type": "object",
+      "properties": {
+        "tokens": { "type": "boolean" },
+        "limits": { "type": "boolean" },
+        "account": { "type": "boolean" }
+      },
+      "required": ["tokens", "limits", "account"],
+      "additionalProperties": false
+    },
+    "LocalAgentAccount": {
+      "description": "One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "id": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "organisation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "home": {
+          "description": "The program's data folder for this account, an absolute path.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "plan": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "capability": { "$ref": "#/$defs/LocalAgentCapability" }
+      },
+      "required": ["agent", "id", "label", "home", "capability"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsRequest": {
+      "description": "The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.accounts" },
+        "params": { "$ref": "#/$defs/AgentsAccountsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsParams": {
+      "description": "Parameters of agents.accounts: every program's accounts, or agent's.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsResult": {
+      "description": "Result of agents.accounts: Claude Code's accounts first. None found is an empty list.",
+      "type": "object",
+      "properties": {
+        "accounts": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentAccount" } }
+      },
+      "required": ["accounts"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelRequest": {
+      "description": "Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.accounts.label" },
+        "params": { "$ref": "#/$defs/AgentsAccountsLabelParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelParams": {
+      "description": "Parameters of agents.accounts.label.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "account", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelResult": {
+      "description": "Result of agents.accounts.label: the account with its label as it now reads.",
+      "type": "object",
+      "properties": { "account": { "$ref": "#/$defs/LocalAgentAccount" } },
+      "required": ["account"],
+      "additionalProperties": false
+    },
+    "UsageGroupBy": {
+      "description": "How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name).",
+      "type": "string",
+      "enum": ["day", "hour", "session", "model", "project"]
+    },
+    "UsageRow": {
+      "description": "The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "day": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "hour": { "type": "string", "format": "date-time" },
+        "session": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "project": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "title": { "type": "string", "maxLength": 200 },
+        "branch": { "type": "string", "maxLength": 256 },
+        "input": { "type": "integer", "minimum": 0 },
+        "output": { "type": "integer", "minimum": 0 },
+        "cacheRead": { "type": "integer", "minimum": 0 },
+        "cacheWrite": { "type": "integer", "minimum": 0 },
+        "reasoning": { "type": "integer", "minimum": 0 },
+        "turns": { "type": "integer", "minimum": 0 },
+        "side": { "type": "integer", "minimum": 0 },
+        "firstAt": { "type": "string", "format": "date-time" },
+        "lastAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "agent",
+        "account",
+        "input",
+        "output",
+        "cacheRead",
+        "cacheWrite",
+        "turns",
+        "side",
+        "firstAt",
+        "lastAt"
+      ],
+      "additionalProperties": false
+    },
+    "AgentsUsageRequest": {
+      "description": "The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.usage" },
+        "params": { "$ref": "#/$defs/AgentsUsageParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsUsageParams": {
+      "description": "Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "from": { "type": "string", "format": "date-time" },
+        "to": { "type": "string", "format": "date-time" },
+        "groupBy": { "$ref": "#/$defs/UsageGroupBy" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["from", "to", "groupBy", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsUsageResult": {
+      "description": "Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is).",
+      "type": "object",
+      "properties": {
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/UsageRow" } },
+        "complete": { "type": "boolean" },
+        "countedThrough": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rows", "complete"],
+      "additionalProperties": false
+    },
+    "UsageAccountRef": {
+      "description": "One account, named by its program and id.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" }
+      },
+      "required": ["agent", "account"],
+      "additionalProperties": false
+    },
+    "AgentsUsageChangedData": {
+      "description": "The accounts whose counts moved.",
+      "type": "object",
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/UsageAccountRef" }
+        }
+      },
+      "required": ["accounts"],
+      "additionalProperties": false
+    },
+    "AgentsUsageChangedEvent": {
+      "description": "Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "agents.usage.changed" },
+        "data": { "$ref": "#/$defs/AgentsUsageChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "LimitSource": {
+      "description": "Where a limit window was read: session (the program's own session file) or reporter (the program's own status report, handed to the desk's reporter).",
+      "type": "string",
+      "enum": ["session", "reporter"]
+    },
+    "LimitStaleReason": {
+      "description": "Why a window is stale: aged (its record is more than 15 minutes old and the account's sessions were active since) or reset (its reset time has passed with no newer record: it reads \"Reset; waiting for the program's next report\", never 0 percent as fact).",
+      "type": "string",
+      "enum": ["aged", "reset"]
+    },
+    "LimitSample": {
+      "description": "An earlier reading of a window.",
+      "type": "object",
+      "properties": {
+        "at": { "type": "string", "format": "date-time" },
+        "usedPercent": { "type": "number", "minimum": 0, "maximum": 100 }
+      },
+      "required": ["at", "usedPercent"],
+      "additionalProperties": false
+    },
+    "LimitWindow": {
+      "description": "One limit window a program enforces, as the program last stated it: never guessed and never fetched. id is the program's own name for the window; label the program's wording when it gives one, else the reader's English name. usedPercent is as stated, from 0 to 100 (a program that states more reads 100). windowMinutes is the window's length and resetsAt when it resets, each when stated. asOf is when the program stated it. samples are its earlier readings of the 60 minutes before the question, oldest first (for the reporter, what the core saw since it started), so a screen can work out the pace.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "label": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "usedPercent": { "type": "number", "minimum": 0, "maximum": 100 },
+        "windowMinutes": { "type": "integer", "minimum": 1 },
+        "resetsAt": { "type": "string", "format": "date-time" },
+        "asOf": { "type": "string", "format": "date-time" },
+        "source": { "$ref": "#/$defs/LimitSource" },
+        "stale": { "type": "boolean" },
+        "staleReason": { "$ref": "#/$defs/LimitStaleReason" },
+        "samples": { "type": "array", "maxItems": 120, "items": { "$ref": "#/$defs/LimitSample" } }
+      },
+      "required": ["id", "label", "usedPercent", "asOf", "source", "stale"],
+      "additionalProperties": false
+    },
+    "LimitCredits": {
+      "description": "The credits a program states beside its limits: balance as the program writes it, unlimited when it says so. Each only when stated.",
+      "type": "object",
+      "properties": {
+        "balance": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "unlimited": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "AccountLimits": {
+      "description": "The limit windows of one account, with its reader's capability: an account whose program has stated nothing yet has no windows, never windows at 0 percent. plan and credits are there when the program states them.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "windows": { "type": "array", "items": { "$ref": "#/$defs/LimitWindow" } },
+        "plan": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "credits": { "$ref": "#/$defs/LimitCredits" },
+        "capability": { "$ref": "#/$defs/LocalAgentCapability" }
+      },
+      "required": ["agent", "account", "windows", "capability"],
+      "additionalProperties": false
+    },
+    "AgentsLimitsRequest": {
+      "description": "Each limit window the programs enforce, per account: how much is used, when it resets, where that was read and when. Read from the programs' own session files and the reporter's files; nothing is fetched.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.limits" },
+        "params": { "$ref": "#/$defs/AgentsLimitsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsLimitsParams": {
+      "description": "Parameters of agents.limits. agent and account keep only their accounts.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AgentsLimitsResult": {
+      "description": "Result of agents.limits: Claude Code's accounts first. Staleness is worked out when it is asked.",
+      "type": "object",
+      "properties": {
+        "limits": { "type": "array", "items": { "$ref": "#/$defs/AccountLimits" } }
+      },
+      "required": ["limits"],
+      "additionalProperties": false
+    },
+    "AgentsLimitsChangedData": {
+      "description": "The accounts whose limit windows changed.",
+      "type": "object",
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/UsageAccountRef" }
+        }
+      },
+      "required": ["accounts"],
+      "additionalProperties": false
+    },
+    "AgentsLimitsChangedEvent": {
+      "description": "A limit window changed: a session file or the reporter stated a new reading. Sent once per changed account per write burst, to holders of agents:manage and to callers that subscribed to it with events:subscribe.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "agents.limits.changed" },
+        "data": { "$ref": "#/$defs/AgentsLimitsChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AgentsReporterPlanRequest": {
+      "description": "What installing (or removing) the reporter would change, for a program that states its limits only to a status command it runs: the settings file and its text before and after. Writes nothing.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.reporter.plan" },
+        "params": { "$ref": "#/$defs/AgentsReporterParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsReporterParams": {
+      "description": "Parameters of agents.reporter.plan and agents.reporter.remove: the account whose program's settings are meant.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "account", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsReporterPlanResult": {
+      "description": "Result of agents.reporter.plan. supported is false where the program states its limits in its session files, states none, or the desk cannot run the reporter here (then nothing else is said). installed says whether the settings run the reporter now. path is the settings file; exists says whether it is there; before is its text now (empty when it is not there) and after what install would write, or, once installed, what remove would leave.",
+      "type": "object",
+      "properties": {
+        "supported": { "type": "boolean" },
+        "installed": { "type": "boolean" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "exists": { "type": "boolean" },
+        "before": { "type": "string", "maxLength": 1048576 },
+        "after": { "type": "string", "maxLength": 1048576 }
+      },
+      "required": ["supported", "installed"],
+      "additionalProperties": false
+    },
+    "AgentsReporterInstallRequest": {
+      "description": "Install the reporter: the person's yes to a plan. The settings file is written only while it holds exactly the reviewed before; the text it replaces is kept first (ADR 0076), and a status command the person had is kept and run after the reporter.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.reporter.install" },
+        "params": { "$ref": "#/$defs/AgentsReporterInstallParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsReporterInstallParams": {
+      "description": "Parameters of agents.reporter.install: before is the settings text the person reviewed, from agents.reporter.plan.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "before": { "type": "string", "maxLength": 1048576 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "account", "before", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsReporterInstallResult": {
+      "description": "Result of agents.reporter.install: the settings file written, and the version of what it replaced in fs.history when one was kept.",
+      "type": "object",
+      "properties": {
+        "installed": { "type": "boolean" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "version": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["installed", "path"],
+      "additionalProperties": false
+    },
+    "AgentsReporterRemoveRequest": {
+      "description": "Remove the reporter: the settings file goes back to what it was before the install, byte for byte, when it is as the install left it; when the person changed it since, only the reporter's part is taken out and their changes stay.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.reporter.remove" },
+        "params": { "$ref": "#/$defs/AgentsReporterParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsReporterRemoveResult": {
+      "description": "Result of agents.reporter.remove: installed is false once the reporter is out.",
+      "type": "object",
+      "properties": {
+        "installed": { "type": "boolean" },
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 }
+      },
+      "required": ["installed"],
+      "additionalProperties": false
+    },
+    "LocalAgentRunLimit": {
+      "description": "A run that ended on its program's own limit message: the window it ran into and when that resets, from the newest reading of the account's windows, each when known.",
+      "type": "object",
+      "properties": {
+        "window": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "resetsAt": { "type": "string", "format": "date-time" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

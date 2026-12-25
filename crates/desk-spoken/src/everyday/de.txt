@@ -1,0 +1,207 @@
+# How people ask Eris for one small act in German (everyday.rs, ADR 0985), written as ko.txt says.
+# What may mean more than one act is not here: "mach zu", "nächste Seite", "rückgängig machen".
+before | eris, hey eris, hallo eris, ok eris, okay eris, ok, okay, jetzt, nun, hier, dann
+after | jetzt, hier, sofort, ein bisschen, ein wenig, etwas, noch etwas, noch ein bisschen
+drop | doch, schnell, eben, kurz, gleich
+
+computer.tab.new | (öffne|öffnen sie|erstelle|erstell) (mir|) (einen|noch einen) (neuen|weiteren|) tab
+computer.tab.new | (mach|mache) (mir|) (einen|noch einen) (neuen|weiteren|) tab auf
+computer.tab.new | (einen|noch einen|) (neuen|weiteren) tab (öffnen|aufmachen|erstellen)
+computer.tab.new | (einen|noch einen) tab (öffnen|aufmachen|erstellen)
+computer.tab.new | neuer tab
+computer.tab.close | (schließe|schließ|schließen sie) (den|diesen|den aktuellen) tab
+computer.tab.close | (mach|mache) (den|diesen|den aktuellen) tab zu
+computer.tab.close | (den|diesen|den aktuellen|) tab (schließen|zumachen)
+computer.tab.next | (geh|gehe|wechsle|wechsel|spring|springe) zum nächsten tab
+computer.tab.next | (zum|) nächsten tab (wechseln|gehen|springen)
+computer.tab.next | (nächster tab|zum nächsten tab)
+computer.tab.previous | (geh|gehe|wechsle|wechsel|spring|springe) (zurück|) zum (vorherigen|vorigen|letzten) tab
+computer.tab.previous | (zum|) (vorherigen|vorigen|letzten) tab (wechseln|gehen|springen)
+computer.tab.previous | (vorheriger tab|voriger tab|zum vorherigen tab|zurück zum vorherigen tab)
+computer.back | (geh|gehe) (eine seite|) zurück
+computer.back | (eine seite|) (zurück|zurückgehen)
+computer.back | (geh|gehe) zur (vorherigen|vorigen|letzten) seite (zurück|)
+computer.forward | (geh|gehe) (eine seite|) (vor|vorwärts)
+computer.forward | (eine seite vor|vorwärts)
+computer.reload | (lade|lad) (die seite|diese seite|den tab|diesen tab|{}) neu
+computer.reload | (die seite|diese seite|den tab|diesen tab|seite|{}|) neu laden
+computer.reload | (aktualisiere|aktualisier) (die seite|diese seite)
+computer.reload | (die seite|diese seite|seite) aktualisieren
+
+computer.scroll.down | (scroll|scrolle) (weiter|) (nach unten|runter|herunter|)
+computer.scroll.down | (weiter|) (nach unten|runter|herunter|) scrollen
+computer.scroll.up | (scroll|scrolle) (weiter|) (nach oben|hoch|rauf|herauf)
+computer.scroll.up | (weiter|) (nach oben|hoch|rauf|herauf) scrollen
+computer.scroll.bottom | (scroll|scrolle|geh|gehe) (ganz nach unten|bis ganz nach unten|ans ende|zum ende|ans ende der seite|zum ende der seite|bis zum ende)
+computer.scroll.bottom | (ganz nach unten|bis ganz nach unten|ans ende|zum ende|ans ende der seite|zum ende der seite|bis zum ende) (scrollen|gehen)
+computer.scroll.bottom | ganz nach unten
+computer.scroll.top | (scroll|scrolle|geh|gehe) (ganz nach oben|bis ganz nach oben|an den anfang|zum anfang|an den anfang der seite|zum anfang der seite)
+computer.scroll.top | (ganz nach oben|bis ganz nach oben|an den anfang|zum anfang|an den anfang der seite|zum anfang der seite) (scrollen|gehen)
+computer.scroll.top | ganz nach oben
+
+computer.window.close | (schließe|schließ|schließen sie) (das|dieses|das aktuelle) (fenster|{} fenster)
+computer.window.close | (schließe|schließ|schließen sie) das fenster von {}
+computer.window.close | (mach|mache) (das|dieses|das aktuelle) (fenster|{} fenster) zu
+computer.window.close | (das|dieses|das aktuelle|) (fenster|{} fenster) (schließen|zumachen)
+computer.window.close 1 | (schließe|schließ|schließen sie) {}
+computer.window.close 1 | (mach|mache) {} zu
+computer.window.close 1 | {} (schließen|zumachen)
+computer.window.minimize | (minimiere|minimier) (das fenster|dieses fenster|das {} fenster|{})
+computer.window.minimize | (das fenster|dieses fenster|das {} fenster|fenster|{}) minimieren
+computer.quit | (beende|beend) {}
+computer.quit | {} beenden
+computer.quit | (beende|beend|schließe|schließ) (diese app|diese anwendung|dieses programm)
+computer.quit | (diese app|diese anwendung|dieses programm) (beenden|schließen)
+computer.place.left-half | (schieb|schiebe|setz|setze|leg|lege|beweg|bewege|mach|mache|pack|packe) ({}|das fenster|dieses fenster|das {} fenster) (nach links|links|auf die linke hälfte|auf die linke seite)
+computer.place.left-half | ({}|das fenster|dieses fenster|das {} fenster) (nach links|auf die linke hälfte|auf die linke seite) (schieben|setzen|legen|bewegen)
+computer.place.right-half | (schieb|schiebe|setz|setze|leg|lege|beweg|bewege|mach|mache|pack|packe) ({}|das fenster|dieses fenster|das {} fenster) (nach rechts|rechts|auf die rechte hälfte|auf die rechte seite)
+computer.place.right-half | ({}|das fenster|dieses fenster|das {} fenster) (nach rechts|auf die rechte hälfte|auf die rechte seite) (schieben|setzen|legen|bewegen)
+computer.place.fill | (maximiere|maximier) ({}|das fenster|dieses fenster|das {} fenster)
+computer.place.fill | (mach|mache) ({}|das fenster|dieses fenster|das {} fenster) (bildschirmfüllend|groß|auf vollbild)
+computer.place.fill | ({}|das fenster|dieses fenster|das {} fenster) maximieren
+computer.open | (wechsle|wechsel|geh|gehe) zu {}
+computer.open | zu {} wechseln
+
+computer.copy | (kopiere|kopier) (die auswahl|den markierten text|das markierte|)
+computer.copy | (die auswahl|den markierten text|das markierte|) kopieren
+computer.paste | (füge|füg) (es|das|) ein
+computer.paste | (füge|füg) (es|das|) in {} ein
+computer.paste | einfügen
+computer.cut | (schneide|schneid) (die auswahl|den markierten text|das markierte) aus
+computer.cut | (die auswahl|den markierten text|das markierte|) ausschneiden
+computer.select-all | (markiere|markier) alles
+computer.select-all | (wähle|wähl) alles aus
+computer.select-all | alles (markieren|auswählen)
+computer.save | (speichere|speicher) (das dokument|dieses dokument|die datei|diese datei|)
+computer.save | (das dokument|dieses dokument|die datei|diese datei|) (speichern|abspeichern)
+
+system.volume.up | (mach|mache|stell|stelle) (den ton|die lautstärke|die musik|es|) lauter
+system.volume.up | (den ton|die musik|) lauter (machen|stellen|)
+system.volume.up | (erhöhe|erhöh) die lautstärke
+system.volume.up | (dreh|drehe) (die lautstärke|den ton) (hoch|auf|lauter)
+system.volume.up | (die|) lautstärke (erhöhen|hoch)
+system.volume.down | (mach|mache|stell|stelle) (den ton|die lautstärke|die musik|es|) leiser
+system.volume.down | (den ton|die musik|) leiser (machen|stellen|)
+system.volume.down | (verringere|reduziere|senke) die lautstärke
+system.volume.down | (dreh|drehe) (die lautstärke|den ton) (runter|herunter|leiser)
+system.volume.down | (die|) lautstärke (verringern|reduzieren|senken|runter)
+system.volume.set | (stell|stelle|setz|setze|mach|mache|dreh|drehe) (die lautstärke|den ton) auf {n} (%|prozent|)
+system.volume.set | (die|) lautstärke (auf|) {n} (%|prozent|) (stellen|setzen|)
+system.volume.set 100 | (stell|stelle|mach|mache|dreh|drehe) (die lautstärke|den ton) (auf maximum|ganz auf|voll auf|auf volle lautstärke)
+system.mute | (schalte|schalt|stell|stelle|mach|mache) (den ton|die lautstärke) (aus|stumm|ab)
+system.mute | (schalte|schalt|stell|stelle) stumm
+system.mute | (den ton|ton) (aus|ausschalten|ausmachen|abschalten|stummschalten)
+system.mute | (stumm|stummschalten|stumm schalten)
+system.unmute | (schalte|schalt|stell|stelle|mach|mache) den ton (wieder|) (an|ein)
+system.unmute | (den ton|ton) (wieder|) (an|anschalten|anmachen|einschalten)
+system.unmute | (hebe|heb) die stummschaltung auf
+system.unmute | stummschaltung aufheben
+system.brightness | (stell|stelle|setz|setze|mach|mache|dreh|drehe) (die helligkeit|die bildschirmhelligkeit) auf {n} (%|prozent|)
+system.brightness | (die|) (helligkeit|bildschirmhelligkeit) auf {n} (%|prozent|) (stellen|setzen|)
+system.dark | (schalte|schalt|stelle|stell|setze|setz) (den ganzen|den) (mac|computer|rechner) (auf|in den) (dunkelmodus|dunklen modus|dark mode) (um|)
+system.dark | (den ganzen|den) (mac|computer|rechner) (auf|in den) (dunkelmodus|dunklen modus|dark mode) (umschalten|stellen|setzen)
+system.light | (schalte|schalt|stelle|stell|setze|setz) (den ganzen|den) (mac|computer|rechner) (auf|in den) (hellmodus|hellen modus|light mode) (um|)
+system.light | (den ganzen|den) (mac|computer|rechner) (auf|in den) (hellmodus|hellen modus|light mode) (umschalten|stellen|setzen)
+system.wifi on | (schalte|schalt|mach|mache|stell|stelle) (das|) (wlan|wifi) (wieder|) (an|ein)
+system.wifi on | (aktiviere|aktivier) (das|) (wlan|wifi)
+system.wifi on | (das|) (wlan|wifi) (wieder|) (an|anschalten|anmachen|einschalten|aktivieren)
+system.wifi off | (schalte|schalt|mach|mache|stell|stelle) (das|) (wlan|wifi) (aus|ab)
+system.wifi off | (deaktiviere|deaktivier) (das|) (wlan|wifi)
+system.wifi off | (das|) (wlan|wifi) (aus|ausschalten|ausmachen|abschalten|deaktivieren)
+system.bluetooth on | (schalte|schalt|mach|mache|stell|stelle) (das|) bluetooth (wieder|) (an|ein)
+system.bluetooth on | (aktiviere|aktivier) (das|) bluetooth
+system.bluetooth on | bluetooth (wieder|) (an|anschalten|anmachen|einschalten|aktivieren)
+system.bluetooth off | (schalte|schalt|mach|mache|stell|stelle) (das|) bluetooth (aus|ab)
+system.bluetooth off | (deaktiviere|deaktivier) (das|) bluetooth
+system.bluetooth off | bluetooth (aus|ausschalten|ausmachen|abschalten|deaktivieren)
+system.focus on | (schalte|schalt|mach|mache) (nicht stören|den fokus|den fokusmodus) (an|ein)
+system.focus on | (aktiviere|aktivier) (nicht stören|den fokus|den fokusmodus)
+system.focus on | (nicht stören|fokusmodus) (an|einschalten|aktivieren)
+system.focus on | nicht stören
+system.focus off | (schalte|schalt|mach|mache) (nicht stören|den fokus|den fokusmodus) aus
+system.focus off | (deaktiviere|deaktivier) (nicht stören|den fokus|den fokusmodus)
+system.focus off | (nicht stören|fokusmodus) (aus|ausschalten|deaktivieren)
+system.lock | (sperre|sperr) (den|meinen) (bildschirm|computer|mac|rechner)
+system.lock | (den|meinen|) (bildschirm|computer|mac|rechner) sperren
+system.sleep-display | (schalte|schalt|mach|mache) den (bildschirm|monitor) (aus|ab)
+system.sleep-display | (den|) (bildschirm|monitor) (aus|ausschalten|ausmachen|abschalten)
+system.screenshot | (mach|mache|erstelle|erstell|nimm) (einen screenshot|ein bildschirmfoto) (auf|)
+system.screenshot | (einen screenshot|ein bildschirmfoto|screenshot|bildschirmfoto) (machen|erstellen|aufnehmen|)
+system.play-pause | (pausiere|pausier|stoppe|stopp) (die musik|das video|das lied|den song|die wiedergabe)
+system.play-pause | (halte|halt) (die musik|das video|das lied|den song|die wiedergabe) an
+system.play-pause | (mach|mache|schalte|schalt) die musik aus
+system.play-pause | (setze|setz) (die musik|das video|die wiedergabe) fort
+system.play-pause | (die musik|musik|das video|video|die wiedergabe|wiedergabe) (aus|anhalten|pausieren|stoppen|fortsetzen)
+system.next | (spiele|spiel) (das nächste lied|den nächsten song|den nächsten titel) (ab|)
+system.next | (nächstes lied|nächster song|nächster titel)
+system.next | (überspringe|überspring) (das lied|dieses lied|den song|diesen song|den titel|diesen titel)
+system.next | (das lied|dieses lied|den song|diesen song) überspringen
+system.previous | (spiele|spiel) (das vorherige lied|den vorherigen song|den vorherigen titel) (ab|)
+system.previous | (vorheriges lied|vorheriger song|vorheriger titel)
+
+# The desk's own windows and its desktops (ADR 0999). "räum den Schreibtisch auf" is about files and is not here.
+computer.window.new | (öffne|öffnen sie|erstelle|erstell) (mir|) (ein|noch ein) (neues|weiteres) fenster
+computer.window.new | (mach|mache) (mir|) (ein|noch ein) (neues|weiteres) fenster auf
+computer.window.new | (ein|noch ein|) (neues|weiteres) fenster (öffnen|aufmachen)
+computer.window.new | neues fenster
+computer.window.restore | (stell|stelle|bring|bringe|setz|setze|mach|mache) ({}|das fenster|dieses fenster|das {} fenster) (wieder|) auf (die|seine) (normale|ursprüngliche|alte|vorherige) größe (zurück|)
+computer.window.restore | (das fenster|dieses fenster|das {} fenster) wiederherstellen
+desk.windows.tile | (kachle|kachel) (die|meine|alle|alle meine) fenster
+desk.windows.tile | (die|meine|alle|alle meine|) fenster (kacheln|nebeneinander anordnen|nebeneinander anzeigen|im raster anordnen)
+desk.windows.tile | (ordne|ordnen sie|zeig|zeige) (die|meine|alle|alle meine) fenster (nebeneinander|im raster|in kacheln|als kacheln) an
+desk.windows.tile | (kachle|kachel) sie (alle|)
+desk.windows.tile | (ordne|ordnen sie|zeig|zeige) sie (alle|) (nebeneinander|im raster|in kacheln|als kacheln) an
+desk.windows.tile | (stell|stelle) sie (alle|) nebeneinander
+desk.windows.cascade | (ordne|ordnen sie|zeig|zeige) (die|meine|alle|alle meine) fenster (überlappend|gestaffelt|kaskadiert) an
+desk.windows.cascade | (die|meine|alle|alle meine|) fenster (überlappend|gestaffelt|kaskadiert) (anordnen|anzeigen)
+desk.windows.tidy | (räum|räume) (die|meine|alle|diese|alle meine) fenster auf
+desk.windows.tidy | (die|meine|alle|diese|) fenster aufräumen
+desk.windows.tidy | (ordne|ordnen sie|sortier|sortiere) (die|meine|alle|diese|alle meine) fenster
+desk.windows.tidy | (räum|räume) (den|meinen) bildschirm auf
+desk.windows.tidy | (den|meinen|) bildschirm aufräumen
+desk.windows.as-before | (stell|stelle) die (vorherige|letzte|alte) (anordnung|fensteranordnung) (wieder her|her)
+desk.windows.as-before | (die|) (vorherige|letzte|alte) (anordnung|fensteranordnung) wiederherstellen
+desk.windows.as-before | (stell|stelle|leg|lege|setz|setze) (die|alle|meine) fenster wieder (wie vorher|wie zuvor|zurück)
+desk.windows.only | (zeig|zeige|behalte|behalt) nur (dieses fenster|das {} fenster|{})
+desk.windows.only | nur (dieses fenster|das {} fenster|{}) (zeigen|anzeigen|behalten)
+desk.windows.only | (blende|blend) (die|alle) anderen fenster aus
+desk.windows.only | (die|alle) anderen fenster (ausblenden|minimieren|wegräumen)
+desk.windows.close-all | (schließe|schließ|schließen sie) (die|meine|alle|alle meine|alle offenen) fenster
+desk.windows.close-all | (mach|mache) (die|meine|alle|alle meine|alle offenen) fenster zu
+desk.windows.close-all | (die|meine|alle|alle meine|alle offenen) fenster (schließen|zumachen)
+desk.windows.close-others | (schließe|schließ|schließen sie) (die|alle) anderen fenster
+desk.windows.close-others | (mach|mache) (die|alle) anderen fenster zu
+desk.windows.close-others | (die|alle) anderen fenster (schließen|zumachen)
+desk.windows.close-others | (schließe|schließ|schließen sie) (alles|alle fenster) außer (diesem|diesem fenster|dieses fenster|dem {} fenster|{})
+desk.windows.reopen | (öffne|öffnen sie) das (geschlossene|zuletzt geschlossene|gerade geschlossene) fenster (wieder|erneut|noch einmal|)
+desk.windows.reopen | (mach|mache) das (geschlossene|zuletzt geschlossene|gerade geschlossene) fenster wieder auf
+desk.windows.reopen | (das|) (geschlossene|zuletzt geschlossene|gerade geschlossene) fenster (wieder öffnen|erneut öffnen|wiederherstellen)
+desk.desktop.next | (geh|gehe|wechsle|wechsel|spring|springe) zum nächsten desktop
+desk.desktop.next | (zum|) nächsten desktop (wechseln|gehen|springen)
+desk.desktop.next | (nächster desktop|zum nächsten desktop)
+desk.desktop.previous | (geh|gehe|wechsle|wechsel|spring|springe) (zurück|) zum (vorherigen|vorigen|letzten) desktop
+desk.desktop.previous | (zum|) (vorherigen|vorigen|letzten) desktop (wechseln|gehen|springen)
+desk.desktop.previous | (vorheriger desktop|voriger desktop|zum vorherigen desktop|zurück zum vorherigen desktop)
+desk.desktop.go | (geh|gehe|wechsle|wechsel|spring|springe) (zu|zum|auf) desktop (nummer|) {n}
+desk.desktop.go | (zu|zum|auf) desktop (nummer|) {n} (wechseln|gehen|springen)
+desk.desktop.go | desktop (nummer|) {n}
+desk.desktop.new | (erstelle|erstell|öffne|öffnen sie) (mir|) (einen|noch einen) (neuen|weiteren) desktop
+desk.desktop.new | (leg|lege) (mir|) (einen|noch einen) (neuen|weiteren) desktop an
+desk.desktop.new | (einen|noch einen|) (neuen|weiteren) desktop (erstellen|anlegen|öffnen|hinzufügen)
+desk.desktop.new | neuer desktop
+
+# The windows of every agent, or of so many (ADR 1001). "öffne die Agenten" may be the app of that name and is not
+# here.
+desk.windows.open-agents | (öffne|öffnen sie) (mir|) (alle|alle meine) (agenten|agentenfenster)
+desk.windows.open-agents | (mach|mache) (mir|) (alle|alle meine) (agenten|agentenfenster) auf
+desk.windows.open-agents | (alle|alle meine) (agenten|agentenfenster) (öffnen|aufmachen)
+desk.windows.open-agents | (öffne|öffnen sie|zeig|zeige) (mir|) die fenster (aller|aller meiner) agenten
+desk.windows.open-agents | (öffne|öffnen sie) (mir|) (noch|) {n} (weitere|) (agenten|agentenfenster)
+desk.windows.open-agents | (mach|mache) (mir|) (noch|) {n} (weitere|) (agenten|agentenfenster) auf
+desk.windows.open-agents | (noch|) {n} (weitere|) (agenten|agentenfenster) (öffnen|aufmachen)
+desk.windows.open-agents 1 | (öffne|öffnen sie) (mir|) (noch einen|einen weiteren) agenten
+desk.windows.close-agents | (schließe|schließ|schließen sie) (alle|alle meine|alle offenen) (agenten|agentenfenster)
+desk.windows.close-agents | (mach|mache) (alle|alle meine|alle offenen) (agenten|agentenfenster) zu
+desk.windows.close-agents | (alle|alle meine|alle offenen) (agenten|agentenfenster) (schließen|zumachen)
+desk.windows.close-agents | (schließe|schließ|schließen sie) (die|meine) agentenfenster
+desk.windows.close-agents | (schließe|schließ|schließen sie) die fenster (aller|aller meiner) agenten

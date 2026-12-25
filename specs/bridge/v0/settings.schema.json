@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/settings.schema.json",
+  "title": "endue bridge v0: settings",
+  "description": "Settings the person can see and change, kept per caller like the store: every key belongs to the caller that set it. A caller reads and writes its own keys without a scope; reading other callers' keys needs settings:read.",
+  "$defs": {
+    "SettingKey": {
+      "description": "A key in its owner's namespace, lowercase and dotted: voice, motion.reduce.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,127}$"
+    },
+    "Setting": {
+      "description": "One setting with its owner.",
+      "type": "object",
+      "properties": {
+        "owner": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "key": { "$ref": "#/$defs/SettingKey" },
+        "value": { "description": "Any JSON value." },
+        "migratedFrom": { "$ref": "#/$defs/MigratedFrom" }
+      },
+      "required": ["owner", "key", "value"],
+      "additionalProperties": false
+    },
+    "MigratedFrom": {
+      "description": "The earlier full name (owner.key, from the setting's renamed list) the value in force was read under, because no layer held one under the setting's own name.",
+      "$ref": "../../app/v0/contributes.schema.json#/$defs/SettingName"
+    },
+    "SettingsGetRequest": {
+      "description": "Read one setting: the caller's own, or another caller's under settings:read.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "settings.get" },
+        "params": { "$ref": "#/$defs/SettingsGetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SettingsGetParams": {
+      "description": "Parameters of settings.get. owner defaults to the caller; another owner needs a scope that covers owner/key.",
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "#/$defs/SettingKey" },
+        "owner": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SettingsReadPermission"
+        }
+      },
+      "required": ["key"],
+      "additionalProperties": false
+    },
+    "SettingsGetResult": {
+      "description": "Result of settings.get. value is absent when the key was never set.",
+      "type": "object",
+      "properties": {
+        "value": { "description": "Any JSON value." },
+        "migratedFrom": { "$ref": "#/$defs/MigratedFrom" }
+      },
+      "additionalProperties": false
+    },
+    "SettingsSetRequest": {
+      "description": "Write one of the caller's own settings (64 KiB of JSON at most). A value that fails the setting's declaration (kind, choices, minimum, maximum, pattern) is refused with invalid_value.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "settings.set" },
+        "params": { "$ref": "#/$defs/SettingsSetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SettingsSetParams": {
+      "description": "Parameters of settings.set.",
+      "type": "object",
+      "properties": {
+        "key": { "$ref": "#/$defs/SettingKey" },
+        "value": { "description": "Any JSON value." }
+      },
+      "required": ["key", "value"],
+      "additionalProperties": false
+    },
+    "SettingsSetResult": {
+      "description": "Result of settings.set.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "SettingsListRequest": {
+      "description": "List settings: the caller's own, or every setting a settings:read scope covers.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "settings.list" },
+        "params": { "$ref": "#/$defs/SettingsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SettingsListParams": {
+      "description": "Parameters of settings.list. Without scope, the caller's own settings; with one, every setting it covers, whoever owns it.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SettingsReadPermission"
+        }
+      },
+      "additionalProperties": false
+    },
+    "SettingsListResult": {
+      "description": "Result of settings.list, by owner and then key.",
+      "type": "object",
+      "properties": {
+        "settings": { "type": "array", "items": { "$ref": "#/$defs/Setting" } }
+      },
+      "required": ["settings"],
+      "additionalProperties": false
+    },
+    "InvalidSetting": {
+      "description": "A value a layer holds for a setting that fails its declaration, so the layer below is in force instead (for init.yaml, the default). file and line say where the value is written: init.yaml, a profile file or an app.json; a value set through settings.set has neither.",
+      "type": "object",
+      "properties": {
+        "owner": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "key": { "$ref": "#/$defs/SettingKey" },
+        "value": { "description": "The value that failed. Any JSON value." },
+        "reason": {
+          "description": "What it fails, for people: \"purple\" is not one of system, light, dark.",
+          "type": "string",
+          "minLength": 1
+        },
+        "file": { "$ref": "bridge.schema.json#/$defs/Path" },
+        "line": {
+          "description": "The line of the setting's name in file, from 1.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["owner", "key", "value", "reason"],
+      "additionalProperties": false
+    },
+    "SettingsInvalidEvent": {
+      "description": "A setting's value fell back. Sent to the setting's owner and to desk (the runtime, which tells the person) when the core first meets the value, and to desk again for every one still in force each time desk calls init.get.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "settings.invalid" },
+        "data": { "$ref": "#/$defs/InvalidSetting" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "SettingsChangedEvent": {
+      "description": "A setting changed. Sent to its owner, and to callers subscribed to settings.changed whose settings:read grant covers it.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "settings.changed" },
+        "data": { "$ref": "#/$defs/Setting" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    }
+  }
+}

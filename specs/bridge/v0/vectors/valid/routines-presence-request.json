@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person is back at the desk",
+  "instance": { "id": 4, "method": "routines.presence", "params": { "present": true } }
+}

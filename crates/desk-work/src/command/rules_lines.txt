@@ -1,0 +1,20 @@
+# Lines of the rules setting, "+" where each is only rules and "-" where one is none, for the test
+# beside this file and for the settings page's (packages/runtime/src/work/rules.test.ts).
++allow npm test
++ask docker
++deny git push
++DENY: git push
++  Ask   make  
++allow npm test; ask docker
++allow ls;
++allow:: ls
++allow 한글.sh
++allow : 
++
+-npm test
+-allow
+-allow:
+-allow:npm test
+-allowed npm test
+-allow ls; npm test
+-허용 npm test

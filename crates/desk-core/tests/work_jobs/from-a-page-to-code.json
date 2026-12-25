@@ -1,0 +1,107 @@
+{
+  "id": "from-a-page-to-code",
+  "lang": "en",
+  "line": "Write src/duration.js as docs/duration.md describes it. The tests are there already.",
+  "access": "edit",
+  "files": {
+    "AGENTS.md": [
+      "Plain JavaScript modules, no packages. Every exported function has a line of JSDoc."
+    ],
+    "package.json": [
+      "{",
+      "  \"name\": \"shop\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"type\": \"module\",",
+      "  \"scripts\": { \"test\": \"node --test\" }",
+      "}"
+    ],
+    "docs/duration.md": [
+      "# Durations",
+      "",
+      "`src/duration.js` exports two functions.",
+      "",
+      "`parse(text)` answers the seconds in a text such as `1h 30m`, `45s`, `2d` or `1h30m15s`.",
+      "",
+      "- The units are `d`, `h`, `m` and `s`, in that order, each at most once, with or without spaces between.",
+      "- A number alone is seconds.",
+      "- Anything else throws a `RangeError` whose message holds the text.",
+      "",
+      "`format(seconds)` answers the shortest text `parse` reads back to the same number: `5400` is `1h 30m`,",
+      "`0` is `0s`. Units of zero are left out."
+    ],
+    "test/duration.test.js": [
+      "import assert from \"node:assert/strict\";",
+      "import { test } from \"node:test\";",
+      "import { format, parse } from \"../src/duration.js\";",
+      "",
+      "test(\"reads each unit and several together\", () => {",
+      "  assert.equal(parse(\"45s\"), 45);",
+      "  assert.equal(parse(\"2d\"), 172800);",
+      "  assert.equal(parse(\"1h 30m\"), 5400);",
+      "  assert.equal(parse(\"1h30m15s\"), 5415);",
+      "  assert.equal(parse(\"90\"), 90);",
+      "});",
+      "",
+      "test(\"refuses what is no duration\", () => {",
+      "  for (const text of [\"\", \"h\", \"30m 1h\", \"1h 1h\", \"1.5h\", \"-3s\", \"5 parsecs\"]) {",
+      "    assert.throws(() => parse(text), (e) => e instanceof RangeError && e.message.includes(text), text);",
+      "  }",
+      "});",
+      "",
+      "test(\"writes the shortest text that reads back\", () => {",
+      "  assert.equal(format(5400), \"1h 30m\");",
+      "  assert.equal(format(0), \"0s\");",
+      "  assert.equal(format(86461), \"1d 1m 1s\");",
+      "  for (const n of [1, 59, 60, 3600, 86399, 90061]) assert.equal(parse(format(n)), n);",
+      "});"
+    ]
+  },
+  "yes": ["node", "npm"],
+  "checks": [
+    {
+      "runs": "node --test"
+    },
+    {
+      "runs": "[ \"$(grep -c '/\\*\\*' src/duration.js)\" -ge 2 ]"
+    },
+    {
+      "changed": ["src/duration.js"]
+    },
+    "undone"
+  ],
+  "script": [
+    [
+      [
+        "desk_work_read",
+        {
+          "path": "docs/duration.md"
+        }
+      ],
+      [
+        "desk_work_read",
+        {
+          "path": "test/duration.test.js"
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_write",
+        {
+          "path": "src/duration.js",
+          "content": "const UNITS = { d: 86400, h: 3600, m: 60, s: 1 };\nconst TEXT = /^(?=.)(?:(\\d+)d\\s*)?(?:(\\d+)h\\s*)?(?:(\\d+)m\\s*)?(?:(\\d+)s)?$/;\n\n/** The seconds in a text such as `1h 30m`; a number alone is seconds. */\nexport function parse(text) {\n  const line = text.trim();\n  if (/^\\d+$/.test(line)) return Number(line);\n  const parts = TEXT.exec(line)?.slice(1);\n  if (!parts) throw new RangeError(`no duration: \"${text}\"`);\n  return Object.values(UNITS).reduce((sum, unit, at) => sum + unit * Number(parts[at] ?? 0), 0);\n}\n\n/** The shortest text that `parse` reads back to `seconds`. */\nexport function format(seconds) {\n  let left = seconds;\n  const parts = [];\n  for (const [name, unit] of Object.entries(UNITS)) {\n    const count = Math.floor(left / unit);\n    left -= count * unit;\n    if (count > 0) parts.push(`${count}${name}`);\n  }\n  return parts.join(\" \") || \"0s\";\n}\n"
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_run",
+        {
+          "command": "node --test",
+          "why": "To check the new module."
+        }
+      ]
+    ],
+    "src/duration.js parses and formats as the page says, and the tests pass."
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "a line that names a skill command",
+  "instance": {
+    "id": 94,
+    "method": "studio.chat.send",
+    "params": {
+      "agentId": "ag_fixture",
+      "conversationId": "cnv_fixture",
+      "text": "/news today",
+      "messageId": "desk_0123456789abcdef",
+      "invokedTool": "news__digest",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

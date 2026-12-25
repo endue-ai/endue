@@ -1,0 +1,9 @@
+{
+  "target": "SpaceProfilePatch",
+  "description": "The revision reviewed by the person is required.",
+  "instance": {
+    "name": "Launch",
+    "goal": "Publish",
+    "expected_revision": 1
+  }
+}

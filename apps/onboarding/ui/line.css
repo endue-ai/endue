@@ -1,0 +1,66 @@
+/* The bottom: Eris's place left of the talk line, as the shell's composer, and the layouts kept
+   beside it. The line is the one piece of the frame the person uses (line.js), so it takes presses. */
+#frame .dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--desk-space-4);
+  width: fit-content;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  pointer-events: auto;
+}
+
+#frame .talk {
+  width: 440px;
+  height: 40px;
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: 0 var(--desk-space-2) 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-text);
+  transition: border-color var(--desk-motion-fast) ease;
+}
+
+/* The line's field is the kit's, without an edge of its own: the pill around it is its edge, and
+   the focus shows there. Asleep it reads as the shell's composer at rest, not as a dimmed control. */
+#frame .talk-input {
+  --desk-field-border-color: transparent;
+  --desk-field-focus-border: transparent;
+  --desk-field-bg: transparent;
+  --desk-field-focus-ring-width: 0px;
+  --desk-field-padding-x: var(--desk-space-2);
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  font-size: var(--desk-text-sm);
+}
+
+#frame .talk-input:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+#frame .talk:focus-within {
+  border-color: var(--desk-ring);
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 1px;
+}
+
+/* While she hears words the line is lit in her gold, as her place beside it is. */
+#frame .talk[data-hearing] {
+  border-color: color-mix(in srgb, var(--eris-gold) 70%, var(--desk-border));
+}
+
+#frame .saved {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--desk-space-4);
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-text);
+}

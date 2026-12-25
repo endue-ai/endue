@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Signed-in space work resolve",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.resolve",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "attentionId": "resource_1",
+      "optionKey": "answer",
+      "revision": 2
+    }
+  }
+}

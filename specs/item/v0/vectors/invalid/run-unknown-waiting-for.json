@@ -1,0 +1,18 @@
+{
+  "target": "Item",
+  "description": "a run waits for an approval, an answer or a limit, nothing else",
+  "instance": {
+    "id": "run-7",
+    "source": {
+      "connector": "desk.agents.local",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Review the open changes",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "claude",
+    "state": "waiting",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "waitingFor": "coffee"
+  }
+}

@@ -1,0 +1,201 @@
+/* Soul text and orb styles, ported from docs/reference/eris-opening-prototype.html. Shared by the
+   onboarding app, which links this file. */
+
+/* Her colours are the theme's eris* tokens, the ones the shell's Eris reads too: each scheme has its
+   own (desk.shell's for light are a darker frost and gold) and a theme can set them. The runtime sets
+   them on this frame with the rest of the theme; until they arrive, the nearest roles stand in. Her
+   words are the theme's text but for her gold. Her body in the first run (orb.js) reads the
+   --desk-eris* tokens itself, as the shell's does. */
+:root {
+  --eris-gold: var(--desk-eris, var(--desk-chart-3));
+  --eris-gold-light: var(--desk-eris-gold-light, var(--desk-chart-3));
+  --eris-gold-deep: var(--desk-eris-gold-deep, var(--desk-chart-3));
+  --eris-frost: var(--desk-eris-frost, var(--desk-text));
+  --eris-white: var(--desk-eris-white, var(--desk-text));
+  --eris-glow: var(--desk-eris-glow, color-mix(in srgb, var(--desk-text) 35%, transparent));
+  /* Her night, the ground her frost art was drawn for: the theme's erisMoonDark, whose alpha is the
+     halo's strength. None until the theme's tokens reach the frame. */
+  --eris-night: var(--desk-eris-moon-dark, transparent);
+  --eris-moon-lit: var(--desk-eris-moon-lit, var(--desk-text-muted));
+  --eris-shade: var(--desk-eris-shade, var(--desk-background));
+}
+
+.ch {
+  display: inline-block;
+  white-space: pre;
+  color: var(--desk-text);
+  text-shadow: 0 0 16px var(--eris-glow);
+}
+
+.ch.gold {
+  color: var(--eris-gold);
+  text-shadow: 0 0 18px color-mix(in srgb, var(--eris-gold) 45%, transparent);
+}
+
+.ch.user {
+  color: var(--desk-text);
+  text-shadow: none;
+}
+
+.cap {
+  position: relative;
+  width: 100%;
+  height: 128px;
+  margin-top: 12px;
+  font-size: var(--desk-text-4xl);
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.cap .wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.cap .line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.3em;
+  max-width: 100%;
+  text-align: center;
+}
+
+.cap .word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+/* A sentence without spaces is one word: it wraps between its glyphs. */
+.cap .word:is(:lang(ja), :lang(zh)) {
+  flex-wrap: wrap;
+  justify-content: center;
+  white-space: normal;
+}
+
+/* Her orb in the first run (orb.js): her body as the shell draws her (ADR 0570), shown 1.55 times her
+   128x138 box, its centre where the old orb's core was (180px 188px of the 360x388 sphere). Her
+   cloud reaches past her box and takes no pointer. */
+.sphere {
+  /* Her body reads the --desk-eris* tokens where it stands (figure.js): the theme's, or until they
+     reach this frame the nearest roles, as her words do. */
+  --desk-eris: var(--eris-gold);
+  --desk-eris-gold-light: var(--eris-gold-light);
+  --desk-eris-gold-deep: var(--eris-gold-deep);
+  --desk-eris-frost: var(--eris-frost);
+  --desk-eris-white: var(--eris-white);
+  --desk-eris-moon-dark: var(--eris-night);
+  --desk-eris-moon-lit: var(--eris-moon-lit);
+  --desk-eris-shade: var(--eris-shade);
+  position: relative;
+  width: 360px;
+  height: 388px;
+  flex-shrink: 0;
+}
+
+.sphere .float {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.sphere .figure {
+  position: absolute;
+  left: 116px;
+  top: 121px;
+  width: 128px;
+  height: 138px;
+  transform: scale(1.55);
+  transform-origin: 64px 67px;
+}
+
+.sphere .assemble {
+  position: absolute;
+  inset: 0;
+  transform-origin: 64px 67px;
+}
+
+/* Inside her isolated body her moons are ordered round her depth, which the scene numbers from 100
+   (figure.js sets theirs inline); her body and cloud stand at that depth. */
+.sphere .eris-body { --eris-depth: 100; isolation: isolate; position: absolute; inset: 0; }
+.sphere .eris-mesh { z-index: var(--eris-depth); position: absolute; inset: 0; width: 128px; height: 138px; }
+.sphere .eris-cloud {
+  z-index: var(--eris-depth);
+  position: absolute;
+  left: calc(64px - 116px);
+  top: calc(67px - 116px);
+  width: 232px;
+  height: 232px;
+  pointer-events: none;
+}
+.sphere .eris-halo {
+  position: absolute;
+  left: 50%;
+  top: 67px;
+  width: 160px;
+  height: 160px;
+  border-radius: var(--desk-radius-full);
+  background: radial-gradient(
+    circle,
+    transparent 62%,
+    color-mix(in srgb, var(--eris-gold) 22%, transparent) 67%,
+    transparent 86%
+  );
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.sphere .eris-moon-box { position: absolute; pointer-events: none; }
+.sphere .eris-moon { width: 100%; height: 100%; }
+
+/* The spark the beam leaves where it lands, out of which her shells open. */
+.sphere .spark {
+  position: absolute;
+  left: 100px;
+  top: 108px;
+  width: 160px;
+  height: 160px;
+  border-radius: var(--desk-radius-full);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--eris-white) 85%, transparent) 0%,
+    color-mix(in srgb, var(--eris-gold) 40%, transparent) 30%,
+    transparent 68%
+  );
+  opacity: 0;
+}
+
+.sphere .flash {
+  position: absolute;
+  left: 70px;
+  top: 78px;
+  width: 220px;
+  height: 220px;
+  border-radius: var(--desk-radius-full);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--eris-white) 70%, transparent) 0%,
+    color-mix(in srgb, var(--eris-gold) 28%, transparent) 35%,
+    transparent 70%
+  );
+  pointer-events: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .cap {
+    font-size: var(--desk-text-2xl);
+  }
+}

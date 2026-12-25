@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/init/v0/lock.schema.json",
+  "title": "apps.lock v0",
+  "description": "The app set of a desk, ~/.desk/apps.lock (ADR 0079): one line per installed app, rewritten by the core on every install, removal, version change and turn on or off. `desk app list --lock` prints it and `desk app sync` turns apps on and off as it says. The file is YAML; this schema describes the data it holds once parsed.",
+  "$ref": "#/$defs/AppsLock",
+  "$defs": {
+    "AppsLock": {
+      "description": "The whole of apps.lock.",
+      "type": "object",
+      "properties": {
+        "version": {
+          "description": "The format version. endue refuses a lock newer than it reads.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 0
+        },
+        "apps": {
+          "description": "Every installed app that validates, sorted by id.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/LockedApp" }
+        }
+      },
+      "required": ["version", "apps"],
+      "additionalProperties": false
+    },
+    "LockedApp": {
+      "description": "One installed app, pinned.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "source": { "$ref": "#/$defs/LockSource" },
+        "sha256": {
+          "description": "The folder digest: every regular file under the app folder whose path has no part starting with a dot, in byte order of its path relative to the folder (forward slashes), each fed as path, NUL, decimal length, NUL, bytes; lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "enabled": {
+          "description": "Whether it is on, as its persisted flag says (init.yaml's start-only holds aside).",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "version", "source", "sha256", "enabled"],
+      "additionalProperties": false
+    },
+    "LockSource": {
+      "description": "Where the app came from: builtin (shipped with endue), folder:<path> (a folder on this computer, ~ for the home folder) or url:<https URL> (the market, later).",
+      "type": "string",
+      "pattern": "^(builtin|folder:\\S.*|url:https://\\S+)$",
+      "maxLength": 2048
+    }
+  }
+}

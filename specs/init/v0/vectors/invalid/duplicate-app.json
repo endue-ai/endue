@@ -1,0 +1,9 @@
+{
+  "target": "InitDocument",
+  "description": "an app is listed once",
+  "instance": {
+    "apps": {
+      "disabled": ["endue.sidebar", "endue.sidebar"]
+    }
+  }
+}

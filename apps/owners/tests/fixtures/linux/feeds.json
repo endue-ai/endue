@@ -1,0 +1,35 @@
+{
+  "user": "person",
+  "at": "2026-11-29T09:00:00Z",
+  "runs": [
+    {
+      "runId": "run-12",
+      "agent": "claude",
+      "sessionId": "s-run-12",
+      "pid": 1201
+    }
+  ],
+  "terminals": [
+    {
+      "session": "t-1",
+      "title": "bash",
+      "pid": 1300
+    }
+  ],
+  "containers": [
+    {
+      "name": "shop-web-1",
+      "image": "example/web:1.0",
+      "stack": "shop",
+      "ports": ["8080:80/tcp"]
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s-codex-9",
+      "agent": "codex",
+      "cwd": "/home/person/work/app-feature",
+      "updatedAt": "2026-11-29T08:40:00Z"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "turn Self-evolving off",
+  "instance": {
+    "id": 41,
+    "method": "studio.agents.trait",
+    "params": {
+      "agentId": "ag_fixture",
+      "key": "self_evolving",
+      "enabled": false,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

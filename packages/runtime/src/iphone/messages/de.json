@@ -1,0 +1,9 @@
+{
+  "iphone.command": "Eris: Bestellung auf dem iPhone verfolgen",
+  "iphone.ordered": "Bestellt.",
+  "iphone.orderedBefore": "Bestellt. Ich sage Ihnen {length} vor der Ankunft Bescheid.",
+  "iphone.orderedSoon": "Bestellt. Ankunft in {length}.",
+  "iphone.arrives": "{about}: Ankunft",
+  "iphone.near": "{about}: noch {length} bis zur Ankunft.",
+  "iphone.here": "{about} müsste jetzt da sein."
+}

@@ -1,0 +1,27 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app reports where a run works and that it waits for an answer",
+  "instance": {
+    "id": 46,
+    "method": "agent.report",
+    "params": {
+      "id": "r12",
+      "agent": {
+        "id": "claude",
+        "name": "Claude Code",
+        "brain": "claude"
+      },
+      "title": "Which tests fail?",
+      "state": "waiting",
+      "startedAt": "2026-11-05T09:32:00Z",
+      "cwd": "/home/person/work/app",
+      "project": "app",
+      "branch": "main",
+      "session": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+      "access": "read-only",
+      "waitingFor": "answer",
+      "question": "Should I run the slow tests too?",
+      "activeAt": "2026-11-05T09:33:10Z"
+    }
+  }
+}

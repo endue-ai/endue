@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "the Numbers window she works in is covered: a picture of it alone comes along",
+  "instance": {
+    "event": "computer.behind",
+    "data": {
+      "agent": "eris",
+      "app": "Numbers",
+      "window": 2211,
+      "covered": true,
+      "picture": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+      "width": 360,
+      "height": 225
+    }
+  }
+}

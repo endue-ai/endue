@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "somebody answered",
+  "instance": {
+    "event": "call.changed",
+    "data": {
+      "call": "call-1",
+      "state": "talking",
+      "pid": 501
+    }
+  }
+}

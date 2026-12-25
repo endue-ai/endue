@@ -1,0 +1,208 @@
+/* What Eris's island says at rest (`hud-rest.js`, `hud.css`): in the strip, what goes on now in a
+   few words and a small microphone while Listening is on; come down, a row for each thing that
+   goes on, whether Listening hears, and the way to type her a line (`hud-field.js`). The island's
+   own variables (`--hud-gold`) are `hud.css`'s. */
+
+/* With no notch between the wings, hers takes what the agents' leaves free. */
+#hud:not([data-notch]) #hud-open {
+  flex: 1;
+  max-width: none;
+}
+
+#hud:not([data-notch]) #hud-side {
+  flex: none;
+}
+
+#hud-now {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text);
+  font-weight: 400;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud[data-ring="asking"] #hud-now {
+  color: var(--desk-warning-text);
+}
+
+#hud-ear {
+  flex: none;
+  color: var(--hud-gold);
+}
+
+#hud-ear desk-icon {
+  display: block;
+}
+
+#hud-ear[data-ear="deaf"] {
+  color: var(--desk-warning-text);
+}
+
+/* What goes on: who, what was asked, and under it what they do now. */
+#hud-work {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0 var(--desk-space-1);
+  list-style: none;
+}
+
+/* Under a call's subtitles: what she prepares of what the person promised (ADR 0951). */
+#hud:not([data-rest]) #hud-work {
+  order: 1;
+}
+
+#hud-work li {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--desk-space-2);
+  min-width: 0;
+}
+
+#hud-work .who {
+  flex: none;
+  max-width: 40%;
+  color: var(--hud-gold);
+}
+
+#hud-work .what {
+  flex: 1;
+}
+
+#hud-work .now {
+  flex: 1 0 100%;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-work .who,
+#hud-work .what,
+#hud-work .now {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-work .more {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* The foot: whether Listening hears, and beside it, at rest, the button that brings out the field
+   and the one that turns Listening on and off. */
+#hud-foot {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+}
+
+#hud-talk {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--desk-space-1);
+  margin-inline-start: auto;
+}
+
+/* The field out: its row in the talk line's shape, and the sentence under it. */
+#hud-foot[data-field] {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: var(--desk-space-2);
+}
+
+#hud-foot[data-field] #hud-talk {
+  gap: var(--desk-space-2);
+  min-height: var(--desk-control-md);
+  margin: 0;
+  padding: 0 var(--desk-space-1) 0 var(--desk-space-4);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-card);
+}
+
+#hud-foot[data-field] #hud-talk:is(:hover, :focus-within) {
+  border-color: var(--hud-gold);
+}
+
+#hud-field {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  height: var(--desk-control-sm);
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  text-overflow: ellipsis;
+  user-select: text;
+}
+
+#hud-field::placeholder {
+  color: var(--desk-text-muted);
+}
+
+#hud-foot[data-field] #hud-write {
+  padding: 0;
+}
+
+#hud-keys {
+  flex: none;
+  padding: 0 var(--desk-space-2);
+  line-height: 1.5;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+
+/* The button that turns Listening on and off, and whether it hears. */
+#hud-listen {
+  flex: none;
+  width: var(--desk-control-sm);
+  height: var(--desk-control-sm);
+  border-radius: var(--desk-radius-full);
+}
+
+#hud-listen[data-ear="hearing"] {
+  color: var(--hud-gold);
+}
+
+#hud-listen[data-ear="deaf"] {
+  color: var(--desk-warning-text);
+}
+
+#hud-ear-line {
+  min-width: 0;
+  margin: 0;
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-ear-line[data-ear="deaf"] {
+  color: var(--desk-warning-text);
+}
+
+/* Her answer to a line typed here: whole, in as many lines as it takes, the rest to scroll to. */
+#hud[data-typed] #hud-line {
+  max-height: calc(1lh * 7);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  text-overflow: clip;
+  user-select: text;
+  white-space: pre-line;
+}
+
+/* What is ready stands on its own, a line's room above what is left for the person to press. */
+#hud[data-typed][data-theirs] #hud-line strong:first-child {
+  display: block;
+}

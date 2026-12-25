@@ -1,0 +1,14 @@
+{
+  "target": "AppExportRequest",
+  "description": "tried is no sha256 in lowercase hex",
+  "instance": {
+    "id": 41,
+    "method": "app.export",
+    "params": {
+      "app": "local.todo-list",
+      "id": "acme.todo-list",
+      "tried": "the version I tried",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

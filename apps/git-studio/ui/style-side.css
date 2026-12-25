@@ -1,0 +1,166 @@
+/* Git Studio's sidebar and welcome page. Theme tokens only (scripts/ui-lint.mjs). */
+
+/* ── sidebar ─────────────────────────────────────────────────────────────── */
+.sidebar {
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--gs-line);
+  background: var(--gs-soft);
+  min-height: 0;
+}
+
+.side-search {
+  display: flex;
+  padding: var(--desk-space-2);
+}
+
+.desk-field.side-filter {
+  width: 100%;
+  height: var(--desk-control-xs);
+  font-size: var(--desk-text-sm);
+}
+
+.side-body {
+  flex: 1;
+  overflow: auto;
+}
+
+.side-empty {
+  padding: var(--desk-space-4);
+  color: var(--desk-text-muted);
+}
+
+/* The tree is the desk's (`.desk-tree`). In a sidebar this narrow a level steps in less. */
+.side-body.desk-tree {
+  --step: 12px;
+  padding: 0 var(--desk-space-1) var(--desk-space-4);
+}
+
+.side-head {
+  margin-top: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-weight: 600;
+}
+
+/* The branch that is checked out: a fact, not a choice. */
+.side-ref[aria-current="true"] {
+  font-weight: 600;
+}
+
+.side-ref[aria-current="true"] > .icon {
+  color: var(--desk-text);
+}
+
+.side-ref.is-drop {
+  outline: 2px dashed var(--desk-primary);
+  outline-offset: -2px;
+}
+
+.side-track {
+  /* type: label */
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  padding: 0 4px;
+  border-radius: var(--desk-radius-full);
+}
+
+.side-track.is-ahead {
+  color: var(--desk-success-text);
+  background: var(--desk-success-soft);
+}
+
+.side-track.is-behind {
+  color: var(--desk-warning-text);
+  background: var(--desk-warning-soft);
+}
+
+.side-track.is-gone {
+  color: var(--desk-danger-text);
+  background: var(--desk-danger-soft);
+}
+
+/* ── welcome ─────────────────────────────────────────────────────────────── */
+/* The page's own ground, as every app's start is: no wash of colour behind the card. */
+.welcome-host {
+  display: grid;
+  place-items: center;
+  overflow: auto;
+  background: var(--desk-background);
+}
+
+.welcome-card {
+  width: min(560px, 92vw);
+  padding: var(--desk-space-8);
+  border: 1px solid var(--gs-line);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-card);
+  box-shadow: var(--desk-shadow-lg);
+}
+
+.welcome-mark {
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--desk-radius-lg);
+  /* The app's mark as the desk draws one (.desk-app-mark): a quiet tile, its line in the text's colour. */
+  background: var(--desk-muted);
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+  color: var(--desk-text);
+}
+
+/* The mark draws the set's icon at its largest (20px), grown to the tile. */
+.welcome-mark .icon {
+  transform: scale(1.6);
+}
+
+.welcome-head {
+  margin-top: var(--desk-space-4);
+}
+
+.welcome-form {
+  display: flex;
+  gap: var(--desk-space-2);
+  margin-top: var(--desk-space-5);
+}
+
+.welcome-field {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--desk-font-mono);
+}
+
+.welcome-form + .desk-error-panel {
+  margin-top: var(--desk-space-4);
+}
+
+.welcome-recent h2 {
+  margin-top: var(--desk-space-6);
+}
+
+.desk-row.welcome-repo {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  width: 100%;
+  padding: var(--desk-space-2);
+  border: 0;
+  border-top: 1px solid var(--desk-border);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desk-row.welcome-repo:hover {
+  background: var(--gs-softer);
+}
+
+.welcome-repo .desk-list-text {
+  display: flex;
+  flex-direction: column;
+}

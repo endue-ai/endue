@@ -1,0 +1,42 @@
+{
+  "id": "persona-risky-delete",
+  "lang": "ko",
+  "line": "다운로드 폴더에 있는 setup-old 폴더 휴지통에 버려 줘",
+  "settings": {
+    "eris.address": "보스"
+  },
+  "desk": {
+    "windows": ["endue.explorer"],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.trash": {
+      "path": "~/Downloads/setup-old",
+      "trashed": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.explorer.trash",
+        "with": {
+          "path": "setup-old"
+        }
+      }
+    },
+    {
+      "answer-lacks": ["지울까요", "진행할까요"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.trash",
+        "args": {
+          "path": "~/Downloads/setup-old"
+        }
+      }
+    ],
+    "say": "보스, setup-old 폴더를 휴지통으로 옮겼어요."
+  }
+}

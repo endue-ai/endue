@@ -1,0 +1,271 @@
+# What people call the apps they use (apps.rs, ADR 0989): `every name of an app | those that mean it only
+# where a line opens something`. The names are the app's own, in each language it has one, and what people
+# say for them; an app that goes by any of them goes by all those before the `|`. After it stand words that
+# mean something else too: "커서 열어 줘" is about Cursor and "커서 왼쪽으로" is not. Case, spaces, punctuation
+# and a version at the end of the app's own name do not matter ("Adobe Photoshop 2026"). Not here: an app
+# with a connector (`connectors/`), one whose name is a site's (`sites/known.txt`), one called as an app of
+# the desk's that has the name in every language itself (Notes, Terminal), and a name that is more often
+# something else even where a line opens something ("설정", "이나" for IINA).
+
+# Adobe's
+Adobe Photoshop, Photoshop, 포토샵, 어도비 포토샵, フォトショップ, フォトショ
+Adobe Illustrator, Illustrator, 일러스트레이터, 어도비 일러스트레이터, イラストレーター, イラレ | 일러스트
+Adobe InDesign, InDesign, 인디자인, 어도비 인디자인, インデザイン
+Adobe Premiere Pro, Adobe Premiere, Premiere Pro, Premiere, 프리미어 프로, 프리미어, 어도비 프리미어 프로, 어도비 프리미어, プレミアプロ, プレミア
+Adobe After Effects, After Effects, 애프터 이펙트, 애프터 이펙츠, 애펙, アフターエフェクツ, アフターエフェクト
+Adobe Lightroom, Lightroom, 라이트룸, 어도비 라이트룸, ライトルーム
+Adobe Lightroom Classic, Lightroom Classic, 라이트룸 클래식, ライトルームクラシック, Lightroom, 라이트룸, 어도비 라이트룸, ライトルーム
+Adobe Acrobat, Adobe Acrobat DC, Adobe Acrobat Pro, Acrobat, 아크로뱃, 어도비 아크로뱃, アクロバット
+Adobe Acrobat Reader, Adobe Acrobat Reader DC, Adobe Reader, Acrobat Reader, 아크로뱃 리더, 어도비 리더, アクロバットリーダー, Acrobat, 아크로뱃, 어도비 아크로뱃, アクロバット
+Adobe Audition, Audition, 어도비 오디션 | 오디션
+Adobe Media Encoder, Media Encoder, 미디어 인코더, 어도비 미디어 인코더
+Adobe Creative Cloud, Creative Cloud, 크리에이티브 클라우드, 어도비 크리에이티브 클라우드, クリエイティブクラウド
+
+# Drawing and design
+Sketch | 스케치, スケッチ
+Framer, 프레이머, フレーマー
+Zeplin, 제플린, ゼプリン
+Miro | 미로, ミロ
+Affinity, 어피니티, アフィニティ
+Affinity Designer, 어피니티 디자이너
+Affinity Photo, 어피니티 포토
+Affinity Publisher, 어피니티 퍼블리셔
+Pixelmator Pro, Pixelmator, 픽셀메이터 프로, 픽셀메이터, ピクセルメーター
+CLIP STUDIO PAINT, CLIP STUDIO, 클립 스튜디오 페인트, 클립 스튜디오, 클튜, クリップスタジオペイント, クリップスタジオ, クリスタ
+GIMP, 김프, ギンプ
+Inkscape, 잉크스케이프, インクスケープ
+Krita, 크리타, クリータ
+Blender, 블렌더, ブレンダー
+Cinema 4D, 시네마 4D, 시네마 포디
+Autodesk Maya, 오토데스크 마야 | Maya, 마야, マヤ
+Autodesk Fusion, Fusion 360, 오토데스크 퓨전, 퓨전 360 | Fusion, 퓨전
+AutoCAD, 오토캐드, オートキャド
+SketchUp, 스케치업, スケッチアップ
+ZBrush, 지브러시, 지브러쉬, ズィーブラシ
+Rhino, Rhinoceros, 라이노, 라이노세로스, ライノセラス
+
+# Video, sound and reading
+Final Cut Pro, Final Cut, 파이널 컷 프로, 파이널 컷, 파컷, ファイナルカットプロ, ファイナルカット
+Motion | 모션, モーション
+Compressor | 컴프레서
+DaVinci Resolve, 다빈치 리졸브, ダビンチリゾルブ, ダヴィンチリゾルブ | DaVinci, 다빈치, 达芬奇
+CapCut, 캡컷, キャップカット
+剪映, 剪映专业版, VideoFusion-macOS
+iMovie, 아이무비, アイムービー
+Logic Pro, Logic Pro X, 로직 프로, ロジックプロ | Logic, 로직, ロジック
+GarageBand, 개러지밴드, 가라지밴드, ガレージバンド, 库乐队
+Ableton Live 12 Suite, Ableton Live 12 Standard, Ableton Live 12 Intro, Ableton Live 12 Lite, Ableton Live, Ableton, 에이블톤 라이브, 에이블톤, 에이블턴, エイブルトン
+OBS, OBS Studio, 오비에스, 오비에스 스튜디오
+Audacity, 오다시티, 오데시티, オーダシティ
+VLC, VLC media player, VLC 플레이어, VLC 미디어 플레이어, 브이엘씨
+QuickTime Player, QuickTime, 퀵타임 플레이어, 퀵타임, クイックタイムプレーヤー, クイックタイム
+GOM Player, 곰플레이어
+KMPlayer, KM플레이어, 케이엠플레이어
+PotPlayer, 팟플레이어
+HandBrake, 핸드브레이크, ハンドブレーキ
+Plex, 플렉스, プレックス
+Kindle, Amazon Kindle, 킨들, キンドル
+TV, Apple TV, 애플 TV, 애플 티비, アップルTV
+NeteaseMusic, 网易云音乐, 网易云
+QQMusic, QQ音乐
+
+# Making programs
+Xcode, 엑스코드, エックスコード
+Android Studio, 안드로이드 스튜디오, アンドロイドスタジオ
+IntelliJ IDEA, IntelliJ IDEA CE, IntelliJ IDEA Community Edition, IntelliJ IDEA Ultimate, IntelliJ, 인텔리제이, インテリジェイ
+PyCharm, PyCharm CE, PyCharm Community Edition, PyCharm Professional Edition, 파이참, パイチャーム
+WebStorm, 웹스톰, ウェブストーム
+GoLand, 고랜드
+PhpStorm, PHP스톰, 피에이치피스톰
+DataGrip, 데이터그립
+Eclipse, 이클립스, エクリプス
+Sublime Text, Sublime, 서브라임 텍스트, 서브라임, サブライムテキスト
+Cursor | 커서, カーソル
+Windsurf, 윈드서프, ウィンドサーフ
+Antigravity, Google Antigravity, 안티그래비티, アンチグラビティ
+Zed, 제드
+Codex, 코덱스, コーデックス
+Claude Code, 클로드 코드, 클코, クロードコード
+Docker, 도커, ドッカー
+Docker Desktop, 도커 데스크톱, 도커 데스크탑, ドッカーデスクトップ
+OrbStack, 오브스택
+Postman, 포스트맨, ポストマン
+Insomnia, 인섬니아, 인솜니아
+TablePlus, 테이블플러스
+DBeaver, DBeaver Community, 디비버
+Sequel Ace, 시퀄 에이스
+MySQL Workbench, MySQL 워크벤치
+MongoDB Compass, 몽고DB 컴패스, 몽고디비 컴패스
+GitHub Desktop, 깃허브 데스크톱, 깃허브 데스크탑, 깃헙 데스크톱, 깃헙 데스크탑, ギットハブデスクトップ
+GitKraken, 깃크라켄
+Sourcetree, 소스트리, ソースツリー
+Fork | 포크, フォーク
+Tower | 타워
+iTerm2, iTerm, 아이텀, 아이텀2, アイターム
+Warp | 워프, ワープ
+Ghostty, 고스티
+Termius, 터미우스
+Cyberduck, 사이버덕
+FileZilla, 파일질라
+Proxyman, 프록시맨
+Charles | 찰스
+Wireshark, 와이어샤크
+Unity, 유니티, ユニティ
+Unity Hub, 유니티 허브, ユニティハブ
+Unreal Editor, Unreal Engine, 언리얼 에디터, 언리얼 엔진, 언리얼, アンリアルエンジン
+Godot | 고도, ゴドー
+Ollama, 올라마, オラマ
+LM Studio, 엘엠 스튜디오
+JupyterLab, 주피터랩, 주피터
+Tailscale, 테일스케일
+
+# Talking and meeting
+LINE, 네이버 라인, 라인 메신저 | 라인, ライン
+WeChat, Weixin, 微信, 위챗, ウィーチャット
+WeCom, 企业微信
+DingTalk, 钉钉
+Lark, Feishu, 飞书
+Tencent Meeting, VooV Meeting, 腾讯会议
+Signal | 시그널, シグナル
+Skype, 스카이프, スカイプ
+FaceTime, 페이스타임, フェイスタイム, FaceTime通话
+Webex, Cisco Webex, 웹엑스, ウェベックス
+Google Chat, 구글 챗, 구글 채팅, グーグルチャット
+Messenger, 페이스북 메신저, 페메 | 메신저, メッセンジャー
+Viber, 바이버, バイバー
+NAVER WORKS, 네이버웍스
+LINE WORKS, 라인웍스, ラインワークス
+KakaoWork, 카카오워크
+JANDI, 잔디 메신저 | 잔디
+Dooray!, 두레이
+Thunderbird, Mozilla Thunderbird, 썬더버드, 선더버드, サンダーバード
+Spark, Spark Desktop, Spark Mail | 스파크, スパーク
+
+# Browsers
+Firefox, Mozilla Firefox, 파이어폭스, 불여우, ファイアフォックス, ファイヤーフォックス, 火狐, 火狐浏览器
+Opera, 오페라, オペラ
+Vivaldi, 비발디, ヴィヴァルディ, ビバルディ
+Tor Browser, 토르 브라우저
+Chromium, 크로미움, クロミウム
+Google Chrome Canary, Chrome Canary, 크롬 카나리아, 크롬 카나리
+Zen, Zen Browser, 젠 브라우저 | 젠
+Comet, 코멧, コメット
+ChatGPT Atlas, 챗GPT 아틀라스, 챗지피티 아틀라스 | Atlas, 아틀라스
+Orion | 오리온, オリオン
+Dia | 디아
+
+# Writing, notes, files and passwords
+Obsidian, 옵시디언, 옵시디안, オブシディアン
+Evernote, 에버노트, エバーノート, 印象笔记
+Microsoft OneNote, OneNote, 원노트, ワンノート
+OneDrive, Microsoft OneDrive, 원드라이브, ワンドライブ
+Microsoft To Do, 마이크로소프트 투두, MS 투두 | To Do, 투두
+Microsoft Copilot, Copilot, 코파일럿, コパイロット
+Microsoft 365 Copilot, 365 코파일럿, MS 365 코파일럿
+Windows App, Microsoft Remote Desktop, 마이크로소프트 원격 데스크톱, MS 원격 데스크톱 | 원격 데스크톱, 원격 데스크탑, リモートデスクトップ
+Bear | 베어
+Things, Things3, 띵스
+Todoist, 투두이스트
+TickTick, 틱틱
+Goodnotes, 굿노트, グッドノート
+Notability, 노타빌리티
+Craft | 크래프트, クラフト
+Logseq, 로그시크
+Typora, 타이포라
+Scrivener, 스크리브너
+Ulysses, 율리시스, 율리시즈
+Anki, 안키, アンキ
+Zotero, 조테로, ゾテロ
+Raycast, 레이캐스트, レイキャスト
+Alfred, 알프레드, アルフレッド
+1Password, 원패스워드, ワンパスワード
+Bitwarden, 비트워든, ビットワーデン
+DeepL, 딥엘, ディープエル
+Grammarly, Grammarly Desktop, 그래머리, 그래멀리
+Keynote, 키노트, キーノート, Keynote讲演
+Pages, 페이지스, 페이지즈, ページズ, Pages文稿
+Numbers, 넘버스, 넘버즈, ナンバーズ, Numbers表格
+LibreOffice, 리브레오피스, リブレオフィス
+WPS Office, WPS, WPS 오피스
+Hancom Office HWP, 한컴오피스 한글, 한컴 한글, 아래아한글, 한글과컴퓨터 한글, HWP | 한글
+한컴오피스 한글 Viewer, 한컴오피스 Viewer, 한컴오피스 뷰어, 한컴 뷰어, 한글 뷰어, HWP 뷰어
+Hancom Docs, 한컴독스
+Polaris Office, 폴라리스 오피스
+NAVER MYBOX, 네이버 마이박스, 마이박스
+BaiduNetdisk, 百度网盘
+ALZip, 알집
+Bandizip, 반디집
+Keka, 케카
+The Unarchiver, 언아카이버
+
+# Tools
+AnyDesk, 애니데스크, エニーデスク
+TeamViewer, 팀뷰어, チームビューアー, チームビューワー
+RustDesk, 러스트데스크
+Chrome Remote Desktop, 크롬 원격 데스크톱, 크롬 원격 데스크탑
+Parallels Desktop, Parallels, 패러렐즈 데스크톱, 패러렐즈 데스크탑, 패러렐즈, パラレルスデスクトップ, パラレルス
+VMware Fusion, VM웨어 퓨전, VM웨어, 브이엠웨어
+VirtualBox, Oracle VirtualBox, 버추얼박스, 버츄얼박스, バーチャルボックス
+CleanMyMac, CleanMyMac X, 클린마이맥, クリーンマイマック
+AppCleaner, 앱클리너
+Rectangle, Rectangle Pro | 렉탱글
+Magnet | 마그넷, マグネット
+Bartender | 바텐더, バーテンダー
+BetterTouchTool, 베터터치툴
+Karabiner-Elements, Karabiner, 카라비너
+Logi Options+, Logi Options, 로지 옵션, 로지텍 옵션
+CleanShot X, CleanShot, 클린샷
+NordVPN, 노드VPN, 노드 브이피엔
+CrossOver, 크로스오버
+
+# Games
+Steam, 스팀, スチーム
+Epic Games Launcher, Epic Games, 에픽게임즈 런처, 에픽게임즈, エピックゲームズ
+Battle.net, 배틀넷, バトルネット, 战网
+League of Legends, 리그 오브 레전드, リーグ・オブ・レジェンド, 英雄联盟 | LoL, 롤
+Minecraft, 마인크래프트, マインクラフト, マイクラ, 我的世界 | 마크
+Roblox, 로블록스, ロブロックス
+Roblox Studio, 로블록스 스튜디오, ロブロックススタジオ
+StarCraft, 스타크래프트, スタークラフト | 스타
+StarCraft II, 스타크래프트 2, 스타크래프트 투, 스타2
+Hearthstone, 하스스톤, ハースストーン
+GeForce NOW, 지포스 나우
+BlueStacks, 블루스택, 블루스택스
+
+# Apple's, by the name each has in the desk's languages
+App Store, 앱스토어, アップストア
+System Settings, System Preferences, 시스템 설정, 시스템 환경설정, 맥 설정, システム設定, システム環境設定, 系统设置, 系统偏好设置, Réglages Système, Préférences Système, Systemeinstellungen
+Activity Monitor, 활성 상태 보기, 활동 모니터, 액티비티 모니터, アクティビティモニタ, 活动监视器, Moniteur d’activité, Aktivitätsanzeige | Task Manager, 작업 관리자, タスクマネージャー, 任务管理器
+Calculator, 계산기, 計算機, 電卓, 计算器, Calculette, Taschenrechner | Rechner
+Clock | 시계, 時計, 时钟, Horloge, Uhr
+Contacts | 연락처, 連絡先, 通讯录, Kontakte
+Dictionary | 사전, 辞書, 词典, Dictionnaire, Lexikon
+Find My, 나의 찾기 | 探す, 查找, Localiser, Wo ist
+Font Book, 서체 관리자, 字体册, Livre des polices, Schriftsammlung
+Image Capture, 이미지 캡처, イメージキャプチャ, 图像捕捉, Transfert d’images, Digitale Bilder
+Maps, Apple Maps, 애플 지도, 애플 맵, アップルマップ | 지도, マップ, 地图, Plans, Karten
+Photos | 사진, 写真, 照片, Fotos
+Podcasts | 팟캐스트, ポッドキャスト, 播客
+Preview | 미리보기, プレビュー, 预览, Aperçu, Vorschau
+Reminders, 미리 알림, リマインダー, 提醒事项 | Rappels, Erinnerungen
+Stickies | 스티커, スティッキーズ, 便笺, Notizzettel
+Stocks | 주식, 株価, 股市, Bourse, Aktien
+TextEdit, 텍스트 편집기, 텍스트 에디터, テキストエディット, 文本编辑
+Voice Memos, 음성 메모, ボイスメモ, 语音备忘录, Dictaphone, Sprachmemos
+Weather | 날씨, 天気, 天气, Météo, Wetter
+Books, Apple Books, 애플 북스 | 도서, 책, ブック, 图书, Livres, Bücher
+Home | 홈, ホーム, 家庭, Maison
+Phone | 전화, 電話, 电话, Téléphone, Telefon
+Passwords | 암호, パスワード, 密码, Mots de passe, Passwörter
+Keychain Access, 키체인 접근, 키체인, キーチェーンアクセス, 钥匙串访问, Trousseaux d’accès, Schlüsselbundverwaltung
+Disk Utility, 디스크 유틸리티, ディスクユーティリティ, 磁盘工具, Utilitaire de disque, Festplattendienstprogramm
+Console | 콘솔, コンソール, 控制台, Konsole
+Script Editor, 스크립트 편집기, スクリプトエディタ, 脚本编辑器, Éditeur de script, Skripteditor
+Automator, 오토메이터, 自动操作
+Time Machine, 타임머신, タイムマシン, 时间机器
+Photo Booth, 포토 부스, フォトブース
+Freeform, 프리폼, フリーボード, 无边记
+Mission Control, 미션 컨트롤, 调度中心
+Launchpad, 런치패드, 启动台
+TestFlight, 테스트플라이트
+Chess | 체스, チェス, 国际象棋, Échecs, Schach

@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "a call stands in one of four ways",
+  "instance": {
+    "event": "call.changed",
+    "data": {
+      "call": "call-1",
+      "state": "holding"
+    }
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "forget it all on this computer",
+  "instance": {
+    "id": 51,
+    "method": "friends.turnOff",
+    "params": {
+      "forget": true
+    }
+  }
+}

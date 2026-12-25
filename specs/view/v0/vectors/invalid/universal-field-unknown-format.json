@@ -1,0 +1,19 @@
+{
+  "target": "UniversalView",
+  "description": "ago is not a template format; time, date, relative, number and since are",
+  "instance": {
+    "id": "example.lines",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "fields": [
+      {
+        "value": "{activeAt|ago}"
+      }
+    ]
+  }
+}

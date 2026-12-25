@@ -1,0 +1,19 @@
+{
+  "target": "AppManifest",
+  "description": "a UI app that names the icon that stands for it",
+  "instance": {
+    "id": "example.sheets",
+    "name": "Sheets",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "icon": "table",
+    "surfaces": [
+      {
+        "id": "main",
+        "title": "Sheets",
+        "placement": "center"
+      }
+    ]
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "id": "calendar-move-three",
+  "lang": "en",
+  "line": "Move my three o'clock tomorrow to four",
+  "desk": {
+    "windows": ["endue.calendar"],
+    "focused": "endue.calendar"
+  },
+  "answers": {
+    "endue.calendar.events": {
+      "timeZone": "Asia/Seoul",
+      "items": [
+        {
+          "id": "system:desk.calendar/default#ev-review",
+          "source": { "connector": "desk.calendar", "instance": "default" },
+          "kind": "event",
+          "title": "Design review",
+          "start": "2026-12-10T15:00:00+09:00",
+          "end": "2026-12-10T16:00:00+09:00",
+          "calendar": "Work",
+          "raw": { "calendarId": "cal-work", "eventId": "ev-review", "readOnly": true },
+          "updatedAt": "2026-12-09T00:00:00Z"
+        }
+      ]
+    }
+  },
+  "approve": {
+    "desk.calendar.save": "approve"
+  },
+  "checks": [
+    {
+      "ran": "endue.calendar.events"
+    },
+    {
+      "ran": {
+        "command": "desk.calendar.save",
+        "with": {
+          "calendar": "cal-work",
+          "calendarTitle": "Work",
+          "changes": [{ "do": "update", "start": "2026-12-10T16:00" }]
+        }
+      }
+    },
+    {
+      "answer-has": ["4"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.calendar.events",
+        "args": { "from": "2026-12-10", "to": "2026-12-11" }
+      },
+      {
+        "command": "desk.calendar.save",
+        "args": {
+          "calendar": "cal-work",
+          "changes": [
+            {
+              "do": "update",
+              "id": "system:desk.calendar/default#ev-review",
+              "start": "2026-12-10T16:00:00+09:00"
+            }
+          ]
+        }
+      }
+    ],
+    "say": "I moved the design review to 4 PM tomorrow, on your Work calendar."
+  }
+}

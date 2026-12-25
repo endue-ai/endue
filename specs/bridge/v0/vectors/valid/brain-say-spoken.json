@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a line the person said aloud, whose answer they hear spoken (ADR 0881)",
+  "instance": {
+    "id": 42,
+    "method": "brain.say",
+    "params": {
+      "text": "내일 서울 날씨 어때",
+      "spoken": true,
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

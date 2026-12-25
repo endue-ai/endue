@@ -1,0 +1,257 @@
+/* The frame: sidebar, top bar, banner, content and status bar. Theme tokens only. */
+
+.studio {
+  display: grid;
+  grid-template-columns: var(--ds-side) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+}
+
+/* ── sidebar ───────────────────────────────────────────────────────────── */
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  min-height: 0;
+  padding: var(--desk-space-3) var(--desk-space-2);
+  overflow: auto;
+  border-right: 1px solid var(--ds-line);
+  background: var(--ds-soft);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-1) var(--desk-space-2) var(--desk-space-2);
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--desk-radius-md);
+  /* The app's mark as the desk draws one (.desk-app-mark): a quiet tile, its line in the text's colour. */
+  background: var(--desk-muted);
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+  color: var(--desk-text);
+}
+
+.brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+
+.brand-text b {
+  font-size: var(--desk-text-sm);
+}
+
+.brand-text small {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.desk-btn.engine-card {
+  justify-content: flex-start;
+  gap: var(--desk-space-2);
+  min-height: 48px;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border: 1px solid var(--ds-line);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  text-align: left;
+}
+
+.engine-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.engine-text b {
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.engine-text small {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.side-group {
+  margin: var(--desk-space-3) var(--desk-space-3) var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.desk-btn.side-item {
+  justify-content: flex-start;
+  gap: var(--desk-space-3);
+  min-height: 34px;
+  padding: 0 var(--desk-space-3);
+  border-radius: var(--desk-radius-md);
+  color: color-mix(in srgb, var(--desk-text) 82%, transparent);
+  font-weight: 500;
+}
+
+.desk-btn.side-item .icon {
+  color: var(--desk-text-muted);
+}
+
+.desk-btn.side-item.active {
+  background: var(--ds-select);
+  color: var(--desk-text);
+}
+
+.desk-btn.side-item.active .icon {
+  color: var(--desk-text);
+}
+
+.side-label {
+  flex: 1;
+  text-align: left;
+}
+
+.side-count,
+.side-note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.side-spacer {
+  flex: 1;
+}
+
+.side-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-top: var(--desk-space-2);
+  border-top: 1px solid var(--ds-line);
+}
+
+/* ── main column ───────────────────────────────────────────────────────── */
+/* No wider than the window has room for: a volume's name can be longer than that. */
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(0, 1fr);
+  min-width: 0;
+  min-height: 0;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-4);
+  min-height: 64px;
+  padding: var(--desk-space-2) var(--desk-space-6);
+  border-bottom: 1px solid var(--ds-line);
+  background: var(--desk-background);
+}
+
+/* The page's header row is the desk's: `.desk-header` with its title and line (view-shell.js). */
+.page-title,
+.page-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.search-wrap {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  max-width: 440px;
+  margin-left: auto;
+  color: var(--desk-text-muted);
+}
+
+.search-wrap > kbd {
+  position: absolute;
+  right: 8px;
+}
+
+.desk-field.top-search {
+  width: 100%;
+  padding-inline-end: 34px;
+  border-radius: var(--desk-radius-md);
+  background-color: var(--ds-soft);
+}
+
+.page-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.page-tools:empty {
+  display: none;
+}
+
+.banner {
+  grid-row: 2;
+  margin: var(--desk-space-3) var(--desk-space-6) 0;
+}
+
+.content {
+  grid-row: 3;
+  min-height: 0;
+  container: content / inline-size;
+  overflow: auto;
+  outline: none;
+}
+
+/* ── status bar ────────────────────────────────────────────────────────── */
+.statusbar {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: var(--desk-space-4);
+  min-height: 28px;
+  padding: 0 var(--desk-space-4);
+  overflow: hidden;
+  border-top: 1px solid var(--ds-line);
+  background: var(--ds-soft);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  white-space: nowrap;
+}
+
+.sb-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sb-spacer {
+  flex: 1;
+}
+
+.sb-item .dot {
+  box-shadow: none;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ds-ok);
+}

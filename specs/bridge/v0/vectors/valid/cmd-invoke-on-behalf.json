@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "cmd.invoke made for an agent: a view the agent opened runs its source",
+  "instance": {
+    "id": 34,
+    "method": "cmd.invoke",
+    "params": {
+      "id": "example.mail.latest",
+      "args": {},
+      "scope": {
+        "permission": "cmd:invoke",
+        "ids": ["example.mail.latest"]
+      },
+      "onBehalfOf": "agent:eris"
+    }
+  }
+}

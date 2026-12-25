@@ -1,0 +1,28 @@
+    1     0     1      0 ??       root       Wed Nov 25 09:27:53 2026      0.1  23184 /sbin/launchd
+   88     1    88      0 ??       root       Wed Nov 25 09:27:58 2026      0.2  57120 /usr/libexec/logd
+  402     1   402      0 ??       person     Wed Nov 25 09:28:10 2026      0.0  16160 /usr/libexec/trustd --agent
+  510     1   510      0 ??       person     Sun Nov 29 08:00:02 2026      3.1 412980 /Applications/endue.app/Contents/MacOS/endue-desk
+  601   510   601      0 ??       person     Sun Nov 29 08:40:11 2026      1.2  98304 claude -p --output-format stream-json --verbose --permission-mode plan  Run the tests
+  602   601   601      0 ??       person     Sun Nov 29 08:40:15 2026      0.4  65536 node /Users/person/work/app/node_modules/.bin/test-runner
+  603   602   601      0 ??       person     Sun Nov 29 08:40:16 2026      0.0   2048 /bin/sh -c make check
+  604   603   601      0 ??       person     Sun Nov 29 08:40:16 2026     12.5 180224 make check
+  620   510   620      0 ttys003  person     Sun Nov 29 08:05:00 2026      0.0   4096 -zsh
+  621   620   621      0 ttys003  person     Sun Nov 29 08:06:12 2026      0.1  20480 python3 -m http.server 8000
+  630   510   630      0 ttys004  person     Sun Nov 29 08:10:00 2026      0.0   4096 -zsh
+  631   630   631      0 ttys004  person     Sun Nov 29 08:10:30 2026      2.0 131072 codex
+  632   631   631      0 ttys004  person     Sun Nov 29 08:12:04 2026      0.6  90112 node /Users/person/work/app/scripts/dev-server.js --port 5174
+  700     1   700      0 ??       person     Sun Nov 29 07:58:00 2026      0.5  98304 /System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+  701   700   701      0 ttys000  root       Sun Nov 29 07:58:01 2026      0.0   1024 login -pf person
+  702   701   702      0 ttys000  person     Sun Nov 29 07:58:01 2026      0.0   4096 -zsh
+  703   702   703      0 ttys000  person     Sun Nov 29 08:55:40 2026      0.0   2048 git log --oneline
+  710   700   710      0 ttys001  root       Sun Nov 29 08:20:00 2026      0.0   1024 login -pf person
+  711   710   711      0 ttys001  person     Sun Nov 29 08:20:00 2026      0.0   4096 -zsh
+  712   711   712      0 ttys001  person     Sun Nov 29 08:21:10 2026      1.5 122880 claude
+  713   712   712      0 ttys001  person     Sun Nov 29 08:30:02 2026      0.8  94208 node /Users/person/work/app/scripts/dev-server.js
+  720   700   720      0 ttys002  root       Sun Nov 29 08:22:00 2026      0.0   1024 login -pf person
+  721   720   721      0 ttys002  person     Sun Nov 29 08:22:00 2026      0.0   4096 -zsh
+  722   721   722      0 ttys002  person     Sun Nov 29 08:22:40 2026      1.1 110592 node /usr/local/lib/agents/bin/codex.js
+  730     1   730      0 ??       person     Sun Nov 29 07:59:00 2026      4.0 524288 /Applications/Engine.app/Contents/MacOS/engine-backend
+  800     1   800      0 ??       person     Sun Nov 29 07:59:30 2026      0.3  12288 /usr/local/bin/cache-server --port 6379 --auth-token s3cr3t-cache
+  810     1   810      0 ??       person     Sat Nov 28 21:14:09 2026      0.0  61440 node /Users/person/work/app/scripts/dev-server.js
+  820     1   820      0 ??       person     Sun Nov 29 07:59:31 2026      0.1   8192 /usr/local/bin/sync-agent --daemon

@@ -1,0 +1,10 @@
+{
+  "target": "BridgeEvent",
+  "description": "the person's chat was paired",
+  "instance": {
+    "event": "messenger.changed",
+    "data": {
+      "paired": true
+    }
+  }
+}

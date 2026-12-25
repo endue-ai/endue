@@ -1,0 +1,47 @@
+[package]
+name = "desk-boot"
+description = "The desk's composition root apart from any shell: the core, its files, grants, apps and services."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-brain.workspace = true
+desk-brain-endue.workspace = true
+desk-brain-local.workspace = true
+desk-bridge.workspace = true
+desk-call = { path = "../desk-call" }
+desk-core.workspace = true
+desk-crash.workspace = true
+desk-env.workspace = true
+desk-friends = { path = "../desk-friends" }
+desk-ipc = { path = "../desk-ipc" }
+desk-mcp-client = { path = "../desk-mcp-client" }
+desk-meaning = { path = "../desk-meaning" }
+desk-messenger = { path = "../desk-messenger" }
+desk-phone = { path = "../desk-phone" }
+desk-platform = { path = "../desk-platform" }
+desk-speaker = { path = "../desk-speaker", features = ["core"] }
+desk-turn = { path = "../desk-turn", features = ["core"] }
+desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "app-sound", "speech", "system", "clipboard", "contacts", "hands", "shortcuts", "scripting", "attention", "stdio", "net"] }
+desk-trace.workspace = true
+desk-update.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The official apps' tests (tests/official_source.rs) share desk-core's helpers, which sign with
+# keys made at test time; nothing key-like is committed.
+base64.workspace = true
+minisign = "0.10"
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

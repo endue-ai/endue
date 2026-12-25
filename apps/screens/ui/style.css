@@ -1,0 +1,132 @@
+/* Every colour, font, size and radius is a --desk-* token: /_desk/tokens.css declares the defaults and
+   the desk applies the theme in force over them. The remote screen is noVNC's canvas, drawn as the
+   other computer sends it. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+.desk-header {
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.state {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* View only and Fit, when on: the chosen surface, as any selection. */
+.desk-header-actions [aria-pressed="true"] {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+
+.home {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(220px, 1fr) minmax(260px, 360px);
+  align-content: start;
+  gap: var(--desk-space-4);
+  min-height: 0;
+  padding: var(--desk-space-4);
+  overflow: auto;
+}
+
+.home h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.computers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.computer {
+  padding: var(--desk-space-1) 0;
+}
+
+.computer-open {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.computer-name,
+.computer-address {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.computer-name {
+  font-weight: 600;
+}
+
+.computer-address {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.add {
+  display: grid;
+  gap: var(--desk-space-3);
+}
+
+.add .desk-field-error {
+  margin-top: calc(-1 * var(--desk-space-2));
+}
+
+/* A name, and the few digits of a port. */
+.add .desk-form-row {
+  --desk-form-columns: minmax(0, 1fr) 11ch;
+}
+
+.hint {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* noVNC puts its own element in here and sizes the canvas to fit it (or scrolls at 1:1). */
+.screen {
+  flex: 1;
+  min-height: 0;
+  background: var(--desk-background);
+}
+
+/* A key's fingerprint is a value: the mono face, at the size of the text around it. */
+.fingerprint {
+  font-family: var(--desk-font-mono);
+  word-break: break-all;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 560px) {
+  .home {
+    grid-template-columns: 1fr;
+  }
+}

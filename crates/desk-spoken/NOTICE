@@ -1,0 +1,9 @@
+desk-spoken knows some hundred towns of the world by their names (src/towns/*.txt), so that a line that
+asks for the weather in one needs nobody asked where that is (ADR 1002).
+
+Where each town is and its time zone are from GeoNames (https://www.geonames.org), which puts its data
+under the Creative Commons Attribution 4.0 International License
+(https://creativecommons.org/licenses/by/4.0/). Of that data the tables hold a choice of towns, with the
+coordinates rounded to two decimals. The names in the desk's languages, and which town is a part of which,
+were written for endue. GeoNames provides its data as it is, without warranty, and endorses neither endue
+nor this use of it.

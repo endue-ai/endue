@@ -1,0 +1,70 @@
+# A made-up person's memory in German, and what they say later in other words (see ko.tsv).
+fact	allergy	Ist gegen Erdnüsse allergisch
+fact	spicy	Verträgt kein scharfes Essen
+fact	coffee-time	Kein Kaffee nach 14 Uhr
+fact	lactose	Verträgt keine Milch, nimmt Hafermilch
+fact	running	Läuft am Wochenende, wegen des Knies höchstens 5 km
+fact	back	Hat einen Bandscheibenvorfall und soll nicht lange sitzen
+fact	wife	Seine Frau heißt Anna, sie hat am 14. September Geburtstag
+fact	daughter	Tochter Mia geht in die zweite Klasse
+fact	mother	Seine Mutter wohnt in Bremen und mag Blumen
+fact	dog	Der Hund ist ein Pudel und heißt Keks
+fact	vegetarian-friend	Sein Freund Jonas isst kein Fleisch
+fact	son	Die Kita schließt um halb fünf
+fact	seat	Im Flugzeug immer am Gang
+fact	lodging	Nimmt lieber Airbnb als ein Hotel
+fact	passport	Der Reisepass läuft im Juni 2028 ab
+fact	recycling	Der Müll kommt am Dienstagabend raus
+fact	report	Will zuerst eine Seite Zusammenfassung, dann Tabellen
+fact	remote-day	Freitags Homeoffice
+fact	short-meetings	Besprechungen höchstens 30 Minuten
+fact	keynote	Macht Präsentationen in Keynote
+fact	signature	Unterschreibt Mails mit „Viele Grüße, Lukas“
+fact	legal	Verträge gehen zuerst an Frau Weber in der Rechtsabteilung
+fact	pnpm	Prefers pnpm over npm
+fact	indent	Zwei Leerzeichen zum Einrücken
+fact	deploy-day	Ausgeliefert wird nur donnerstags am Nachmittag
+fact	screenshots	Bildschirmfotos kommen in „Bilder“, nicht auf den Schreibtisch
+fact	dark	Mag den Bildschirm immer dunkel
+fact	large-text	Mag große Schrift
+fact	quiet-meetings	Mitteilungen während Besprechungen ausschalten
+fact	browser	Surft mit Arc, nicht mit Chrome
+fact	focus-music	Zum Konzentrieren Jazz ohne Gesang
+fact	passwords	Passwörter liegen in 1Password
+fact	battery	Lädt den Laptop nur bis 80 %
+fact	night-quiet	Nach 23 Uhr keine Töne
+fact	brief	Kurze Antworten, das Ergebnis zuerst
+fact	baseball	Ist Fan von Werder Bremen
+fact	guitar	Lernt Gitarre, kann G, C und D
+fact	company-card	Die Firmenkarte ist nur für Essen
+fact	shoe-size	Schuhgröße 42
+fact	dentist	Alle sechs Monate zum Zahnarzt, das nächste Mal im Februar
+line	such mir was zum Mittagessen	allergy spicy
+line	füg eine Abhängigkeit hinzu	pnpm
+line	bestell mir einen Latte	lactose coffee-time
+line	es ist vier, ich brauche Koffein	coffee-time
+line	mach mir einen Trainingsplan	running back
+line	welchen Stuhl soll ich kaufen?	back
+line	was schenke ich meiner Frau?	wife
+line	worüber würde sich Mama freuen?	mother
+line	in welcher Klasse ist unsere Kleine?	daughter
+line	Jonas kommt zum Essen, geht Steak?	vegetarian-friend
+line	wann hole ich den Kleinen ab?	son
+line	buch mir einen Flug nach Rom	seat
+line	wo übernachten wir in Lissabon?	lodging
+line	mach ein paar Folien	keynote
+line	wer prüft eine Geheimhaltungsvereinbarung?	legal
+line	können wir heute veröffentlichen?	deploy-day
+line	wo ist mein Screenshot hin?	screenshots
+line	das ist zu hell	dark
+line	ich kann das kaum lesen	large-text
+line	ich gehe gleich in einen Anruf	quiet-meetings
+line	spiel was, während ich arbeite	focus-music
+line	wo sind meine Zugangsdaten?	passwords
+line	du redest zu viel	brief
+line	wer hat gestern gewonnen?	baseball
+line	mein Zahn tut weh, wann ist mein Termin?	dentist
+line	such mir neue Turnschuhe	shoe-size running
+none	wie viel Gramm hat ein Pfund?
+none	welcher Berg ist der höchste?
+none	drück Enter

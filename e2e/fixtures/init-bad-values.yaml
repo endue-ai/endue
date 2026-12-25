@@ -1,0 +1,27 @@
+# e2e fixture for the settings spec: init-no-first-run.yaml with two values that fail their settings
+# (ADR 0080). purple is not one of desk.theme.scheme's choices and "yes" is not a boolean: the desk
+# starts anyway, with each setting's default, and names both lines.
+version: 0
+
+profile: default
+
+apps:
+  disabled: [endue.onboarding]
+
+settings:
+  desk.theme.scheme: purple
+  desk.notify.dnd: "yes"
+  # The specs read English, whatever the machine's language.
+  desk.language: en
+  # The specs press the rail, the bell and the profile chip: each thing in one place (ADR 0816).
+  # The default keeps five places and Eris holds the rest (ADR 0841).
+  desk.shell.edges: one
+  # Eris's feed and briefing ask for the calendar, the mail and the weather once the desk is clear
+  # (ADR 0625, ADR 0626): off, so that no question comes over what a spec presses.
+  desk.eris.feed.calendar: false
+  desk.eris.feed.mail: false
+  desk.eris.briefing.morning: false
+  desk.eris.briefing.evening: false
+
+sync:
+  enabled: false

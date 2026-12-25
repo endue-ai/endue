@@ -1,0 +1,14 @@
+{
+  "target": "BridgeEvent",
+  "description": "only the core's delivery can mark an install as an official app the person asked for in their own words",
+  "instance": {
+    "event": "cmd.invoked",
+    "data": {
+      "invocationId": "i3",
+      "id": "desk.market.install",
+      "args": { "kind": "app", "id": "endue.docker" },
+      "caller": "agent:eris",
+      "officialAsked": true
+    }
+  }
+}

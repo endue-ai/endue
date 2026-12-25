@@ -1,0 +1,24 @@
+{
+  "target": "ComputerPermissionsStatusResult",
+  "description": "the one window is closed",
+  "instance": {
+    "accessibility": true,
+    "screenRecording": true,
+    "stopped": false,
+    "only": {
+      "id": 7,
+      "pid": 412,
+      "app": "Safari",
+      "bundleId": "com.apple.Safari",
+      "title": "메일",
+      "bounds": {
+        "x": 0.0,
+        "y": 25.0,
+        "width": 900.0,
+        "height": 700.0
+      },
+      "layer": 0,
+      "onScreen": false
+    }
+  }
+}

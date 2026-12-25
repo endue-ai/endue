@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Archives</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "@endue-ai/app-sdk": "/_desk/app-sdk.js",
+          "@endue-ai/ui": "/_desk/ui.js",
+          "@endue-ai/formats/": "/endue.formats/lib/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./small.css" />
+    <link rel="stylesheet" href="./empty.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="title desk-header-text">
+        <h1 id="archive-name" class="desk-header-title">No archive open</h1>
+        <p id="archive-about" class="desk-header-desc"></p>
+        <nav id="levels" data-label="levels.label" hidden></nav>
+      </div>
+      <div class="actions desk-header-actions">
+        <input id="filter" class="desk-field" type="search" data-example="filter.label" data-label="filter.label" />
+        <button id="up" class="desk-btn desk-btn-quiet" type="button" data-t="up" hidden></button>
+        <button id="extract-selected" class="desk-btn" type="button" data-t="extract.selected"></button>
+        <button id="extract-all" class="desk-btn" type="button" data-t="extract.all"></button>
+      </div>
+    </header>
+    <section id="about" data-label="details.label" tabindex="0">
+      <div id="note" hidden></div>
+      <dl id="details" hidden></dl>
+    </section>
+    <main id="browser" hidden>
+      <div id="listing">
+        <div class="columns" role="row">
+          <span role="columnheader" aria-sort="ascending" class="name"><button type="button" data-sort="name" class="desk-btn desk-btn-quiet" data-t="column.name"></button></span>
+          <span role="columnheader" aria-sort="none" class="size"><button type="button" data-sort="size" class="desk-btn desk-btn-quiet" data-t="column.size"></button></span>
+          <span role="columnheader" class="packed" data-t="column.packed"></span>
+          <span role="columnheader" aria-sort="none" class="date"><button type="button" data-sort="date" class="desk-btn desk-btn-quiet" data-t="column.date"></button></span>
+          <span role="columnheader" class="method" data-t="column.method"></span>
+        </div>
+        <div id="tree" class="desk-tree is-dense" role="tree" tabindex="0" data-label="tree.label" aria-describedby="summary"></div>
+        <p id="summary"></p>
+      </div>
+      <section id="preview" data-label="preview.label" hidden></section>
+    </main>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
+    </div>
+    <footer>
+      <desk-progress id="progress" hidden></desk-progress>
+      <div id="status" class="desk-status-line is-inline" role="status"></div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

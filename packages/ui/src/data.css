@@ -1,0 +1,243 @@
+/*
+ * @endue-ai/ui data (ADR 0943): the numbers and rows of a page a person works in. A few numbers over
+ * it, a table that is read, sorted and picked from, the small marks beside a name, and what a program
+ * reads or wrote. A page that is read at a glance uses the answer parts instead
+ * (docs/design/answers.md). The build joins this sheet to base.css after nav.css (sheets.ts), and the
+ * shell imports it too.
+ */
+
+/* A few numbers over a page (`<dl>`), each its name, its value with a small unit, and a line on how it
+   changed. That line stays muted unless the page knows the change is good or bad: more is not always
+   better, so an arrow alone has no colour. */
+.desk-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: var(--desk-space-4);
+  margin: 0;
+}
+.desk-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.desk-stat-label {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.desk-stat-value {
+  margin: 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.desk-stat-value small {
+  margin-inline-start: 2px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.desk-stat-delta {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.desk-stat-delta[data-tone="success"] {
+  color: var(--desk-success-text);
+}
+.desk-stat-delta[data-tone="warning"] {
+  color: var(--desk-warning-text);
+}
+.desk-stat-delta[data-tone="danger"] {
+  color: var(--desk-danger-text);
+}
+
+/* A table on its own surface: it scrolls inside, both ways, its header in sight. The row under the
+   mouse and the chosen one (aria-selected="true") take a row's surface. */
+.desk-table-wrap {
+  max-width: 100%;
+  overflow: auto;
+  border: 1px solid var(--desk-card-border);
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-card);
+}
+.desk-table-wrap .desk-table thead th {
+  position: sticky;
+  top: 0;
+  background: linear-gradient(var(--desk-table-header-bg), var(--desk-table-header-bg)),
+    var(--desk-card);
+  font-size: var(--desk-text-xs);
+  white-space: nowrap;
+}
+.desk-table-wrap .desk-table tbody tr:last-child > * {
+  border-bottom: 0;
+}
+.desk-table-wrap .desk-table tbody tr:hover,
+.desk-table tbody tr[aria-selected="true"] {
+  background: var(--desk-row-active-bg);
+  color: var(--desk-row-active-fg);
+}
+.desk-table tbody tr[aria-selected="true"] {
+  box-shadow: var(--desk-row-active-shadow);
+}
+
+/* A column of numbers, its name too: at the end of its cells, digits one under another. */
+.desk-table :is(.is-num, [data-number]) {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* type: dense: more rows than read at once */
+.desk-table.is-dense {
+  font-size: var(--desk-text-xs);
+}
+.desk-table.is-dense td {
+  padding-block: var(--desk-space-1);
+}
+
+/* A column the person can sort by: its name is a button, and `aria-sort` on the `<th>` says which way. */
+.desk-table th .desk-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: 0;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.desk-table th .desk-sort:hover,
+.desk-table th[aria-sort]:not([aria-sort="none"]) .desk-sort {
+  color: var(--desk-text);
+}
+
+/* type: label: how many, beside a name: one number in a round, 99+ at most. It is drawn over
+   whatever it stands on, so it shows on a chosen row too. */
+.desk-count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: var(--desk-radius-full);
+  background: color-mix(in srgb, var(--desk-text) 12%, transparent);
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.desk-count[data-tone="danger"] {
+  background: var(--desk-danger);
+  color: var(--desk-danger-foreground);
+}
+.desk-count[data-tone="attention"] {
+  background: var(--desk-status-attention-soft);
+  color: var(--desk-status-attention-text);
+}
+
+/* A badge that says a state, after the words it belongs to. Only a warning, a failure and what waits
+   for the person colour its surface; good news and a note colour the word. */
+.desk-badge[data-tone] {
+  border-color: var(--desk-border);
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+.desk-badge[data-tone="success"] {
+  color: var(--desk-success-text);
+}
+.desk-badge[data-tone="info"] {
+  color: var(--desk-info-text);
+}
+.desk-badge[data-tone="warning"] {
+  border-color: transparent;
+  background: var(--desk-warning-soft);
+  color: var(--desk-warning-text);
+}
+.desk-badge[data-tone="danger"] {
+  border-color: transparent;
+  background: var(--desk-danger-soft);
+  color: var(--desk-danger-text);
+}
+.desk-badge[data-tone="attention"] {
+  border-color: transparent;
+  background: var(--desk-status-attention-soft);
+  color: var(--desk-status-attention-text);
+}
+
+/* type: dense: code, a command, what a program wrote. In a `<pre>`, as it was written: a long line
+   scrolls, and one that is read rather than copied wraps (`is-wrap`), as a log's does. The colours of its
+   words are the code tokens. */
+.desk-code {
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: auto;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-code-surface);
+  color: var(--desk-text);
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+  line-height: 1.6;
+  tab-size: 2;
+  white-space: pre;
+  user-select: text;
+}
+.desk-code.is-wrap,
+.desk-code.is-wrap > pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+/* With nothing in it, it is not there. */
+.desk-code:empty {
+  display: none;
+}
+.desk-code:focus-visible,
+.desk-code > pre:focus-visible {
+  outline-offset: -2px;
+}
+/* With its name over it and what can be done with it at the end, it is a `<figure>` around the two. A
+   file's name or a language is a `<code>`, other words a `<span>`. */
+figure.desk-code {
+  padding: 0;
+  overflow: hidden;
+}
+.desk-code > pre {
+  box-sizing: border-box;
+  min-height: calc(1lh + 2 * var(--desk-space-2));
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: auto;
+}
+.desk-code-head {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-height: var(--desk-control-sm);
+  padding: 2px 2px 2px var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-sans);
+  white-space: nowrap;
+}
+.desk-code-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text);
+  text-overflow: ellipsis;
+}

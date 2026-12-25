@@ -1,0 +1,5 @@
+{
+  "target": "AgentThemeDoc",
+  "description": "a preset accent kept; no wallpaper",
+  "instance": { "v": 1, "accent": "#7fb3d5", "wallpaper": null }
+}

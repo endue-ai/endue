@@ -1,0 +1,5 @@
+{
+  "target": "ConversationPatch",
+  "description": "a level endue AI does not know",
+  "instance": { "approval_level": "secretary" }
+}

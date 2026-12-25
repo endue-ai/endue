@@ -1,0 +1,19 @@
+{
+  "target": "MemoryLesson",
+  "description": "a phrase the person named for two lines",
+  "instance": {
+    "id": "les_01jc8x7p2q8s",
+    "what": "phrase",
+    "key": "회의 준비",
+    "value": "",
+    "lang": "ko",
+    "by": "person",
+    "device": "dev_4k2m9x7p1qzt",
+    "at": "2026-12-05T06:00:00Z",
+    "updated": "2026-12-05T06:00:00Z",
+    "clock": 3,
+    "scope": "portable",
+    "trust": 60,
+    "steps": ["왼쪽 절반", "방해 금지 켜"]
+  }
+}

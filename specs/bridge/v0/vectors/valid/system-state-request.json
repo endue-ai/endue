@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "read sound, appearance and power",
+  "instance": {
+    "id": 1,
+    "method": "system.state",
+    "params": {
+      "scope": { "permission": "system:read" }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "target": "AppManifest",
+  "description": "a design-system app must carry its designSystem block",
+  "instance": { "id": "example.empty", "version": "0.1.0", "kind": "design-system" }
+}

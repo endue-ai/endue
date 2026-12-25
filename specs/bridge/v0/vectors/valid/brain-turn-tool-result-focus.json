@@ -1,0 +1,22 @@
+{
+  "target": "BridgeEvent",
+  "description": "a command answered, with where it wrote in its provider's window and one line of it",
+  "instance": {
+    "event": "brain.turn",
+    "data": {
+      "turnId": "t1",
+      "kind": "tool-result",
+      "tool": {
+        "callId": "call3",
+        "command": "endue.docs.append",
+        "provider": "endue.docs",
+        "title": "Add to a document",
+        "ok": true,
+        "focus": {
+          "regions": [{ "x": 22.5, "y": 183.5, "width": 343.5, "height": 22.5, "kind": "write" }]
+        },
+        "gist": "1. November numbers"
+      }
+    }
+  }
+}

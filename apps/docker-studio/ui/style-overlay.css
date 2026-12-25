@@ -1,0 +1,77 @@
+/* Menus, and where the design system's toasts stand here. Theme tokens only. */
+
+.layer {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+}
+
+.layer > * {
+  pointer-events: auto;
+}
+
+@keyframes ds-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ds-rise {
+  from {
+    transform: translateY(8px) scale(0.985);
+    opacity: 0;
+  }
+}
+
+.menu-catcher {
+  position: fixed;
+  inset: 0;
+}
+
+.menu {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  min-width: 210px;
+  max-width: 320px;
+  animation: ds-fade var(--desk-motion-fast) ease-out;
+}
+
+.desk-btn.menu-item {
+  justify-content: flex-start;
+  gap: var(--desk-space-2);
+  min-height: 30px;
+  padding: 0 var(--desk-space-2);
+  border-radius: var(--desk-radius-sm);
+  font-weight: 400;
+}
+
+.desk-btn.menu-item .icon {
+  color: var(--desk-text-muted);
+}
+
+.desk-btn.menu-item.danger,
+.desk-btn.menu-item.danger .icon {
+  color: var(--desk-danger-text);
+}
+
+.menu-gap {
+  width: 16px;
+}
+
+.menu-label {
+  flex: 1;
+  text-align: left;
+}
+
+.menu-sep {
+  height: 1px;
+  margin: var(--desk-space-1) 0;
+  background: var(--ds-line);
+}
+
+/* Over the status line at the window's foot. */
+.desk-toasts {
+  bottom: 44px;
+}

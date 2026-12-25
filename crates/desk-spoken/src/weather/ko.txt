@@ -1,0 +1,31 @@
+# How people ask for the weather in Korean (weather.rs, ADR 1002): `what | words`. `(a|b)` is either and
+# `(a|)` may be left out; spaces, case, punctuation and accents do not matter. A line is one only if it is
+# made of these and of at most one town from end to end, so a word that asks for more is not here: "우산",
+# "추워", "아침", "어제", "다음 주", "매일". `weather` is what it is about, a day is told by the word the
+# weather's command takes, `degrees` is the weather's where a day or a town says so, `ask` stands anywhere and
+# says nothing more, `and` too, and a line that only goes on from an answer about the weather may have it
+# ("그럼 내일은 어때?"). `after` stands behind a day, a town or the weather, and `ahead of a town` or `ahead
+# of a day` where one follows.
+weather | 날씨, (일기|기상|날씨|) 예보, (날씨|기상) (정보|상황|소식|상태), 기온
+weather | (밖|바깥)(에|은|의|) (온도|몇 도야|몇 도예요|몇 도인가요|몇 도인지|몇 도니|몇 도지|몇 도)
+degrees | 온도, 몇 도(야|예요|에요|인가요|인지|인가|니|냐|지|나 돼|쯤 돼|)
+today | 오늘(하루|), 지금, 현재, 금일
+tomorrow | 내일(하루|), 낼, 명일
+after-tomorrow | 모레, 내일모레, 낼모레, 이틀 (뒤|후)
+week | (이번|요번) (한|) 주, 금주, 주간, (앞으로|향후|이번|요번|) (일주일|한 주), (앞으로|향후) (7일|칠일), (7일|칠일) (간|동안|치)
+weekend | (이번|요번|이번 주|요번 주|다가오는|오는|) (주말|토일|토요일 일요일|토요일이랑 일요일|토요일하고 일요일|토요일과 일요일)
+monday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 월(요일|욜)
+tuesday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 화(요일|욜)
+wednesday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 수(요일|욜)
+thursday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 목(요일|욜)
+friday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 금(요일|욜)
+saturday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 토(요일|욜)
+sunday | (이번|요번|이번 주|요번 주|다가오는|오는|돌아오는|) 일(요일|욜)
+here | 여기, 이곳, (이|우리) (동네|지역), 우리 집, 이 근처, (현재|지금|내|제|우리) 위치, (내가|제가|우리가|) (지금|) 있는 곳
+ask | 확인, 브리핑, (알려|말해|말씀해|얘기해|이야기해|보여|확인해|체크해|읽어|들려|가르쳐|브리핑해|요약해|설명해) (줘|줘요|줄래|줄래요|주세요|줄 수 있어|줄 수 있을까|주겠니|)
+and | (어때|어떄|어떤가|어떤지|어떤데|어떨까|어떨지|어떨 것 같아|어떨 거 같아|어떻게 돼|어떻게 되니|어떻게 되나|어떻게 되지|어떻게 될까|어떻게 되는지) (요|)
+and | 어떠니, 어떻니, 어떠냐, 어떻습니까, 어떻게 됩니까, 그럼, 그러면, 그리고, 근데, 혹시, 에리스, 엘리스
+ask | (궁금해|궁금한데|알고 싶어|알 수 있을까|알 수 있어) (요|), 궁금합니다, 뭐야, 뭐니, 뭔가요, 무엇인가요
+ask | 밖(에|은|), 바깥(에|은|), 좀, 다시, 한번, 간단히, 간단하게, 짧게, 자세히, 대해(서|), 전체
+after | 은(요|), 는(요|), 이, 가, 을, 를, 의, 에, 에서, 에(서|)는(요|), 엔, 도(요|), 요, 이요, (쪽|지역|근처) (은|는|의|에|도|), 동안(의|은|에|), 간, 치
+ahead of a town | 경기(도|), 강원(도|특별자치도|), 충북, 충남, 충청(북|남)도, 전북(특별자치도|), 전남, 전라(북|남)도, 경북, 경남, 경상(북|남)도

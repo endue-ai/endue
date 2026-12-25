@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "at least one",
+  "instance": {
+    "id": 4,
+    "method": "computer.apps.installed",
+    "params": {
+      "limit": 0,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

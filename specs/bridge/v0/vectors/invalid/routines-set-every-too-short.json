@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "a routine runs at most every five minutes",
+  "instance": {
+    "id": 5,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "busy",
+        "name": "Busy",
+        "when": { "every": 1 },
+        "line": "Check.",
+        "allow": [],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true
+      }
+    }
+  }
+}

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>E2E Hello</title>
+    <!-- endue serves the SDK at /_desk/app-sdk.js; the import map lets apps import it by name. -->
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <h1>E2E Hello</h1>
+    <p data-testid="revision"></p>
+    <p data-testid="bridge">bridge: waiting</p>
+    <p>
+      <button type="button">Count</button>
+      <span data-testid="count">0</span>
+    </p>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

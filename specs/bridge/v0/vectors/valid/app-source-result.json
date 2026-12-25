@@ -1,0 +1,38 @@
+{
+  "target": "AppSourceResult",
+  "description": "the third version of an app, with the two before it kept",
+  "instance": {
+    "app": "local.todo-list",
+    "version": "0.1.2",
+    "manifest": {
+      "id": "local.todo-list",
+      "name": "Todo list",
+      "version": "0.1.2",
+      "kind": "ui",
+      "entry": "index.html",
+      "icon": "tasks",
+      "surfaces": [
+        {
+          "id": "main",
+          "title": "Todo list",
+          "placement": "center",
+          "window": {
+            "size": {
+              "width": 480,
+              "height": 560
+            },
+            "opens": "canvas"
+          }
+        }
+      ]
+    },
+    "files": [
+      {
+        "path": "index.html",
+        "text": "<!doctype html>\n<main><h1>Todo list</h1><ul><li>Milk</li></ul></main>\n"
+      }
+    ],
+    "versions": ["0.1.1", "0.1.0"],
+    "digest": "5f0c9e1b2a7d4c3e8f6a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "target": "ToolResultRequest",
+  "description": "the person gave the conversation a folder while the turn ran: its tools from here on",
+  "instance": {
+    "leaseId": "l1",
+    "callId": "c1",
+    "output": "Working in ~/Project/desk.",
+    "tools": [
+      {
+        "name": "desk_work_read",
+        "description": "Read a file.",
+        "schema": {
+          "type": "object"
+        }
+      }
+    ],
+    "work": {
+      "folder": "~/Project/desk",
+      "access": "read",
+      "confined": false
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "target": "SystemActResult",
+  "description": "where the recording went",
+  "instance": {
+    "done": true,
+    "file": "/Users/mira/Movies/endue-2026-12-22T01-20-00.mov"
+  }
+}

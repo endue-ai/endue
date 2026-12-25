@@ -1,0 +1,29 @@
+{
+  "sweep.commandMode": "Sélection par zone : choisir l’effet de Cmd+glisser",
+  "sweep.commandSelection": "Sélection par zone : les fenêtres sélectionnées",
+  "sweep.commandSelect": "Sélection par zone : sélectionner des fenêtres",
+  "sweep.commandClear": "Sélection par zone : tout désélectionner",
+  "sweep.commandSnapshot": "Sélection par zone : capture pour Eris",
+  "sweep.bar": "Sélection par zone",
+  "sweep.modes": "Mode de la sélection par zone",
+  "sweep.pan": "Déplacer",
+  "sweep.arrange": "Disposer",
+  "sweep.ask": "Demander à Eris",
+  "sweep.select": "Sélectionner",
+  "sweep.selected": "Sélection : {count}",
+  "sweep.putAway": "Ranger",
+  "sweep.close": "Fermer",
+  "sweep.clear": "Tout désélectionner",
+  "sweep.snapshot": "Capture",
+  "sweep.nothingThere": "Aucune fenêtre à disposer dans cette zone.",
+  "sweep.windows": {
+    "one": "{count} fenêtre",
+    "many": "{count} fenêtres",
+    "other": "{count} fenêtres"
+  },
+  "sweep.snapshotOf": {
+    "one": "Capture · {count} fenêtre",
+    "many": "Capture · {count} fenêtres",
+    "other": "Capture · {count} fenêtres"
+  }
+}

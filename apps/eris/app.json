@@ -1,0 +1,58 @@
+{
+  "id": "endue.eris",
+  "name": "Eris",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "description": "Eris, the secretary: her status poses, the conversation she goes on in, every conversation the core keeps to search, continue, export or delete, and the soul text and orb other apps reuse.",
+  "icon": "sparkle",
+  "permissions": [
+    { "permission": "brain:converse" },
+    { "permission": "cmd:invoke", "ids": ["desk.files.attach", "desk.settings.open"] },
+    { "permission": "fs:read", "paths": ["${home}/**"] },
+    { "permission": "fs:read", "paths": ["/**"] },
+    { "permission": "fs:write", "paths": ["/**"] }
+  ],
+  "surfaces": [{ "id": "main", "title": "Eris", "titleMessage": "title", "placement": "right" }],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.eris.conversations",
+        "title": "Conversations with Eris",
+        "titleMessage": "command.conversations",
+        "keywords": ["history", "chat", "eris"],
+        "description": "Open the conversations Eris keeps, at one when `conversation` names it: its id, or current for the one she goes on in.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "conversation": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A conversation's id, or current"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ],
+    "settings": {
+      "endue.eris.conversations.keep-days": {
+        "kind": "integer",
+        "default": 0,
+        "minimum": 0,
+        "description": "How many days conversations with Eris are kept after they last changed. 0 keeps them until you delete them. The Eris app deletes older ones when it lists them."
+      },
+      "endue.eris.shortcut": {
+        "kind": "string",
+        "default": "Alt+Enter",
+        "description": "The shortcut that talks to Eris from any app (Option+Enter on macOS): on her island at the top of the screen while it shows, or else by bringing endue forward and opening the talk line. With endue in front, it toggles the talk line. DESK_ERIS_SHORTCUT overrides it. Talk to Eris in the tray works with any shortcut."
+      },
+      "endue.eris.stop-all-shortcut": {
+        "kind": "string",
+        "default": "Control+Alt+Escape",
+        "description": "The shortcut that stops everything that acts for you, from any app: Eris's answer, her delegated tasks, routines, the agent runs she started and control of the computer (Control+Option+Escape on macOS). New routine starts wait until you say \"resume\" or choose Resume everything."
+      }
+    }
+  }
+}

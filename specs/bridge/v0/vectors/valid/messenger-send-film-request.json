@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "the replay of what she did, as a video",
+  "instance": {
+    "id": 31,
+    "method": "messenger.send",
+    "params": {
+      "text": "한 일 다시보기 · 12초",
+      "film": {
+        "turnId": "turn-7"
+      }
+    }
+  }
+}

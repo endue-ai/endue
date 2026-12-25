@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.install pinned to the bundle the person reviewed",
+  "instance": {
+    "id": 75,
+    "method": "app.install",
+    "params": {
+      "id": "acme.tracker",
+      "market": "https://apps.market.test/index.json",
+      "accept": [{ "permission": "net:fetch", "hosts": ["api.acme.test"] }],
+      "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

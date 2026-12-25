@@ -1,0 +1,22 @@
+{
+  "target": "TurnRequest",
+  "description": "the work says what the tools may do",
+  "instance": {
+    "leaseId": "l1",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "why does the build fail?"
+        }
+      ]
+    },
+    "context": {
+      "work": {
+        "folder": "~/Project/desk",
+        "confined": true
+      }
+    }
+  }
+}

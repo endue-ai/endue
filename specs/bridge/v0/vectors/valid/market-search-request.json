@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "find apps that can find a meeting hour, said in Korean",
+  "instance": {
+    "id": 163,
+    "method": "market.search",
+    "params": {
+      "query": "회의 시간 찾기",
+      "kind": "app",
+      "language": "ko",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

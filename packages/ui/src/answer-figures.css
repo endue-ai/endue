@@ -1,0 +1,197 @@
+/*
+ * @endue-ai/ui answer figures (ADR 0895): a chart with its foot, a table read as an answer, and a
+ * day's spans on one track. The chart itself is `<desk-universal-view>`: `highlight` lights the x
+ * the page is about. The build joins this sheet to base.css after answer.css (sheets.ts).
+ */
+
+/* A figure: a chart, under it where its numbers are from (`.desk-source`), and at its end the
+   button that shows them as a table, beside the names under the plot while it has no source. */
+.desk-figure {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  margin: 0;
+}
+.desk-figure > desk-universal-view {
+  display: block;
+}
+.desk-figure > desk-universal-view[hidden] {
+  display: none;
+}
+.desk-figure-foot {
+  display: flex;
+  align-items: center;
+  min-height: var(--desk-space-5);
+}
+.desk-figure-foot:has(.desk-source:empty) {
+  min-height: 0;
+}
+.desk-source {
+  min-width: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.desk-figure-foot .desk-source {
+  padding-inline-end: var(--desk-space-8);
+}
+.desk-figure .desk-figure-switch {
+  position: absolute;
+  right: calc(-1 * var(--desk-space-1));
+  bottom: calc(-1 * var(--desk-space-1));
+  width: var(--desk-control-xs);
+  height: var(--desk-control-xs);
+}
+.desk-figure .desk-figure-switch[aria-pressed="true"] {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+.desk-figure[data-chart="sparkline"]:has(.desk-source:empty) > desk-universal-view {
+  padding-inline-end: var(--desk-space-8);
+}
+
+/* A table read as an answer: rows on hairlines with room, the first column their names, a column of
+   numbers (`data-number`) at the end of its cells, its name with it. It scrolls sideways alone. */
+.desk-answer-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.desk-answer-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+}
+.desk-answer-table :is(th, td) {
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-table-row-border);
+  text-align: start;
+  vertical-align: baseline;
+}
+.desk-answer-table :is(th, td):first-child {
+  padding-inline-start: 0;
+}
+.desk-answer-table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+.desk-answer-table td:first-child {
+  font-weight: 500;
+}
+.desk-answer-table :is(th, td)[data-number] {
+  text-align: end;
+  white-space: nowrap;
+}
+.desk-answer-table th {
+  background: var(--desk-table-header-bg);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+}
+.desk-answer-table tbody tr:nth-child(even) {
+  background: var(--desk-table-stripe-bg);
+}
+.desk-answer-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+/* A chart's values as a table scroll within the chart's height, so its button stays in reach; the
+   last row in sight is cut, which says there are more, and the names stay over it, on the surface
+   the answer stands on: the page's card, or what `--surface` says. */
+.desk-figure .desk-answer-table {
+  max-height: calc(var(--desk-space-12) * 4.5);
+  margin-bottom: var(--desk-space-6);
+  overflow-y: auto;
+}
+.desk-figure:has(.desk-source:not(:empty)) .desk-answer-table {
+  margin-bottom: 0;
+}
+.desk-figure .desk-answer-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface, var(--desk-card));
+}
+
+/* A day: spans on one track, hours under it. A span takes its place as shares of the track
+   (`left`, `width`); `data-kind` is busy (the usual), free or mark, a moment with its name beside
+   its line. */
+.desk-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+}
+.desk-day-track {
+  position: relative;
+  height: var(--desk-control-md);
+  overflow: hidden;
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-muted);
+}
+/* What stands on the track, clear of its edge. */
+.desk-day-lane {
+  position: absolute;
+  inset: 0 var(--desk-space-1);
+}
+.desk-day-line {
+  position: absolute;
+  inset-block: 0;
+  width: 1px;
+  background: var(--desk-border);
+  opacity: 0.6;
+}
+/* type: label: a span's name on its track, as an axis's */
+.desk-span {
+  position: absolute;
+  inset-block: var(--desk-space-1);
+  display: flex;
+  align-items: center;
+  min-width: 2px;
+  padding: 0 var(--desk-space-3);
+  overflow: hidden;
+  border-radius: var(--desk-radius-md);
+  background: color-mix(in srgb, var(--desk-chart-8) 30%, var(--desk-muted));
+  color: var(--desk-text);
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.desk-span[data-kind="free"] {
+  background: color-mix(in srgb, var(--desk-chart-2) 26%, var(--desk-muted));
+}
+.desk-span[data-kind="mark"] {
+  padding: 0 var(--desk-space-2);
+  border-radius: 0;
+  background: linear-gradient(var(--desk-chart-3), var(--desk-chart-3)) no-repeat left / 2px 100%;
+}
+.desk-span-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.desk-day-hours {
+  position: relative;
+  height: var(--desk-space-4);
+  margin: 0 var(--desk-space-1);
+}
+/* type: label: an axis's hours, the first and the last within the track's ends */
+.desk-day-hour {
+  position: absolute;
+  top: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% 0;
+}
+.desk-day-hour[data-at="start"] {
+  translate: 0 0;
+}
+.desk-day-hour[data-at="end"] {
+  translate: -100% 0;
+}
+
+@media (forced-colors: active) {
+  .desk-span {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+}

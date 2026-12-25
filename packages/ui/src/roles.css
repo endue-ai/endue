@@ -1,0 +1,29 @@
+/*
+ * @endue-ai/ui roles (endue.ai/design, LK-03): the briefing title and a document's paper, drawn from
+ * the theme's tokens alone. The build joins this sheet to base.css after the patterns (sheets.ts).
+ */
+
+/* The briefing title: the one sentence in which an agent sums things up, such as the first line of
+   the daily page. One per page at most; never a heading for a section. */
+.desk-brief {
+  margin: 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-brief);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+}
+
+/* A page of a person's document (documents, slides, sheets, the reader): Ink's paper in every theme
+   unless the theme sets its own, so it stays paper when the desk turns dark. The kit's parts on it
+   read the paper's text and hairline. Notes and code editors follow the theme instead. */
+.desk-paper {
+  --desk-text: var(--desk-paper-text);
+  --desk-text-muted: var(--desk-paper-text-muted);
+  --desk-border: var(--desk-paper-border);
+  background: var(--desk-paper);
+  color: var(--desk-paper-text);
+  border: 1px solid var(--desk-paper-border);
+  border-radius: var(--desk-radius-sm);
+  box-shadow: var(--desk-shadow-sm);
+}

@@ -1,0 +1,24 @@
+Line: Ich trinke keine Milch, schlag mir etwas anderes als Latte vor
+{"about":"asks for another drink, tells they do not drink milk","facts":[{"copy":"Ich trinke keine Milch","fact":"Trinkt keine Milch","lasts":"yes"}]}
+Line: Mach mir für Freitag einen Termin beim Zahnarzt
+{"about":"asks for an appointment","facts":[]}
+Line: Das Auto ist verkauft, ich nehme jetzt immer den Bus
+{"about":"tells they sold the car and take the bus from now on","facts":[{"copy":"ich nehme jetzt immer den Bus","fact":"Nimmt immer den Bus","lasts":"yes"}]}
+Line: Erinnere mich immer zehn Minuten vor einem Termin
+{"about":"tells how they want reminders every time","facts":[{"copy":"Erinnere mich immer zehn Minuten vor einem Termin","fact":"Will immer zehn Minuten vor einem Termin erinnert werden","lasts":"yes"}]}
+Line: Wann ist der Hochzeitstag von meinen Eltern?
+{"about":"asks for a date","facts":[]}
+Line: Meine Tochter heißt Mia und lernt Cello
+{"about":"tells of their daughter","facts":[{"copy":"Meine Tochter heißt Mia","fact":"Tochter heißt Mia","lasts":"yes"},{"copy":"lernt Cello","fact":"Tochter Mia lernt Cello","lasts":"yes"}]}
+Line: Mir ist jetzt kalt, mach die Heizung an
+{"about":"asks for heating, tells they are cold now","facts":[{"copy":"Mir ist jetzt kalt","fact":"Friert","lasts":"no"}]}
+Line: Nach zehn Uhr abends bitte nicht mehr klingeln
+{"about":"tells they want no alerts late at night","facts":[{"copy":"Nach zehn Uhr abends bitte nicht mehr klingeln","fact":"Will nach zehn Uhr abends kein Klingeln","lasts":"yes"}]}
+Line: Schreib das auf Italienisch: Ich bin Bäcker
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: Wenn ich einen Hund hätte, was würde er fressen?
+{"about":"asks about an if","facts":[]}
+Line: Lass die Anrede bei der einen Mail weg
+{"about":"asks for one mail without a greeting, this once","facts":[]}
+Line: Mach das Licht aus und den Kalender auf
+{"about":"asks to turn off the light and to open the calendar","facts":[]}

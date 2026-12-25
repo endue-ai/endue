@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "an address that is not the web's: a file is no page",
+  "instance": {
+    "id": 7,
+    "method": "computer.pages.open",
+    "params": {
+      "url": "file:///Users/person/Documents/budget.html",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

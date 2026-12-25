@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "usage grouped by a key the core does not know",
+  "instance": {
+    "id": 24,
+    "method": "agents.usage",
+    "params": {
+      "from": "2026-11-03T00:00:00Z",
+      "to": "2026-11-05T00:00:00Z",
+      "groupBy": "week",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

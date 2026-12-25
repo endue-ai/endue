@@ -1,0 +1,12 @@
+{
+  "target": "AgentsReporterPlanResult",
+  "description": "the status command is wrapped, the person's own kept",
+  "instance": {
+    "supported": true,
+    "installed": false,
+    "path": "/home/person/.claude/settings.json",
+    "exists": true,
+    "before": "{\n  \"model\": \"opus\",\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"~/.claude/statusline.sh\"\n  }\n}\n",
+    "after": "{\n  \"model\": \"opus\",\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"sh '/home/person/.local/share/endue/agents/reporter/claude-status.sh' '/home/person/.local/share/endue/agents/limits/1111111111111111.json' '~/.claude/statusline.sh'\"\n  }\n}\n"
+  }
+}

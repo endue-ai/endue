@@ -1,0 +1,14 @@
+{
+  "target": "AppExportRequest",
+  "description": "pack a made app under a publishing id, with the digest of the files its trial stood for",
+  "instance": {
+    "id": 41,
+    "method": "app.export",
+    "params": {
+      "app": "local.todo-list",
+      "id": "acme.todo-list",
+      "tried": "5f0c9e1b2a7d4c3e8f6a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

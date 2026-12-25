@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "a tick by another friend",
+  "instance": {
+    "id": 61,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "app.change",
+        "share": "s-1",
+        "n": 1798100000000,
+        "on": 0,
+        "data": {
+          "items": [
+            {
+              "text": "우유",
+              "done": true
+            }
+          ]
+        },
+        "by": "지민"
+      }
+    }
+  }
+}

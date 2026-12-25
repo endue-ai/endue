@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "states count up from 0",
+  "instance": {
+    "id": 61,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "app.change",
+        "share": "s-1",
+        "n": -1,
+        "on": 0,
+        "data": {}
+      }
+    }
+  }
+}

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Images</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div id="heading" class="desk-header-text">
+        <h1 id="name" class="desk-header-title">No image open</h1>
+        <p id="summary" class="desk-header-desc">
+          <span id="format"></span>
+          <span id="position" data-label="position.label"></span>
+        </p>
+      </div>
+      <div id="toolbar" class="desk-header-actions" role="toolbar" data-label="toolbar.label" aria-controls="stage">
+        <button type="button" id="previous" class="desk-icon-btn" data-label="previous.label" data-tip="previous.tip"><desk-icon name="chevron-left"></desk-icon></button>
+        <button type="button" id="next" class="desk-icon-btn" data-label="next.label" data-tip="next.tip"><desk-icon name="chevron-right"></desk-icon></button>
+        <span class="gap" aria-hidden="true"></span>
+        <button type="button" id="zoom-out" class="desk-icon-btn" data-label="zoomOut.label" data-tip="zoomOut.tip"><desk-icon name="minus"></desk-icon></button>
+        <output id="zoom-level" data-label="zoom.label">100%</output>
+        <button type="button" id="zoom-in" class="desk-icon-btn" data-label="zoomIn.label" data-tip="zoomIn.tip"><desk-icon name="plus"></desk-icon></button>
+        <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet" data-tip="fit.tip" data-t="fit.label">Fit</button>
+        <button type="button" id="zoom-actual" class="desk-btn desk-btn-quiet" data-tip="actual.tip">100%</button>
+        <span class="gap" aria-hidden="true"></span>
+        <button type="button" id="rotate-left" class="desk-icon-btn" data-label="rotateLeft.label" data-tip="rotateLeft.label"><desk-icon name="rotate-ccw"></desk-icon></button>
+        <button type="button" id="rotate-right" class="desk-icon-btn" data-label="rotateRight.label" data-tip="rotateRight.label"><desk-icon name="rotate-cw"></desk-icon></button>
+        <button type="button" id="flip" class="desk-icon-btn" data-label="flip.label" aria-pressed="false" data-tip="flip.tip"><desk-icon name="flip"></desk-icon></button>
+        <span class="gap" aria-hidden="true"></span>
+        <button type="button" id="compare" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-expanded="false" aria-controls="compare-pick" data-tip="compare.tip" data-t="compare.label">Compare</button>
+        <label id="compare-pick" hidden>
+          <span data-t="compare.with">with</span>
+          <select id="compare-with" class="desk-field" data-label="compare.withLabel">
+            <option value="" data-t="compare.choose">Choose an image</option>
+          </select>
+        </label>
+        <button type="button" id="details-toggle" class="desk-btn desk-btn-quiet" aria-expanded="false" aria-controls="details" data-t="details.label">Details</button>
+      </div>
+    </header>
+    <desk-progress id="opening" hidden></desk-progress>
+    <main class="desk-columns">
+      <div id="empty" class="desk-empty">
+        <p class="desk-empty-title" data-t="empty.title">Images opens PNG, JPEG, WebP, SVG, camera RAW and other images.</p>
+        <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open">Open file…</button>
+      </div>
+      <div id="stage" tabindex="0" role="group" data-label="stage.label" aria-describedby="hint">
+        <figure id="pane-a" class="pane"><div class="frame"></div><figcaption></figcaption></figure>
+        <figure id="pane-b" class="pane" hidden><div class="frame"></div><figcaption></figcaption></figure>
+        <p id="hint" hidden data-t="hint">Mod+= and Mod+- zoom, Mod+0 fits. Left and Right go through the folder; when zoomed in, the arrows pan.</p>
+      </div>
+      <aside id="details" class="desk-sheet" data-label="details.label" hidden>
+        <div class="desk-dialog-head">
+          <h2 class="desk-dialog-title" data-t="details.label">Details</h2>
+          <button type="button" id="details-close" class="desk-icon-btn is-xs" data-label="details.close"><desk-icon name="close"></desk-icon></button>
+        </div>
+        <div class="desk-dialog-body"><dl id="details-list"></dl></div>
+      </aside>
+    </main>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

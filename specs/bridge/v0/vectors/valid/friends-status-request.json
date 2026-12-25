@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime reads the list",
+  "instance": {
+    "id": 51,
+    "method": "friends.status",
+    "params": {}
+  }
+}

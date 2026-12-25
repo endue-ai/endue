@@ -1,0 +1,33 @@
+{
+  "title": "Launcher",
+  "command.open": "Launcher: Show all apps",
+  "command.close": "Launcher: Close",
+  "find.label": "Find an app",
+  "find.example": "An app's name",
+  "failed.list": "Could not list the apps",
+  "recent": "Recent",
+  "all": "Apps",
+  "none": "No app has that name.",
+  "none.all": "Clear search",
+  "more": "Apps that open with a file or work for Eris are not listed here. Type a name to find one.",
+  "hint": "Enter opens, the arrows move, Escape closes.",
+  "tile.cannot": "Did not load",
+  "status.cannot": "{name} cannot open.",
+  "status.cause": "Something in its app.json is not right.",
+  "status.fix": "Correct what the details name, or show them to Eris.",
+  "notify.title": "{name} did not open",
+  "notify.get": "Settings › Market did not open",
+  "part.daily": "Every day",
+  "part.other": "More apps",
+  "get": "Get more apps",
+  "get.browse": "Browse the market",
+  "get.label": "{name}, get",
+  "get.count": {
+    "one": "{count} app",
+    "other": "{count} apps"
+  },
+  "get.group": {
+    "one": "{name}, {count} app, get",
+    "other": "{name}, {count} apps, get"
+  }
+}

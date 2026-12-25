@@ -1,0 +1,165 @@
+/* Eris's errands (eris/errand.ts, ADR 0089, ADR 0271, ADR 0275): the spark that carries a hand-off
+   to an app in her gold and its answer back in the star's colour, the thread it runs along, and
+   what she is at meanwhile, lit in the star's colour: the brand's mark of an agent at work
+   (docs/design-system.md). */
+.errand {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-float-top);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.errand-spark {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--radius-full);
+  background: radial-gradient(
+    circle,
+    var(--desk-eris-white) 0%,
+    var(--desk-eris-gold-light) 38%,
+    color-mix(in srgb, var(--desk-eris) 40%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--desk-eris) 55%, transparent);
+}
+.errand[data-leg="there"] .errand-spark { animation: errand-work var(--motion-slow) ease-in-out infinite alternate; }
+/* The app's answer on its way to her: in the colour of the window it comes from. */
+.errand[data-leg="back"] .errand-spark {
+  background: radial-gradient(
+    circle,
+    var(--desk-eris-white) 0%,
+    color-mix(in srgb, var(--desk-star) 70%, var(--desk-eris-white)) 38%,
+    color-mix(in srgb, var(--desk-star) 40%, transparent) 62%,
+    transparent 72%
+  );
+  box-shadow: 0 0 18px color-mix(in srgb, var(--desk-star) 60%, transparent);
+}
+.errand[data-ok="false"] .errand-spark { filter: grayscale(0.8); }
+
+/* The trail behind the spark (eris/trail.ts, ADR 0408): her gold on the way out, the star's colour
+   on the way back, grey on a failed one. */
+.errand-follower {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: var(--z-float-top);
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--desk-eris-gold-light);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.errand-follower[data-leg="back"] { background: var(--desk-star); }
+.errand-follower[data-ok="false"] { background: var(--desk-text-muted); }
+
+.errand-label {
+  display: inline-flex;
+  flex-direction: column;
+  padding: 3px 10px;
+  border: 1px solid color-mix(in srgb, var(--desk-eris) 45%, var(--desk-border));
+  border-radius: var(--radius-lg);
+  background: var(--desk-popover);
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.errand-label small { color: var(--desk-text-muted); font-size: var(--text-xs); }
+/* On its way back the label carries the app's answer: edged in the star's colour. */
+.errand[data-leg="back"] .errand-label {
+  border-color: color-mix(in srgb, var(--desk-star) 60%, var(--desk-border));
+}
+.errand[data-leg="back"][data-ok="false"] .errand-label { opacity: 0.7; }
+
+/* The thread between Eris and an agent she works with (eris/errand-thread.ts, scene.ts): a faint
+   line and marks that run the way the data goes, out from her and back to her. The threads to
+   windows are her dots on the thread canvas (eris/thread-canvas.ts, threads.css). */
+.errand-thread {
+  position: absolute;
+  z-index: var(--z-float-top);
+  overflow: visible;
+  pointer-events: none;
+  fill: none;
+  stroke-linecap: round;
+  transition: opacity var(--motion-fast) ease;
+}
+.errand-thread-line {
+  stroke: color-mix(in srgb, var(--desk-star) 30%, transparent);
+  stroke-width: 1.5;
+  stroke-dasharray: 0.1 5.9;
+}
+.errand-thread-flow {
+  stroke: var(--desk-star);
+  stroke-width: 2.5;
+  stroke-dasharray: 0.1 11.9;
+  animation: errand-flow var(--motion-fast) linear infinite;
+}
+/* While the app works nothing travels: the line stays, dimmer. */
+.errand-thread[data-leg="there"] { opacity: 0.55; }
+.errand-thread[data-leg="there"] .errand-thread-flow { opacity: 0; animation-play-state: paused; }
+
+/* What an agent at work uses glows in the agents' colour, softly (--agent-glow, shell/agent-glow.ts,
+   ADR 0775); what Eris is at in her gold, over it where she is at the same window. */
+.surface.is-agent-visiting {
+  outline: 2px solid
+    color-mix(in srgb, var(--desk-info) calc(var(--agent-glow, 1) * 75%), transparent);
+  outline-offset: 1px;
+  box-shadow: 0 0 28px 1px
+    color-mix(in srgb, var(--desk-info) calc(var(--agent-glow, 1) * 42%), transparent);
+  transition: box-shadow var(--motion-fast) ease, outline-color var(--motion-fast) ease;
+}
+
+/* What Eris is at: a window's section where the page draws the windows (the compositor lights the
+   frame itself where it draws them, desktop/desk compositor.css), the agent bar's group. A window says
+   how brightly (--eris-glow, eris/visiting.ts): fully while she uses it.
+   A window's section says `outline: none` for its focus (surface.css), which this outweighs. */
+.is-eris-visiting,
+.surface.is-eris-visiting {
+  outline: 2px solid
+    color-mix(in srgb, var(--desk-eris) calc(var(--eris-glow, 1) * 75%), transparent);
+  outline-offset: 1px;
+  box-shadow: 0 0 28px 1px
+    color-mix(in srgb, var(--desk-eris) calc(var(--eris-glow, 1) * 42%), transparent);
+  transition: box-shadow var(--motion-fast) ease, outline-color var(--motion-fast) ease;
+}
+
+@keyframes errand-work {
+  from { transform: scale(0.85); }
+  to { transform: scale(1.15); }
+}
+/* One mark's length and the gap after it: the marks run on without a seam. */
+@keyframes errand-flow {
+  to { stroke-dashoffset: -24; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .errand[data-leg="there"] .errand-spark,
+  .errand-thread-flow { animation: none; }
+}
+
+/* An agent's link to a window it looks at (shell/agent-links.ts, ADR 0460, after ADR 0407): from a
+   dot on the rim of its face, Eris's or a floating profile's, to a ring on the window's edge. Muted,
+   not the star, and its dashes stand still. Shown while the agent works. */
+.talk-link {
+  position: absolute;
+  z-index: var(--z-float);
+  overflow: visible;
+  pointer-events: none;
+}
+.talk-link[hidden] { display: none; }
+.talk-link-line {
+  fill: none;
+  stroke: var(--desk-text-muted);
+  stroke-width: 1.5;
+  stroke-dasharray: 4 4;
+  stroke-linecap: round;
+}
+.talk-link-dot { fill: var(--desk-text-muted); }
+.talk-link-ring { fill: var(--desk-card); stroke: var(--desk-text-muted); stroke-width: 1.5; }

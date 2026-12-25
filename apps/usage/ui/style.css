@@ -1,0 +1,309 @@
+/* Usage: layout only, on the kit's parts (sidebar, stat, table, error panel). Every colour, size and
+   space is a theme token; a program is its chart colour and its letters. The page holds at 360px: the
+   accounts go above the limits, and only the sessions' table scrolls sideways, inside its own box. */
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+p,
+h2,
+h3,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+h2,
+h3 {
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+#main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+#main[hidden],
+#strip[hidden] {
+  display: none;
+}
+.desk-bar {
+  flex: none;
+}
+#tools {
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+/* The accounts are the kit's sidebar beside the page's pane (`.desk-columns`): all of them, then each
+   program's under its name and badge. Narrow, the kit makes the sidebar a strip over the pane. */
+#content {
+  display: grid;
+  align-content: start;
+  gap: var(--desk-space-6);
+  min-width: 0;
+  padding: var(--desk-space-4);
+  overflow: auto;
+}
+
+/* A program's letters, on its colour: a badge. type: label */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--desk-space-6);
+  margin-right: var(--desk-space-2);
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+  background: var(--mark);
+  color: var(--desk-background);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The limits: a ring per window, what it says beside it. */
+#limits {
+  display: grid;
+  gap: var(--desk-space-5);
+}
+.account {
+  display: grid;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+.account > .desk-list-header {
+  display: flex;
+  align-items: center;
+  gap: 0;
+}
+.account .plan {
+  margin-left: var(--desk-space-2);
+}
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--desk-space-4);
+}
+.gauge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--desk-space-3);
+}
+.dial {
+  display: grid;
+  place-items: center;
+  width: var(--desk-space-16);
+  height: var(--desk-space-16);
+}
+.dial > * {
+  grid-area: 1 / 1;
+}
+.dial .num {
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+}
+.ring .track {
+  stroke: var(--desk-border);
+  stroke-width: 6;
+}
+.ring .arc {
+  stroke: var(--mark);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ring .arc[data-value=""],
+.ring .arc[data-value="0"] {
+  visibility: hidden;
+}
+.ring[data-hollow="true"] .arc {
+  stroke-width: 2;
+}
+.ring .tick {
+  stroke: var(--desk-text);
+  stroke-width: 2;
+}
+.facts {
+  display: grid;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  font-size: var(--desk-text-sm);
+}
+.forecast,
+.none {
+  color: var(--desk-text-muted);
+}
+
+/* The runs a limit stopped: what and why, and the mark to be told at the reset. */
+#stopped {
+  display: grid;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+#stopped[hidden] {
+  display: none;
+}
+.stopped {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+}
+/* The person's prompt wraps to two lines rather than run out of the row. */
+.stopped .desk-list-title {
+  display: -webkit-box;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.stopped .desk-list-desc {
+  grid-column: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.stopped .desk-btn {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+/* The reporter's card and the change it makes; its buttons go under the words when narrow. */
+.reporter {
+  flex-wrap: wrap;
+}
+.reporter .desk-callout-body {
+  flex: 1 1 16rem;
+}
+.reporter .desk-callout-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+.change {
+  display: grid;
+  gap: var(--desk-space-1);
+  margin-top: var(--desk-space-2);
+}
+.change figcaption {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  overflow-wrap: anywhere;
+}
+.change del {
+  color: var(--desk-danger-text);
+  text-decoration: none;
+}
+.change ins {
+  color: var(--desk-success-text);
+  text-decoration: none;
+}
+
+/* The strip: a bar per account, its tightest window. */
+#strip {
+  flex: 1;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: hidden;
+}
+.strip {
+  display: grid;
+  gap: var(--desk-space-2);
+}
+/* The strip is one band per account: its facts are secondary, its name is the text's. */
+.strip-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.strip-name {
+  color: var(--desk-text);
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip-bar {
+  grid-column: 1 / -1;
+  height: var(--desk-space-1);
+  overflow: hidden;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-border);
+}
+.strip-fill {
+  background: var(--mark);
+  display: block;
+  height: 100%;
+}
+.strip-facts {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+/* Narrow: the bars lose their name column, a stopped run its button beside the words. */
+@media (max-width: 640px) {
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .bar .stack {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .stopped {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stopped .desk-btn {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
+  }
+}
+
+/* Forced colours: the marks keep their shape, drawn in the system's text colour. */
+@media (forced-colors: active) {
+  .mark {
+    border: 1px solid CanvasText;
+  }
+  .ring .arc,
+  .ring .tick {
+    stroke: CanvasText;
+  }
+  .stack rect {
+    fill: CanvasText;
+  }
+  .grid .cell {
+    forced-color-adjust: none;
+  }
+  .grid .cell[data-mark] {
+    background: color-mix(in srgb, CanvasText calc(var(--level) * 100%), Canvas);
+  }
+  .strip-fill,
+  .swatch {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .grid .nil,
+  .grid .later {
+    background: Canvas;
+    box-shadow: inset 0 0 0 1px CanvasText;
+  }
+  .strip-bar {
+    border: 1px solid CanvasText;
+  }
+}

@@ -1,0 +1,270 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/market/v0/market.schema.json",
+  "title": "endue market v0",
+  "description": "One market format for every kind a desk installs (ADR 0107): an index of entries, each a theme, design system, view, pack or app with its version, bundle, sha256, size, permissions, engines, publisher and licence, and the .desk-app bundle an entry points at. It generalises the theme market (ADR 0060).",
+  "$defs": {
+    "MarketIndex": {
+      "description": "One market's index, as JSON.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "The index format and its version.",
+          "const": "desk-market-index/1"
+        },
+        "entries": {
+          "description": "What the market offers, each id once.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/MarketEntry" },
+          "maxItems": 1000
+        }
+      },
+      "required": ["format", "entries"],
+      "additionalProperties": false
+    },
+    "MarketKind": {
+      "description": "What an entry's bundle holds: a theme or a design system (their own bundles, ADR 0060 and 0091), a view app, a pack, or any other app (code: ui, logic, tool, connector, policy, library).",
+      "type": "string",
+      "enum": ["theme", "design-system", "view", "pack", "app"]
+    },
+    "MarketEntry": {
+      "description": "One thing a market offers: its card, its bundle and what it asks.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "kind": { "$ref": "#/$defs/MarketKind" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "description": { "type": "string", "minLength": 1, "maxLength": 300 },
+        "publisher": {
+          "description": "Who publishes it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "license": {
+          "description": "An SPDX licence expression for the bundle and its assets.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "tags": {
+          "description": "Words a gallery filters by.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z0-9][a-z0-9-]{0,31}$" },
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "url": { "$ref": "#/$defs/MarketUrl" },
+        "sha256": {
+          "description": "The sha256 of the bundle's bytes, lowercase hex: a download that differs is refused.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "size": {
+          "description": "The bundle's size in bytes, 16 MiB at most.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 16777216
+        },
+        "permissions": {
+          "description": "What the app asks, as its manifest does: shown before an install, asked again when an update adds one.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+          "maxItems": 64
+        },
+        "notes": {
+          "description": "What changed in this version, in the market's words: plain text, no links or markup, signed with the index. A desk shows it only for a signed market, and as text.",
+          "type": "string",
+          "maxLength": 1000
+        },
+        "engines": { "$ref": "#/$defs/MarketEngines" },
+        "needs": {
+          "description": "The names of this entry's fields a desk must read to offer it. A desk ignores a field it does not know, so a field that matters for safety is named here: a desk that does not know one of them leaves the entry out.",
+          "type": "array",
+          "items": { "type": "string", "pattern": "^[a-z][A-Za-z0-9]{0,63}$" },
+          "uniqueItems": true,
+          "maxItems": 16
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "version",
+        "publisher",
+        "license",
+        "url",
+        "sha256",
+        "size"
+      ],
+      "additionalProperties": false
+    },
+    "MarketEngines": {
+      "description": "The desks the bundle runs on.",
+      "type": "object",
+      "properties": {
+        "desk": {
+          "description": "The endue versions, as a minimum: >=0.1.0.",
+          "type": "string",
+          "pattern": "^>=(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MarketUrl": {
+      "description": "Where the bundle is: a path relative to the index (views/today-plus.desk-app) or an https URL.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 2048,
+      "pattern": "^(https://[^\\s]+|[A-Za-z0-9][A-Za-z0-9._/-]*)$"
+    },
+    "MarketAppDetail": {
+      "description": "The part of a market's app detail the desk reads (`apps/{id}.json` beside its index, ADR 0916): the app's id and the commands its bundle gives agents. The endue app market serves it with more fields, which the desk does not read. It is not signed: the desk uses it only to rank a search, never to trust or install.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "commands_list": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/MarketAppCommand" },
+          "maxItems": 64
+        }
+      },
+      "required": ["id", "commands_list"]
+    },
+    "MarketAppCommand": {
+      "description": "A command an app gives agents, as its market's detail names it: its id under the app's id, its title, what it does, and its title in other languages by language (en, ko, ja, zh, fr, de) when the market serves them.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "description": { "type": "string", "maxLength": 400 },
+        "titles": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[a-z]{2,3}$" },
+          "additionalProperties": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      },
+      "required": ["id", "title"]
+    },
+    "AppBundle": {
+      "description": "An app as one file, a .desk-app: JSON, 16 MiB at most, holding its app.json and every file of its folder, base64. Themes and design systems travel as .desk-theme and .desk-design (ThemeBundle).",
+      "type": "object",
+      "properties": {
+        "format": { "description": "The bundle format and its version.", "const": "desk-app/1" },
+        "manifest": { "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest" },
+        "files": {
+          "description": "The app's files by their path in its folder (forward slashes, no .. and no dot files), each base64; app.json is the manifest.",
+          "type": "object",
+          "$ref": "#/$defs/BundleFiles",
+          "maxProperties": 500
+        }
+      },
+      "required": ["format", "manifest", "files"],
+      "additionalProperties": false
+    },
+    "OfficialBundle": {
+      "description": "An official app of the desk's own release as one file, a .desk-app (ADR 0861): AppBundle's shape, with up to 2,000 files. The desk takes it only from its release's signed list (specs/update/v0 ReleaseApp), never from a market.",
+      "type": "object",
+      "properties": {
+        "format": { "description": "The bundle format and its version.", "const": "desk-app/1" },
+        "manifest": { "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest" },
+        "files": {
+          "description": "The app's files by their path in its folder (forward slashes, no .. and no dot files), each base64; app.json is the manifest.",
+          "type": "object",
+          "$ref": "#/$defs/BundleFiles",
+          "maxProperties": 2000
+        }
+      },
+      "required": ["format", "manifest", "files"],
+      "additionalProperties": false
+    },
+    "MarketSubmission": {
+      "description": "An app sent to a market for its review (ADR 0967): the body of POST <market>submissions, as JSON. bundle is the .desk-app's text (AppBundle), whose bytes have sha256. tried is the digest of the files the desk's trial opened (the bridge's AppDigest), so that a market can hold its own trial to the same files. trial is what the desk's trial saw, for the reviewer: a market never takes it as its own verdict. desk is the version of the desk that sent it.",
+      "type": "object",
+      "properties": {
+        "format": {
+          "description": "The submission format and its version.",
+          "const": "desk-submission/1"
+        },
+        "bundle": { "type": "string", "minLength": 1, "maxLength": 16777216 },
+        "sha256": {
+          "description": "The sha256 of the bundle's bytes, lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "tried": {
+          "description": "The digest of the app's files as the desk's trial opened them, lowercase hex.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "trial": { "$ref": "#/$defs/MarketSubmissionTrial" },
+        "desk": { "type": "string", "minLength": 1, "maxLength": 64 }
+      },
+      "required": ["format", "bundle", "sha256", "tried", "trial", "desk"],
+      "additionalProperties": false
+    },
+    "MarketSubmissionTrial": {
+      "description": "What the desk's trial of the app saw (ADR 0958): the page's own report, and its picture as a PNG with its size in pixels. The picture is the page with an empty store, every permission refused and the pretend desk, never a window of the person's.",
+      "type": "object",
+      "properties": {
+        "report": { "type": "object" },
+        "picture": { "type": "string", "contentEncoding": "base64", "maxLength": 8388608 },
+        "width": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 8192 }
+      },
+      "additionalProperties": false
+    },
+    "MarketSubmissionState": {
+      "description": "What a market did with a submission: listed (its index lists it now), held (it waits for the market's review) or refused.",
+      "type": "string",
+      "enum": ["listed", "held", "refused"]
+    },
+    "MarketSubmissionResult": {
+      "description": "A market's answer to a MarketSubmission, with status 200. id, version and sha256 are what the market read from the bundle; a refusal says why in reasons, plain text for the person. Other fields are the market's own.",
+      "type": "object",
+      "properties": {
+        "state": { "$ref": "#/$defs/MarketSubmissionState" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "reasons": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "maxItems": 20
+        }
+      },
+      "required": ["state"],
+      "allOf": [
+        {
+          "if": { "properties": { "state": { "const": "refused" } } },
+          "then": {
+            "required": ["reasons"],
+            "properties": { "reasons": { "type": "array", "minItems": 1 } }
+          },
+          "else": {
+            "properties": { "id": true, "version": true, "sha256": true },
+            "required": ["id", "version", "sha256"]
+          }
+        }
+      ]
+    },
+    "BundleFiles": {
+      "description": "A bundle's files by their path in the app folder, each base64. AppBundle and OfficialBundle each say how many it may hold.",
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/BundlePath" },
+      "additionalProperties": { "$ref": "#/$defs/BundleData" }
+    },
+    "BundlePath": {
+      "description": "A file's path in the app folder.",
+      "type": "string",
+      "pattern": "^(?!.*(^|/)\\.)(?!app\\.json$)[A-Za-z0-9_][A-Za-z0-9._ -]*(/[A-Za-z0-9_][A-Za-z0-9._ -]*)*$",
+      "maxLength": 512
+    },
+    "BundleData": {
+      "description": "A file's bytes, base64.",
+      "type": "string",
+      "contentEncoding": "base64"
+    }
+  }
+}

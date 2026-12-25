@@ -1,0 +1,68 @@
+/* The palette: a scrim over the desk and the kit's finder near the top (docs/design/browse.md). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: transparent;
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 20px var(--desk-font-sans);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--desk-scrim);
+}
+
+.desk-finder {
+  position: fixed;
+  inset: 12vh 0 auto;
+  width: min(640px, calc(100vw - var(--desk-space-8)));
+  max-height: min(480px, 76vh);
+  margin-inline: auto;
+}
+
+/* What a question asks, over its field; the search says in its field what it is. */
+.title {
+  flex: none;
+  margin: 0;
+  padding: var(--desk-space-3) var(--desk-space-4) 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A provider's results under its title, after the commands; the first list's sections the same way. */
+li[role="group"] > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* What Enter and Mod+Enter do with the row that is lit, then the keys that are always the same: one
+   line of them. */
+.keys:not([hidden]) {
+  display: contents;
+}
+
+.keys > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* A window of its own is the finder itself. */
+.native .scrim {
+  display: none;
+}
+
+.native .desk-finder {
+  inset: 0;
+  width: auto;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+}
+
+.native .desk-finder-input {
+  font-size: var(--desk-text-xl);
+}

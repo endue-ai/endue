@@ -1,0 +1,43 @@
+/* The watches. Layout only: the kit draws the rows, switches and buttons. */
+#watches {
+  flex: 1;
+  min-width: 0;
+  padding: var(--desk-space-3);
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+#watches[hidden] {
+  display: none;
+}
+#watches p {
+  overflow-wrap: anywhere;
+}
+#watches .desk-list {
+  list-style: none;
+}
+#watches label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#detail .act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+
+/* Four views leave a narrow window no room for the text field beside them: it goes below. */
+@media (max-width: 480px) {
+  #tools .desk-bar {
+    flex-wrap: wrap;
+  }
+  #tools .find {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

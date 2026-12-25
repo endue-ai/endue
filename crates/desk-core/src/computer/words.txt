@@ -1,0 +1,95 @@
+# What an agent's act says on the card, the banner and the replay, in the desk's languages (ADR 0896).
+# key | en | ko | ja | zh | fr | de. A `{part}` is filled in; a quoted name brings its own marks.
+in | {what} in {app} | {app}에서 {what} | {app}で{what} | 在{app}中{what} | {what} dans {app} | {what} in {app}
+across | {what} from {from} to {to} | {what} ({from}에서 {to}까지) | {what}（{from}から{to}まで） | {what}（从{from}到{to}） | {what} de {from} vers {to} | {what} von {from} nach {to}
+then | {a}, then {b} | {a}, 이어서 {b} | {a}、続けて{b} | {a}，然后{b} | {a}, puis {b} | {a}, dann {b}
+place | {at} | {at} 지점 | {at}の位置 | {at}处 | {at} | {at}
+hidden | hidden text | 가려진 글 | 非表示のテキスト | 隐藏的文字 | un texte masqué | verdeckten Text
+named | {name} ({kind}) | {name} {kind} | {name}{kind} | {name}{kind} | {name} ({kind}) | {name} ({kind})
+nameless | a {kind} with no name | 이름 없는 {kind} | 名前のない{kind} | 没有名称的{kind} | {kind} sans nom | {kind} ohne Namen
+unread | a control that could not be read | 읽지 못한 요소 | 読み取れなかった要素 | 无法读取的控件 | un élément illisible | ein nicht lesbares Element
+kind.tab | tab | 탭 | タブ | 标签页 | onglet | Tab
+kind.button | button | 버튼 | ボタン | 按钮 | bouton | Taste
+kind.link | link | 링크 | リンク | 链接 | lien | Link
+kind.checkbox | checkbox | 체크상자 | チェックボックス | 复选框 | case à cocher | Kästchen
+kind.option | option | 선택지 | 選択肢 | 选项 | option | Option
+kind.menuitem | menu item | 메뉴 항목 | メニュー項目 | 菜单项 | élément de menu | Menüpunkt
+kind.menu | menu | 메뉴 | メニュー | 菜单 | menu | Menü
+kind.password | password field | 암호 칸 | パスワード欄 | 密码框 | champ de mot de passe | Passwortfeld
+kind.field | field | 입력 칸 | 入力欄 | 输入框 | champ | Feld
+kind.item | item | 항목 | 項目 | 项目 | élément | Eintrag
+kind.image | image | 이미지 | 画像 | 图片 | image | Bild
+kind.slider | slider | 조절 막대 | スライダー | 滑块 | curseur | Regler
+kind.text | text | 글자 | テキスト | 文字 | texte | Text
+kind.window | window | 창 | ウインドウ | 窗口 | fenêtre | Fenster
+kind.other | control | 요소 | 要素 | 控件 | élément | Element
+click | click {it} | {it} 클릭 | {it}をクリック | 点击{it} | cliquer sur {it} | auf {it} klicken
+click.double | double-click {it} | {it} 두 번 클릭 | {it}をダブルクリック | 双击{it} | double-cliquer sur {it} | auf {it} doppelklicken
+click.triple | triple-click {it} | {it} 세 번 클릭 | {it}をトリプルクリック | 三击{it} | triple-cliquer sur {it} | auf {it} dreifachklicken
+click.right | right-click {it} | {it} 오른쪽 클릭 | {it}を右クリック | 右键点击{it} | cliquer du bouton droit sur {it} | mit rechts auf {it} klicken
+click.middle | middle-click {it} | {it} 가운데 클릭 | {it}を中クリック | 中键点击{it} | cliquer du bouton central sur {it} | mit der Mitteltaste auf {it} klicken
+drag | drag {it} to {end} | {it}에서 {end}까지 드래그 | {it}から{end}までドラッグ | 从{it}拖到{end} | faire glisser {it} vers {end} | {it} auf {end} ziehen
+past | {what} past {n} points | {what} ({n}곳 지나서) | {what}（{n}点を経由） | {what}（经过{n}个点） | {what} en passant par {n} points | {what} über {n} Punkte
+held.keys | {what} with {keys} held | {keys} 누른 채 {what} | {keys}を押しながら{what} | 按住{keys}并{what} | {what} en maintenant {keys} | {what} mit gedrückter {keys}-Taste
+held.button | {what}, held for {n} s | {what} ({n}초 누르고 있기) | {what}（{n}秒長押し） | {what}（按住{n}秒） | {what}, maintenu {n} s | {what}, {n} s gehalten
+move | move the pointer to {to} | 포인터를 {to} 지점에 옮기기 | ポインタを{to}へ動かす | 将指针移到{to} | déplacer le pointeur vers {to} | den Zeiger zu {to} bewegen
+scroll.down | scroll {n} lines down | {n}줄 아래로 스크롤 | {n}行下へスクロール | 向下滚动{n}行 | faire défiler de {n} lignes vers le bas | {n} Zeilen nach unten scrollen
+scroll.up | scroll {n} lines up | {n}줄 위로 스크롤 | {n}行上へスクロール | 向上滚动{n}行 | faire défiler de {n} lignes vers le haut | {n} Zeilen nach oben scrollen
+scroll.left | scroll {n} lines left | {n}줄 왼쪽으로 스크롤 | {n}行左へスクロール | 向左滚动{n}行 | faire défiler de {n} lignes vers la gauche | {n} Zeilen nach links scrollen
+scroll.right | scroll {n} lines right | {n}줄 오른쪽으로 스크롤 | {n}行右へスクロール | 向右滚动{n}行 | faire défiler de {n} lignes vers la droite | {n} Zeilen nach rechts scrollen
+keys | press {keys} | {keys} 키 누르기 | {keys}キーを押す | 按下{keys}键 | appuyer sur {keys} | {keys} drücken
+keys.on | press {keys} on {it} | {it}에서 {keys} 키 누르기 | {it}で{keys}キーを押す | 在{it}上按下{keys}键 | appuyer sur {keys} sur {it} | {keys} auf {it} drücken
+type | type {text} | {text} 입력 | {text}と入力 | 输入{text} | saisir {text} | {text} eingeben
+type.into | type {text} into {it} | {it}에 {text} 입력 | {it}に{text}と入力 | 在{it}中输入{text} | saisir {text} dans {it} | {text} in {it} eingeben
+focus | put the keys in {it} | 커서를 {it}에 놓기 | カーソルを{it}に置く | 将光标放到{it} | placer le curseur dans {it} | den Cursor in {it} setzen
+fill | fill {it} with {text} | {it}에 {text} 넣기 | {it}に{text}を入れる | 在{it}中填入{text} | remplir {it} avec {text} | {text} in {it} eintragen
+press | press {it} | {it} 누르기 | {it}を押す | 按下{it} | appuyer sur {it} | {it} drücken
+pick | pick {it} | {it} 고르기 | {it}を選ぶ | 选择{it} | choisir {it} | {it} auswählen
+menu | open the menu of {it} | {it}의 메뉴 열기 | {it}のメニューを開く | 打开{it}的菜单 | ouvrir le menu de {it} | das Menü von {it} öffnen
+step.up | raise {it} by one step | {it} 한 칸 올리기 | {it}を一段上げる | 将{it}调高一格 | augmenter {it} d’un cran | {it} eine Stufe höher stellen
+step.down | lower {it} by one step | {it} 한 칸 내리기 | {it}を一段下げる | 将{it}调低一格 | baisser {it} d’un cran | {it} eine Stufe niedriger stellen
+confirm | confirm {it} | {it} 확정하기 | {it}を確定する | 确认{it} | valider {it} | {it} bestätigen
+cancel | cancel {it} | {it} 취소하기 | {it}を取り消す | 取消{it} | annuler {it} | {it} abbrechen
+front | bring {it} to the front | {it} 앞으로 가져오기 | {it}を手前に出す | 将{it}移到最前 | mettre {it} au premier plan | {it} nach vorn holen
+open | open {it} | {it} 열기 | {it}を開く | 打开{it} | ouvrir {it} | {it} öffnen
+hide | hide {it} | {it} 가리기 | {it}を隠す | 隐藏{it} | masquer {it} | {it} ausblenden
+quit | quit {it} | {it} 종료하기 | {it}を終了する | 退出{it} | quitter {it} | {it} beenden
+quit.force | force quit {it} (what is not saved is lost) | {it} 강제 종료하기 (저장하지 않은 내용은 사라짐) | {it}を強制終了する（保存していない内容は失われます） | 强制退出{it}（未保存的内容会丢失） | forcer {it} à quitter (ce qui n’est pas enregistré est perdu) | {it} sofort beenden (nicht Gesichertes geht verloren)
+window.frame | move and size {it} | {it} 창 옮기고 크기 맞추기 | {it}の位置とサイズを変える | 移动并调整{it} | déplacer et redimensionner {it} | {it} verschieben und anpassen
+web.resend | {what} (its form may go through again) | {what} (보낸 양식을 다시 보낼 수 있음) | {what}（フォームがもう一度送られることがあります） | {what}（可能会重新提交表单） | {what} (le formulaire peut être renvoyé) | {what} (das Formular wird eventuell erneut gesendet)
+do.own | do {verb} | {verb} 실행 | {verb}を実行 | 执行{verb} | exécuter {verb} | {verb} ausführen
+do.about | {what}: {about} | {what}: {about} | {what}：{about} | {what}：{about} | {what} : {about} | {what}: {about}
+script.desk.apple-mail.find | find messages | 메일 찾기 | メールを探す | 查找邮件 | rechercher des e-mails | E-Mails suchen
+script.desk.apple-mail.read | read a message | 메일 읽기 | メールを読む | 阅读邮件 | lire un e-mail | eine E-Mail lesen
+script.desk.apple-mail.save-files | save the message’s files | 메일의 첨부 파일 저장 | メールの添付ファイルを保存 | 保存邮件附件 | enregistrer les pièces jointes | die Anhänge sichern
+script.desk.apple-mail.draft | write a message | 메일 쓰기 | メールを書く | 撰写邮件 | rédiger un e-mail | eine E-Mail schreiben
+script.desk.apple-mail.send | send a message | 메일 보내기 | メールを送信 | 发送邮件 | envoyer un e-mail | eine E-Mail senden
+script.desk.apple-notes.add | add a note | 메모 추가 | メモを追加 | 添加备忘录 | ajouter une note | eine Notiz hinzufügen
+do.back | go back | 뒤로 가기 | 戻る | 后退 | revenir en arrière | zurückgehen
+do.forward | go forward | 앞으로 가기 | 進む | 前进 | avancer | vorwärts gehen
+do.reload | reload the page | 페이지 새로 고침 | ページを再読み込み | 重新加载页面 | actualiser la page | die Seite neu laden
+do.go | go to a place | 이동하기 | 移動 | 前往 | aller à un endroit | zu einer Stelle gehen
+do.tab.new | open a new tab | 새 탭 열기 | 新しいタブを開く | 打开新标签页 | ouvrir un nouvel onglet | einen neuen Tab öffnen
+do.tab.close | close the tab | 탭 닫기 | タブを閉じる | 关闭标签页 | fermer l’onglet | den Tab schließen
+do.tab.next | go to the next tab | 다음 탭으로 가기 | 次のタブへ移動 | 切换到下一个标签页 | passer à l’onglet suivant | zum nächsten Tab wechseln
+do.tab.previous | go to the previous tab | 이전 탭으로 가기 | 前のタブへ移動 | 切换到上一个标签页 | revenir à l’onglet précédent | zum vorherigen Tab wechseln
+do.find | find | 찾기 | 検索 | 查找 | rechercher | suchen
+do.search | search everywhere | 전체에서 찾기 | 全体を検索 | 全局搜索 | rechercher partout | überall suchen
+do.new | make a new one | 새로 만들기 | 新規作成 | 新建 | créer un nouvel élément | etwas Neues anlegen
+do.open | open a file | 파일 열기 | ファイルを開く | 打开文件 | ouvrir un fichier | eine Datei öffnen
+do.save | save | 저장하기 | 保存 | 保存 | enregistrer | sichern
+do.reply | reply | 답장 쓰기 | 返信を書く | 回复 | répondre | antworten
+do.reply.all | reply to all | 전체 답장 쓰기 | 全員に返信を書く | 全部回复 | répondre à tous | allen antworten
+do.send | send | 보내기 | 送信 | 发送 | envoyer | senden
+do.mute | turn the microphone on or off | 마이크 켜고 끄기 | マイクのオン・オフ | 开关麦克风 | activer ou couper le micro | das Mikrofon ein- oder ausschalten
+do.camera | turn the camera on or off | 카메라 켜고 끄기 | カメラのオン・オフ | 开关摄像头 | activer ou couper la caméra | die Kamera ein- oder ausschalten
+do.leave | leave the call | 회의에서 나가기 | 会議から退出 | 离开会议 | quitter l’appel | den Anruf verlassen
+do.play | play or pause | 재생하거나 멈추기 | 再生・一時停止 | 播放或暂停 | lire ou mettre en pause | abspielen oder anhalten
+do.next | go to the next one | 다음으로 넘기기 | 次へ進む | 下一个 | passer au suivant | zum Nächsten gehen
+do.previous | go to the previous one | 이전으로 돌아가기 | 前へ戻る | 上一个 | revenir au précédent | zum Vorherigen gehen
+do.slide.new | add a slide | 새 슬라이드 넣기 | スライドを追加 | 添加幻灯片 | ajouter une diapositive | eine Folie hinzufügen
+do.present | start the slide show | 슬라이드 쇼 시작 | スライドショーを開始 | 开始放映幻灯片 | lancer le diaporama | die Präsentation starten
+do.command | open the command palette | 명령 창 열기 | コマンドパレットを開く | 打开命令面板 | ouvrir la palette de commandes | die Befehlspalette öffnen
+do.terminal | show the terminal | 터미널 보기 | ターミナルを表示 | 显示终端 | afficher le terminal | das Terminal anzeigen
+do.chats | show the chats | 채팅 목록 보기 | チャット一覧を表示 | 显示聊天列表 | afficher les discussions | die Chats anzeigen
+do.friends | show the friends | 친구 목록 보기 | 友だち一覧を表示 | 显示好友列表 | afficher les amis | die Freunde anzeigen

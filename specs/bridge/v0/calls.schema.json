@@ -1,0 +1,340 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/calls.schema.json",
+  "title": "endue bridge v0: calls",
+  "description": "A telephone call Eris makes for the person (ADR 0966), through their iPhone and from their own number: whether it can be made, placing it, saying her lines into it and hanging up. The other side is heard with audio.capture.start and app. Nothing of a call is recorded. The runtime alone calls and hears call.*.",
+  "$defs": {
+    "CallId": {
+      "description": "One call Eris makes, by the number the desk gave it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "CallNumber": {
+      "description": "A telephone number as it was found: digits with the marks people write in them, and a + in front when it names its country.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "CallRegion": {
+      "description": "The country whose numbers are written without a +, as two letters (ISO 3166-1): the person's own.",
+      "type": "string",
+      "pattern": "^[A-Z]{2}$"
+    },
+    "CallNeed": {
+      "description": "What keeps this desk from making a call: unsupported (this computer cannot), phone (no app here places calls through the person's iPhone), accessibility (the desk may not press Call for them), screen (the desk may not look at the screen, where the call shows how it stands) or voice (nothing carries Eris's voice into a call).",
+      "type": "string",
+      "enum": ["unsupported", "phone", "accessibility", "screen", "voice"]
+    },
+    "CallRefused": {
+      "description": "Why a number is never called: malformed (it is no telephone number), emergency, short (a service's short number) or premium (it charges for the call itself).",
+      "type": "string",
+      "enum": ["malformed", "emergency", "short", "premium"]
+    },
+    "CallState": {
+      "description": "How a call stands: calling (it rings there), press (the Mac waits for the person to press Call, which the desk could not), talking (somebody or something answered) or ended (reason says why).",
+      "type": "string",
+      "enum": ["calling", "press", "talking", "ended"]
+    },
+    "CallEnd": {
+      "description": "Why a call ended: hung_up (the other side did, or the person at the Mac), stopped (call.end), unanswered (nobody answered in a minute), unpressed (nobody pressed Call), long (it ran for the longest time a call may), voice (the call did not take Eris's voice, so it was hung up at once) or failed (no call came about).",
+      "type": "string",
+      "enum": ["hung_up", "stopped", "unanswered", "unpressed", "long", "voice", "failed"]
+    },
+    "CallCheckRequest": {
+      "description": "Whether this desk can make a call, and whether number is one Eris may call. Nothing is dialled. The runtime alone calls and hears call.*; any other caller is permission_denied, and a desk that cannot serve it answers unsupported.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "call.check"
+        },
+        "params": {
+          "$ref": "#/$defs/CallCheckParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CallCheckParams": {
+      "description": "Parameters of call.check.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "$ref": "#/$defs/CallNumber"
+        },
+        "region": {
+          "$ref": "#/$defs/CallRegion"
+        }
+      },
+      "additionalProperties": false
+    },
+    "CallCheckResult": {
+      "description": "Result of call.check.",
+      "type": "object",
+      "properties": {
+        "needs": {
+          "description": "What is missing, nothing when a call can be made.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallNeed"
+          },
+          "maxItems": 4
+        },
+        "shown": {
+          "description": "The number as a person reads it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "abroad": {
+          "description": "It is another country's: the call costs what a call abroad costs.",
+          "type": "boolean"
+        },
+        "refused": {
+          "$ref": "#/$defs/CallRefused"
+        }
+      },
+      "required": ["needs"],
+      "additionalProperties": false
+    },
+    "CallStartRequest": {
+      "description": "Call number through the person's iPhone, from their own number, with Eris's voice in place of their microphone. The runtime asks the person before each call (ADR 0966). call.changed tells how it goes on. invalid_value: the number is never called (call.check says why); already_exists: a call is on; unsupported: something is missing (call.check).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "call.start"
+        },
+        "params": {
+          "$ref": "#/$defs/CallStartParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CallStartParams": {
+      "description": "Parameters of call.start.",
+      "type": "object",
+      "properties": {
+        "number": {
+          "$ref": "#/$defs/CallNumber"
+        },
+        "region": {
+          "$ref": "#/$defs/CallRegion"
+        }
+      },
+      "required": ["number"],
+      "additionalProperties": false
+    },
+    "CallStartResult": {
+      "description": "Result of call.start.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        }
+      },
+      "required": ["call"],
+      "additionalProperties": false
+    },
+    "CallSayRequest": {
+      "description": "Say a piece of one of Eris's lines into the call: the other side hears it, the room does not. Pieces of one line play in order, and a piece of another line ends the one playing; call.said tells when a line ended. not_found: the call is over or not answered yet.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "call.say"
+        },
+        "params": {
+          "$ref": "#/$defs/CallSayParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CallSayParams": {
+      "description": "Parameters of call.say.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        },
+        "line": {
+          "description": "Which of her lines the piece belongs to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pcm": {
+          "description": "The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.",
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 1300000
+        },
+        "sampleRate": {
+          "description": "Samples per second of pcm.",
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 48000
+        },
+        "last": {
+          "description": "This is the line's last piece.",
+          "type": "boolean"
+        }
+      },
+      "required": ["call", "line", "pcm", "sampleRate", "last"],
+      "additionalProperties": false
+    },
+    "CallSayResult": {
+      "description": "Result of call.say.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CallHushRequest": {
+      "description": "End the line of hers playing in the call at once (call.said, hushed); nothing when none plays.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "call.hush"
+        },
+        "params": {
+          "$ref": "#/$defs/CallHushParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CallHushParams": {
+      "description": "Parameters of call.hush.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        }
+      },
+      "required": ["call"],
+      "additionalProperties": false
+    },
+    "CallHushResult": {
+      "description": "Result of call.hush.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CallEndRequest": {
+      "description": "Hang up. A call that ended already is no error.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "call.end"
+        },
+        "params": {
+          "$ref": "#/$defs/CallEndParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "CallEndParams": {
+      "description": "Parameters of call.end.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        }
+      },
+      "required": ["call"],
+      "additionalProperties": false
+    },
+    "CallEndResult": {
+      "description": "Result of call.end.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "CallChangedEvent": {
+      "description": "A call goes on: once per state it reaches, and ended once and last. Only the runtime hears it.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "call.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/CallChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CallChangedData": {
+      "description": "Payload of call.changed.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        },
+        "state": {
+          "$ref": "#/$defs/CallState"
+        },
+        "pid": {
+          "description": "For talking: the process the other side's voice comes out of, for audio.capture.start with app.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "reason": {
+          "$ref": "#/$defs/CallEnd"
+        }
+      },
+      "required": ["call", "state"],
+      "additionalProperties": false
+    },
+    "CallSaidEvent": {
+      "description": "One of her lines in a call ended. Only the runtime hears it.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "call.said"
+        },
+        "data": {
+          "$ref": "#/$defs/CallSaidData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "CallSaidData": {
+      "description": "Payload of call.said.",
+      "type": "object",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/CallId"
+        },
+        "line": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "hushed": {
+          "description": "call.hush, another line or the call's end cut it off.",
+          "type": "boolean"
+        }
+      },
+      "required": ["call", "line", "hushed"],
+      "additionalProperties": false
+    }
+  }
+}

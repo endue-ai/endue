@@ -1,0 +1,540 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/messenger.schema.json",
+  "title": "endue bridge v0: Eris in the person's messenger",
+  "description": "The person's own chat with Eris in their messenger (ADR 0960), Telegram first: a bot of the person's, whose token the desk keeps in the OS keychain, read by this computer itself with no server of endue's between. It is paired by a one-time link shown on this computer; after that the paired person's private chat alone is their own word, and every other chat, a forwarded message and a file's text are none. messenger.status, connect, pair and disconnect manage it, messenger.changed reports each change, messenger.line carries what the person wrote or pressed there, and messenger.send, edit and typing answer it. The runtime alone calls and hears them.",
+  "$defs": {
+    "MessengerState": {
+      "description": "How the chat stands: off (no bot connected, nothing is read), pairing (the bot answers and waits for the person to open its link), on (the paired chat is read) or failed (problem says why; the desk keeps trying unless the token was refused).",
+      "type": "string",
+      "enum": ["off", "pairing", "on", "failed"]
+    },
+    "MessengerProblem": {
+      "description": "Why the chat cannot be read: token (the messenger refused the bot's token), taken (another program reads this bot's messages) or offline (the messenger cannot be reached).",
+      "type": "string",
+      "enum": ["token", "taken", "offline"]
+    },
+    "MessengerMessageId": {
+      "description": "A message's number in the paired chat.",
+      "type": "integer",
+      "minimum": 1
+    },
+    "MessengerBot": {
+      "description": "The person's bot, as the messenger names it.",
+      "type": "object",
+      "properties": {
+        "username": {
+          "description": "Its handle, without the @.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "name": {
+          "description": "Its shown name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "required": ["username", "name"],
+      "additionalProperties": false
+    },
+    "MessengerPerson": {
+      "description": "Who is paired: the one chat whose lines are the person's own.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The name their messenger account shows.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pairedAt": {
+          "description": "When it paired (RFC 3339).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["name", "pairedAt"],
+      "additionalProperties": false
+    },
+    "MessengerPairing": {
+      "description": "A pairing that waits for the person to open the bot by its link and press Start: one link pairs one chat, until it ends. The link holds the one-time code; show it only on this computer's screen.",
+      "type": "object",
+      "properties": {
+        "url": {
+          "description": "https://t.me/<bot>?start=<code>",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "qr": {
+          "$ref": "phone.schema.json#/$defs/PhoneQr"
+        },
+        "expiresAt": {
+          "description": "When it ends unopened (RFC 3339), five minutes after it began.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["url", "qr", "expiresAt"],
+      "additionalProperties": false
+    },
+    "MessengerService": {
+      "description": "The messenger the chat is in.",
+      "type": "string",
+      "enum": ["telegram"]
+    },
+    "MessengerStatus": {
+      "description": "The person's chat with Eris in their messenger.",
+      "type": "object",
+      "properties": {
+        "service": {
+          "$ref": "#/$defs/MessengerService"
+        },
+        "state": {
+          "$ref": "#/$defs/MessengerState"
+        },
+        "bot": {
+          "$ref": "#/$defs/MessengerBot"
+        },
+        "person": {
+          "$ref": "#/$defs/MessengerPerson"
+        },
+        "pairing": {
+          "$ref": "#/$defs/MessengerPairing"
+        },
+        "problem": {
+          "$ref": "#/$defs/MessengerProblem"
+        }
+      },
+      "required": ["service", "state"],
+      "additionalProperties": false
+    },
+    "MessengerStatusRequest": {
+      "description": "The chat's state. The runtime alone calls messenger.*; any other caller is permission_denied, and a desk that cannot serve it answers unsupported.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.status"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerStatusParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerStatusParams": {
+      "description": "Parameters of messenger.status.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerStatusResult": {
+      "description": "Result of messenger.status.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/MessengerStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "MessengerConnectRequest": {
+      "description": "Connect the person's bot by its token: the messenger is asked whose it is, the token goes to the OS keychain and a pairing begins. It replaces a bot connected before, whose chat is no longer paired. invalid_value when the messenger refuses the token, already_exists when another program reads the bot, offline when the messenger cannot be reached; the bot before then stays.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.connect"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerConnectParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerConnectParams": {
+      "description": "Parameters of messenger.connect.",
+      "type": "object",
+      "properties": {
+        "token": {
+          "description": "The bot's token, as the messenger gave it to the person.",
+          "type": "string",
+          "minLength": 20,
+          "maxLength": 128,
+          "pattern": "^[0-9]+:[A-Za-z0-9_-]+$"
+        }
+      },
+      "required": ["token"],
+      "additionalProperties": false
+    },
+    "MessengerConnectResult": {
+      "description": "Result of messenger.connect.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/MessengerStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "MessengerPairRequest": {
+      "description": "Begin a new pairing: a new one-time link in place of the one that waits, and of the paired chat once the person opens it. invalid_value while no bot is connected.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.pair"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerPairParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerPairParams": {
+      "description": "Parameters of messenger.pair.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerPairResult": {
+      "description": "Result of messenger.pair.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/MessengerStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "MessengerDisconnectRequest": {
+      "description": "Forget the bot at once: its token leaves the keychain, its chat is no longer read and nothing more is sent.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.disconnect"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerDisconnectParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerDisconnectParams": {
+      "description": "Parameters of messenger.disconnect.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerDisconnectResult": {
+      "description": "Result of messenger.disconnect.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/MessengerStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "MessengerChoice": {
+      "description": "A button under a message: pressed, its line is the person's answer to that message.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "What messenger.line names when it is pressed.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32,
+          "pattern": "^[A-Za-z0-9_-]+$"
+        },
+        "label": {
+          "description": "What it says.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "label"],
+      "additionalProperties": false
+    },
+    "MessengerPicture": {
+      "description": "A PNG picture shown with a message.",
+      "type": "object",
+      "properties": {
+        "image": {
+          "description": "The PNG, base64.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000000
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4096
+        }
+      },
+      "required": ["image", "width", "height"],
+      "additionalProperties": false
+    },
+    "MessengerFilm": {
+      "description": "The replay of a turn of the paired chat (ADR 0831), sent as a video with addresses and amounts hidden.",
+      "type": "object",
+      "properties": {
+        "turnId": {
+          "description": "The turn whose replay it is.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": ["turnId"],
+      "additionalProperties": false
+    },
+    "MessengerSendRequest": {
+      "description": "Send Eris's message to the paired chat: her words, with a picture above them or a turn's replay as a video, and buttons under them. invalid_value while no chat is paired, not_found for a turn with no replay, offline when it did not go.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.send"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerSendParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerSendParams": {
+      "description": "Parameters of messenger.send.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "description": "Her words. **bold** and `code` are drawn as such; everything else is plain.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3500
+        },
+        "picture": {
+          "$ref": "#/$defs/MessengerPicture"
+        },
+        "film": {
+          "$ref": "#/$defs/MessengerFilm"
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessengerChoice"
+          },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "quiet": {
+          "description": "It arrives without a sound.",
+          "type": "boolean"
+        }
+      },
+      "required": ["text"],
+      "additionalProperties": false,
+      "not": {
+        "properties": {
+          "picture": true,
+          "film": true
+        },
+        "required": ["picture", "film"]
+      }
+    },
+    "MessengerSendResult": {
+      "description": "Result of messenger.send.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "$ref": "#/$defs/MessengerMessageId"
+        }
+      },
+      "required": ["messageId"],
+      "additionalProperties": false
+    },
+    "MessengerEditRequest": {
+      "description": "Change a message of hers in the paired chat: its words, or, without text, only its buttons, which go unless choices names them. A message that is gone, or already says this, is no error.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.edit"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerEditParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerEditParams": {
+      "description": "Parameters of messenger.edit.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "$ref": "#/$defs/MessengerMessageId"
+        },
+        "text": {
+          "description": "Her words. **bold** and `code` are drawn as such; everything else is plain.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 3500
+        },
+        "choices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MessengerChoice"
+          },
+          "minItems": 1,
+          "maxItems": 4
+        }
+      },
+      "required": ["messageId"],
+      "additionalProperties": false
+    },
+    "MessengerEditResult": {
+      "description": "Result of messenger.edit.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerTypingRequest": {
+      "description": "Show in the paired chat that she writes, for about five seconds or until her next message.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "messenger.typing"
+        },
+        "params": {
+          "$ref": "#/$defs/MessengerTypingParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MessengerTypingParams": {
+      "description": "Parameters of messenger.typing.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerTypingResult": {
+      "description": "Result of messenger.typing.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "MessengerChangedEvent": {
+      "description": "The chat changed: a bot was connected or forgotten, a chat was paired, a pairing ended, or reading failed or came back. For the runtime alone; messenger.status says how it stands.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "messenger.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/MessengerChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "MessengerChangedData": {
+      "description": "Payload of messenger.changed.",
+      "type": "object",
+      "properties": {
+        "paired": {
+          "description": "The person's chat was paired just now.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "MessengerLineKind": {
+      "description": "What came: text (the person's own line), choice (a button of hers they pressed), forwarded (a message they passed on: someone else's words, never the person's) or other (a picture, a voice message, a file: nothing she reads). Only text and choice carry words.",
+      "type": "string",
+      "enum": ["text", "choice", "forwarded", "other"]
+    },
+    "MessengerLineEvent": {
+      "description": "What the person sent in the paired chat. For the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "messenger.line"
+        },
+        "data": {
+          "$ref": "#/$defs/MessengerLineData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "MessengerLineData": {
+      "description": "Payload of messenger.line.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/MessengerLineKind"
+        },
+        "messageId": {
+          "description": "The message it is, or for a choice the message of hers whose button was pressed.",
+          "$ref": "#/$defs/MessengerMessageId"
+        },
+        "text": {
+          "description": "The line, for text.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "choice": {
+          "description": "The pressed button's id, for choice.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "late": {
+          "description": "It was written more than five minutes before this computer read it, as when it slept.",
+          "type": "boolean"
+        }
+      },
+      "required": ["kind", "messageId"],
+      "additionalProperties": false
+    }
+  }
+}

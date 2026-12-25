@@ -1,0 +1,26 @@
+{
+  "target": "MarketFound",
+  "description": "a found entry names at most three of its commands",
+  "instance": {
+    "listing": {
+      "market": "https://apps.market.test/index.json",
+      "entry": {
+        "id": "market.world-clock",
+        "kind": "app",
+        "name": "World clock",
+        "version": "1.0.0",
+        "publisher": "endue",
+        "license": "Apache-2.0",
+        "url": "https://apps.market.test/bundles/world-clock.desk-app",
+        "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+        "size": 14493,
+        "permissions": []
+      },
+      "verified": true,
+      "state": "available",
+      "added": []
+    },
+    "score": 1,
+    "does": ["a", "b", "c", "d"]
+  }
+}

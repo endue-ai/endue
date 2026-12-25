@@ -1,0 +1,25 @@
+{
+  "target": "BridgeRequest",
+  "description": "a close-up of a part of display 2, for the agent whose request it serves",
+  "instance": {
+    "id": 4,
+    "method": "computer.screenshot",
+    "params": {
+      "target": {
+        "display": 2
+      },
+      "crop": {
+        "x": -960.0,
+        "y": 540.0,
+        "width": 192.0,
+        "height": 108.0
+      },
+      "maxWidth": 1280,
+      "maxHeight": 800,
+      "invocationId": "inv_7f3a",
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

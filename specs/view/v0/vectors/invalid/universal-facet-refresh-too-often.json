@@ -1,0 +1,21 @@
+{
+  "target": "UniversalView",
+  "description": "a facet asks its command again at most every 10 seconds per entry in view",
+  "instance": {
+    "id": "example.runs",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"]
+      }
+    },
+    "facets": [
+      {
+        "id": "ports",
+        "title": "Ports",
+        "command": "example.ports.list",
+        "refresh": 5
+      }
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+[package]
+name = "desk-crash"
+description = "Local crash reports (#322): a panic hook and the webview's errors write redacted files under <data>/crashes, which desk doctor and the next start read. Knows nothing of Tauri."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# Judges the specs/crash/v0 vectors, and the reports this crate writes, by the schema (tests/spec.rs).
+jsonschema.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

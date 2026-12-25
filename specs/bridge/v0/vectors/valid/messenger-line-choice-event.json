@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "a button of hers pressed",
+  "instance": {
+    "event": "messenger.line",
+    "data": {
+      "kind": "choice",
+      "messageId": 42,
+      "choice": "yes"
+    }
+  }
+}

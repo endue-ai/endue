@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Eris</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./soul-text.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./conversations.css" />
+  </head>
+  <body>
+    <nav id="views" class="desk-tabs" role="tablist" aria-label="Eris" data-label="tab.list">
+      <button id="tab-now" class="desk-tab" type="button" role="tab" aria-selected="true" aria-controls="root" data-t="tab.now">
+        Now
+      </button>
+      <button id="tab-conversations" class="desk-tab" type="button" role="tab" aria-selected="false" aria-controls="conversations" tabindex="-1" data-t="tab.conversations">
+        Conversations
+      </button>
+    </nav>
+    <main id="root" role="tabpanel" aria-labelledby="tab-now">
+      <div id="live" class="sr-only" aria-live="polite"></div>
+      <figure id="pose" data-state="idle">
+        <span class="portrait" aria-hidden="true">
+          <img class="glass" src="./assets/smoke-glass.svg" alt="" />
+          <span class="lunar-plane"><img src="./assets/reflector.svg" alt="" /></span>
+        </span>
+        <figcaption id="label" role="status" aria-live="polite">Eris is idle</figcaption>
+      </figure>
+      <section id="conversation" aria-label="Conversation history" data-label="page.history" tabindex="0"></section>
+      <div id="answer" class="cap"></div>
+      <form id="say" class="say" inert>
+        <ul id="attachments" class="desk-chips attach-chips" aria-label="Attached files" data-label="attach.list" hidden></ul>
+        <label for="say-text" class="sr-only" data-t="say.label">Talk to Eris</label>
+        <input id="say-text" class="desk-field" type="text" autocomplete="off" maxlength="8000" placeholder="Say something to Eris" data-placeholder="say.placeholder" />
+        <button type="submit" class="desk-btn desk-btn-primary send" data-t="say.send">Send</button>
+        <button id="stop" class="desk-btn desk-btn-quiet stop" type="button" data-t="say.stop" hidden>Stop</button>
+        <button id="attach-file" class="desk-btn desk-btn-quiet" type="button" data-t="attach.button">
+          Attach files
+        </button>
+        <div id="context-notice" role="status"></div>
+      </form>
+    </main>
+    <section id="conversations" role="tabpanel" aria-labelledby="tab-conversations" hidden>
+      <div id="browse">
+        <div class="conversations-bar">
+          <label for="find" class="sr-only" data-t="conversations.search">Search conversations</label>
+          <input id="find" class="desk-field" type="search" autocomplete="off" maxlength="200" placeholder="train times" data-placeholder="conversations.searchExample" />
+          <button id="new" class="desk-btn" type="button" data-t="conversations.new">New conversation</button>
+        </div>
+        <div id="found" class="desk-muted" role="status"></div>
+        <ul id="list" class="desk-list" aria-label="Conversations" data-label="tab.conversations"></ul>
+        <button id="more" class="desk-btn desk-btn-quiet" type="button" data-t="conversations.more" hidden>Show older</button>
+        <p class="conversations-kept desk-muted">
+          <span id="kept-text"></span>
+          <button id="keep-change" class="desk-btn desk-btn-quiet" type="button" data-t="conversations.keepChange">Change</button>
+        </p>
+      </div>
+      <article id="opened" aria-labelledby="opened-title" hidden>
+        <header class="opened-head">
+          <button id="back" class="desk-icon-btn" type="button" aria-label="All conversations" data-label="conversations.back">
+            <desk-icon name="chevron-left" size="16"></desk-icon>
+          </button>
+          <h1 id="opened-title"></h1>
+        </header>
+        <div id="lines" tabindex="0" aria-labelledby="opened-title"></div>
+        <div id="opened-status" class="desk-muted" role="status"></div>
+        <div class="opened-actions">
+          <button id="resume" class="desk-btn desk-btn-primary" type="button" data-t="conversations.resume">Continue</button>
+          <span class="opened-export">
+            <button id="export" class="desk-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu" data-t="conversations.export">Export</button>
+            <span id="export-menu" class="desk-menu" role="menu" hidden>
+              <button class="desk-row" type="button" role="menuitem" data-format="markdown" data-t="conversations.exportMarkdown">Markdown</button>
+              <button class="desk-row" type="button" role="menuitem" data-format="json" data-t="conversations.exportJson">JSON</button>
+            </span>
+          </span>
+          <button id="delete" class="desk-btn desk-btn-danger" type="button" data-t="conversations.delete">Delete</button>
+        </div>
+        <div id="confirm" class="desk-callout" data-tone="danger" role="alertdialog" aria-labelledby="confirm-text" hidden>
+          <p id="confirm-text" class="desk-callout-body"></p>
+          <span class="desk-callout-action">
+            <button id="confirm-delete" class="desk-btn desk-btn-danger" type="button" data-t="conversations.deleteConfirm">Delete conversation</button>
+            <button id="confirm-keep" class="desk-btn desk-btn-quiet" type="button" data-t="conversations.deleteKeep">Keep it</button>
+          </span>
+        </div>
+      </article>
+    </section>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

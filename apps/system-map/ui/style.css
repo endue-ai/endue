@@ -1,0 +1,55 @@
+body {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  color: var(--desk-text);
+  background: var(--desk-background);
+  font-family: var(--desk-font-sans);
+}
+.desk-header {
+  flex-wrap: wrap;
+  padding: var(--desk-space-4) var(--desk-space-5);
+}
+.desk-header-text { flex: 1 1 240px; }
+main { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+#trouble.desk-error-page { flex: 1; min-height: 0; }
+#trouble.desk-error-panel { margin: 0 var(--desk-space-5) var(--desk-space-3); }
+
+/* The list */
+#list:not([hidden]) {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  border-top: 1px solid var(--desk-border);
+  margin-inline: var(--desk-space-5);
+}
+#hierarchy, #details { min-width: 0; padding-block: var(--desk-space-4); }
+#hierarchy { border-right: 1px solid var(--desk-border); padding-right: var(--desk-space-3); }
+#details {
+  padding-left: var(--desk-space-5);
+  align-self: start;
+  position: sticky;
+  top: 0;
+  max-height: 90vh;
+  overflow: auto;
+}
+ul, ol { list-style: none; margin: 0; padding: 0; }
+dt { color: var(--desk-text-muted); }
+/* The first step's word stands over the title's. */
+#details > nav { margin: 0 0 var(--desk-space-1) -6px; }
+#detail-title { font-size: var(--desk-text-lg); font-weight: 600; margin: 0 0 var(--desk-space-3); }
+
+/* What is known of an item, in the list and beside the map */
+#details, #panel { overflow-wrap: anywhere; }
+dl { margin: 0; }
+.field { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--desk-space-3); border-top: 1px solid var(--desk-border); padding-block: var(--desk-space-2); }
+dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 560px) {
+  .desk-header { padding: var(--desk-space-3) var(--desk-space-4); }
+  #list:not([hidden]) { grid-template: auto 1fr / minmax(0, 1fr); margin-inline: var(--desk-space-4); }
+  #hierarchy { max-height: 42vh; overflow: auto; border-right: 0; padding-right: 0; }
+  #details { position: static; max-height: none; border-top: 1px solid var(--desk-border); padding-left: 0; }
+}

@@ -1,0 +1,52 @@
+{
+  "id": "computer-new-tab-address",
+  "lang": "en",
+  "line": "Open a new tab in Safari with endue.ai/docs.",
+  "answers": {
+    "endue.computer.open": {
+      "summary": "open https://endue.ai/docs in Safari (com.apple.Safari)",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "shows": { "window": "endue docs", "page": "https://endue.ai/docs" }
+    },
+    "endue.computer.steps": {
+      "about": "all steps done: opened endue.ai. picture 1, Safari \"endue docs\": Back, Share, New Tab",
+      "done": ["1 opened endue.ai"],
+      "settled": true,
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "elements": [
+        "Window @500,500: endue docs",
+        "100 Button @60,30: Back",
+        "101 Button @860,30: Share",
+        "102 Button @940,30: New Tab",
+        "Heading @500,160: endue docs"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 1, "window": 4412 }
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        {
+          "command": "endue.computer.open",
+          "with": { "app": "Safari", "url": "endue.ai/docs" }
+        },
+        {
+          "command": "endue.computer.steps",
+          "with": { "app": "Safari", "steps": [{ "open": "endue.ai/docs" }] }
+        }
+      ]
+    },
+    { "not-ran": "endue.computer.look" }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.open",
+        "args": { "app": "Safari", "url": "https://endue.ai/docs" }
+      }
+    ],
+    "say": "Opened endue.ai/docs in a new tab in Safari."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "an install that says nothing of what the person reviewed",
+  "instance": {
+    "id": 34,
+    "method": "agents.reporter.install",
+    "params": {
+      "agent": "claude",
+      "account": "1111111111111111",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

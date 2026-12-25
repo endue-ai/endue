@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "a folder kept until the person takes it back",
+  "instance": {
+    "id": 33,
+    "method": "work.set",
+    "params": {
+      "path": "/Volumes/Work/보고서",
+      "access": "read",
+      "keep": true,
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

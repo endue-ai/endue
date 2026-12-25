@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a point is a fraction of the display",
+  "instance": {
+    "id": 5,
+    "method": "hands.pointer",
+    "params": {
+      "act": "move",
+      "x": 1.2,
+      "y": 0.5
+    }
+  }
+}

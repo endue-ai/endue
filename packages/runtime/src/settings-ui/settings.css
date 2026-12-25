@@ -1,0 +1,336 @@
+/* System Settings: the kit's sidebar of places beside one pane of grouped controls. */
+.desk-settings-launcher {
+  position: fixed; right: 18px; bottom: 38px; z-index: 120;
+  display: grid; place-items: center; width: 36px; height: 36px;
+  padding: 0; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg);
+  background: var(--desk-card); color: var(--desk-text-muted); cursor: pointer; pointer-events: auto;
+}
+.desk-settings {
+  color: var(--desk-text); background: var(--desk-background);
+  width: min(900px, calc(100vw - 40px)); height: min(670px, calc(100dvh - 64px));
+  max-width: none; max-height: none; padding: 0; margin: auto;
+  border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden;
+  box-shadow: var(--desk-shadow-lg);
+  font: var(--desk-text-sm)/1.45 var(--desk-font-sans);
+  pointer-events: auto; letter-spacing: -.01em; -webkit-font-smoothing: antialiased;
+}
+[data-scheme="dark"] .desk-settings { color-scheme: dark; }
+.desk-settings::backdrop { background: var(--desk-scrim); }
+.desk-settings *, .desk-settings *::before, .desk-settings *::after { box-sizing: border-box; }
+.desk-settings button, .desk-settings input, .desk-settings select { font: inherit; color: inherit; }
+.desk-settings button { cursor: pointer; }
+/* The reset above must not take the kit's primary text colour (Connections, Market, endue account). */
+.desk-settings .btn-primary { color: var(--desk-button-primary-fg); }
+.desk-settings .btn-primary:hover:not(:disabled) { color: var(--desk-button-primary-hover-fg); }
+.desk-settings .btn-danger { color: var(--desk-button-danger-fg); }
+.desk-settings .btn-danger:hover:not(:disabled) { color: var(--desk-button-danger-hover-fg); }
+.desk-settings button:disabled { opacity: .45; cursor: default; }
+.desk-settings :focus-visible, .desk-settings-launcher:focus-visible { outline: 3px solid var(--desk-ring); outline-offset: 2px; }
+.desk-settings [hidden] { display: none !important; }
+.desk-settings h1, .desk-settings h2, .desk-settings h3, .desk-settings p { margin: 0; }
+/* The window's columns, sidebar and places are the kit's (nav.css, ADR 0943): the place shown is on
+   the hover surface. What follows only fits them into a dialog. */
+.settings-layout { height: 100%; }
+.settings-sidebar { gap: var(--desk-space-3); padding-top: 0; }
+.settings-window-controls { display: flex; align-items: center; gap: var(--desk-space-2); height: 48px; }
+/* The close control is a plain ✕, as on the desk's windows: no coloured dot that shows its mark
+   only under the pointer. */
+.settings-window-close { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--desk-radius-md); background: transparent; color: var(--desk-text-muted) !important; }
+.settings-window-close:hover { background: var(--desk-hover); color: inherit !important; }
+.settings-sidebar-title { font-size: var(--desk-text-lg); font-weight: 600; }
+.settings-nav-list { display: contents; }
+/* The account leads the places: the person's face or a mark, a name, and what the account holds. */
+.settings-identity { margin-bottom: var(--desk-space-2); }
+.settings-identity strong, .settings-identity small { display: block; }
+.settings-identity small { color: var(--desk-text-muted); font-size: var(--desk-text-xs); font-weight: 400; margin-top: 2px; }
+.settings-identity-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--desk-muted); color: var(--desk-text-muted); }
+.settings-identity-button > div { min-width: 0; }
+.settings-identity-button strong { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The invitation to sign in, and the line under the name, wrap rather than being cut: a name is
+   known by its start, a sentence is not. */
+.settings-identity-button:not([data-account="signed-in"]) strong { white-space: normal; }
+.settings-identity-button small { white-space: normal; overflow-wrap: anywhere; }
+.settings-identity-button[aria-current="page"] small { color: inherit; }
+.settings-detail { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.settings-heading { display: grid; gap: var(--desk-space-1); padding: var(--desk-space-6) 28px var(--desk-space-4); }
+.settings-heading h1 { font-size: var(--desk-text-xl); font-weight: 600; }
+.settings-description { color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+/* A section's views, the kit's segmented control, under its name. */
+.settings-tabs-slot:empty { display: none; }
+.settings-tabs { display: inline-flex; flex-wrap: wrap; margin-top: var(--desk-space-3); }
+.settings-tabs .segment { flex: none; padding: 0 var(--desk-space-3); }
+.settings-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 28px 24px; }
+/* Eris's talk: a part per what she does (listening, speaking, …), each under its name. */
+.settings-part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.settings-part + .settings-part { padding-top: var(--desk-space-4); border-top: 1px solid var(--desk-border); }
+.settings-part-title { font-size: var(--desk-text-base); font-weight: 600; }
+/* One column that never grows past the panel: a wide part (a declared input's 180px) shrinks instead. */
+.settings-panel-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+/* A group's name is a list's header (endue.ai/design): 14px, 600, muted. */
+.settings-group h3 { margin: 0 2px 7px; color: var(--desk-text-muted); font-size: var(--desk-text-sm); font-weight: 600; }
+.settings-group-rows { background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden; }
+.settings-row { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 58px; margin: 0 14px; padding: 13px 0; }
+.settings-row + .settings-row { border-top: 1px solid var(--desk-border); }
+.settings-row-label { min-width: 0; }
+.settings-row-label > span { font-weight: 500; }
+/* An app's row leads with its mark (ADR 0944), whose words take the room up to its control. */
+.settings-row > .desk-app-mark { margin-inline-end: -10px; }
+.settings-row > .desk-app-mark + .settings-row-label { flex: 1 1 160px; }
+.settings-row-label p { margin-top: 4px; font-size: var(--desk-text-xs); color: var(--desk-text-muted); max-width: 300px; }
+.settings-row-label code { display: block; margin-top: 4px; font-family: var(--desk-font-mono); font-size: var(--desk-text-xs); color: var(--desk-text-muted); overflow-wrap: anywhere; }
+.settings-row-label .desk-field-error { color: var(--desk-danger-text); }
+/* What went wrong with a row's own thing (errors.css): under the row, at its full width. */
+.settings-row:has(> .desk-error-panel:not([hidden])) { flex-wrap: wrap; row-gap: var(--desk-space-3); }
+.settings-row:has(> .desk-error-panel:not([hidden])) > .settings-row-label { flex: 1 1 0; }
+.settings-row > .desk-error-panel { flex: 1 0 100%; }
+:is(.settings-group-rows, .connection-form) > .desk-error-panel { margin: var(--desk-space-3) 14px; }
+.connection-form > .desk-error-panel { justify-self: stretch; margin-inline: 0; }
+.settings-group > .desk-error-panel, .settings-account > .desk-error-panel { margin-block: var(--desk-space-3); }
+/* Where Eris's time went: the title on one line, its parts wrapping only between words. */
+.settings-row[data-setting="eris-latency-stages"] .settings-row-label { flex: none; }
+.settings-row[data-setting="eris-latency-stages"] output { word-break: keep-all; text-align: end; }
+/* Response time's values: each part wraps as one (eris-latency.ts), no word alone on a last line. */
+.settings-row[data-setting^="eris-latency-"] output { text-wrap: pretty; }
+.settings-row[data-setting^="eris-latency-"] output > span { display: inline-block; }
+@media (max-width: 640px) {
+  .settings-row[data-setting="eris-latency-stages"] output { text-align: start; }
+}
+.settings-declared-control { display: flex; flex-shrink: 0; align-items: center; gap: 8px; max-width: 45%; }
+.settings-declared-control .input { min-width: 0; width: 180px; max-width: 100%; }
+.settings-declared-control .input[type="number"] { width: 96px; }
+.settings-declared-control .input[aria-invalid="true"] { border-color: var(--desk-danger); }
+/* A choice alone at the end of its row, and one with a button or a state beside it, as wide as its words. */
+.settings-row > select { max-width: 45%; }
+.settings-row > div > select { width: auto; max-width: 260px; }
+/* Settings › Eris voice › Your phrases (ADR 0622): a card per phrase, its steps one per line. */
+.settings-protocol { display: grid; gap: 8px; margin: 0 14px; padding: 13px 0; border-top: 1px solid var(--desk-border); }
+.settings-protocol-head { display: flex; align-items: center; gap: 8px; }
+.settings-protocol-head .input { flex: 1; min-width: 0; }
+.settings-protocol textarea.input { width: 100%; resize: vertical; font: inherit; }
+.settings-protocol-wins { display: flex; align-items: center; gap: 8px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-protocol-wins[hidden], .settings-protocol-note:empty { display: none; }
+.settings-protocol-note { font-size: var(--desk-text-xs); color: var(--desk-danger-text); }
+/* Settings › General › Eris in a folder (ADR 0892): the rules under their title, one a line. */
+.settings-work-rules { flex-direction: column; align-items: stretch; gap: 10px; }
+.settings-work-rules .settings-row-label p { max-width: none; }
+.settings-work-rules textarea.input { width: 100%; height: auto; padding-block: 8px; resize: vertical; font-family: var(--desk-font-mono); font-size: var(--desk-text-sm); }
+.settings-footnote { font-size: var(--desk-text-xs); color: var(--desk-text-muted); padding: 0 3px; }
+.settings-about { display: grid; justify-items: center; gap: 7px; padding: 12px 0 18px; }
+.settings-about h2 { font-size: var(--desk-text-2xl); font-weight: 650; }
+.settings-about p { font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+/* The running build: no control beside it, so its lines take the row, and a long version wraps. */
+.settings-version .settings-row-label > * { max-width: none; overflow-wrap: anywhere; }
+.settings-app-icon { display: grid; place-items: center; width: 76px; height: 76px; margin-bottom: 8px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); color: var(--desk-text-muted); }
+.settings-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 13px 14px; border: 0; background: transparent; text-align: left; }
+.settings-link + .settings-link { border-top: 1px solid var(--desk-border); }
+.settings-link > svg:last-child { margin-left: auto; color: var(--desk-text-muted); }
+.settings-link:hover { background: var(--desk-hover); }
+.settings-appearances { display: flex; justify-content: center; gap: 20px; padding: 22px 18px; }
+.settings-appearance-choice { display: grid; justify-items: center; gap: 10px; width: 30%; padding: 0; border: 0; background: transparent; font-size: var(--desk-text-sm) !important; }
+/* theme: content */
+.settings-preview { display: flex; width: 100%; max-width: 130px; height: 82px; padding: 14px 10px; border-radius: 8px; border: 1px solid #0002; background: linear-gradient(140deg, #8ac5ef, #b0b5ed); } /* theme: content */
+.settings-preview > i { width: 27%; background: #e8e8ede6; border-radius: 4px 0 0 4px; border: 1px solid #0002; } /* theme: content */
+.settings-preview b { display: grid; align-content: center; gap: 5px; width: 73%; padding: 8px; background: #fafafa; border-radius: 0 4px 4px 0; } /* theme: content */
+.settings-preview b i { height: 4px; background: #dddde2; border-radius: 2px; } /* theme: content */
+.settings-preview.dark { background: linear-gradient(140deg, #263d74, #7656ac); } /* theme: content */
+.settings-preview.dark > i { background: #38383c; } /* theme: content */
+.settings-preview.dark b { background: #25252a; } /* theme: content */
+.settings-preview.dark b i { background: #595962; } /* theme: content */
+.settings-preview.system { background: linear-gradient(110deg, #8ac5ef 50%, #554383 50%); } /* theme: content */
+.settings-preview.system b { background: linear-gradient(110deg, #fafafa 42%, #25252a 42%); } /* theme: content */
+.settings-preview.system b i { background: #9999a2; } /* theme: content */
+.settings-appearance-choice.selected .settings-preview { outline: 3px solid var(--desk-primary); outline-offset: 3px; }
+.settings-appearance-choice.selected > span:last-child { font-weight: 600; }
+.settings-app-marks { display: flex; flex-wrap: wrap; gap: var(--desk-space-2); margin-top: var(--desk-space-2); }
+.settings-save-status { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-height: 43px; padding: 8px 28px; border-top: 1px solid var(--desk-border); color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-key-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+/* The kit's field (.input), at the width of what it sits in. */
+.settings-input { flex: 1; min-width: 160px; width: 100%; }
+.settings-key-list { padding: 0; margin: 0; list-style: none; background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); overflow: hidden; }
+.settings-key-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 12px; padding: 12px 0; }
+.settings-key-row + .settings-key-row { border-top: 1px solid var(--desk-border); }
+.settings-key-label { flex: 1; min-width: 0; font-size: var(--desk-text-sm); }
+.settings-key-label small { display: block; color: var(--desk-text-muted); font-size: var(--desk-text-xs); margin-top: 3px; overflow-wrap: anywhere; }
+.settings-key-combo { display: flex; gap: 5px; justify-content: flex-end; font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+/* A keycap, the design system's (.desk-kbd): muted on the sunken surface. */
+.settings-key-combo kbd { min-width: 26px; padding: 2px 6px; border: 1px solid var(--desk-border); border-bottom-width: 2px; border-radius: var(--desk-radius-sm); background: var(--desk-muted); color: var(--desk-text-muted); font: 500 var(--desk-text-xs)/1.5 var(--desk-font-sans); white-space: nowrap; }
+.settings-key-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 5px; width: 100%; }
+/* A row's buttons, side by side at its end rather than spread over it (Voice check); past 60% of
+   the row they wrap, so its words keep room. */
+.settings-row-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; flex-shrink: 0; max-width: 60%; gap: var(--desk-space-2); }
+.settings-key-row.is-recording { color: var(--desk-primary); }
+.settings-key-note:not(:empty) { margin: 0 0 12px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-conflict { margin-bottom: 12px; padding: 12px; background: var(--desk-card); border: 1px solid var(--desk-primary); border-radius: var(--desk-radius-md); }
+.settings-conflict p { margin-bottom: 9px; }
+.settings-conflict button + button { margin-left: 7px; }
+.settings-empty { padding: 40px 10px; color: var(--desk-text-muted); text-align: center; }
+/* Keyboard: the two views, the index of groups, a group per provider; conflicts in words. */
+/* The kit's segmented control and buttons, at their own size. */
+.keys-views-switch { display: inline-flex; margin-bottom: 12px; padding: 0; }
+.keys-views-switch .segment { flex: none; padding: 0 var(--desk-space-3); }
+.settings-jump { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.settings-panel-body > .settings-jump { margin-bottom: 0; }
+.settings-key-group + .settings-key-group { margin-top: 16px; }
+.settings-key-group h3 { margin: 0 2px 7px; color: var(--desk-text-muted); font-size: var(--desk-text-sm); font-weight: 600; }
+[data-jump] { scroll-margin-top: 8px; }
+[data-jump]:focus { outline: none; }
+.keys-conflicts > h2.settings-key-note { margin-bottom: 4px; }
+.keys-conflict strong { display: block; font-weight: 600; color: var(--desk-text); }
+.keys-conflict-why { display: block; margin-top: 3px; }
+.settings-empty .btn { margin-top: 12px; }
+/* endue account (ADR 0130): the person on endue, and the settings endue.ai shows. */
+.settings-account-header > .desk-avatar { margin-bottom: 8px; font-size: var(--desk-text-2xl); }
+.settings-account-value { color: var(--desk-text-muted); text-align: right; overflow-wrap: anywhere; }
+.settings-account-field .settings-input { max-width: 55%; }
+.settings-account-actions { justify-content: flex-end; min-height: 48px; }
+.settings-account-actions .desk-field-error { margin: 0 auto 0 0; }
+.settings-account-status:not(:empty) { margin: 0 2px 12px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-account-code { display: grid; justify-items: center; gap: 6px; margin: 0 auto 16px; padding: 16px; max-width: 360px; background: var(--desk-card); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-lg); text-align: center; }
+.settings-account-code strong { font: 650 var(--desk-text-2xl)/1.2 var(--desk-font-mono); letter-spacing: .08em; }
+.settings-account-code small { color: var(--desk-text-muted); }
+.settings-account-buttons { display: flex; justify-content: center; gap: 8px; margin-bottom: 16px; }
+.settings-account-zone { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.settings-row select.input, .settings-account-field .input { height: var(--desk-field-height); }
+/* Connections: a group per connector, a row per instance, a form to connect another. */
+.connection h2 { margin: 0 2px 2px; font-size: var(--desk-text-sm); font-weight: 650; }
+.connection > .settings-footnote { margin-bottom: 8px; }
+.connection.focused .settings-group-rows { border-color: var(--desk-primary); }
+.connection-state { font-weight: 600; color: var(--desk-success-text); }
+.connection-state.error, .connection-state.mcp-failed { color: var(--desk-danger-text); }
+.connection-state.mcp-off, .connection-state.mcp-waiting, .connection-state.mcp-connecting { color: var(--desk-text-muted); }
+.local-mcp-line { display: block; margin-top: 2px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
+.local-mcp-draft { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.local-mcp-draft small, .local-mcp-drafts > small { display: block; color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
+.local-mcp-draft:has(input:disabled) { cursor: default; color: var(--desk-text-muted); }
+.local-mcp-tools { margin-top: 4px; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.local-mcp-tools > summary { cursor: pointer; color: var(--desk-text-muted); }
+.local-mcp-tool-list { display: grid; gap: 4px; margin-top: 4px; }
+/* type: dense: a tool's description as its server wrote it, in mono */
+.local-mcp-text { max-height: 240px; margin: 4px 0 0; }
+.connection-state.stale, .connection-state.paused, .connection-state.syncing { color: var(--desk-text-muted); }
+.connection-actions { display: flex; gap: 6px; flex-shrink: 0; }
+/* The kit's field, at the settings window's height: it keeps the design system's look. */
+.settings-connections .input { height: 30px; padding: 4px 8px; border: 1px solid var(--desk-border); border-radius: var(--desk-radius-md); background: var(--desk-card); }
+/* Scoped, so the window's `p { margin: 0 }` does not set it on the card's border. */
+.settings-connections .connection-none { margin: 0 14px; padding: 14px 0; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.connection-add { margin: 0 14px; padding: 10px 0 12px; border-top: 1px solid var(--desk-border); }
+.connection-add > summary { cursor: pointer; font-weight: 500; }
+.connection-form { display: grid; gap: 10px; margin-top: 10px; justify-items: start; }
+.connection-field { display: grid; gap: 4px; width: 100%; }
+.connection-field > span { font-weight: 500; }
+.connection-field small { color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+/* Market: a group per kind, a row per entry, an entry's detail, the permissions asked before an install. */
+.settings-market h2 { margin: 0 2px 7px; font-size: var(--desk-text-sm); font-weight: 650; }
+.market-entry .settings-row-label p + p { max-width: 460px; }
+/* Who stands behind an entry (ADR 0865): the line is the status; only what no key checked warns. */
+/* What a search's words met (ADR 0916): Korean words kept whole when the line wraps. */
+.market-does { word-break: keep-all; }
+.market-signer { font-weight: 600; color: var(--desk-text); }
+.market-signer[data-signer="none"] { color: var(--desk-warning-text); }
+/* What the markets reported (ADR 0915): a status on the warning surface, the core's words wrapping. */
+.market-problems {
+  display: grid;
+  gap: var(--desk-space-1);
+  margin-bottom: var(--desk-space-4);
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-warning-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-warning-soft);
+  font-size: var(--desk-text-sm);
+  color: var(--desk-text);
+  overflow-wrap: anywhere;
+}
+.market-problems-title { margin: 0; font-weight: 600; }
+.market-problems ul { margin: 0; padding-inline-start: var(--desk-space-4); }
+/* What an index wrote wraps anywhere and shrinks inside the panel, however long its words are; so does
+   what an app's manifest or folder says in Settings › Apps (ADR 0930). */
+.settings-market .settings-row-label, .settings-apps .settings-row-label, .market-detail { min-width: 0; overflow-wrap: anywhere; }
+/* A name opens its detail: the kit's button, drawn as the row's first line and underlined as a link. */
+.btn.market-name { display: inline; height: auto; min-width: 0; max-width: 100%; padding: 0; border: 0; background: none; color: var(--desk-text); font-size: var(--desk-text-sm); font-weight: 500; white-space: normal; text-align: start; text-decoration: underline; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.btn.market-name:hover:not(:disabled) { background: none; text-decoration-thickness: 2px; }
+.market-group-apps { display: flex; flex-wrap: wrap; gap: var(--desk-space-1) var(--desk-space-3); }
+.market-detail-bar { margin-bottom: var(--desk-space-3); }
+.market-detail-head { display: flex; align-items: center; gap: var(--desk-space-3); margin: 0 2px var(--desk-space-3); }
+.settings-market .market-detail-name, .settings-apps .market-detail-name { min-width: 0; margin: 0; font-size: var(--desk-text-lg); font-weight: 600; }
+/* An entry's buttons (Update, Go back to a version, Remove) wrap inside the card, at 360px too. */
+.settings-market .connection-actions, .market-detail .connection-actions { flex-wrap: wrap; max-width: 100%; }
+.market-detail-part { margin: 0 14px; padding: var(--desk-space-3) 0; border-top: 1px solid var(--desk-border); }
+.market-detail-part p { font-size: var(--desk-text-sm); }
+.market-detail-part ul { margin: 0; padding-left: 18px; }
+.market-ask { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--desk-primary); border-radius: var(--desk-radius-md); }
+.market-ask ul { margin: 4px 0 8px; padding-left: 18px; }
+.market-notes { margin-top: var(--desk-space-2); }
+.market-detail-part > .market-notes { margin-top: 0; }
+.market-notes h3 { font-size: var(--desk-text-sm); font-weight: 600; }
+.market-notes .market-notes-from { color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.market-notes .market-notes-text { color: var(--desk-text); font-size: var(--desk-text-sm); white-space: pre-line; overflow-wrap: anywhere; }
+.apps-update-review .market-group-list label { display: flex; flex-wrap: wrap; align-items: center; gap: var(--desk-space-2); }
+.apps-update-review .market-group-list label .market-name { overflow-wrap: normal; }
+/* A group's review: each app with its signer, size and what it allows; then its progress, a bar for
+   the bytes of the apps done, and what failed (#1842). Long names wrap inside the row. */
+.market-ask .market-group-list { display: grid; gap: var(--desk-space-2); margin: var(--desk-space-1) 0 var(--desk-space-2); padding: 0; list-style: none; }
+.market-group-list li > p { margin: 0; }
+.market-group-app { font-weight: 500; color: var(--desk-text); }
+.market-group-status { margin: var(--desk-space-1) 0; }
+.market-group-progress { display: block; width: 100%; }
+.market-group-failed { display: grid; gap: var(--desk-space-2); margin: var(--desk-space-2) 0 0; padding: 0; list-style: none; }
+/* Settings › Phone (ADR 0645). The pairing code is dark on light whatever the theme: a camera reads
+   only that, so its two colours are its content. */
+.settings-phone .settings-group-rows .btn { flex-shrink: 0; }
+.settings-phone-pairing { display: grid; justify-items: center; gap: 10px; margin: 0 14px; padding: 16px 0 18px; border-top: 1px solid var(--desk-border); font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+.settings-phone-qr { border-radius: var(--desk-radius-md); }
+.settings-phone-qr-ground { fill: #fff; } /* theme: content */
+.settings-phone-qr-dark { fill: #000; } /* theme: content */
+.settings-phone-none { margin: 0 14px; padding: 14px 0; color: var(--desk-text-muted); font-size: var(--desk-text-xs); }
+.settings-phone-open { color: var(--desk-success-text) !important; }
+.settings-phone-news, .settings-phone-note { margin: 7px 3px 0; font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+.settings-empty h2 { font-size: var(--desk-text-base); margin-bottom: 6px; }
+@media (max-width: 640px) {
+  .desk-settings { width: calc(100vw - 16px); height: calc(100dvh - 24px); }
+  /* The kit lays the sidebar over the pane as a strip that scrolls sideways; its title and close
+     control lead it, and the search takes the strip's room it needs. */
+  .settings-sidebar { overflow-x: auto; overflow-y: hidden; }
+  .settings-window-controls { height: auto; flex: none; }
+  .settings-search { flex: none; width: 160px; }
+  .settings-identity { margin: 0; }
+  .settings-identity-button :is(small, .settings-identity-icon, .desk-avatar) { display: none; }
+  .settings-heading { padding: var(--desk-space-4) 16px var(--desk-space-3); }
+  .settings-content { padding: 0 16px 16px; }
+  .settings-row { flex-wrap: wrap; gap: 10px; }
+  .settings-row select, .settings-declared-control { max-width: 100%; }
+  .settings-row-actions { justify-content: flex-start; max-width: 100%; }
+  .settings-appearances { gap: 12px; padding: 18px 10px; }
+  .settings-preview { height: 60px; padding: 8px 5px; }
+}
+@media (max-width: 430px) {
+  .settings-sidebar-title { display: none; }
+  .settings-heading h1 { font-size: var(--desk-text-lg); }
+  .settings-content, .settings-heading { padding-left: 10px; padding-right: 10px; }
+  .settings-appearances { flex-direction: column; align-items: center; }
+  .settings-appearance-choice { width: 85%; }
+}
+
+/* Older saved keyboard panes use the same editor without becoming another settings window. */
+.desk-settings-embedded {
+  padding: 16px; height: 100%; overflow: auto;
+}
+
+/* Settings › Brain (ADR 0712): a connection off this computer waits for the person's yes. */
+.brain-asking {
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-warning-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-warning-soft);
+  font-size: var(--desk-text-sm);
+}
+.brain-fallback .connection-actions { flex-wrap: wrap; justify-content: flex-end; }
+.brain-check { font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+/* The licences of a model the desk takes on its own in full (ADR 0880), behind a disclosure in a row
+   of their own. */
+.settings-row.eris-model-licences[hidden] { display: none; }
+.eris-model-notice { flex: 1; min-width: 0; font-size: var(--desk-text-xs); color: var(--desk-text-muted); }
+.eris-model-notice > summary { cursor: pointer; }
+.eris-model-notice > div { max-height: 240px; overflow: auto; margin-top: var(--desk-space-2); padding: var(--desk-space-2) var(--desk-space-3); border: 1px solid var(--desk-border); border-radius: var(--desk-radius-sm); overflow-wrap: anywhere; }
+.eris-model-notice p + p { margin-top: var(--desk-space-2); }

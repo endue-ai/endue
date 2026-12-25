@@ -1,0 +1,290 @@
+/* Every colour, font, size, radius and duration is the theme's: the desk's tokens come from
+   /_desk/tokens.css and the runtime redefines them for the theme in force. The rules for a narrow
+   or short window are in small.css, which the page loads after this. */
+:root {
+  --archives-danger: var(--desk-danger-text);
+  --archives-row: 24px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 1px;
+}
+
+/* The archive's name and what it is: the desk's header, its tools on the right. */
+header {
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.title {
+  flex: 1;
+  min-width: 0;
+}
+
+#archive-name,
+h2 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+p {
+  margin: 0;
+}
+
+.caption,
+dt {
+  color: var(--desk-text-muted);
+}
+
+#summary {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#archive-about {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+#levels > * + *::before {
+  content: "\203a";
+  margin-right: 4px;
+  color: var(--desk-text-muted);
+}
+
+/* The levels to go back up to: words, not boxed buttons. */
+#levels button {
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: var(--desk-text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+#levels button:hover {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+
+#about {
+  flex: none;
+  max-height: 35vh;
+  padding: 0 12px;
+  overflow-y: auto;
+}
+
+#note {
+  margin: 10px 0;
+}
+
+#details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 8px 0;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+main {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(260px, 1fr) minmax(220px, 40%);
+  min-height: 0;
+}
+
+#listing {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--desk-border);
+}
+
+.columns,
+.desk-tree-row {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) 76px 76px 128px 90px;
+  align-items: center;
+  gap: 6px;
+  padding-right: 8px;
+}
+
+.columns {
+  padding: 4px 8px 4px 0;
+  border-bottom: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+}
+
+.columns button {
+  padding: 0 4px;
+}
+
+.columns [aria-sort="ascending"] button::after {
+  content: " \25b4";
+}
+
+.columns [aria-sort="descending"] button::after {
+  content: " \25be";
+}
+
+.size,
+.packed {
+  text-align: right;
+}
+
+#tree {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+}
+
+#tree:focus-visible {
+  outline-width: 1px;
+  outline-offset: -1px;
+}
+
+.space {
+  position: relative;
+}
+
+.desk-tree-row {
+  position: absolute;
+  right: 0;
+  left: 0;
+  height: var(--archives-row);
+}
+
+.desk-tree-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.desk-tree-row .size,
+.desk-tree-row .packed,
+.desk-tree-row .date,
+.desk-tree-row .method,
+.desk-tree-row .link {
+  color: var(--desk-text-muted);
+}
+
+.desk-tree-row .link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mark {
+  display: inline-flex;
+  flex: none;
+  width: 14px;
+}
+
+.kind-folder .desk-tree-name {
+  font-weight: 500;
+}
+
+.lock {
+  display: inline-flex;
+  flex: none;
+  color: var(--archives-danger);
+}
+
+.desk-tree-row.outside .desk-tree-name {
+  color: var(--archives-danger);
+}
+
+#summary {
+  padding: 4px 8px;
+  border-top: 1px solid var(--desk-border);
+}
+
+#preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px 12px;
+  overflow: auto;
+}
+
+#preview > h2,
+#preview > p,
+#preview > button {
+  flex: none;
+}
+
+#preview pre {
+  flex: 1;
+  min-height: 0;
+}
+
+#preview img {
+  max-width: 100%;
+  max-height: 70vh;
+  align-self: flex-start;
+  object-fit: contain;
+  background: repeating-conic-gradient(var(--desk-border) 0 25%, transparent 0 50%) 0 0 / 16px 16px;
+}
+
+#preview button {
+  align-self: flex-start;
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 12px;
+  padding: 4px 12px 6px;
+  border-top: 1px solid var(--desk-border);
+}
+
+/* Long work: the desk's progress element, which waits 300 ms before it shows. */
+#progress {
+  flex: 1 1 280px;
+  max-width: 520px;
+  padding: 2px 0;
+}
+
+[hidden] {
+  display: none !important;
+}

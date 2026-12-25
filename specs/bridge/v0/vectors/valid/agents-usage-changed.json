@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "a Codex session grew",
+  "instance": {
+    "event": "agents.usage.changed",
+    "data": {
+      "accounts": [
+        {
+          "agent": "codex",
+          "account": "2222222222222222"
+        }
+      ]
+    }
+  }
+}

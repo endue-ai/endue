@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "only the shapes an Eris says",
+  "instance": {
+    "id": 51,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "say",
+        "text": "파일을 보내 줘"
+      }
+    }
+  }
+}

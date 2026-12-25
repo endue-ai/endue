@@ -1,0 +1,9 @@
+{
+  "erisCard.cmdCard": "Eris · 显示卡片",
+  "erisCard.cmdUpdate": "Eris · 修改屏幕上的回答",
+  "erisCard.cmdKeep": "Eris · 把最后一张卡片保存为视图",
+  "erisCard.cmdRemove": "Eris · 删除已保存卡片的视图",
+  "erisCard.untitled": "Eris 的卡片",
+  "erisCard.kept": "Eris 已把卡片保存为视图：{where}",
+  "erisCard.undo": "撤销"
+}

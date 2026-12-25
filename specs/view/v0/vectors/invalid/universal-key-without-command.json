@@ -1,0 +1,19 @@
+{
+  "target": "UniversalView",
+  "description": "a view key binds a key to a command: one without a command is refused",
+  "instance": {
+    "id": "example.runs",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "keys": [
+      {
+        "key": "j"
+      }
+    ]
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the desk reads what this computer lets it use",
+  "instance": { "id": 41, "method": "system.access", "params": {} }
+}

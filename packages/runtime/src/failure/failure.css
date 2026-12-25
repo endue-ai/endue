@@ -1,0 +1,30 @@
+/*
+ * The kit's error parts in the desk's own windows (errors.css, ADR 0932): the error's own text in mono,
+ * the kit's button at the size of the shell's small one (kit.css, `.btn-xs`), and its icon button as the
+ * shell's (`.icon-button`).
+ */
+/* type: dense, a log. */
+.desk-error-details-body > pre {
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+:is(.desk-error-actions, .desk-error-details-foot) > .desk-btn {
+  min-height: var(--control-xs);
+  padding: 0 var(--space-2);
+  font-size: inherit;
+}
+.desk-error-close {
+  display: inline-grid;
+  place-items: center;
+  width: var(--desk-icon-button-size);
+  height: var(--desk-icon-button-size);
+  padding: 0;
+  border: 1px solid var(--desk-icon-button-border);
+  border-radius: var(--desk-icon-button-radius);
+  background: var(--desk-icon-button-bg);
+  color: var(--desk-icon-button-fg);
+}
+.desk-error-close:hover:not(:disabled) {
+  background: var(--desk-icon-button-hover-bg);
+  color: var(--desk-icon-button-hover-fg);
+}

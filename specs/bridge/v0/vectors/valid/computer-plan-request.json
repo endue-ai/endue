@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "three acts in TextEdit asked once: two windows closed, then a chord pressed while it is in front",
+  "instance": {
+    "id": 12,
+    "method": "computer.plan",
+    "params": {
+      "pid": 530,
+      "steps": [
+        { "window": 4120, "act": "close" },
+        { "window": 4121, "act": "close" },
+        { "keys": ["cmd+n"] }
+      ],
+      "invocationId": "inv-31",
+      "scope": { "permission": "computer:control", "apps": ["com.apple.TextEdit"] }
+    }
+  }
+}

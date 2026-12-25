@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Inspector</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header id="bar" class="desk-bar">
+      <h1 class="desk-bar-title" data-t="title"></h1>
+      <div id="sections" class="desk-tabs" role="tablist" data-label="sections.label"></div>
+      <div id="tools">
+        <label for="filter" data-t="filter.label"></label>
+        <input id="filter" class="desk-field" type="search" data-example="filter.example" aria-keyshortcuts="/" />
+        <button id="export" class="desk-btn" type="button" data-t="export"></button>
+      </div>
+    </header>
+    <main id="panel" role="tabpanel" tabindex="0">
+      <p id="summary"></p>
+      <div id="groups"></div>
+    </main>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

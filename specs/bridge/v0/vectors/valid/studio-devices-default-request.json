@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "make an attached device the default of its kind",
+  "instance": {
+    "id": 52,
+    "method": "studio.devices.default",
+    "params": {
+      "agentId": "ag_fixture",
+      "deviceId": "dev_fixture",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

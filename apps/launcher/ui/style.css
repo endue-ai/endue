@@ -1,0 +1,168 @@
+/* Every colour, font, size and radius is a --desk-* token: /_desk/tokens.css declares the defaults and
+   the desk applies the theme in force over them. The page covers the whole app: its ground is the
+   theme's scrim, so the desk shows dimly under the grid. */
+html,
+body {
+  height: 100%;
+}
+
+/* The desk's talk line lies over the bottom of every overlay: a tile chosen with the arrows stops
+   above it, and the last row can be scrolled clear of it. */
+html {
+  scroll-padding-bottom: 112px;
+}
+
+body {
+  margin: 0;
+  overflow: auto;
+  /* Nearly the desk's own ground: the windows under the grid stay a hint, not a pattern behind it. */
+  background: color-mix(in srgb, var(--desk-background) 92%, transparent);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+.launcher {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-6);
+  max-width: 920px;
+  margin: 0 auto;
+  padding: var(--desk-space-16) var(--desk-space-6) calc(var(--desk-space-12) + 112px);
+}
+
+.find {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+/* The field's label: secondary text above it. */
+.find > span {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.find .desk-field {
+  height: var(--desk-space-12);
+  font-size: var(--desk-text-base);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+}
+
+/* A section's title, as a list's header: 14px at 600, in sentence case. */
+.group h2 {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+/* The grid's parts by what the apps are for, each titled like a list's sub-header. */
+.parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-5);
+}
+
+.part {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+.part h3 {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: var(--desk-space-4);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-height: 0;
+  padding: var(--desk-space-4) var(--desk-space-2);
+  text-align: center;
+}
+
+/* "Get more apps" (ADR 0866): an app to download carries the set's download icon at its mark's
+   corner, as a small card of its own, so the tile reads as one to get and not one that opens. */
+.tile .to-get {
+  display: grid;
+  position: absolute;
+  right: calc(-1 * var(--desk-space-2));
+  bottom: calc(-1 * var(--desk-space-2));
+  box-sizing: border-box;
+  width: var(--desk-space-5);
+  height: var(--desk-space-5);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  place-items: center;
+}
+
+/* A group's count under its name: secondary text. */
+.tile .count {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A button's line is 1: a name that ends in an ellipsis needs room for its descenders. */
+.tile .name {
+  overflow: hidden;
+  max-width: 100%;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The chosen tile is the hover surface with a control's edge, as a chosen chip is. */
+.tile[aria-selected="true"] {
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
+}
+
+.tile .reason {
+  display: -webkit-box;
+  overflow: hidden;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#none[hidden] {
+  display: none;
+}
+
+.tile[aria-disabled="true"] {
+  border: 1px dashed var(--desk-border);
+  color: var(--desk-text-muted);
+}
+
+/* Under the parts: the apps without a tile are found by their name. */
+.more {
+  margin: 0;
+}
+
+.hint {
+  padding: 0;
+  border-top: 0;
+  text-align: center;
+}

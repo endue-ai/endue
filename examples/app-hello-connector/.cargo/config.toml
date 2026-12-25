@@ -1,0 +1,5 @@
+# The README's build command (`cargo build --release`) in this folder builds the component
+# app.json's entry names.
+[build]
+target = "wasm32-wasip2"
+target-dir = "build"

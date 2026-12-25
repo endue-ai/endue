@@ -1,0 +1,6 @@
+#!/bin/sh
+# Stands for pkg-config (check-targets.mjs): every library is here, new enough, and needs no flags.
+case " $* " in
+  *" --version "*) echo 1.0.0 ;;
+  *" --modversion "*) echo 99.0.0 ;;
+esac

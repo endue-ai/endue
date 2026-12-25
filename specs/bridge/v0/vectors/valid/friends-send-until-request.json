@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "it is made: told until the time comes",
+  "instance": {
+    "id": 51,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "meet.kept",
+        "meet": "m-1",
+        "kept": true
+      },
+      "until": "2026-12-30T10:00:00Z"
+    }
+  }
+}

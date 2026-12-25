@@ -1,0 +1,40 @@
+[package]
+name = "desk-platform"
+description = "Client of endue AI's platform API subset (specs/platform/v0): the person's endue AI agents, the agent catalog, conversations and account settings."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+## An in-process fake of the platform on 127.0.0.1 (`desk_platform::fake`), for tests only.
+fake = []
+
+[dependencies]
+desk-env.workspace = true
+# The decision relay's bodies (ADR 0462).
+desk-intent.workspace = true
+# HTTPS over rustls with the host allowlist and the system proxy, as every other desk request.
+desk-sys = { workspace = true, features = ["net"] }
+serde.workspace = true
+serde_json.workspace = true
+# A run's event stream is a POST read as it arrives, which desk-sys's fetch (whole bodies) and sse
+# (GETs) do not offer; `stream.rs` connects as desk-sys does (allowlist, system proxy, OS trust).
+ureq = { version = "3.5", default-features = false, features = ["rustls", "platform-verifier"] }
+
+[dev-dependencies]
+# The crate's own tests run against its fake.
+desk-platform = { path = ".", features = ["fake"] }
+jsonschema.workspace = true
+yaml_serde.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

@@ -1,0 +1,7 @@
+{
+  "target": "MarketSubmissionResult",
+  "description": "a refusal that does not say why",
+  "instance": {
+    "state": "refused"
+  }
+}

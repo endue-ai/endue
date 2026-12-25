@@ -1,0 +1,34 @@
+# How people ask Eris for a web page in Korean (visits.rs, ADR 0987): `what | words`. `{}` is a site's
+# name or an address, `{w}` the words to search for, `(a|b)` is either and `(a|)` may be left out. The
+# first line that fits is taken. Spaces, case and punctuation do not matter, and the request words are
+# off already: "들어가 줘" is "들어가" here. What only opens a page ("열어", "켜", "띄워") is in the
+# grammar (grammar/ko.rs), and read as well.
+# `google` searches with Google and `words` with a browser, whose name is at `{}` there, in `browser`
+# and in `tab`. Round a site's name `page` words say that its page is meant, and `before` and `after`
+# only join it to the line; `about` words join what is searched for. After "Google", `noun` words say
+# that it is no verb: "Google is down".
+# A search of these is more than one of its words, and her brain's: `alone`, `first` at their
+# beginning, `leave` anywhere in them, and `ends` at the end of any word ("아이유말고 아이브").
+go | {}(에|으로|로|) (들어가|들어가자|들어가기|접속해|접속|접속하기|가|가자|이동해|이동)
+go | {}(을|를|) (열기|열자|켜기|켜자)
+
+search | {}(에|으로|로|) (들어가서|들어가|가서|접속해서|이동해서) {w} (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해|쳐)
+search | {}(을|를|) (열어서|열고|켜서|켜고|띄워서|띄우고) {w} (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해|쳐)
+search | {}(에서|에다가|에다|에|으로|로) {w} (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해|쳐)
+search | {w} {}(에서|에다가|에다|에|으로|로) (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해)
+google | {w} (구글링|구글링해|구글링 좀|구글링 좀 해|구글링 한번 해)
+words | {w} {}(에서|에다가|에다|에|으로|로) (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해)
+words | {w} (검색|검색해|검색하기|검색 좀|검색 좀 해|검색 한번 해)
+
+browser | {}( 브라우저| 앱| 창|)(에서|에다가|에다|에|으로|로)
+browser | {}( 브라우저| 앱|)(을|를|) (열어서|열고|켜서|켜고|띄워서|띄우고|실행해서|실행하고)
+tab | {}( 브라우저| 앱| 창|) (새|새로운) 탭(에서|에다가|에다|에|으로|로|을 열어서| 열어서| 열고)
+tab | (새|새로운) 탭(에서|에다가|에다|에|으로|로)
+tab | (새|새로운) 탭(을|) (하나|) (열어서|열고|켜서|켜고|만들어서|띄워서)
+
+page | 사이트, 웹사이트, 홈페이지, 홈피, 웹페이지, 페이지, 공식 사이트, 공식 홈페이지, 메인 페이지, 닷컴, 웹, 웹으로, 웹에서, 인터넷에서, 인터넷으로, 브라우저에서, 브라우저로
+after | 을, 를
+about | 에 대해, 에 대해서, 에 관해, 에 관해서, 라고, 좀, 빨리, 얼른, 한번
+alone | 다시, 또, 더, 새로, 서, 가, 다가
+leave | 그, 이, 저, 걔, 쟤, 얘, 걔네, 우리, 내, 제, 선택한, 복사한, 드래그한, 방금, 아까, 이따, 이따가, 있다가, 나중에, 그리고, 검색하고, 검색해서, 찾고, 찾아서, 열고, 열어서, 닫고, 켜고, 켜서, 끄고, 누르고, 눌러서, 클릭하고, 로그인하고, 들어가서
+ends | 말고, 빼고, 제외하고, 순으로, 이라고

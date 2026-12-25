@@ -1,0 +1,16 @@
+{
+  "title": "Apps",
+  "list.label": "Installed apps",
+  "hold.init": "Off for this start: init.yaml lists it in apps.disabled",
+  "hold.safeMode": "Off for this start: safe mode",
+  "hold.quarantine": "Off for this start: it stopped an earlier start",
+  "load.failed": "Did not load.",
+  "load.cause": "Something in its app.json is not right.",
+  "load.fix": "Correct what the details name, or show them to Eris.",
+  "toggle.on": "Could not turn {name} on.",
+  "toggle.off": "Could not turn {name} off.",
+  "status": {
+    "one": "{count} installed · {key} opens Settings › Apps",
+    "other": "{count} installed · {key} opens Settings › Apps"
+  }
+}

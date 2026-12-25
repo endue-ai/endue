@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "find words in one conversation",
+  "instance": {
+    "id": 90,
+    "method": "studio.messages.find",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "query": "dentist",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

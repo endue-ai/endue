@@ -1,0 +1,5 @@
+{
+  "target": "ConversationPatch",
+  "description": "put it away",
+  "instance": { "status": "archived" }
+}

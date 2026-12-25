@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "an approval is the core's own: a report never says a run waits for one",
+  "instance": {
+    "id": 48,
+    "method": "agent.report",
+    "params": {
+      "id": "r12",
+      "agent": {
+        "id": "claude",
+        "name": "Claude Code",
+        "brain": "claude"
+      },
+      "title": "Which tests fail?",
+      "state": "waiting",
+      "startedAt": "2026-11-05T09:32:00Z",
+      "waitingFor": "approval"
+    }
+  }
+}

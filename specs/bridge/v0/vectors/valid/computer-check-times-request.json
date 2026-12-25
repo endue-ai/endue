@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "the Computer page reads how long the acts took",
+  "instance": {
+    "id": 4,
+    "method": "computer.check",
+    "params": {
+      "timesOnly": true,
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

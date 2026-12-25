@@ -1,0 +1,8 @@
+{
+  "target": "Permission",
+  "description": "hear when the agents' counted usage moves, without agents:manage",
+  "instance": {
+    "permission": "events:subscribe",
+    "names": ["agents.usage.changed"]
+  }
+}

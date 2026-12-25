@@ -1,0 +1,63 @@
+[package]
+name = "desk-compositor"
+description = "The desk's compositor: a retained wgpu scene of wallpaper, chrome, text and surface quads, styled from the theme's token table, drawn on damage, with hit testing; renders into any texture view, headless in tests."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-env.workspace = true
+# The frames surfaces attach (specs/surface/v0) through the texture import entry (#52).
+desk-surface.workspace = true
+wgpu.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+pollster.workspace = true
+cosmic-text.workspace = true
+etagere.workspace = true
+# Which characters are emoji, so they are set in the colour emoji font (`text/emoji.rs`).
+unicode-properties.workspace = true
+wuff.workspace = true
+# The canvas map's line icons (`icons.rs`).
+zeno.workspace = true
+# Input (#56): the keymap's entries come from the runtime as JSON, a binding's args with them.
+serde.workspace = true
+serde_json.workspace = true
+# Accessibility (#57): the chrome's nodes and every surface's tree, grafted, as AccessKit updates.
+accesskit.workspace = true
+
+# macOS: an IOSurface a surface attached, wrapped as a Metal texture (`attach/iosurface.rs`).
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "IOSurfaceRef", "IOSurfaceTypes", "objc2", "objc2-core-foundation"] }
+objc2-metal = { version = "0.3", default-features = false, features = ["std", "MTLDevice", "MTLPixelFormat", "MTLResource", "MTLTexture", "MTLTypes", "objc2-io-surface"] }
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+# The import tests make an IOSurface of a known colour.
+objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFDictionary", "CFNumber", "CFString"] }
+objc2-io-surface = { version = "0.3", default-features = false, features = ["std", "IOSurface", "IOSurfaceRef", "IOSurfaceTypes", "bitflags", "libc", "objc2", "objc2-core-foundation"] }
+
+[dev-dependencies]
+# The tree tests walk the updates as the platform adapters do (`tests/a11y_tree.rs`).
+accesskit_consumer.workspace = true
+# The spread's snapshots pose windows as the window manager runs the spread (`tests/spread_snapshots.rs`).
+desk-wm.workspace = true
+png.workspace = true
+serde_json.workspace = true
+# Hit-testing properties (#58): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[[bench]]
+name = "compose"
+harness = false
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

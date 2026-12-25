@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the disks that can be ejected",
+  "instance": {
+    "id": 8,
+    "method": "computer.volumes.list",
+    "params": { "scope": { "permission": "computer:see" } }
+  }
+}

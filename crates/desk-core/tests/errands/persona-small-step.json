@@ -1,0 +1,40 @@
+{
+  "id": "persona-small-step",
+  "lang": "ko",
+  "line": "크롬에서 코레일 예매 페이지로 가 줘",
+  "answers": {
+    "endue.computer.do": {
+      "done": true,
+      "path": "keys",
+      "summary": "go in Google Chrome: https://www.korail.com",
+      "shows": { "window": "레츠코레일", "page": "https://www.korail.com/" }
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.do",
+        "with": {
+          "verb": "go",
+          "about": "korail.com"
+        }
+      }
+    },
+    {
+      "answer-lacks": ["할까요", "될까요", "?"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.do",
+        "args": {
+          "app": "Google Chrome",
+          "verb": "go",
+          "about": "https://www.korail.com"
+        }
+      }
+    ],
+    "say": "코레일 페이지를 열었어요."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "a connection id is lowercase letters, digits and -",
+  "instance": {
+    "id": 47,
+    "method": "brain.connections.set",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "connection": {
+        "id": "My Lab",
+        "kind": "openai-compatible",
+        "name": "LM Studio",
+        "url": "http://127.0.0.1:1234/v1",
+        "model": "qwen3-30b-a3b",
+        "window": 32768
+      }
+    }
+  }
+}

@@ -1,0 +1,247 @@
+/*
+ * @endue-ai/ui records (ADR 0957): who it was, what was done and when, and how far a piece of work is.
+ * The build joins this sheet to base.css after browse.css (sheets.ts). The guide is
+ * docs/design/browse.md.
+ */
+
+/* Who: a face is round, and a program, a helper or a group a square with round corners (`is-agent`),
+   so the two are told apart before a word is read. It holds a picture, up to two letters (`initials`)
+   or an icon, on one quiet surface: a colour that means nothing is not drawn. Where no name stands
+   beside it, it has an aria-label. */
+.desk-avatar {
+  --size: 32px;
+  display: inline-grid;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-hover);
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+  color: var(--desk-text);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  line-height: 1;
+  user-select: none;
+}
+/* One letter: two do not fit. */
+.desk-avatar.is-xs {
+  --size: 20px;
+  font-size: var(--desk-text-2xs);
+}
+.desk-avatar.is-sm {
+  --size: 24px;
+  font-size: var(--desk-text-2xs);
+}
+.desk-avatar.is-lg {
+  --size: 44px;
+  font-size: var(--desk-text-base);
+}
+.desk-avatar > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.desk-avatar.is-agent {
+  border-radius: calc(var(--size) / 4);
+  background: var(--desk-muted);
+}
+/* Eris's own: her gold, which the shell's theme brings. */
+.desk-avatar.is-eris {
+  background: var(--desk-muted);
+  box-shadow: inset 0 0 0 1px var(--desk-eris, var(--desk-border));
+  color: var(--desk-eris, var(--desk-text));
+}
+/* While an agent works, the star at its corner and no other mark. */
+.desk-avatar > .desk-star {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+}
+/* Several together, each a little over the last, with a hairline of the page between them. */
+.desk-avatars {
+  display: inline-flex;
+}
+.desk-avatars > .desk-avatar {
+  outline: 2px solid var(--desk-background);
+}
+.desk-avatars > .desk-avatar + .desk-avatar {
+  margin-inline-start: -6px;
+}
+
+/* Who did what, and when: an `<ol>` of sentences in the order of time. The mark at the start says how
+   it went (a check, an alert, the star while it is going on) or whose it is (a face, an app's picture),
+   and the time stands at the end. A line joins one to the next, because they are one story. */
+.desk-timeline {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  font-size: var(--desk-text-sm);
+  line-height: 20px;
+  list-style: none;
+}
+.desk-timeline-row {
+  display: grid;
+  position: relative;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: var(--desk-space-3);
+  padding-block-end: var(--desk-space-4);
+}
+.desk-timeline-row:last-child {
+  padding-block-end: 0;
+}
+.desk-timeline-row:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 24px auto 4px 9.5px;
+  border-inline-start: 1px solid var(--desk-border);
+}
+.desk-timeline-mark {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--desk-text-muted);
+}
+.desk-timeline-mark > img {
+  width: 20px;
+  height: 20px;
+}
+.desk-timeline-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.desk-timeline-text > p {
+  margin: 0;
+}
+.desk-timeline-sub {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+/* The sentence of a row that leads on. */
+.desk-timeline-open {
+  padding: 0;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.desk-timeline-open:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.desk-timeline-time {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.desk-timeline-row.is-done > .desk-timeline-mark {
+  color: var(--desk-success-text);
+}
+.desk-timeline-row.is-failed > :is(.desk-timeline-mark, .desk-timeline-text) {
+  color: var(--desk-danger-text);
+}
+.desk-timeline-row.is-failed .desk-timeline-sub {
+  color: var(--desk-text-muted);
+}
+
+/* How far a piece of work is: three to five stages (`<ol>`), each what is done in it. A stage that is
+   behind has a check, the one it is at an edge and aria-current="step", one that failed an alert. */
+.desk-stages {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-stage {
+  display: flex;
+  position: relative;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding-inline-end: var(--desk-space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.desk-stage:last-child {
+  flex: none;
+  max-width: 100%;
+  padding-inline-end: 0;
+}
+.desk-stage:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset: 11.5px var(--desk-space-2) auto calc(24px + var(--desk-space-2));
+  border-block-start: 1px solid var(--desk-border);
+}
+.desk-stage-mark {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--desk-input);
+  border-radius: var(--desk-radius-full);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.desk-stage.is-done {
+  color: var(--desk-text);
+}
+.desk-stage.is-done > .desk-stage-mark {
+  border-color: transparent;
+  background: var(--desk-hover);
+}
+.desk-stage.is-done:not(:last-child)::before {
+  border-color: var(--desk-text-muted);
+}
+.desk-stage[aria-current="step"] {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+.desk-stage[aria-current="step"] > .desk-stage-mark {
+  border: 2px solid var(--desk-text);
+}
+.desk-stage.is-failed {
+  color: var(--desk-danger-text);
+}
+.desk-stage.is-failed > .desk-stage-mark {
+  border-color: var(--desk-danger-text);
+}
+
+/* In a narrow window the stages stand one under another, each beside its mark. */
+@media (max-width: 480px) {
+  .desk-stages {
+    flex-direction: column;
+    gap: var(--desk-space-3);
+  }
+  .desk-stage,
+  .desk-stage:last-child {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: var(--desk-space-3);
+    padding-inline-end: 0;
+  }
+  .desk-stage:not(:last-child)::before {
+    inset: 28px auto calc(4px - var(--desk-space-3)) 11.5px;
+    border-width: 0 0 0 1px;
+    border-style: solid;
+  }
+}

@@ -1,0 +1,46 @@
+app: com.microsoft.VSCode
+names: [Visual Studio Code, VS Code, 비주얼 스튜디오 코드, 브이에스 코드]
+verbs:
+  back:
+    paths:
+      - keys: "ctrl+-"
+  forward:
+    paths:
+      - keys: "ctrl+shift+-"
+  new:
+    paths:
+      - keys: "cmd+n"
+  tab.new:
+    paths:
+      - keys: "cmd+n"
+  tab.close:
+    paths:
+      - keys: "cmd+w"
+  tab.next:
+    paths:
+      - keys: "cmd+shift+]"
+  tab.previous:
+    paths:
+      - keys: "cmd+shift+["
+  save:
+    paths:
+      - keys: "cmd+s"
+  open:
+    tier: now
+    paths:
+      - keys: "cmd+p"
+        then: type
+  search:
+    tier: now
+    paths:
+      - keys: "cmd+shift+f"
+        then: type
+  command:
+    tier: now
+    paths:
+      - keys: "cmd+shift+p"
+        then: type
+  terminal:
+    tier: now
+    paths:
+      - keys: "ctrl+`"

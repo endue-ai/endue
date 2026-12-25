@@ -1,0 +1,10 @@
+{
+  "target": "ToolResultRequest",
+  "description": "tools replaces the turn's tools, so it names one at least",
+  "instance": {
+    "leaseId": "l1",
+    "callId": "c1",
+    "output": null,
+    "tools": []
+  }
+}

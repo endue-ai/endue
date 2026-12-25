@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "reading a page is computer:see",
+  "instance": {
+    "id": 4,
+    "method": "computer.page",
+    "params": {
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

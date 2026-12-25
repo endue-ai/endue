@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "Archive a space",
+  "instance": {
+    "id": 2,
+    "method": "studio.spaces.archive",
+    "params": {
+      "spaceId": "sp_launch",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

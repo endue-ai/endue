@@ -1,0 +1,5 @@
+{
+  "target": "AppsLock",
+  "description": "a version newer than v0",
+  "instance": { "version": 1, "apps": [] }
+}

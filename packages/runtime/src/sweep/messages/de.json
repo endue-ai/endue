@@ -1,0 +1,27 @@
+{
+  "sweep.commandMode": "Bereichsauswahl: Wirkung von Cmd+Ziehen wählen",
+  "sweep.commandSelection": "Bereichsauswahl: die ausgewählten Fenster",
+  "sweep.commandSelect": "Bereichsauswahl: Fenster auswählen",
+  "sweep.commandClear": "Bereichsauswahl: Auswahl aufheben",
+  "sweep.commandSnapshot": "Bereichsauswahl: Schnappschuss für Eris",
+  "sweep.bar": "Bereichsauswahl",
+  "sweep.modes": "Modus der Bereichsauswahl",
+  "sweep.pan": "Verschieben",
+  "sweep.arrange": "Anordnen",
+  "sweep.ask": "Eris fragen",
+  "sweep.select": "Auswählen",
+  "sweep.selected": "{count} ausgewählt",
+  "sweep.putAway": "In die Schublade",
+  "sweep.close": "Schließen",
+  "sweep.clear": "Auswahl aufheben",
+  "sweep.snapshot": "Schnappschuss",
+  "sweep.nothingThere": "In diesem Bereich gibt es kein Fenster zum Anordnen.",
+  "sweep.windows": {
+    "one": "{count} Fenster",
+    "other": "{count} Fenster"
+  },
+  "sweep.snapshotOf": {
+    "one": "Schnappschuss · {count} Fenster",
+    "other": "Schnappschuss · {count} Fenster"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "fn is held through no click",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 1,
+      "y": 2,
+      "modifiers": ["function"],
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

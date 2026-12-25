@@ -1,0 +1,267 @@
+# One made-up person's memory after a few months, and what they say later in other words (ADR 0994).
+# fact <key> <text> · turn <key> <asked> <answered> · line <said> <facts that bear on it>
+# ask <said> <the earlier turn it means> · none <said>, which no fact bears on.
+fact	allergy	땅콩 알레르기가 있음
+fact	spicy	매운 음식은 잘 못 먹음
+fact	coffee-time	커피는 오후 2시 이후에는 안 마심
+fact	cilantro	고수는 빼고 주문함
+fact	running	주말마다 달리기를 함, 무릎이 안 좋아서 5km까지만
+fact	back	허리 디스크가 있어서 오래 앉아 있으면 안 됨
+fact	pressure-pill	혈압약을 매일 아침에 먹음
+fact	alcohol	술은 거의 안 마시고 와인 한 잔 정도
+fact	lactose	유당불내증이라 우유 대신 두유를 마심
+fact	glasses	안경 도수는 왼쪽 -3.5, 오른쪽 -4.0
+fact	wife	아내 이름은 수진이고 생일은 9월 14일
+fact	daughter	딸 하은이는 초등학교 2학년
+fact	mother	어머니는 부산에 사시고 꽃을 좋아하심
+fact	dog	강아지 이름은 보리, 푸들
+fact	brother	동생 지민이는 시카고에서 유학 중
+fact	vegetarian-friend	친한 친구 민수는 채식주의자
+fact	anniversary	결혼기념일은 5월 21일
+fact	father-in-law	장인어른께는 저녁 8시 전에 연락드려야 함
+fact	son	아들 어린이집은 4시 반에 끝남
+fact	cat-allergy	고양이는 좋아하지만 털 알레르기가 있음
+fact	home	집은 서울 성동구, 회사는 판교
+fact	commute	출근은 신분당선으로 함
+fact	car	차는 흰색 아이오닉 5
+fact	car-insurance	자동차 보험은 매년 3월에 갱신
+fact	wifi	집 와이파이 이름은 bori-home
+fact	seat	비행기는 항상 통로 쪽 좌석
+fact	lodging	여행 갈 때는 호텔보다 에어비앤비를 선호
+fact	passport	여권 만료일은 2028년 6월
+fact	laundry	세탁소는 목요일에 찾으러 감
+fact	recycling	분리수거는 화요일 밤
+fact	job	회사에서 제품 디자인 팀을 맡고 있음
+fact	weekly	월요일 오전 10시에 팀 주간 회의
+fact	report	보고서는 표보다 한 장짜리 요약을 먼저 보여 주는 걸 좋아함
+fact	boss	상사는 박 이사이고 숫자부터 묻는 편
+fact	remote-day	금요일은 재택근무
+fact	short-meetings	회의는 30분을 넘기지 않으려고 함
+fact	keynote	발표 자료는 키노트로 만듦
+fact	polite-mail	외부 메일은 존댓말, 팀원에게는 편하게 씀
+fact	english-mail	영어 메일은 짧고 격식 없이
+fact	signature	메일 끝에는 '한결 드림'이라고 씀
+fact	legal	계약서는 법무팀 정아에게 먼저 보냄
+fact	leave	연차는 12월에 몰아서 씀
+fact	goal	올해 목표는 앱 사용자 1만 명
+fact	competitors	경쟁사 분석은 매달 마지막 주에 함
+fact	interviews	고객 인터뷰 녹음은 노션에 정리
+fact	pnpm	Prefers pnpm over npm
+fact	indent	들여쓰기는 스페이스 두 칸
+fact	commit-language	커밋 메시지는 영어로
+fact	typescript	파이썬보다 타입스크립트를 편하게 씀
+fact	vitest	테스트는 vitest로 돌림
+fact	deploy-day	배포는 목요일 오후에만 함
+fact	review-time	코드 리뷰는 오전에 몰아서 함
+fact	postgres	데이터베이스는 Postgres를 씀
+fact	staging	The staging server is on Fly.io
+fact	branch-names	브랜치 이름은 이슈 번호로 시작
+fact	screenshots	스크린샷은 바탕화면 말고 그림 폴더에 저장
+fact	downloads	받은 파일은 매주 일요일에 정리
+fact	dark	화면은 항상 어둡게 쓰는 걸 좋아함
+fact	large-text	글자는 크게 보는 걸 좋아함
+fact	quiet-meetings	회의 중에는 알림을 꺼 줘
+fact	browser	웹은 크롬 말고 아크로 봄
+fact	music-app	음악은 유튜브 뮤직으로 들음
+fact	focus-music	집중할 때는 가사 없는 재즈를 틀어 달라고 함
+fact	monitors	모니터는 두 대, 왼쪽이 세로
+fact	passwords	비밀번호는 1Password에 보관
+fact	battery	맥북 배터리는 80%까지만 충전
+fact	backup	백업은 외장하드에 한 달에 한 번
+fact	halves	창은 왼쪽 절반, 오른쪽 절반으로 나눠 쓰는 걸 좋아함
+fact	night-quiet	밤 11시 이후에는 소리를 내지 말아 달라고 함
+fact	pdf	한글 문서는 PDF로 바꿔서 보내 달라고 함
+fact	brief	대답은 짧게, 결론부터
+fact	honorific	존댓말로 대답해 주기를 원함
+fact	tables	숫자는 표로 보여 주면 좋아함
+fact	honest	모르는 건 모른다고 말해 주길 원함
+fact	morning-brief	아침에는 오늘 일정부터 말해 주기
+fact	board-games	주말에 하은이랑 보드게임을 함
+fact	sf	SF 소설을 좋아함, 테드 창 팬
+fact	baseball	야구는 LG 트윈스 팬
+fact	subtitles	넷플릭스는 자막을 켜고 봄
+fact	guitar	기타를 배우는 중, 코드는 G, C, D까지 익힘
+fact	baking	요즘 빵 굽기에 빠져 있음
+fact	camera	사진 찍는 걸 좋아하고 후지 카메라를 씀
+fact	concerts	클래식 공연은 예술의전당에서 봄
+fact	camping	캠핑 장비는 지하 창고에 있음
+fact	cinema-seat	영화관에서는 맨 뒤 가운데 자리
+fact	company-card	법인 카드는 식비에만 씀
+fact	lunch-budget	점심 예산은 만 오천 원
+fact	groceries	장은 쿠팡 말고 마켓컬리에서 봄
+fact	subscriptions	구독 서비스는 세 개까지만 유지하려고 함
+fact	shoe-size	신발 사이즈는 270
+fact	clothes	옷은 무채색만 삼
+fact	savings	적금은 매달 25일에 빠져나감
+fact	english-class	수요일 저녁 7시에 영어 회화 수업
+fact	saturday-sleep	토요일 아침에는 늦잠을 잠
+fact	dentist	치과 검진은 6개월마다, 다음은 2월
+fact	bedtime	잠은 12시 전에 자려고 함
+fact	books-goal	올해 책 서른 권 읽기가 목표
+fact	jlpt	JLPT N2를 7월에 볼 예정
+fact	regular-place	회사 근처 단골 식당은 '담소'
+fact	meditation	매일 아침 10분 명상
+line	의존성 하나 추가해 줘	pnpm
+line	점심 먹을 식당 골라 줘	allergy spicy lunch-budget regular-place
+line	저녁에 태국 음식 어때?	spicy cilantro allergy
+line	라떼 한 잔 시켜 줘	lactose coffee-time
+line	네 시인데 카페인이 좀 필요해	coffee-time
+line	운동 계획 짜 줘	running back
+line	의자 새로 사려는데 뭐가 좋을까	back
+line	아내 선물로 뭐가 좋을까?	wife anniversary
+line	엄마한테 뭐 보내 드리면 좋아하실까	mother
+line	산책 시킬 시간이야?	dog
+line	우리 애 지금 몇 학년이지	daughter
+line	미국에 있는 동생한테 지금 전화해도 될까	brother
+line	민수랑 저녁 먹을 건데 고깃집 괜찮을까	vegetarian-friend
+line	장인어른께 언제 전화드리면 돼?	father-in-law
+line	오늘 애 데리러 몇 시에 가야 하지	son
+line	회사 가는 지하철 지금 붐벼?	commute home
+line	제주도 항공권 예매해 줘	seat
+line	속초에서 묵을 곳 찾아 줘	lodging
+line	해외 출장 가는데 서류 문제 없겠지?	passport
+line	오늘 재활용 내놓는 날인가	recycling
+line	임원 보고 준비 좀 도와줘	report boss
+line	슬라이드 새로 하나 만들어 줘	keynote
+line	해외 파트너한테 답장 써 줘	english-mail polite-mail signature
+line	거래처에 보낼 편지 초안 써 줘	polite-mail signature
+line	NDA 검토는 누구한테 맡기지	legal
+line	이번 주에 사무실 안 나가는 날이 언제야	remote-day
+line	미팅 시간 얼마나 잡을까	short-meetings
+line	휴가 계획 세워 줘	leave lodging
+line	새 프로젝트 기본 세팅 해 줘	pnpm typescript indent vitest
+line	탭 간격 어떻게 맞출까	indent
+line	오늘 릴리스해도 돼?	deploy-day
+line	유닛 검사 한번 돌려 줘	vitest
+line	쿼리 하나 짜 줘	postgres
+line	방금 화면 찍은 거 어디에 두지?	screenshots
+line	너무 눈부셔	dark
+line	글씨가 잘 안 보여	large-text glasses
+line	지금부터 통화할 거야	quiet-meetings
+line	이 링크 열어 줘	browser
+line	일할 때 들을 만한 거 틀어 줘	focus-music music-app
+line	노래 좀 틀어 줘	music-app focus-music
+line	로그인 정보 어디 있지	passwords
+line	노트북 계속 꽂아 둬도 돼?	battery
+line	데이터 날아가면 어떡하지	backup
+line	화면 정리 좀 해 줘	halves monitors
+line	자정인데 알람 울려도 돼?	night-quiet
+line	이 파일 거래처에 전달해 줘	pdf
+line	너무 장황해	brief
+line	말투 좀 바꿔 줘	honorific
+line	지난달이랑 매출 비교해서 보여 줘	tables
+line	주말에 애랑 뭐 하고 놀까	board-games daughter
+line	읽을 만한 거 추천해 줘	sf books-goal
+line	어제 경기 누가 이겼어?	baseball
+line	드라마 소리가 잘 안 들려	subtitles
+line	쉬운 곡 하나 연습하고 싶어	guitar
+line	오븐 온도를 몇 도로 맞추지?	baking
+line	렌즈 하나 살까 하는데	camera
+line	텐트 어디에 뒀더라	camping
+line	영화표 예매해 줘	cinema-seat
+line	이거 회사 돈으로 결제해도 되나	company-card
+line	식료품 주문해 줘	groceries lactose
+line	디즈니플러스 가입할까	subscriptions
+line	운동화 하나 골라 줘	shoe-size running
+line	겨울 코트 추천해 줘	clothes
+line	이번 달 통장에서 나갈 돈 알려 줘	savings
+line	수요일 저녁에 약속 잡아도 돼?	english-class
+line	토요일 여덟 시에 깨워 줄래	saturday-sleep
+line	이가 아픈데 병원 언제 가기로 했지	dentist
+line	벌써 열한 시 반이네, 이제 뭐 하지	bedtime
+line	일본어 공부 계획 짜 줘	jlpt
+line	회식 장소 잡아 줘	regular-place allergy spicy
+line	스트레스 받는데 마음 좀 가라앉히고 싶어	meditation
+line	아침에 챙겨 먹어야 할 거 있었지	pressure-pill
+line	타이어 언제 바꿔야 하지	car car-insurance
+line	친구가 고양이 카페 가자는데 괜찮을까	cat-allergy
+line	건배할 술 하나 추천해 줘	alcohol
+line	공유기 연결 이름이 뭐였지	wifi
+line	사람을 얼마나 더 모아야 하지, 우리 서비스에	goal
+line	book me a flight to Tokyo	seat
+line	pick a place for lunch	allergy spicy lunch-budget regular-place
+line	I'm about to join a call	quiet-meetings
+line	what should I get my mom?	mother
+line	set up a new repo	pnpm typescript indent vitest branch-names
+line	it's too bright	dark
+line	can we ship today?	deploy-day
+line	play something while I work	focus-music music-app
+line	who looks at contracts first?	legal
+line	where did my screen capture go?	screenshots
+none	1달러가 몇 원이야?
+none	세계에서 제일 높은 산이 뭐야
+none	엔터 키 눌러
+none	스크롤 좀 내려 봐
+none	광합성이 뭐야?
+none	3 곱하기 17은?
+none	프랑스 수도 알려 줘
+none	다음 탭으로 가
+none	타이머 10분
+none	what is the boiling point of water
+turn	cafe	성수동에 조용한 카페 찾아 줘	'로우키'가 조용합니다. 평일 오전이 가장 한산해요.
+turn	monitor-arm	모니터 암 추천해 줘	에르고트론 LX를 권합니다. 지금 17만 원대입니다.
+turn	power-bill	지난달 전기 요금 얼마였어?	11월 요금은 68,200원이었습니다.
+turn	school-play	하은이 학예회 날짜 적어 둬	12월 19일 오후 2시, 학교 강당으로 적어 두었습니다.
+turn	pnpm-error	pnpm 설치 오류 고쳐 줘	corepack을 켜고 pnpm 10으로 맞추니 설치가 됐습니다.
+turn	rental-car	제주도 렌터카 비교해 줘	3일에 14만 원인 곳이 가장 쌌습니다.
+turn	painkiller	치통에 좋은 약 있어?	이부프로펜이 일반적이지만 진료를 먼저 권합니다.
+turn	quarter	박 이사님께 보낼 3분기 보고서 요약해 줘	매출은 12% 늘고 해지율은 3.1%로 줄었다고 한 장으로 줄였습니다.
+turn	stew	김치찌개 레시피 알려 줘	돼지고기를 먼저 볶고 묵은지를 넣어 20분 끓입니다.
+turn	safari-bug	사파리에서 버튼이 안 눌리는 버그 찾아 줘	오버레이가 클릭을 가리고 있어서 z-index를 고쳤습니다.
+turn	dedupe	엑셀에서 중복 행 지우는 법	데이터 탭의 '중복된 항목 제거'를 쓰면 됩니다.
+turn	train	부산 가는 KTX 시간표	서울역에서 9시에 떠나면 11시 40분에 도착합니다.
+turn	minutes	회의록 정리해 줘	결정 3건과 할 일 5건으로 나누어 노션에 넣었습니다.
+turn	sf-series	요즘 볼 만한 SF 드라마 있어?	'세브란스'와 '삼체'를 권했습니다.
+turn	vaccine	보리 예방 접종 언제야?	다음 접종은 1월 8일입니다.
+turn	screen-record	화면 녹화는 어떻게 해?	커맨드 시프트 5를 누르면 녹화 막대가 나옵니다.
+turn	exchange	환율 알림 설정해 줘	1달러가 1,350원 아래로 내려가면 알려 드립니다.
+turn	speech	영어 발표 대본 고쳐 줘	문장을 짧게 나누고 도입을 질문으로 바꿨습니다.
+turn	playlist	집중할 때 들을 목록 만들어 줘	'집중용 재즈' 목록에 32곡을 넣었습니다.
+turn	passport-photo	여권 사진 규격 알려 줘	3.5×4.5cm, 흰 배경입니다.
+turn	photos	아이폰 사진 맥으로 옮겨 줘	사진 앱으로 412장을 가져왔습니다.
+turn	webhook	서버 로그에서 500 오류 찾아 줘	결제 웹훅 시간 초과가 37건 있었습니다.
+turn	tax	연말 정산 서류 뭐가 필요해?	의료비와 기부금 영수증이 필요합니다.
+turn	filter	공기청정기 필터 어디서 사?	공식몰에서 두 개 묶음이 3만 9천 원입니다.
+turn	wine	와인 한 병 골라 줘	루이 자도 부르고뉴 피노 누아를 골랐습니다.
+turn	plumber	싱크대 물 새는데 어디에 전화해?	관리사무소에 접수했고 내일 오전에 온다고 합니다.
+turn	flight	오사카 항공권 제일 싼 날 찾아 줘	2월 11일 출발이 21만 원으로 가장 쌉니다.
+turn	hiring	디자이너 지원자 정리해 줘	지원자 14명 가운데 포트폴리오가 있는 9명을 추렸습니다.
+turn	slogan	신제품 문구 세 개 써 줘	'하루가 가벼워지는 책상'을 첫 번째로 권했습니다.
+turn	gift	민수 집들이 선물 추천해 줘	채식 요리책과 올리브유 세트를 권했습니다.
+turn	parking	예술의전당 주차 어떻게 해?	공연 표가 있으면 5시간에 6천 원입니다.
+turn	backup-fail	백업이 자꾸 멈춰	외장하드에 자리가 4GB만 남아 있어서 오래된 백업을 지웠습니다.
+turn	router	와이파이가 느려	공유기 채널을 149로 바꾸니 속도가 세 배가 됐습니다.
+turn	dental	치과 예약해 줘	2월 3일 화요일 오전 10시로 잡았습니다.
+turn	visa	미국 비자 필요해?	관광은 90일까지 ESTA로 충분합니다.
+turn	volume-1	소리 좀 줄여 줘	소리를 30%로 줄였습니다.
+turn	time-1	지금 몇 시야	오후 3시 12분입니다.
+turn	weather-1	오늘 날씨 어때	맑고 낮 기온은 4도입니다.
+turn	mail-1	새 메일 왔어?	읽지 않은 메일이 6통 있습니다.
+turn	tab-1	이 탭 닫아 줘	닫았습니다.
+turn	open-1	노션 열어 줘	열었습니다.
+turn	timer-1	타이머 10분	10분 타이머를 시작했습니다.
+turn	shot-1	스크린샷 찍어 줘	찍어서 그림 폴더에 넣었습니다.
+turn	schedule-1	오늘 일정 뭐야	오전 10시 주간 회의와 오후 3시 인터뷰가 있습니다.
+turn	translate-1	이거 영어로 번역해 줘	번역해서 붙여 넣었습니다.
+ask	지난번에 알려 준 그 한적한 데 이름이 뭐였지?	cafe
+ask	전에 알아본 화면 거치대 얼마였지	monitor-arm
+ask	아이 학교 행사 언제라고 했지	school-play
+ask	그때 결제 쪽 에러 원인이 뭐였어?	webhook
+ask	저번에 고른 술 뭐였더라	wine
+ask	강아지 주사 맞히는 날이 언제였지	vaccine
+ask	패키지 매니저 안 깔리던 거 어떻게 해결했어?	pnpm-error
+ask	박 이사님한테 뭐라고 정리해서 드렸지	quarter
+ask	찌개 끓이는 법 다시 말해 줘	stew
+ask	물 새는 거 언제 고치러 온대?	plumber
+ask	일본 가는 비행기 며칠이 제일 쌌지	flight
+ask	인터넷 느렸을 때 어떻게 고쳤더라	router
+ask	지난번에 권해 준 시리즈 제목이 뭐였지	sf-series
+ask	집들이에 뭐 사 가기로 했지	gift
+ask	이빨 검진 날짜 잡아 둔 거 언제야	dental
+ask	공연장에 차 대는 값이 얼마라고 했지	parking
+ask	면접 볼 사람 몇 명이나 남았지	hiring
+ask	화면을 동영상으로 찍는 단축키 뭐였지	screen-record
+ask	렌트비 제일 싼 데가 얼마였지	rental-car
+ask	달러 떨어지면 알려 준다던 기준이 얼마였지	exchange
+ask	what was that quiet place you found?	cafe
+ask	why did the backup keep failing?	backup-fail

@@ -1,0 +1,940 @@
+{
+  "tag": "main",
+  "aria-label": "Universal View",
+  "children": [
+    {
+      "tag": "button",
+      "aria-label": "Close (Escape)",
+      "class": "desk-btn leave",
+      "text": "Close",
+      "children": [
+        {
+          "tag": "kbd",
+          "class": "desk-kbd",
+          "text": "Esc"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "role": "alert",
+      "hidden": "",
+      "class": "desk-callout notice",
+      "children": [
+        {
+          "tag": "span",
+          "class": "desk-callout-body"
+        },
+        {
+          "tag": "button",
+          "class": "desk-btn desk-callout-action",
+          "text": "Allow"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "role": "region",
+      "aria-label": "Eris's view",
+      "hidden": "",
+      "class": "bar",
+      "children": [
+        {
+          "tag": "span",
+          "aria-hidden": "true",
+          "class": "desk-star bar-star"
+        },
+        {
+          "tag": "span",
+          "role": "status",
+          "class": "bar-text"
+        },
+        {
+          "tag": "input",
+          "aria-label": "What should change",
+          "hidden": "",
+          "class": "desk-field bar-change"
+        },
+        {
+          "tag": "span",
+          "class": "bar-buttons"
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "aria-hidden": "true",
+      "hidden": "",
+      "class": "ghost",
+      "children": [
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "span"
+        },
+        {
+          "tag": "span"
+        }
+      ]
+    },
+    {
+      "tag": "section",
+      "aria-label": "View builder",
+      "hidden": "",
+      "class": "builder",
+      "children": [
+        {
+          "tag": "div",
+          "class": "build-side",
+          "children": [
+            {
+              "tag": "div",
+              "class": "build-form",
+              "children": [
+                {
+                  "tag": "fieldset",
+                  "class": "build-step",
+                  "children": [
+                    {
+                      "tag": "legend",
+                      "text": "Source"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Source",
+                      "class": "desk-tabs"
+                    },
+                    {
+                      "tag": "input",
+                      "aria-label": "Where",
+                      "class": "desk-field"
+                    },
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Arguments (JSON)",
+                      "class": "desk-field"
+                    },
+                    {
+                      "tag": "div",
+                      "class": "build-kinds",
+                      "children": [
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "task"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "task"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "event"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "event"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "note"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "note"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "message"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "message"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "file"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "file"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "label",
+                          "class": "desk-choice",
+                          "children": [
+                            {
+                              "tag": "input",
+                              "class": "desk-check",
+                              "value": "person"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "person"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "button",
+                      "class": "desk-btn",
+                      "text": "Load"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "status",
+                      "class": "build-status"
+                    }
+                  ]
+                },
+                {
+                  "tag": "fieldset",
+                  "class": "build-step",
+                  "children": [
+                    {
+                      "tag": "legend",
+                      "text": "Shape"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "group",
+                      "aria-label": "Shape",
+                      "class": "desk-tabs"
+                    }
+                  ]
+                },
+                {
+                  "tag": "fieldset",
+                  "class": "build-step",
+                  "children": [
+                    {
+                      "tag": "legend",
+                      "text": "Fields"
+                    },
+                    {
+                      "tag": "div",
+                      "class": "build-roles"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "div",
+              "class": "build-foot",
+              "children": [
+                {
+                  "tag": "fieldset",
+                  "class": "build-step",
+                  "children": [
+                    {
+                      "tag": "legend",
+                      "text": "Name"
+                    },
+                    {
+                      "tag": "input",
+                      "aria-label": "Name",
+                      "class": "desk-field"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "class": "build-actions",
+                  "children": [
+                    {
+                      "tag": "button",
+                      "class": "desk-btn desk-btn-primary",
+                      "text": "Save view"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "desk-btn desk-btn-quiet",
+                      "text": "Cancel"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "build-preview",
+          "children": [
+            {
+              "tag": "desk-universal-view",
+              "label": "Preview",
+              "shadow": [
+                {
+                  "tag": "div",
+                  "class": "view",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "class": "head",
+                      "children": [
+                        {
+                          "tag": "h2",
+                          "class": "title",
+                          "text": "Preview"
+                        },
+                        {
+                          "tag": "div",
+                          "role": "tablist",
+                          "aria-label": "Show as",
+                          "hidden": "",
+                          "class": "switch",
+                          "children": [
+                            {
+                              "tag": "button",
+                              "role": "tab",
+                              "aria-selected": "true",
+                              "tabindex": "0",
+                              "text": "List"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "role": "status",
+                      "class": "status",
+                      "data-state": "empty",
+                      "text": "Nothing here"
+                    },
+                    {
+                      "tag": "div",
+                      "hidden": "",
+                      "class": "body",
+                      "children": [
+                        {
+                          "tag": "div",
+                          "role": "list",
+                          "class": "list"
+                        }
+                      ]
+                    },
+                    {
+                      "tag": "div",
+                      "hidden": "",
+                      "class": "compose",
+                      "children": [
+                        {
+                          "tag": "textarea",
+                          "aria-label": "Write a message"
+                        },
+                        {
+                          "tag": "button",
+                          "class": "send",
+                          "text": "Send"
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "tag": "div",
+      "aria-label": "Today",
+      "class": "desk-universal-page",
+      "children": [
+        {
+          "tag": "h2",
+          "class": "desk-universal-page-title desk-brief",
+          "text": "Today"
+        },
+        {
+          "tag": "desk-universal-view",
+          "shadow": [
+            {
+              "tag": "div",
+              "class": "view",
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "head",
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "class": "title",
+                      "text": "Schedule"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Show as",
+                      "hidden": "",
+                      "class": "switch",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "role": "tab",
+                          "aria-selected": "true",
+                          "tabindex": "0",
+                          "text": "Calendar"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "role": "status",
+                  "hidden": "",
+                  "class": "status"
+                },
+                {
+                  "tag": "div",
+                  "class": "body",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "class": "calendar-view",
+                      "children": [
+                        {
+                          "tag": "div",
+                          "class": "head",
+                          "children": [
+                            {
+                              "tag": "h3",
+                              "aria-live": "polite",
+                              "class": "title",
+                              "text": "Fri, Oct 30"
+                            },
+                            {
+                              "tag": "div",
+                              "class": "nav",
+                              "children": [
+                                {
+                                  "tag": "button",
+                                  "text": "Previous"
+                                },
+                                {
+                                  "tag": "button",
+                                  "text": "Today"
+                                },
+                                {
+                                  "tag": "button",
+                                  "text": "Next"
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "class": "calendar",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "weekday",
+                              "text": "Fri"
+                            },
+                            {
+                              "tag": "div",
+                              "role": "list",
+                              "aria-label": "Fri, Oct 30",
+                              "class": "cell",
+                              "children": [
+                                {
+                                  "tag": "span",
+                                  "class": "number",
+                                  "text": "30"
+                                },
+                                {
+                                  "tag": "div",
+                                  "role": "listitem",
+                                  "tabindex": "0",
+                                  "class": "entry",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "class": "time",
+                                      "text": "10:00"
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "class": "entry-title",
+                                      "text": "Team standup"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "role": "listitem",
+                                  "tabindex": "-1",
+                                  "class": "entry",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "class": "time",
+                                      "text": "12:30"
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "class": "entry-title",
+                                      "text": "Lunch with Mina"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "tag": "div",
+                                  "role": "listitem",
+                                  "tabindex": "-1",
+                                  "class": "entry",
+                                  "children": [
+                                    {
+                                      "tag": "span",
+                                      "class": "time",
+                                      "text": "16:00"
+                                    },
+                                    {
+                                      "tag": "span",
+                                      "class": "entry-title",
+                                      "text": "Design review"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "compose",
+                  "children": [
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Write a message"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "send",
+                      "text": "Send"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "desk-universal-view",
+          "shadow": [
+            {
+              "tag": "div",
+              "class": "view",
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "head",
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "class": "title",
+                      "text": "Due"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Show as",
+                      "hidden": "",
+                      "class": "switch",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "role": "tab",
+                          "aria-selected": "true",
+                          "tabindex": "0",
+                          "text": "List"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "role": "status",
+                  "class": "status",
+                  "data-state": "empty",
+                  "text": "Nothing due."
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "body",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "role": "list",
+                      "class": "list"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "compose",
+                  "children": [
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Write a message"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "send",
+                      "text": "Send"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "desk-universal-view",
+          "shadow": [
+            {
+              "tag": "div",
+              "class": "view",
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "head",
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "class": "title",
+                      "text": "Unread"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Show as",
+                      "hidden": "",
+                      "class": "switch",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "role": "tab",
+                          "aria-selected": "true",
+                          "tabindex": "0",
+                          "text": "List"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "role": "status",
+                  "hidden": "",
+                  "class": "status"
+                },
+                {
+                  "tag": "div",
+                  "class": "body",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "role": "list",
+                      "class": "list",
+                      "children": [
+                        {
+                          "tag": "div",
+                          "role": "listitem",
+                          "tabindex": "0",
+                          "class": "entry",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "entry-title",
+                              "text": "Lunch today?"
+                            },
+                            {
+                              "tag": "span",
+                              "class": "entry-detail",
+                              "text": "Still on for 12:30 at the bistro?"
+                            },
+                            {
+                              "tag": "span",
+                              "class": "badge",
+                              "text": "unread"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "role": "listitem",
+                          "tabindex": "-1",
+                          "class": "entry",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "entry-title",
+                              "text": "Boiler check on Monday"
+                            },
+                            {
+                              "tag": "span",
+                              "class": "entry-detail",
+                              "text": "The technician comes on Monday at 10."
+                            },
+                            {
+                              "tag": "span",
+                              "class": "badge",
+                              "text": "unread"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "compose",
+                  "children": [
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Write a message"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "send",
+                      "text": "Send"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "desk-universal-view",
+          "shadow": [
+            {
+              "tag": "div",
+              "class": "view",
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "head",
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "class": "title",
+                      "text": "Last touched"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Show as",
+                      "hidden": "",
+                      "class": "switch",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "role": "tab",
+                          "aria-selected": "true",
+                          "tabindex": "0",
+                          "text": "List"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "role": "status",
+                  "hidden": "",
+                  "class": "status"
+                },
+                {
+                  "tag": "div",
+                  "class": "body",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "role": "list",
+                      "class": "list",
+                      "children": [
+                        {
+                          "tag": "div",
+                          "role": "listitem",
+                          "tabindex": "0",
+                          "class": "entry",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "entry-title",
+                              "text": "Ideas for the offsite"
+                            }
+                          ]
+                        },
+                        {
+                          "tag": "div",
+                          "role": "listitem",
+                          "tabindex": "-1",
+                          "class": "entry",
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "entry-title",
+                              "text": "Kimchi stew"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "compose",
+                  "children": [
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Write a message"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "send",
+                      "text": "Send"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "desk-universal-view",
+          "shadow": [
+            {
+              "tag": "div",
+              "class": "view",
+              "children": [
+                {
+                  "tag": "div",
+                  "class": "head",
+                  "children": [
+                    {
+                      "tag": "h2",
+                      "class": "title",
+                      "text": "GitHub"
+                    },
+                    {
+                      "tag": "div",
+                      "role": "tablist",
+                      "aria-label": "Show as",
+                      "hidden": "",
+                      "class": "switch",
+                      "children": [
+                        {
+                          "tag": "button",
+                          "role": "tab",
+                          "aria-selected": "true",
+                          "tabindex": "0",
+                          "text": "List"
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "role": "status",
+                  "class": "status",
+                  "data-state": "empty",
+                  "text": "No open GitHub work."
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "body",
+                  "children": [
+                    {
+                      "tag": "div",
+                      "role": "list",
+                      "class": "list"
+                    }
+                  ]
+                },
+                {
+                  "tag": "div",
+                  "hidden": "",
+                  "class": "compose",
+                  "children": [
+                    {
+                      "tag": "textarea",
+                      "aria-label": "Write a message"
+                    },
+                    {
+                      "tag": "button",
+                      "class": "send",
+                      "text": "Send"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

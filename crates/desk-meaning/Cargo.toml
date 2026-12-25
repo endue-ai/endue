@@ -1,0 +1,32 @@
+[package]
+name = "desk-meaning"
+description = "What a text means as a vector, by a small multilingual model on this computer (ADR 0994)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Whose entries it tells the meaning of.
+desk-memory.workspace = true
+# Where the model is kept, and the release it is pinned to.
+desk-voice = { path = "../desk-voice" }
+half = "2"
+hex = "0.4"
+libm = "0.2"
+# The matrix products, as tract makes them for desk-turn and desk-speaker.
+ndarray = "0.16"
+serde_json.workspace = true
+sha2 = "0.11"
+unicode-normalization = "0.1"
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

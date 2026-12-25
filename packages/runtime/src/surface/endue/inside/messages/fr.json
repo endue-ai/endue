@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "Parcourir les salons",
+  "spaceInside.search": "Rechercher un salon",
+  "spaceInside.empty": "Aucun salon",
+  "spaceInside.noMatch": "Aucun salon ne correspond",
+  "spaceInside.last": "Dernier message",
+  "spaceInside.live": "Discussion en cours",
+  "spaceInside.messages": "Messages non lus",
+  "spaceInside.active": "Fils actifs",
+  "spaceInside.needs": "Fils à vérifier",
+  "spaceInside.unread": "Fils non lus",
+  "spaceInside.continue": "Continuer la conversation",
+  "spaceInside.back": "Retour à l’espace",
+  "spaceInside.reply": "Répondre à l’accueil",
+  "spaceInside.loadFailed": "Impossible de lire la conversation : {why}",
+  "spaceInside.awaiting": "Votre réponse est attendue.",
+  "spaceInside.backRooms": "Retour aux salons"
+}

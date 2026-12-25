@@ -1,0 +1,1684 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/computer.schema.json",
+  "title": "endue bridge v0: computer",
+  "description": "Computer use (ADR 0120, ADR 0123): see the screen and every app's interface, and operate them, through desk-computer. computer.permissions.* reports and asks for the OS permissions (Accessibility, Screen Recording); computer.screenshot, computer.windows, computer.apps.list, computer.apps.usage and computer.ax.tree|find and computer.verbs read under computer:see; computer.input.*, computer.ax.perform and computer.apps.launch|activate|hide|quit, computer.do, computer.windows.act, computer.volumes.eject and computer.trash.empty act under computer:control; computer.volumes.list reads under computer:see, one act at a time, rate-limited, each stoppable by computer.stop. A scope's apps limit the call to those apps: the app under the pointer for the mouse, the frontmost one for the keyboard, the app named for the rest. Every act of an agent (agent:<id>, or an app acting on an agent's invocation) waits for the person's approval on a perm.approval card (ADR 0078) and is a run on the desk's runs board with a screenshot after it (ADR 0100). A desk without a driver, or a platform without one (anything but macOS today), answers unsupported; a missing OS permission is permission_denied naming the System Settings pane; an act the stop ended, or one asked while stopped, is cancelled. Coordinates are global points, the origin at the top left of the main display.",
+  "$defs": {
+    "ComputerPoint": {
+      "description": "A point in global display points.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" }
+      },
+      "required": ["x", "y"],
+      "additionalProperties": false
+    },
+    "ComputerRect": {
+      "description": "A rectangle in global display points; x and y are its top left corner.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "width": { "type": "number", "minimum": 0 },
+        "height": { "type": "number", "minimum": 0 }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false
+    },
+    "ComputerDisplay": {
+      "description": "One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "bounds": { "$ref": "#/$defs/ComputerRect" },
+        "work": { "$ref": "#/$defs/ComputerRect" },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "main": { "type": "boolean" },
+        "builtin": { "type": "boolean" }
+      },
+      "required": ["id", "bounds", "scale", "main", "builtin"],
+      "additionalProperties": false
+    },
+    "ComputerWindow": {
+      "description": "One window of any app, front to back as the window server lists them. title is absent without the Screen Recording permission, or when the window has none. layer is 0 for normal windows. desk is true for the desk's own windows, absent for every other app's.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "integer", "minimum": 0 },
+        "pid": { "type": "integer" },
+        "app": { "type": "string" },
+        "bundleId": { "type": "string" },
+        "title": { "type": "string" },
+        "bounds": { "$ref": "#/$defs/ComputerRect" },
+        "layer": { "type": "integer" },
+        "onScreen": { "type": "boolean" },
+        "desk": { "type": "boolean" }
+      },
+      "required": ["id", "pid", "app", "bounds", "layer", "onScreen"],
+      "additionalProperties": false
+    },
+    "ComputerApp": {
+      "description": "One running application. active is the frontmost one, which receives keyboard input; regular is an ordinary app with a Dock icon and a menu bar.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "name": { "type": "string" },
+        "bundleId": { "type": "string" },
+        "path": { "type": "string" },
+        "active": { "type": "boolean" },
+        "hidden": { "type": "boolean" },
+        "regular": { "type": "boolean" }
+      },
+      "required": ["pid", "name", "active", "hidden", "regular"],
+      "additionalProperties": false
+    },
+    "ComputerPath": {
+      "description": "An element's child indexes (AXChildren) from its application element; the application itself has the empty path.",
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0 },
+      "maxItems": 64
+    },
+    "ComputerElement": {
+      "description": "One element of an app's interface as a walk read it. childCount is how many children it has (more than the walk returned where its budget stopped); absent where the walk never asked. placeholder is what an empty field says, help its tooltip, identifier the name the app's own code gives it. selected, expanded and checked are its state, absent where it has none. field says a person types into it. number is its place, from 1, among what a person could press, in reading order (ADR 0898); only computer.ax.tree gives it. The value of a password field is never here.",
+      "type": "object",
+      "properties": {
+        "path": { "$ref": "#/$defs/ComputerPath" },
+        "role": { "type": "string" },
+        "subrole": { "type": "string" },
+        "title": { "type": "string" },
+        "value": { "type": "string" },
+        "description": { "type": "string" },
+        "placeholder": { "type": "string" },
+        "help": { "type": "string" },
+        "identifier": { "type": "string" },
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "enabled": { "type": "boolean" },
+        "focused": { "type": "boolean" },
+        "selected": { "type": "boolean" },
+        "expanded": { "type": "boolean" },
+        "checked": { "$ref": "#/$defs/ComputerChecked" },
+        "field": { "type": "boolean" },
+        "number": { "type": "integer", "minimum": 1 },
+        "actions": { "type": "array", "items": { "type": "string" } },
+        "childCount": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["path", "role", "enabled", "focused", "actions"],
+      "additionalProperties": false
+    },
+    "ComputerChecked": {
+      "description": "Whether a checkbox, a radio button or a switch is on: mixed where some of what it stands for is.",
+      "type": "string",
+      "enum": ["on", "off", "mixed"]
+    },
+    "ComputerElementRef": {
+      "description": "An element named by its app's pid and its path. role, title, frame, checked and expanded, when given, are what it must still have (ADR 0897): a reference to an element that changed is not_found instead of reaching another, and a press never undoes what was switched meanwhile. title is its name as the element was read: its title, else its description, else its placeholder. frame is where it was; a menu's items are not held to theirs.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "path": { "$ref": "#/$defs/ComputerPath" },
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 2001 },
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "checked": { "$ref": "#/$defs/ComputerChecked" },
+        "expanded": { "type": "boolean" }
+      },
+      "required": ["pid", "path"],
+      "additionalProperties": false
+    },
+    "ComputerOsPermission": {
+      "description": "An OS permission computer use needs: accessibility (reading and operating other apps' interfaces, and synthesized input) or screen-recording (screenshots, and other apps' window titles).",
+      "type": "string",
+      "enum": ["accessibility", "screen-recording"]
+    },
+    "ComputerAxAction": {
+      "description": "An accessibility action: press (AXPress), raise, show-menu, confirm, cancel, increment, decrement, pick.",
+      "type": "string",
+      "enum": ["press", "raise", "show-menu", "confirm", "cancel", "increment", "decrement", "pick"]
+    },
+    "ComputerButton": {
+      "description": "A mouse button.",
+      "type": "string",
+      "enum": ["left", "right", "middle"]
+    },
+    "ComputerModifier": {
+      "description": "A key held down through a click or a drag. command is the Command key on macOS and the Windows key elsewhere.",
+      "type": "string",
+      "enum": ["command", "shift", "option", "control"]
+    },
+    "ComputerModifiers": {
+      "description": "Keys held down through a click or a drag, each once.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ComputerModifier" },
+      "minItems": 1,
+      "maxItems": 4,
+      "uniqueItems": true
+    },
+    "ComputerHold": {
+      "description": "Seconds a button stays down before it moves or is let go.",
+      "type": "number",
+      "minimum": 0.1,
+      "maximum": 5
+    },
+    "ComputerCosts": {
+      "description": "What the caller says its act may cost, for a control that does not say it itself, such as a button with only an icon (ADR 0896). An agent's act that names one waits for the person at every call. It only ever adds: what the desk reads on the control counts whenever it is dearer.",
+      "$ref": "perm.schema.json#/$defs/ApprovalRisk"
+    },
+    "ComputerInvocationId": {
+      "description": "The cmd.invoked invocation an act serves, when the caller is the provider of a command an agent asked for: the act is that agent's (its approval, its run, its banner), on top of the caller's own grant.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "ComputerOutcome": {
+      "description": "What the desk saw after an act (ADR 0897): changed, what the act reached looks different now; same, nothing of it changed while the desk waited; unsure, the desk could not tell, or the app did not answer in time and may have done it. After same or unsure the caller looks before it acts again: the act is never repeated by itself.",
+      "type": "string",
+      "enum": ["changed", "same", "unsure"]
+    },
+    "ComputerSeen": {
+      "description": "What the caller saw where its act goes, from its last look: the role and the name of the control, and the window it was in. An act whose place shows something else now, or is in another window, is not_found, and nothing is sent (ADR 0897). With neither a role nor a title the place is one read off a picture: it must still look as it did there.",
+      "type": "object",
+      "properties": {
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 2001 },
+        "window": { "type": "integer", "minimum": 0 }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "ComputerLookFor": {
+      "description": "The command invocation a look serves. What an agent's request is shown is kept for it: the displays, the windows, the pictures and what has the keys. An act of the same request whose place, window or field is another one by then is refused, and nothing is sent (ADR 0897).",
+      "type": "string",
+      "minLength": 1
+    },
+    "ComputerDone": {
+      "description": "What an act did. summary says it in words (clicked left at (120, 340) in Safari); events is how many input events went out (1 for an accessibility or app action). outcome is what the desk saw after an agent's act, and note says it in a line (the checkbox is on now; the text is in the field). runId is the run the act was recorded on, when it was an agent's.",
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "events": { "type": "integer", "minimum": 0 },
+        "outcome": { "$ref": "#/$defs/ComputerOutcome" },
+        "note": { "type": "string" },
+        "app": { "$ref": "#/$defs/ComputerApp" },
+        "element": { "$ref": "#/$defs/ComputerElement" },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["summary", "events"],
+      "additionalProperties": false
+    },
+    "ComputerSeeParams": {
+      "description": "Parameters of a call that only needs computer:see.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsStatusRequest": {
+      "description": "What the OS allows computer use now, and whether the stop is raised. Never prompts.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.permissions.status" },
+        "params": { "$ref": "#/$defs/ComputerStatusParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerStatusParams": {
+      "description": "The computer status call, optionally for the agent that invoked the built-in Computer status command.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsStatusResult": {
+      "description": "Result of computer.permissions.status. bundleId is the app the OS asks about; absent under just dev, where it asks about the launching terminal (ADR 0120). stopped: computer.stop was raised and acts are refused until it is resumed. only is the one window the person keeps computer use to (computer.only, ADR 0900), absent when they chose none.",
+      "type": "object",
+      "properties": {
+        "accessibility": { "type": "boolean" },
+        "screenRecording": { "type": "boolean" },
+        "bundleId": { "type": "string" },
+        "stopped": { "type": "boolean" },
+        "only": { "$ref": "#/$defs/ComputerWindow" },
+        "allowedApps": {
+          "description": "Bundle IDs the agent can act in until computer use stops or the conversation changes.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      },
+      "required": ["accessibility", "screenRecording", "stopped"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionParams": {
+      "description": "Parameters of computer.permissions.request and computer.permissions.open.",
+      "type": "object",
+      "properties": {
+        "permission": { "$ref": "#/$defs/ComputerOsPermission" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["permission", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsRequestRequest": {
+      "description": "Ask the OS for a permission, showing its prompt when the person was never asked. Answers at once whether it is granted now; a grant given later in System Settings shows in computer.permissions.status (Screen Recording at the desk's next start).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.permissions.request" },
+        "params": { "$ref": "#/$defs/ComputerPermissionParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsRequestResult": {
+      "description": "Result of computer.permissions.request.",
+      "type": "object",
+      "properties": { "granted": { "type": "boolean" } },
+      "required": ["granted"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsOpenRequest": {
+      "description": "Open the System Settings pane that grants the permission.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.permissions.open" },
+        "params": { "$ref": "#/$defs/ComputerPermissionParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPermissionsOpenResult": {
+      "description": "Result of computer.permissions.open.",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "ComputerDisplayTarget": {
+      "description": "A whole display by its id.",
+      "type": "object",
+      "properties": { "display": { "type": "integer", "minimum": 0 } },
+      "required": ["display"],
+      "additionalProperties": false
+    },
+    "ComputerWindowTarget": {
+      "description": "One window by its id, without what covers it.",
+      "type": "object",
+      "properties": { "window": { "type": "integer", "minimum": 0 } },
+      "required": ["window"],
+      "additionalProperties": false
+    },
+    "ComputerRegionTarget": {
+      "description": "An area in global points, from the display it overlaps most.",
+      "type": "object",
+      "properties": { "region": { "$ref": "#/$defs/ComputerRect" } },
+      "required": ["region"],
+      "additionalProperties": false
+    },
+    "ComputerTarget": {
+      "description": "What a screenshot shows. Without one, the main display.",
+      "oneOf": [
+        { "$ref": "#/$defs/ComputerDisplayTarget" },
+        { "$ref": "#/$defs/ComputerWindowTarget" },
+        { "$ref": "#/$defs/ComputerRegionTarget" }
+      ]
+    },
+    "ComputerScreenshotRequest": {
+      "description": "A screenshot as PNG. A window of an app the scope's apps name needs only that; a display or a region needs computer:see without apps.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.screenshot" },
+        "params": { "$ref": "#/$defs/ComputerScreenshotParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerScreenshotParams": {
+      "description": "Parameters of computer.screenshot. maxWidth and maxHeight bound the image in pixels, keeping its aspect ratio; it is never enlarged. marks are numbers drawn on it, each at its frame in screen points, so the caller can say which control by its number (ADR 0898); one outside the picture is left out. crop is a close-up: only that part of what the target shows, in screen points, from the screen's own pixels, and enlarged a whole number of times (up to 4) while it stays within maxWidth and maxHeight.",
+      "type": "object",
+      "properties": {
+        "target": { "$ref": "#/$defs/ComputerTarget" },
+        "maxWidth": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "maxHeight": { "type": "integer", "minimum": 1, "maximum": 8192 },
+        "marks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ComputerMark" },
+          "minItems": 1,
+          "maxItems": 48
+        },
+        "crop": { "$ref": "#/$defs/ComputerRect" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "$ref": "#/$defs/ComputerLookFor" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerMark": {
+      "description": "A number drawn on a screenshot, and the frame of the control it is for.",
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer", "minimum": 1, "maximum": 99 },
+        "frame": { "$ref": "#/$defs/ComputerRect" }
+      },
+      "required": ["n", "frame"],
+      "additionalProperties": false
+    },
+    "ComputerScreenshotResult": {
+      "description": "Result of computer.screenshot: the PNG as base64, its size in pixels, the area it shows in points and the scale between them. A pixel (px, py) is the point (bounds.x + px / scale, bounds.y + py / scale). hidden names the apps whose windows are painted over: password managers, banks, and the apps the person keeps out of what Eris reads (ADR 0896).",
+      "type": "object",
+      "properties": {
+        "image": { "type": "string", "contentEncoding": "base64" },
+        "mediaType": { "const": "image/png" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "scale": { "type": "number", "exclusiveMinimum": 0 },
+        "bounds": { "$ref": "#/$defs/ComputerRect" },
+        "hidden": { "type": "array", "items": { "type": "string" }, "uniqueItems": true }
+      },
+      "required": ["image", "mediaType", "width", "height", "scale", "bounds"],
+      "additionalProperties": false
+    },
+    "ComputerWindowsRequest": {
+      "description": "The displays, and the windows of every app (or of the scope's apps) front to back.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.windows" },
+        "params": { "$ref": "#/$defs/ComputerWindowsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerWindowsParams": {
+      "description": "Parameters of computer.windows. all also lists minimized windows and other Spaces' ones.",
+      "type": "object",
+      "properties": {
+        "all": { "type": "boolean" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "$ref": "#/$defs/ComputerLookFor" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerWindowsResult": {
+      "description": "Result of computer.windows.",
+      "type": "object",
+      "properties": {
+        "displays": { "type": "array", "items": { "$ref": "#/$defs/ComputerDisplay" } },
+        "windows": { "type": "array", "items": { "$ref": "#/$defs/ComputerWindow" } }
+      },
+      "required": ["displays", "windows"],
+      "additionalProperties": false
+    },
+    "ComputerAppsListRequest": {
+      "description": "The running apps (or those the scope's apps name).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.list" },
+        "params": { "$ref": "#/$defs/ComputerSeeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsListResult": {
+      "description": "Result of computer.apps.list.",
+      "type": "object",
+      "properties": {
+        "apps": { "type": "array", "items": { "$ref": "#/$defs/ComputerApp" } }
+      },
+      "required": ["apps"],
+      "additionalProperties": false
+    },
+    "ComputerAppsUsageRequest": {
+      "description": "What the running apps use of the computer now (ADR 0931): each regular app with the processes it started, by CPU and then memory, so an agent can say what slows the Mac. Only the apps the scope reaches; nothing about a process but these numbers leaves the core.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.usage" },
+        "params": { "$ref": "#/$defs/ComputerAppsUsageParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsUsageParams": {
+      "description": "Parameters of computer.apps.usage: at most limit apps (10 when absent).",
+      "type": "object",
+      "properties": {
+        "limit": { "type": "integer", "minimum": 1, "maximum": 50 },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerAppsUsageResult": {
+      "description": "Result of computer.apps.usage: the apps that use the most, CPU first, then memory; cores, the computer's cores, where it tells them.",
+      "type": "object",
+      "properties": {
+        "apps": { "type": "array", "items": { "$ref": "#/$defs/ComputerAppUsage" } },
+        "cores": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["apps"],
+      "additionalProperties": false
+    },
+    "ComputerAppUsage": {
+      "description": "One running app and the processes under it: cpu in percent of one core as the system's process list reports its recent use (above 100 on more than one core), memory the resident bytes (pages processes share counted for each), processes how many were summed.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "name": { "type": "string", "minLength": 1 },
+        "bundleId": { "type": "string", "minLength": 1 },
+        "cpu": { "type": "number", "minimum": 0 },
+        "memory": { "type": "integer", "minimum": 0 },
+        "processes": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["pid", "name", "cpu", "memory", "processes"],
+      "additionalProperties": false
+    },
+    "ComputerAppsLaunchRequest": {
+      "description": "Launch an app by bundle id or .app path, or bring it forward when it runs. A path needs computer:control without apps, since its bundle is not known before it runs.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.launch" },
+        "params": { "$ref": "#/$defs/ComputerAppsLaunchParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsLaunchParams": {
+      "description": "Parameters of computer.apps.launch: bundleId or path, not both.",
+      "type": "object",
+      "properties": {
+        "bundleId": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "path": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/.*\\.app/?$" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false,
+      "anyOf": [
+        { "properties": { "bundleId": true }, "required": ["bundleId"] },
+        { "properties": { "path": true }, "required": ["path"] }
+      ],
+      "not": { "properties": { "bundleId": true, "path": true }, "required": ["bundleId", "path"] }
+    },
+    "ComputerAppsLaunchResult": {
+      "description": "Result of computer.apps.launch: the app, once it runs.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerFilesOpenRequest": {
+      "description": "Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.files.open" },
+        "params": { "$ref": "#/$defs/ComputerFilesOpenParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerFilesOpenParams": {
+      "description": "Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.",
+      "type": "object",
+      "properties": {
+        "file": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/" },
+        "app": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["file", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerFilesOpenResult": {
+      "description": "Result of computer.files.open: the app that opened the file, once it runs.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerPagesOpenRequest": {
+      "description": "Open a web page in the browser named, or in the computer's default one (ADR 0986): the browser takes the address as from a link pressed in another app, so it comes in a tab of its own, with no key pressed and nothing read. Only an http or https address with no name or password in it. Needs computer:control for the browser.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.pages.open" },
+        "params": { "$ref": "#/$defs/ComputerPagesOpenParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPagesOpenParams": {
+      "description": "Parameters of computer.pages.open: url, the page's address, and app, the bundle id of the browser to open it in; without app, the computer's default browser. An app that opens no web pages is not_found.",
+      "type": "object",
+      "properties": {
+        "url": { "type": "string", "maxLength": 8192, "pattern": "^https?://[^\\s]+$" },
+        "app": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["url", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerPagesOpenResult": {
+      "description": "Result of computer.pages.open: the browser that opened the page, once it runs.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAppParams": {
+      "description": "Parameters of computer.apps.activate and computer.apps.hide: the running app's pid.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["pid", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerAppsActivateRequest": {
+      "description": "Unhide an app and bring it to the front with its windows.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.activate" },
+        "params": { "$ref": "#/$defs/ComputerAppParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsActivateResult": {
+      "description": "Result of computer.apps.activate.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAppsHideRequest": {
+      "description": "Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.hide" },
+        "params": { "$ref": "#/$defs/ComputerAppParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsHideResult": {
+      "description": "Result of computer.apps.hide: the app, hidden.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAppsQuitParams": {
+      "description": "Parameters of computer.apps.quit: the running app's pid, and force to quit it at once.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "force": {
+          "description": "Quit it at once, as Force Quit does (ADR 0931): what it has not saved is lost. An agent's waits for the person every time, at every approval level, as an act that deletes; any other caller is refused but endue.computer, for a pending endue.computer.force-quit that an agent or the person ran. Only an app with a Dock icon, never the desk itself or an app a Mac keeps running (the Finder). macOS only.",
+          "type": "boolean"
+        },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["pid", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerAppsQuitRequest": {
+      "description": "Ask an app to quit, as the Dock's Quit does: it may ask the person to save first, or refuse; with force it quits at once, as Force Quit does. An app a Mac keeps running, which has no Quit (the Finder), is not asked (ADR 0885): an agent's quit offers the person closing its open windows instead, on one card, and answers what it closed; with none open, or for any other caller, it answers unsupported, saying so.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.quit" },
+        "params": { "$ref": "#/$defs/ComputerAppsQuitParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsQuitResult": {
+      "description": "Result of computer.apps.quit.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAxTreeRequest": {
+      "description": "An app's interface below root, breadth first within the budget. Without root, the frontmost app's focused window (its application element when it has none).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.ax.tree" },
+        "params": { "$ref": "#/$defs/ComputerAxTreeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAxTreeParams": {
+      "description": "Parameters of computer.ax.tree. depth is the levels below the root (10 by default, at most 64); nodes the most elements (500 by default, at most 5000).",
+      "type": "object",
+      "properties": {
+        "root": { "$ref": "#/$defs/ComputerElementRef" },
+        "depth": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "nodes": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "$ref": "#/$defs/ComputerLookFor" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerAxTreeResult": {
+      "description": "Result of computer.ax.tree: the elements breadth first, the root first, each with its path; truncated says the budget left some out.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "app": { "$ref": "#/$defs/ComputerApp" },
+        "nodes": { "type": "array", "items": { "$ref": "#/$defs/ComputerElement" } },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["pid", "nodes", "truncated"],
+      "additionalProperties": false
+    },
+    "ComputerAxFindRequest": {
+      "description": "The elements below root (itself included) that match, nearest first.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.ax.find" },
+        "params": { "$ref": "#/$defs/ComputerAxFindParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAxFindParams": {
+      "description": "Parameters of computer.ax.find. role matches a role or subrole with or without AX, in any case (button finds AXButton); title matches the title, description or value, anywhere and in any case unless exact. limit is 20 by default.",
+      "type": "object",
+      "properties": {
+        "root": { "$ref": "#/$defs/ComputerElementRef" },
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "exact": { "type": "boolean" },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 100 },
+        "depth": { "type": "integer", "minimum": 0, "maximum": 64 },
+        "nodes": { "type": "integer", "minimum": 1, "maximum": 5000 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "$ref": "#/$defs/ComputerLookFor" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerAxFindResult": {
+      "description": "Result of computer.ax.find.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer" },
+        "elements": { "type": "array", "items": { "$ref": "#/$defs/ComputerElement" } }
+      },
+      "required": ["pid", "elements"],
+      "additionalProperties": false
+    },
+    "ComputerPointRequest": {
+      "description": "Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. With stay it is a teaching mark instead (ADR 0787): it stays, beside the others that stay, until computer.point.clear or Stop takes them away, and step numbers it, with an arrow from the step before. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.point" },
+        "params": { "$ref": "#/$defs/ComputerPointParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPointParams": {
+      "description": "Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. stay keeps it until it is cleared, and seconds is then ignored; at most 9 stay, and the oldest goes first. step is its place in steps the person follows, 1 to 9: a mark with the same step replaces the one there.",
+      "type": "object",
+      "properties": {
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "caption": { "type": "string", "maxLength": 80 },
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 },
+        "stay": { "type": "boolean" },
+        "step": { "type": "integer", "minimum": 1, "maximum": 9 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["frame", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerPointResult": {
+      "description": "Result of computer.point: how long the ring stays, 0 when it stays until it is cleared.",
+      "type": "object",
+      "properties": {
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 15 }
+      },
+      "required": ["seconds"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearRequest": {
+      "description": "Take away every teaching mark that stays (computer.point with stay, ADR 0787): the person said to clear them, or pressed the HUD's Clear. Clearing when none stay does nothing. Only callers holding computer:see may ask; the runtime is told with the event computer.point.clear.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.point.clear" },
+        "params": { "$ref": "#/$defs/ComputerPointClearParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearParams": {
+      "description": "Parameters of computer.point.clear.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearResult": {
+      "description": "Result of computer.point.clear: nothing; the marks go.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerAxPerformRequest": {
+      "description": "Perform an accessibility action on an element: invalid_params when it does not offer it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.ax.perform" },
+        "params": { "$ref": "#/$defs/ComputerAxPerformParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAxPerformParams": {
+      "description": "Parameters of computer.ax.perform.",
+      "type": "object",
+      "properties": {
+        "element": { "$ref": "#/$defs/ComputerElementRef" },
+        "action": { "$ref": "#/$defs/ComputerAxAction" },
+        "costs": { "$ref": "#/$defs/ComputerCosts" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["element", "action", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerAxPerformResult": {
+      "description": "Result of computer.ax.perform: the element as it was before.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAxSetRequest": {
+      "description": "Put text into an element (its AXValue) without the keyboard or the pointer, also in a window behind the person's (ADR 0830): invalid_params when its value cannot be set.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.ax.set" },
+        "params": { "$ref": "#/$defs/ComputerAxSetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAxSetParams": {
+      "description": "Parameters of computer.ax.set: the element and the whole text it takes in place of what it holds.",
+      "type": "object",
+      "properties": {
+        "element": { "$ref": "#/$defs/ComputerElementRef" },
+        "value": { "type": "string", "maxLength": 100000 },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["element", "value", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerAxSetResult": {
+      "description": "Result of computer.ax.set: the element as it is after.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputClickRequest": {
+      "description": "Click at a point: move there, press and release, count times.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.click" },
+        "params": { "$ref": "#/$defs/ComputerInputClickParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputClickParams": {
+      "description": "Parameters of computer.input.click. button is left by default; count is 1 (2 a double click, 3 a triple click). modifiers are keys held down through it (command to add to a selection, shift to extend it, ADR 0899); hold keeps the button down for that many seconds before it is let go, for one click only. seen is what the caller saw at the point.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "button": { "$ref": "#/$defs/ComputerButton" },
+        "count": { "type": "integer", "minimum": 1, "maximum": 3 },
+        "modifiers": { "$ref": "#/$defs/ComputerModifiers" },
+        "hold": { "$ref": "#/$defs/ComputerHold" },
+        "seen": { "$ref": "#/$defs/ComputerSeen" },
+        "costs": { "$ref": "#/$defs/ComputerCosts" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["x", "y", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputClickResult": {
+      "description": "Result of computer.input.click.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputMoveRequest": {
+      "description": "Move the pointer to a point.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.move" },
+        "params": { "$ref": "#/$defs/ComputerInputMoveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputMoveParams": {
+      "description": "Parameters of computer.input.move.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "number" },
+        "y": { "type": "number" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["x", "y", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputMoveResult": {
+      "description": "Result of computer.input.move.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputDragRequest": {
+      "description": "Press the left button at from, move to to in steps, and release.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.drag" },
+        "params": { "$ref": "#/$defs/ComputerInputDragParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputDragParams": {
+      "description": "Parameters of computer.input.drag. through are the points it passes on its way, in order (a line drawn, a path round something); modifiers are keys held down through it (option to copy, shift to keep it straight); hold is how many seconds the button is down before it moves, for what must be picked up first. seen is what the caller saw where it starts.",
+      "type": "object",
+      "properties": {
+        "from": { "$ref": "#/$defs/ComputerPoint" },
+        "to": { "$ref": "#/$defs/ComputerPoint" },
+        "through": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ComputerPoint" },
+          "minItems": 1,
+          "maxItems": 50
+        },
+        "modifiers": { "$ref": "#/$defs/ComputerModifiers" },
+        "hold": { "$ref": "#/$defs/ComputerHold" },
+        "seen": { "$ref": "#/$defs/ComputerSeen" },
+        "costs": { "$ref": "#/$defs/ComputerCosts" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["from", "to", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputDragResult": {
+      "description": "Result of computer.input.drag.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputScrollRequest": {
+      "description": "Scroll by lines at a point, or where the pointer is.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.scroll" },
+        "params": { "$ref": "#/$defs/ComputerInputScrollParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputScrollParams": {
+      "description": "Parameters of computer.input.scroll: at (absent: where the pointer is), dy > 0 toward the end of the document (down), dx > 0 to the right, at most 100 lines either way and not both 0. seen names the window at is in: with another one there now, nothing is scrolled (ADR 1015).",
+      "type": "object",
+      "properties": {
+        "at": { "$ref": "#/$defs/ComputerPoint" },
+        "seen": { "$ref": "#/$defs/ComputerSeen" },
+        "dx": { "type": "integer", "minimum": -100, "maximum": 100 },
+        "dy": { "type": "integer", "minimum": -100, "maximum": 100 },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputScrollResult": {
+      "description": "Result of computer.input.scroll.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputTypeRequest": {
+      "description": "Type text as it is written, in any script and whatever the keyboard layout, into the frontmost app; line breaks and tabs are the Return and Tab keys.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.type" },
+        "params": { "$ref": "#/$defs/ComputerInputTypeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputTypeParams": {
+      "description": "Parameters of computer.input.type. seen is the field the caller means the text for: with other keys' focus now, nothing is typed. paste puts the text in through the clipboard, for an app that takes no typed characters, and puts back what the clipboard held (ADR 0899).",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 10000 },
+        "seen": { "$ref": "#/$defs/ComputerSeen" },
+        "paste": { "type": "boolean" },
+        "costs": { "$ref": "#/$defs/ComputerCosts" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputTypeResult": {
+      "description": "Result of computer.input.type.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerInputKeysRequest": {
+      "description": "Press key chords one after another into the frontmost app, such as cmd+t then cmd+l.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.input.keys" },
+        "params": { "$ref": "#/$defs/ComputerInputKeysParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerInputKeysParams": {
+      "description": "Parameters of computer.input.keys: chords written as modifiers and a key joined by +, such as cmd+shift+t, return or escape (US key positions, as shortcuts are).",
+      "type": "object",
+      "properties": {
+        "keys": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "costs": { "$ref": "#/$defs/ComputerCosts" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["keys", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerInputKeysResult": {
+      "description": "Result of computer.input.keys.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerVerbsRequest": {
+      "description": "The verbs an app answers to (ADR 0442, ADR 0475): its connector's, and the general ladder's it does not override, from the built-in connectors and those the installed apps bring (contributes.computerVerbs). Without app, the app in front. Reads only, under computer:see for that app.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.verbs" },
+        "params": { "$ref": "#/$defs/ComputerVerbsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerVerbsParams": {
+      "description": "Parameters of computer.verbs: the app by bundle id, or the app in front.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerVerbTier": {
+      "description": "What a verb waits for (desk-spoken's table): now runs at once (for an agent, when the app has an allowance), confirm and code wait for the person at every call; code is sending, paying and destroying.",
+      "type": "string",
+      "enum": ["now", "confirm", "code"]
+    },
+    "ComputerPathKind": {
+      "description": "A kind of deterministic path down a verb's ladder: the app's own interface, a menu bar item, an element on screen, a key chord.",
+      "type": "string",
+      "enum": ["api", "menu", "element", "keys"]
+    },
+    "ComputerVerbAbout": {
+      "description": "Whether a verb needs what it is about: required (every path types or passes it), optional (some do), unused.",
+      "type": "string",
+      "enum": ["required", "optional", "unused"]
+    },
+    "ComputerVerb": {
+      "description": "One verb: its tier, whether it needs what it is about (the address to go to, the words to send), and its paths in the order they are tried.",
+      "type": "object",
+      "properties": {
+        "verb": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "tier": { "$ref": "#/$defs/ComputerVerbTier" },
+        "about": { "$ref": "#/$defs/ComputerVerbAbout" },
+        "paths": { "type": "array", "items": { "$ref": "#/$defs/ComputerPathKind" } }
+      },
+      "required": ["verb", "tier", "about", "paths"],
+      "additionalProperties": false
+    },
+    "ComputerVerbsResult": {
+      "description": "Result of computer.verbs: the app they are for (absent when nothing is in front), and its verbs by name.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "#/$defs/ComputerApp" },
+        "verbs": { "type": "array", "items": { "$ref": "#/$defs/ComputerVerb" } }
+      },
+      "required": ["verbs"],
+      "additionalProperties": false
+    },
+    "ComputerDoRequest": {
+      "description": "Do a verb in an app down its ladder, the most direct path first and the kind that worked there before ahead of the rest, as a spoken line does (ADR 0442, ADR 0475). Without app, the app in front; a named running app not in front is brought forward first; one not running is not_found. A verb the app does not answer to is not_found before anything acts. An agent's call waits as its tier says: now for nothing when the app has an allowance, confirm and code for a card at every call. Each path tried is scored in the lessons hands-free use reads (ADR 0443).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.do" },
+        "params": { "$ref": "#/$defs/ComputerDoParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerDoParams": {
+      "description": "Parameters of computer.do: the app by bundle id, the verb, and what it is about (typed where a path types it).",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "verb": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "about": { "type": "string", "minLength": 1, "maxLength": 2000 },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["verb", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerDoResult": {
+      "description": "Result of computer.do. done says whether a path worked, path which; when none did, done is false and nothing more acted, so the caller can go on with look and click. outcome is what the desk saw after an agent's verb, and note says it in a line. runId is the run of an agent's call.",
+      "type": "object",
+      "properties": {
+        "done": { "type": "boolean" },
+        "path": { "$ref": "#/$defs/ComputerPathKind" },
+        "summary": { "type": "string" },
+        "outcome": { "$ref": "#/$defs/ComputerOutcome" },
+        "note": { "type": "string" },
+        "app": { "$ref": "#/$defs/ComputerApp" },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["done", "summary"],
+      "additionalProperties": false
+    },
+    "ComputerWindowsActRequest": {
+      "description": "Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, bring it to the front, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.windows.act" },
+        "params": { "$ref": "#/$defs/ComputerWindowsActParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPlanRequest": {
+      "description": "Ask the person once for several acts in one app (ADR 0885): every step is listed up front, on one card. While the request it was asked in goes on, an agent's act that is a listed step, in that app, runs without a card of its own, each step once. A step not listed, an act in another app, a key press or typing after another app came to the front, or anything after the plan ended asks as any act does. The plan ends when its steps are done, when one of them fails, when the request ends, at the stop, or when the conversation changes. For an agent only, or an app acting on an agent's invocation; under computer:control for the app.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.plan" },
+        "params": { "$ref": "#/$defs/ComputerPlanParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPlanParams": {
+      "description": "Parameters of computer.plan: the running app's pid and its steps, in the order they will run.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer", "minimum": 1 },
+        "steps": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ComputerPlanStep" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["pid", "steps", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerPlanStep": {
+      "description": "One step of a plan, as the call that does it will name it, and one kind of step only: an act on one of the app's windows (window and act, as computer.windows.act; not frame), chords pressed while the app is in front (keys, as computer.input.keys), or text typed while it is in front (text, as computer.input.type).",
+      "type": "object",
+      "properties": {
+        "window": { "type": "integer", "minimum": 0 },
+        "act": { "$ref": "#/$defs/ComputerWindowAct" },
+        "keys": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "text": { "type": "string", "minLength": 1, "maxLength": 10000 }
+      },
+      "additionalProperties": false
+    },
+    "ComputerPlanResult": {
+      "description": "Result of computer.plan once the person approved it: the steps in words, as the card said them, how many there are, and the run the approval was asked on.",
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "steps": { "type": "integer", "minimum": 1 },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["summary", "steps"],
+      "additionalProperties": false
+    },
+    "ComputerWindowAct": {
+      "description": "What to do to a window. raise brings it in front of every other window, its app with it, as a click on it would; a minimised window comes back from the Dock first.",
+      "type": "string",
+      "enum": ["frame", "minimize", "restore", "raise", "full-screen", "exit-full-screen", "close"]
+    },
+    "ComputerPlace": {
+      "description": "A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre).",
+      "type": "string",
+      "enum": [
+        "left-half",
+        "right-half",
+        "top-half",
+        "bottom-half",
+        "top-left",
+        "top-right",
+        "bottom-left",
+        "bottom-right",
+        "fill",
+        "centre"
+      ]
+    },
+    "ComputerWindowsActParams": {
+      "description": "Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre).",
+      "type": "object",
+      "properties": {
+        "window": { "type": "integer", "minimum": 0 },
+        "act": { "$ref": "#/$defs/ComputerWindowAct" },
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "place": { "$ref": "#/$defs/ComputerPlace" },
+        "display": { "type": "integer", "minimum": 0 },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["window", "act", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerWindowsActResult": {
+      "description": "Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act.",
+      "type": "object",
+      "properties": {
+        "summary": { "type": "string" },
+        "window": { "$ref": "#/$defs/ComputerWindow" },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["summary"],
+      "additionalProperties": false
+    },
+    "ComputerStopRequest": {
+      "description": "The emergency stop: the running and queued acts end cancelled at their next event, keys and buttons they held are released, and new ones are refused cancelled until the stop is resumed. Resuming is the person's: an agent's resume is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.stop" },
+        "params": { "$ref": "#/$defs/ComputerStopParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerStopParams": {
+      "description": "Parameters of computer.stop. resume lowers the stop instead.",
+      "type": "object",
+      "properties": {
+        "resume": { "type": "boolean" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerStopResult": {
+      "description": "Result of computer.stop: whether the stop is raised now.",
+      "type": "object",
+      "properties": { "stopped": { "type": "boolean" } },
+      "required": ["stopped"],
+      "additionalProperties": false
+    },
+    "ComputerActivityState": {
+      "description": "acting: an act is about to reach the computer, or goes on after waiting. waiting: the person's own keyboard or pointer input came while it ran, and its next input waits until they let go (ADR 0784). done and failed: it ended. stopped and resumed: the stop was raised or lowered. watching and watched: Eris began and ended watching the person do a task (computer.watch.start, ADR 0851).",
+      "type": "string",
+      "enum": ["acting", "waiting", "done", "failed", "stopped", "resumed", "watching", "watched"]
+    },
+    "ComputerActivityData": {
+      "description": "Payload of computer.activity. caller made the call; agent is whose act it is (eris, an agent id), when it is an agent's. action says it in words, app is the app it goes to, runId the run it was recorded on. behind is true when that app was not the app in front (ADR 0830).",
+      "type": "object",
+      "properties": {
+        "state": { "$ref": "#/$defs/ComputerActivityState" },
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$" },
+        "action": { "type": "string" },
+        "app": { "type": "string" },
+        "runId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "behind": { "type": "boolean" }
+      },
+      "required": ["state", "caller"],
+      "additionalProperties": false
+    },
+    "ComputerBehindData": {
+      "description": "Payload of computer.behind: an agent's act reached an app that is not in front (ADR 0830). agent is whose act it was, app the app's name, window the OS number of its window in front of its others; covered is true while less than half of that window shows on the screen. picture, a PNG of that window alone (base64, width and height its pixels), comes with covered at most once a second; the last one stays good while covered holds.",
+      "type": "object",
+      "properties": {
+        "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$" },
+        "app": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "window": { "type": "integer", "minimum": 0 },
+        "covered": { "type": "boolean" },
+        "picture": { "type": "string", "contentEncoding": "base64" },
+        "width": { "type": "integer", "minimum": 1, "maximum": 2048 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 2048 }
+      },
+      "required": ["agent", "app", "covered"],
+      "dependentRequired": { "picture": ["width", "height"] },
+      "additionalProperties": false
+    },
+    "ComputerBehindEvent": {
+      "description": "An agent works in an app behind the person's (computer.behind), for the runtime alone: her HUD says so and pictures the window while it is covered.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.behind" },
+        "data": { "$ref": "#/$defs/ComputerBehindData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerPointData": {
+      "description": "Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds; 0 seconds with stay for a teaching mark that stays until it is cleared, step its number in the steps (ADR 0787).",
+      "type": "object",
+      "properties": {
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "caption": { "type": "string", "maxLength": 80 },
+        "seconds": { "type": "integer", "minimum": 0, "maximum": 15 },
+        "stay": { "type": "boolean" },
+        "step": { "type": "integer", "minimum": 1, "maximum": 9 }
+      },
+      "required": ["frame", "seconds"],
+      "additionalProperties": false
+    },
+    "ComputerPointEvent": {
+      "description": "A ring for the desk to draw over other apps (computer.point), for the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.point" },
+        "data": { "$ref": "#/$defs/ComputerPointData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerPointClearData": {
+      "description": "Payload of computer.point.clear: nothing; every teaching mark that stays goes.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "ComputerPointClearEvent": {
+      "description": "The teaching marks that stay are taken away (computer.point.clear), for the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.point.clear" },
+        "data": { "$ref": "#/$defs/ComputerPointClearData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerVolume": {
+      "description": "A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string", "minLength": 2, "pattern": "^/" }
+      },
+      "required": ["name", "path"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysListRequest": {
+      "description": "The replays of agents' errands kept on this computer, newest first (ADR 0831): each errand's acts as pictures of the windows they reached, before and after each act, for 7 days. Under computer:see without apps.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.replays.list" },
+        "params": { "$ref": "#/$defs/ComputerSeeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysListResult": {
+      "description": "Result of computer.replays.list.",
+      "type": "object",
+      "properties": {
+        "replays": { "type": "array", "items": { "$ref": "#/$defs/ComputerReplay" } }
+      },
+      "required": ["replays"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysGetRequest": {
+      "description": "One replay: its steps and its frames, without their pictures. not_found when it is gone.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.replays.get" },
+        "params": { "$ref": "#/$defs/ComputerReplayParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerReplayParams": {
+      "description": "Parameters of a call on one replay: its id, as computer.replays.list gives it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ComputerReplayId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysGetResult": {
+      "description": "Result of computer.replays.get.",
+      "type": "object",
+      "properties": {
+        "replay": { "$ref": "#/$defs/ComputerReplay" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/ComputerReplayStep" } },
+        "frames": { "type": "array", "items": { "$ref": "#/$defs/ComputerReplayFrame" } }
+      },
+      "required": ["replay", "steps", "frames"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysFrameRequest": {
+      "description": "One frame's picture as PNG. not_found when the replay or the frame is gone.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.replays.frame" },
+        "params": { "$ref": "#/$defs/ComputerReplaysFrameParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysFrameParams": {
+      "description": "Parameters of computer.replays.frame: the replay and the frame's number, from 0.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ComputerReplayId" },
+        "frame": { "type": "integer", "minimum": 0 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["id", "frame", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysFrameResult": {
+      "description": "Result of computer.replays.frame: the PNG as base64 and its size in pixels.",
+      "type": "object",
+      "properties": {
+        "image": { "type": "string", "contentEncoding": "base64" },
+        "mediaType": { "const": "image/png" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["image", "mediaType", "width", "height"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysExportRequest": {
+      "description": "Save a replay as a video to share: an H.264 MP4 in the Movies folder, each frame held about a second, its masks filled when mask is true (the default). The person's: an agent's call is permission_denied. unsupported where the desk cannot encode video.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.replays.export" },
+        "params": { "$ref": "#/$defs/ComputerReplaysExportParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysExportParams": {
+      "description": "Parameters of computer.replays.export.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ComputerReplayId" },
+        "mask": { "type": "boolean" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysExportResult": {
+      "description": "Result of computer.replays.export: where the video is and how long it plays.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1 },
+        "seconds": { "type": "number", "minimum": 0 }
+      },
+      "required": ["path", "seconds"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysForgetRequest": {
+      "description": "Forget one replay, or every replay without an id. The person's: an agent's call is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.replays.forget" },
+        "params": { "$ref": "#/$defs/ComputerReplaysForgetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysForgetParams": {
+      "description": "Parameters of computer.replays.forget.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ComputerReplayId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerReplaysForgetResult": {
+      "description": "Result of computer.replays.forget: how many replays went.",
+      "type": "object",
+      "properties": { "forgot": { "type": "integer", "minimum": 0 } },
+      "required": ["forgot"],
+      "additionalProperties": false
+    },
+    "ComputerReplayId": {
+      "description": "A replay's id: the turn its acts served, or the run of an agent acting on its own.",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    },
+    "ComputerReplay": {
+      "description": "A replay of an errand: whose acts, when the first and the last went, how long the work took in seconds, how many steps and frames, and the apps it reached in the order it first reached them.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ComputerReplayId" },
+        "agent": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,121}$" },
+        "started": { "type": "string", "format": "date-time" },
+        "ended": { "type": "string", "format": "date-time" },
+        "seconds": { "type": "number", "minimum": 0 },
+        "steps": { "type": "integer", "minimum": 0 },
+        "frames": { "type": "integer", "minimum": 0 },
+        "apps": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 200 } }
+      },
+      "required": ["id", "agent", "started", "ended", "seconds", "steps", "frames", "apps"],
+      "additionalProperties": false
+    },
+    "ComputerReplayStep": {
+      "description": "One act of a replay: its number from 1, when it went, the app, what it did in words, whether it worked (with the error when not), what the desk saw after it (outcome), how long it took in milliseconds without the wait for the person (ms), and its frames' numbers.",
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer", "minimum": 1 },
+        "at": { "type": "string", "format": "date-time" },
+        "app": { "type": "string" },
+        "action": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "error": { "type": "string" },
+        "outcome": { "$ref": "#/$defs/ComputerOutcome" },
+        "ms": { "type": "integer", "minimum": 0 },
+        "frames": { "type": "array", "items": { "type": "integer", "minimum": 0 } }
+      },
+      "required": ["n", "at", "action", "ok", "frames"],
+      "additionalProperties": false
+    },
+    "ComputerReplayFrame": {
+      "description": "One picture of a replay: its number from 0, when it was taken, the step it belongs to, before or after the act, its size in pixels, where the act reached in it (mark) and the text it hides when masked (email addresses and amounts), both in its pixels.",
+      "type": "object",
+      "properties": {
+        "n": { "type": "integer", "minimum": 0 },
+        "at": { "type": "string", "format": "date-time" },
+        "step": { "type": "integer", "minimum": 1 },
+        "when": { "$ref": "#/$defs/ComputerReplayMoment" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "mark": { "$ref": "#/$defs/ComputerPixels" },
+        "masks": { "type": "array", "items": { "$ref": "#/$defs/ComputerPixels" } }
+      },
+      "required": ["n", "at", "step", "when", "width", "height", "masks"],
+      "additionalProperties": false
+    },
+    "ComputerReplayMoment": {
+      "description": "Whether a frame was taken before its act or after it.",
+      "type": "string",
+      "enum": ["before", "after"]
+    },
+    "ComputerPixels": {
+      "description": "A rectangle in a picture's pixels, from its top left corner.",
+      "type": "object",
+      "properties": {
+        "x": { "type": "integer", "minimum": 0 },
+        "y": { "type": "integer", "minimum": 0 },
+        "width": { "type": "integer", "minimum": 0 },
+        "height": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["x", "y", "width", "height"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesListRequest": {
+      "description": "The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.volumes.list" },
+        "params": { "$ref": "#/$defs/ComputerSeeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesListResult": {
+      "description": "Result of computer.volumes.list.",
+      "type": "object",
+      "properties": {
+        "volumes": { "type": "array", "items": { "$ref": "#/$defs/ComputerVolume" } }
+      },
+      "required": ["volumes"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectRequest": {
+      "description": "Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.volumes.eject" },
+        "params": { "$ref": "#/$defs/ComputerVolumesEjectParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectParams": {
+      "description": "Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["path", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectResult": {
+      "description": "Result of computer.volumes.eject: the disk that was ejected.",
+      "type": "object",
+      "properties": {
+        "ejected": { "$ref": "#/$defs/ComputerVolume" }
+      },
+      "required": ["ejected"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyRequest": {
+      "description": "Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.trash.empty" },
+        "params": { "$ref": "#/$defs/ComputerTrashEmptyParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyParams": {
+      "description": "Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying.",
+      "type": "object",
+      "properties": {
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyResult": {
+      "description": "Result of computer.trash.empty: how many items were in the Trash.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "ComputerActivityEvent": {
+      "description": "What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.activity" },
+        "data": { "$ref": "#/$defs/ComputerActivityData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    }
+  }
+}

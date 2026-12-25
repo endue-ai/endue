@@ -1,0 +1,19 @@
+{
+  "target": "OfficialBundle",
+  "description": "an official app of the desk's own release as a .desk-app with its page and a script",
+  "instance": {
+    "format": "desk-app/1",
+    "manifest": {
+      "id": "endue.database",
+      "name": "Database",
+      "version": "1.2.0",
+      "kind": "ui",
+      "entry": "ui/index.html",
+      "permissions": [{ "permission": "net:fetch", "hosts": ["api.example.test"] }]
+    },
+    "files": {
+      "ui/index.html": "PHNjcmlwdCBzcmM9Im1haW4uanMiPjwvc2NyaXB0Pg==",
+      "ui/main.js": "Y29uc29sZS5sb2coMSk7"
+    }
+  }
+}

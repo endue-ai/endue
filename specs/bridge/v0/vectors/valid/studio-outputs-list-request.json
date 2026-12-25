@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the second page of the files an agent made",
+  "instance": {
+    "id": 74,
+    "method": "studio.outputs.list",
+    "params": { "agentId": "ag_fixture", "page": 2, "scope": { "permission": "studio:manage" } }
+  }
+}

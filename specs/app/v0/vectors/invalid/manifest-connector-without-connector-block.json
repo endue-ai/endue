@@ -1,0 +1,10 @@
+{
+  "target": "AppManifest",
+  "description": "a connector app declares its connector block",
+  "instance": {
+    "id": "example.folder-tasks",
+    "version": "0.1.0",
+    "kind": "connector",
+    "entry": "connector.wasm"
+  }
+}

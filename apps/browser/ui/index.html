@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-bar" data-label="title">
+      <button class="desk-icon-btn step" id="back" type="button" data-label="back" data-title="back" disabled><desk-icon name="arrow-left"></desk-icon></button>
+      <button class="desk-icon-btn step" id="forward" type="button" data-label="forward" data-title="forward" disabled><desk-icon name="arrow-right"></desk-icon></button>
+      <button class="desk-icon-btn step" id="reload" type="button" data-label="reload" data-title="reload"><desk-icon name="refresh"></desk-icon></button>
+      <div class="address">
+        <input
+          class="desk-field"
+          id="address"
+          name="address"
+          type="text"
+          inputmode="url"
+          spellcheck="false"
+          autocapitalize="off"
+          data-label="address"
+          data-example="address.example"
+          autocomplete="off"
+        />
+      </div>
+    </header>
+    <main class="page" id="page" data-label="page">
+      <div id="note" hidden></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

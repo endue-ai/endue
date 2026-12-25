@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the line answered the question; the phone shows the reply",
+  "instance": {
+    "id": 23,
+    "method": "phone.lineTaken",
+    "params": { "lineId": "l-3", "taken": true, "reply": "보냈어요." }
+  }
+}

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Palette</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="scrim" data-testid="scrim"></div>
+    <div class="desk-finder" role="dialog" aria-modal="true" aria-labelledby="title">
+      <p id="title" class="title" data-testid="title"></p>
+      <div class="desk-finder-field">
+        <desk-icon name="search" size="16"></desk-icon>
+        <input
+          class="desk-finder-input"
+          data-testid="query"
+          role="combobox"
+          aria-expanded="true"
+          aria-controls="results"
+          aria-autocomplete="list"
+          maxlength="256"
+          data-label="search.label"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </div>
+      <ul id="results" class="desk-finder-list" role="listbox" data-testid="results" aria-labelledby="title"></ul>
+      <div class="desk-status-line" role="status" data-testid="status"></div>
+      <footer class="desk-finder-foot">
+        <div class="keys" data-testid="actions" aria-live="polite" hidden></div>
+        <div id="hints" class="keys" data-testid="hints"></div>
+      </footer>
+    </div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "iphone.command": "Eris: watch an order on the iPhone",
+  "iphone.ordered": "It's ordered.",
+  "iphone.orderedBefore": "It's ordered. I'll tell you {length} before it arrives.",
+  "iphone.orderedSoon": "It's ordered. It arrives in {length}.",
+  "iphone.arrives": "{about} arrives",
+  "iphone.near": "{about}: {length} until it arrives.",
+  "iphone.here": "{about} should be here now."
+}

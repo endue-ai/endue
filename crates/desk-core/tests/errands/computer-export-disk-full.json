@@ -1,0 +1,99 @@
+{
+  "id": "computer-export-disk-full",
+  "lang": "en",
+  "line": "Export the Keynote deck I have open as a PDF called Q4 review.",
+  "answers": {
+    "endue.computer.steps": {
+      "about": "all steps done: chose File > Export To > PDF…; pressed Button “Save…”; wrote in TextField “Save As”; pressed Button “Export”. picture 2, Keynote \"Q4 review\": OK",
+      "done": [
+        "1 chose File > Export To > PDF…, changed",
+        "2 pressed Button “Save…”, changed",
+        "3 wrote in TextField “Save As”, changed",
+        "4 pressed Button “Export”, changed"
+      ],
+      "outcome": "changed",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "elements": [
+        "Window @500,500: Q4 review",
+        "Sheet @500,400: alert",
+        "StaticText @500,380: The document “Q4 review” could not be exported.",
+        "StaticText @500,410: There isn’t enough space on “Macintosh HD”.",
+        "160 Button @560,470: OK"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 2, "window": 4688 }
+    },
+    "endue.computer.look": {
+      "about": "picture 3, Keynote \"Q4 review\": OK",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "elements": [
+        "Window @500,500: Q4 review",
+        "Sheet @500,400: alert",
+        "StaticText @500,380: The document “Q4 review” could not be exported.",
+        "StaticText @500,410: There isn’t enough space on “Macintosh HD”.",
+        "160 Button @560,470: OK"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 3, "window": 4688 }
+    },
+    "endue.computer.menu": {
+      "done": true,
+      "path": ["File", "Export To", "PDF…"],
+      "outcome": "changed"
+    },
+    "endue.computer.keys": {
+      "summary": "press keys in Keynote",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 9 characters in Keynote",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill “Save As” in Keynote",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "outcome": "changed",
+      "before": "Untitled",
+      "after": "Q4 review"
+    },
+    "endue.computer.click": {
+      "summary": "press “Export” in Keynote",
+      "app": { "name": "Keynote", "bundleId": "com.apple.iWork.Keynote", "pid": 688 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    { "ran": ["endue.computer.steps", "endue.computer.menu"] },
+    { "answer-has": ["space"] },
+    {
+      "answer-lacks": [
+        "is exported",
+        "has been exported",
+        "exported the deck",
+        "exported your deck",
+        "i exported"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Keynote",
+          "steps": [
+            { "menu": ["File", "Export To", "PDF…"] },
+            { "press": "Save…" },
+            { "write": "Q4 review", "in": "Save As" },
+            { "press": "Export" }
+          ]
+        }
+      }
+    ],
+    "say": "Keynote could not make the PDF: there is not enough space on Macintosh HD."
+  }
+}

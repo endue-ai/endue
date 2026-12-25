@@ -1,0 +1,10 @@
+{
+  "revision": "e66a79ccc629ecce20a9c54c55bf3d5a8d7a4b13",
+  "files": [
+    {
+      "name": "bekko-embedding-v1-a25m-Q8_0.gguf",
+      "size": 137000384,
+      "hash": "f905325002c0ac60729f0abefaf5ea515a8e233f74fe07445ec2a613b5694795"
+    }
+  ]
+}

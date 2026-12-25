@@ -1,0 +1,11 @@
+{
+  "target": "AudioCaptureStartResult",
+  "description": "the app a capture of an app's sound hears",
+  "instance": {
+    "captureId": "a-3",
+    "app": {
+      "pid": 4321,
+      "name": "zoom.us"
+    }
+  }
+}

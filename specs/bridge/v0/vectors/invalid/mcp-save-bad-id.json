@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a server id is lowercase",
+  "instance": {
+    "id": 6,
+    "method": "mcp.save",
+    "params": {
+      "id": "Notes",
+      "command": "notes-mcp",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

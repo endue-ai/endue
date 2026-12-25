@@ -1,0 +1,15 @@
+{
+  "target": "ComputerAppsIconsResult",
+  "description": "one icon found, the other app left out",
+  "instance": {
+    "icons": [
+      {
+        "app": "Google Chrome",
+        "bundleId": "com.google.Chrome",
+        "name": "Google Chrome",
+        "image": "iVBORw0KGgo=",
+        "mediaType": "image/png"
+      }
+    ]
+  }
+}

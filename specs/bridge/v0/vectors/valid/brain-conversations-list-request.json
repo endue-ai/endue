@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.conversations.list searching for a word, second page",
+  "instance": {
+    "id": 31,
+    "method": "brain.conversations.list",
+    "params": {
+      "query": "invoice",
+      "offset": 50,
+      "limit": 50,
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "id": "example.hello-wasm",
+  "name": "Hello Wasm",
+  "version": "0.1.0",
+  "kind": "logic",
+  "entry": "build/wasm32-wasip2/release/hello.wasm",
+  "description": "The smallest logic app: provides one command, and shows hello.txt from its folder as a notification.",
+  "permissions": [
+    { "permission": "fs:read", "paths": ["${app}/hello.txt"] },
+    { "permission": "ui:notify" }
+  ]
+}

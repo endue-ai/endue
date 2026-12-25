@@ -1,0 +1,132 @@
+{
+  "version": 1,
+  "about": "The motion gate's limits (`just perf-motion`, #247, #258 and #248, ADR 0208, ADR 0213 and ADR 0210; `loop` is the resize loop's, `busy` the busy shake's, #249; `beat` the long shake's and the presses' of `--screen`, #898 and #899; `minFps` by the display's rate, ADR 0235). A check named in `known` fails today and is fixed by the issue named: it is reported, not failed, and a run where it passes fails until it is taken out of `known`. One named in `sometimes` fails today in some runs and not in others: a failure is reported, not failed, and a pass passes; its fix takes it out. `baseline` is what `just perf-motion record` measured last.",
+  "window": "endue.sidebar",
+  "windows": 13,
+  "shake": {
+    "amp": 200,
+    "periodMs": 500,
+    "stepMs": 8,
+    "durationMs": 4000,
+    "captures": 10,
+    "drop": [0.4, 0.6]
+  },
+  "sway": {
+    "ampW": 300,
+    "ampH": 200,
+    "periodMs": 700,
+    "periodHMs": 1000,
+    "stepMs": 8,
+    "durationMs": 8000,
+    "delayMs": 700,
+    "captures": 10,
+    "drop": [0.4, 0.6],
+    "settleMs": 1500,
+    "fill": {
+      "window": "endue.terminal",
+      "fill": "right"
+    }
+  },
+  "busy": {
+    "ms": 20,
+    "everyMs": 250
+  },
+  "loop": {
+    "times": 100,
+    "gapMs": 100
+  },
+  "beat": {
+    "durationMs": 70000,
+    "presses": 24
+  },
+  "limits": {
+    "minFps": {
+      "60": 58,
+      "120": 110
+    },
+    "longIntervalMs": 25,
+    "maxLongShare": 0.01,
+    "maxForeignFrames": 0,
+    "foreignBlocks": 4,
+    "minRestSharpness": 0.95,
+    "maxUnfitFrames": 0,
+    "maxPaneShare": 0.015
+  },
+  "known": {},
+  "sometimes": {},
+  "baseline": {
+    "optimized-offscreen": {
+      "date": "2026-11-13T20:12:08.215Z",
+      "commit": "6e75d95e",
+      "machine": "Apple M4 Max, darwin",
+      "variant": "optimized-offscreen",
+      "runs": 3,
+      "load": [3.7, 4.3, 4],
+      "found": {
+        "fps": 59.6,
+        "longShare": 0.016736401673640166,
+        "intervalP95": 20.6,
+        "intervalMax": 32.3,
+        "swingFrames": 30,
+        "foreignFrames": 0,
+        "fromDeskPage": 0,
+        "restSharpness": 1,
+        "stopped": []
+      },
+      "sway": {
+        "widths": [1024, 1624],
+        "heights": [600, 1000],
+        "fps": 58.4,
+        "longShare": 0.10706638115631692,
+        "intervalP95": 28,
+        "intervalMax": 49.9,
+        "frames": 1408,
+        "unfitFrames": 1148,
+        "sceneFrames": 670,
+        "swingFrames": 30,
+        "foreignFrames": 2,
+        "stopped": ["run 3: desk stalled (#157 watch)", "run 3: the desk started again (ADR 0202)"],
+        "unsettled": [],
+        "restSharpness": 0.9901579891248172
+      }
+    },
+    "debug-offscreen": {
+      "date": "2026-11-13T17:22:44.572Z",
+      "commit": "9dfca4dc",
+      "machine": "Apple M4 Max, darwin",
+      "variant": "debug-offscreen",
+      "runs": 3,
+      "load": [14.3, 22.6, 23.7],
+      "found": {
+        "fps": 59.7,
+        "longShare": 0.0041841004184100415,
+        "intervalP95": 20.2,
+        "intervalMax": 26.6,
+        "swingFrames": 30,
+        "foreignFrames": 0,
+        "fromDeskPage": 0,
+        "restSharpness": 0.7736939716304354,
+        "stopped": ["run 2: main.endue-terminal stalled (#157 watch)"]
+      }
+    },
+    "optimized-screen": {
+      "date": "2026-11-13T17:24:20.582Z",
+      "commit": "9dfca4dc",
+      "machine": "Apple M4 Max, darwin",
+      "variant": "optimized-screen",
+      "runs": 3,
+      "load": [22.1, 35.9, 31.3],
+      "found": {
+        "fps": 59.9,
+        "longShare": 0.008368200836820083,
+        "intervalP95": 20,
+        "intervalMax": 29.4,
+        "swingFrames": 30,
+        "foreignFrames": 0,
+        "fromDeskPage": 0,
+        "restSharpness": 0.7736939716304354,
+        "stopped": []
+      }
+    }
+  }
+}

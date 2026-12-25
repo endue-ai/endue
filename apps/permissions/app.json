@@ -1,0 +1,113 @@
+{
+  "id": "endue.permissions",
+  "name": "Permissions",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "description": "Asks the person, in front of everything, when a caller requests a permission (an agent's irreversible call is Eris's question, answered in words, unless approval cards are on); lists every caller's grants and this session's refusals, to revoke or take back.",
+  "permissions": [
+    { "permission": "perm:manage" },
+    { "permission": "events:subscribe", "names": ["perm.changed", "log.entry"] },
+    { "permission": "log:read" },
+    { "permission": "app:manage" },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.buffers.list", "desk.runs.list", "desk.eris.ask-now"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Permissions",
+      "titleMessage": "title",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
+  "contributes": {
+    "settings": {
+      "endue.permissions.approval-cards": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show a card with buttons for an agent's call that waits for approval, beside Eris's question. Off: Eris asks and you answer her in words."
+      }
+    },
+    "commands": [
+      {
+        "id": "endue.permissions.approve",
+        "title": "Permissions: approve the run",
+        "titleMessage": "command.approve",
+        "keywords": ["agents", "approval"],
+        "description": "Approve the approval an agent's run waits for (its approval id, from the run's item), once or, with answer task, for the rest of the task.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "approval": {
+              "type": "string"
+            },
+            "answer": {
+              "enum": ["once", "task"]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.permissions.review",
+        "title": "Permissions: review the approval",
+        "titleMessage": "command.review",
+        "keywords": ["agents", "approval", "review"],
+        "description": "Show the card of an approval an agent's run waits for (its approval id, from the run's item), with every other waiting approval of the same command and scope listed under it to allow together or open one by one. Without alone it lists them; it answers nothing itself.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "approval": {
+              "type": "string"
+            },
+            "alone": {
+              "type": "boolean"
+            }
+          },
+          "required": ["approval"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.permissions.deny",
+        "title": "Permissions: deny the run",
+        "titleMessage": "command.deny",
+        "keywords": ["agents", "approval"],
+        "description": "Deny the approval an agent's run waits for (its approval id, from the run's item).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "approval": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.permissions.cancel-run",
+        "title": "Permissions: stop the run",
+        "titleMessage": "command.cancelRun",
+        "keywords": ["agents", "stop", "cancel"],
+        "description": "Stop an agent's run by its item id (run) and source: a waiting run is denied, a running command is answered cancelled, an app's run is stopped by the app.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string"
+            },
+            "source": {
+              "type": "object"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}

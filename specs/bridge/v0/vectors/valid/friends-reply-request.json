@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "no time suits",
+  "instance": {
+    "id": 51,
+    "method": "friends.reply",
+    "params": {
+      "task": "rt_01",
+      "message": {
+        "kind": "meet.times",
+        "meet": "m-1",
+        "times": []
+      }
+    }
+  }
+}

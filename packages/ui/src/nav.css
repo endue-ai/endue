@@ -1,0 +1,128 @@
+/*
+ * @endue-ai/ui navigation (ADR 0943): where the person can go in an app. A sidebar beside a pane, its
+ * places in named groups, the one they are at on the hover surface. The build joins this sheet to
+ * base.css after the patterns (sheets.ts). A place is a link when it has an address, else a button:
+ * `.desk-nav-item` draws both alike. To switch the view of one thing use `.desk-tabs`.
+ */
+
+/* A sidebar and its pane side by side. In a narrow window the sidebar is a strip over the pane. */
+.desk-columns {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+.desk-columns > .desk-pane {
+  flex: 1;
+}
+
+.desk-sidebar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--desk-space-4);
+  width: 232px;
+  min-height: 0;
+  padding: var(--desk-space-3);
+  overflow: auto;
+  border-inline-end: 1px solid var(--desk-border);
+}
+
+/* One group of places (`<nav>` with an aria-label, or a list in one), its name over it. */
+.desk-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-nav-title {
+  margin: 0;
+  padding: 0 var(--desk-row-padding-x) var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+/* A place: an icon, its name, and at the end a count or a short state (`.desk-nav-meta`). The one the
+   person is at has aria-current="page". It is a row, so a design system's selection reaches it. */
+.desk-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  width: 100%;
+  min-height: var(--desk-control-sm);
+  padding: var(--desk-space-1) var(--desk-row-padding-x);
+  border: 0;
+  border-radius: var(--desk-button-radius);
+  background: transparent;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  line-height: 1.4;
+  text-align: start;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color var(--desk-motion-fast) ease;
+}
+.desk-nav-item:hover:not(:disabled) {
+  background: var(--desk-row-active-bg);
+  color: var(--desk-row-active-fg);
+}
+.desk-nav-item[aria-current]:not([aria-current="false"]) {
+  background: var(--desk-row-active-bg);
+  color: var(--desk-row-selected-fg);
+  box-shadow: var(--desk-row-active-shadow);
+  font-weight: 600;
+}
+.desk-nav-item:disabled,
+.desk-nav-item[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.desk-nav-item > :is(svg, desk-icon) {
+  flex: none;
+  color: var(--desk-text-muted);
+}
+.desk-nav-item[aria-current]:not([aria-current="false"]) > :is(svg, desk-icon) {
+  color: inherit;
+}
+.desk-nav-meta {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+@media (max-width: 640px) {
+  .desk-columns {
+    flex-direction: column;
+  }
+  .desk-columns > .desk-sidebar {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--desk-space-2);
+    width: auto;
+    padding: var(--desk-space-2);
+    border-inline-end: 0;
+    border-bottom: 1px solid var(--desk-border);
+  }
+  .desk-columns > .desk-sidebar .desk-nav {
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+  }
+  .desk-columns > .desk-sidebar .desk-nav-title {
+    padding-block: 0;
+  }
+  .desk-columns > .desk-sidebar .desk-nav-item {
+    width: auto;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "sources": [
+    {
+      "id": "dbip-country",
+      "name": "DB-IP IP to Country Lite",
+      "address": "https://download.db-ip.com/free/dbip-country-lite-{month}.mmdb.gz",
+      "hosts": ["download.db-ip.com"],
+      "size": 8000000,
+      "holds": ["places"],
+      "detail": "countries",
+      "type": "DBIP-Country-Lite",
+      "licence": "CC BY 4.0",
+      "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "IP Geolocation by DB-IP (db-ip.com)"
+    },
+    {
+      "id": "dbip-asn",
+      "name": "DB-IP IP to ASN Lite",
+      "address": "https://download.db-ip.com/free/dbip-asn-lite-{month}.mmdb.gz",
+      "hosts": ["download.db-ip.com"],
+      "size": 9300000,
+      "holds": ["networks"],
+      "detail": "networks",
+      "type": "DBIP-ASN-Lite",
+      "licence": "CC BY 4.0",
+      "licencePage": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "IP Geolocation by DB-IP (db-ip.com)"
+    }
+  ],
+  "makers": [
+    {
+      "type": "DBIP-",
+      "licence": "CC BY 4.0",
+      "attribution": "IP Geolocation by DB-IP (db-ip.com)"
+    },
+    {
+      "type": "GeoLite2-",
+      "licence": "GeoLite2 End User License Agreement",
+      "attribution": "This product includes GeoLite2 data created by MaxMind, available from https://www.maxmind.com."
+    }
+  ]
+}

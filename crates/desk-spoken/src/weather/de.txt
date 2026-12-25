@@ -1,0 +1,24 @@
+# How people ask for the weather in German (weather.rs, ADR 1002); ko.txt says how the lines are read.
+# Not here, for it asks for more: "Regenschirm", "kalt", "heute Abend", "gestern", "nächste Woche".
+weather | wetter, wetter(bericht|vorhersage|prognose|lage|aussichten), vorhersage, temperatur, temperaturen
+weather | wie (warm|kalt|heiß) (ist|wird) es draußen
+degrees | wie (warm|kalt|heiß) (ist es|es ist|wird es|es wird), wie viel grad (ist es|sind es|es sind|haben wir|hat es|), wieviel grad (ist es|sind es|es sind|haben wir|hat es|)
+today | heute, jetzt, gerade, aktuell, aktuelle, aktuellen, im moment, momentan, derzeit, heutige, heutigen
+tomorrow | morgen, morgige, morgigen
+after-tomorrow | übermorgen
+week | (diese|dieser|die|der) woche, (die|den|) nächsten (7|sieben) tage, (die|den|) nächsten (7|sieben) tagen, (7|sieben) tage
+weekend | (dieses|diesem|das|dem|kommende|kommenden|) wochenende, samstag und sonntag
+monday | (diesen|kommenden|den|) montag
+tuesday | (diesen|kommenden|den|) dienstag
+wednesday | (diesen|kommenden|den|) mittwoch
+thursday | (diesen|kommenden|den|) donnerstag
+friday | (diesen|kommenden|den|) freitag
+saturday | (diesen|kommenden|den|) (samstag|sonnabend)
+sunday | (diesen|kommenden|den|) sonntag
+here | hier, bei mir, bei uns, zu hause, in der nähe, in meiner (nähe|stadt|gegend), wo ich bin, an meinem standort
+ask | wie, was, wie ist, wie wird, wie sieht, wie steht es um, was sagt, was macht, ist, wird, sieht, aus, macht, sagt, so, denn, es, werden, sein
+ask | das, der, die, den, dem, sag, sag mir, sagen, zeig, zeig mir, zeige, gib, gib mir, nenn, nenn mir, nenne, erzähl, erzähl mir, lies, vor, prüf, prüfe, check, mir, mal, bitte
+ask | ich möchte, ich will, ich würde gern, wissen, noch, nochmal, noch einmal, draußen, über, zum
+and | und, und für, dann, eris
+ahead of a town | in, für, von, bei, um, rund um, im raum
+ahead of a day | für, in, am, an, von, vom, übers, fürs, im, während

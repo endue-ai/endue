@@ -1,0 +1,24 @@
+{
+  "target": "BridgeRequest",
+  "description": "a desk that says the line came from afar and not from where",
+  "instance": {
+    "id": 33,
+    "method": "brain.say",
+    "params": {
+      "text": "hi",
+      "desk": {
+        "screen": {
+          "w": 1440,
+          "h": 900
+        },
+        "windows": [],
+        "afar": {
+          "locked": true
+        }
+      },
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

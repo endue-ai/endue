@@ -1,0 +1,5 @@
+{
+  "target": "ConversationPatch",
+  "description": "ask every time from the next run",
+  "instance": { "approval_level": "ask" }
+}

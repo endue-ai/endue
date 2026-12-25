@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "what the desk keeps of the screen now",
+  "instance": { "id": 1, "method": "seen.status", "params": {} }
+}

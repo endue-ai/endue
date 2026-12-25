@@ -1,0 +1,67 @@
+{
+  "id": "endue.theme-pebble",
+  "name": "Pebble",
+  "version": "0.1.0",
+  "kind": "theme",
+  "description": "The desk's own colours, worn smooth: round corners and wide, light shadows on windows, bars and buttons.",
+  "theme": {
+    "author": "Team endue",
+    "license": "Apache-2.0",
+    "tags": ["round", "smooth", "calm", "modern"],
+    "origin": {
+      "prompt": "the same desk, worn smooth like a pebble: round corners and shadows that are wide and light",
+      "base": "desk.theme"
+    },
+    "preview": ["#141311", "#f3f1ec", "#fefdfb", "#18171a"],
+    "shape": {
+      "radius": "round"
+    },
+    "light": {
+      "colors": {
+        "shadowSm": "0 2px 8px rgba(20, 16, 30, 0.05)",
+        "shadowMd": "0 12px 40px rgba(20, 16, 30, 0.09)",
+        "shadowLg": "0 28px 72px rgba(20, 16, 30, 0.12)"
+      },
+      "contrast": {
+        "background": "#ffffff",
+        "card": "#ffffff",
+        "muted": "#f4f3f6",
+        "popover": "#ffffff",
+        "hover": "#e8e6ec",
+        "border": "#4f4b58",
+        "input": "#4f4b58",
+        "text": "#000000",
+        "textMuted": "#2e2b36",
+        "accent": "#000000",
+        "primary": "#000000",
+        "primaryForeground": "#ffffff",
+        "primaryHover": "#2f2c3a",
+        "primaryText": "#000000",
+        "ring": "#000000"
+      }
+    },
+    "dark": {
+      "colors": {
+        "shadowSm": "0 2px 8px rgba(0, 0, 0, 0.28)",
+        "shadowMd": "0 12px 40px rgba(0, 0, 0, 0.34)",
+        "shadowLg": "0 28px 72px rgba(0, 0, 0, 0.42)"
+      },
+      "contrast": {
+        "background": "#000000",
+        "card": "#0b0a09",
+        "muted": "#161513",
+        "popover": "#161513",
+        "hover": "#2a2824",
+        "border": "#8c877d",
+        "input": "#aaa59a",
+        "text": "#ffffff",
+        "textMuted": "#e6e3dc",
+        "accent": "#ffffff",
+        "primary": "#ffffff",
+        "primaryHover": "#e6e3dc",
+        "primaryText": "#ffffff",
+        "ring": "#ffffff"
+      }
+    }
+  }
+}

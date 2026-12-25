@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime starts tracking at 30 frames a second",
+  "instance": {
+    "id": 1,
+    "method": "hands.start",
+    "params": {
+      "fps": 30
+    }
+  }
+}

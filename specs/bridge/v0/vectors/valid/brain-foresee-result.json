@@ -1,0 +1,5 @@
+{
+  "target": "BrainForeseeResult",
+  "description": "the quick path asks no decision model on this desk",
+  "instance": { "asked": false }
+}

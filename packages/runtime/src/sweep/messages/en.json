@@ -1,0 +1,27 @@
+{
+  "sweep.commandMode": "Sweep: choose what Cmd+drag does",
+  "sweep.commandSelection": "Sweep: the selected windows",
+  "sweep.commandSelect": "Sweep: select windows",
+  "sweep.commandClear": "Sweep: clear the selection",
+  "sweep.commandSnapshot": "Sweep: snapshot for Eris",
+  "sweep.bar": "Sweep",
+  "sweep.modes": "Sweep mode",
+  "sweep.pan": "Pan",
+  "sweep.arrange": "Arrange",
+  "sweep.ask": "Ask Eris",
+  "sweep.select": "Select",
+  "sweep.selected": "{count} selected",
+  "sweep.putAway": "Put away",
+  "sweep.close": "Close",
+  "sweep.clear": "Clear the selection",
+  "sweep.snapshot": "Snapshot",
+  "sweep.nothingThere": "No window is in that area to arrange.",
+  "sweep.windows": {
+    "one": "{count} window",
+    "other": "{count} windows"
+  },
+  "sweep.snapshotOf": {
+    "one": "Snapshot · {count} window",
+    "other": "Snapshot · {count} windows"
+  }
+}

@@ -1,0 +1,394 @@
+/* Eris's spoken turn on her island (ADR 0604, `hud.css`): under the strip, what she hears with
+   bars while her ear is open, what she did with the number to say set apart, how far along her
+   task is (ADR 0670), her work in an app behind the person's (ADR 0830), the choices of a numbered
+   list, her promises' timers (ADR 0650), her marks that stay (ADR 0787) and the follow-up
+   window's time running out. The island's own variables (`--hud-gold`) are `hud.css`'s. */
+#hud-said {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  min-height: var(--desk-control-sm);
+  padding: 0 var(--desk-space-1);
+}
+
+#hud-said .words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Her ear is open: bars in her gold, moving while she listens. */
+#hud-wave {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--desk-space-1) * 0.75);
+  height: var(--desk-space-6);
+}
+
+#hud-wave i {
+  width: calc(var(--desk-space-1) * 0.75);
+  height: 100%;
+  background: var(--hud-gold);
+  border-radius: var(--desk-radius-full);
+  scale: 1 0.35;
+  animation: hud-wave var(--desk-motion-slow) ease-in-out infinite alternate;
+}
+
+#hud-wave i:nth-child(2n) {
+  animation-delay: calc(var(--desk-motion-fast) * -1);
+}
+
+#hud-wave i:nth-child(3n) {
+  animation-delay: calc(var(--desk-motion-base) * -1);
+}
+
+#hud-heard,
+#hud-line {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What the person says yes or no to is read whole, not to its first line's end, in her turn and at
+   rest: ten lines hold the longest question, whose number to say comes last (ADR 0974). */
+#hud[data-asks] #hud-line,
+#hud[data-asks] #hud-standing-line {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 10;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#hud-heard {
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+
+/* Her words as they read (`hud-markdown.js`): a bullet or a number, bold, italic, code. */
+#hud-line strong,
+#hud-standing-line strong {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+
+#hud-line .md-mark,
+#hud-standing-line .md-mark {
+  color: var(--desk-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-line .md-code,
+#hud-standing-line .md-code {
+  padding: 0 var(--desk-space-1);
+  background: var(--desk-card);
+  border-radius: var(--desk-radius-sm);
+  font-family: var(--desk-font-mono);
+  font-size: 0.92em;
+}
+
+#hud-line .code,
+#hud-standing-line .code {
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-warning-text);
+  background: var(--desk-warning-soft);
+  border-radius: var(--desk-radius-sm);
+  font-size: var(--desk-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* How far along her task is, and her work in an app behind the person's (ADR 0670, ADR 0830). */
+#hud-progress,
+#hud-behind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-progress-bar {
+  width: 100%;
+}
+
+#hud-behind-picture {
+  display: block;
+  width: 100%;
+  max-height: calc(var(--desk-space-4) * 12);
+  object-fit: contain;
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+}
+
+#hud-choices,
+#hud-timers {
+  display: flex;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hud-choices {
+  flex-wrap: wrap;
+}
+
+/* Each choice is the kit's button (.desk-btn), its number before its words. */
+#hud-choices button {
+  gap: var(--desk-space-1);
+}
+
+#hud-choices .n {
+  color: var(--desk-text-muted);
+  font-weight: 600;
+}
+
+/* Her question in front answered by a press (ADR 0920): the kit's buttons, the yes one first. */
+#hud-reply {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+
+/* What a question is about (ADR 0951): names on the left, values on the right. */
+#hud-facts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  list-style: none;
+}
+
+#hud-facts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+  min-height: var(--desk-space-6);
+}
+
+#hud-facts .label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-facts .value {
+  flex: none;
+  max-width: 60%;
+  overflow: hidden;
+  color: var(--desk-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A value that opens the rest of it on the desk (ADR 0966): words to press, not a button's box. */
+#hud-facts button.value {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent);
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+/* What goes ahead unless it is stopped (ADR 0951): the seconds, and her gold filling the bar. */
+#hud-countdown {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--desk-space-1) * 1.5);
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-countdown .bar {
+  display: block;
+  height: var(--desk-space-1);
+  overflow: hidden;
+  background: var(--desk-border);
+  border-radius: var(--desk-radius-full);
+}
+
+#hud-countdown .bar i {
+  display: block;
+  height: 100%;
+  background: var(--hud-gold);
+  border-radius: inherit;
+  transform-origin: left;
+  animation: hud-fill var(--hud-left, 0ms) linear both;
+}
+
+/* Her promises' timers (ADR 0650) and her marks that stay (ADR 0787). */
+#hud-timers {
+  flex-direction: column;
+  padding: 0 var(--desk-space-1);
+}
+
+#hud-timers li,
+#hud-marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+}
+
+#hud-marks {
+  padding: 0 var(--desk-space-1);
+}
+
+#hud-timers .label,
+#hud-marks .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-timers .left {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+/* The follow-up window running out: a line along the bottom, from full to nothing. */
+#hud[data-follow="on"]::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: calc(var(--desk-border-width) * 2);
+  background: var(--hud-gold);
+  transform-origin: left;
+  animation: hud-follow var(--hud-follow) linear forwards;
+}
+
+/* Her turn in the strip while she thinks or works (`hud-live.js`): what she does in her gold and
+   how long she has been at it in her wing, three dots that wait with her in the other, each sliding
+   out of the middle, from behind a notch, once the edge has started to go out. */
+#hud-live {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  animation: hud-out var(--desk-motion-base) var(--desk-easing) backwards;
+  animation-delay: calc(var(--desk-motion-fast) * 0.5);
+}
+
+#hud-live-what {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--hud-gold);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+#hud-live-since {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-busy {
+  display: flex;
+  order: 1;
+  flex: none;
+  align-items: center;
+  gap: calc(var(--desk-space-1) * 0.75);
+  padding: 0 var(--desk-space-1);
+  animation: hud-out-back var(--desk-motion-base) var(--desk-easing) backwards;
+  animation-delay: calc(var(--desk-motion-fast) * 0.5);
+}
+
+#hud-busy i {
+  width: var(--desk-space-1);
+  height: var(--desk-space-1);
+  background: var(--hud-gold);
+  border-radius: var(--desk-radius-full);
+  animation: hud-wait calc(var(--desk-motion-slow) * 2.25) ease-in-out infinite;
+}
+
+#hud-busy i:nth-child(2) {
+  animation-delay: var(--desk-motion-fast);
+}
+
+#hud-busy i:nth-child(3) {
+  animation-delay: calc(var(--desk-motion-fast) * 2);
+}
+
+/* Through a turn the agents' dots and the microphone give their place to hers; at rest, where they
+   are what tells of the agents and of Listening, they stay beside them. */
+#hud[data-live]:not([data-rest]) #hud-dots,
+#hud[data-live]:not([data-rest]) #hud-ear {
+  display: none;
+}
+
+@keyframes hud-out {
+  from {
+    opacity: 0;
+    translate: var(--desk-space-4) 0;
+  }
+}
+
+@keyframes hud-out-back {
+  from {
+    opacity: 0;
+    translate: calc(var(--desk-space-4) * -1) 0;
+  }
+}
+
+@keyframes hud-wait {
+  0%,
+  100% {
+    opacity: 0.25;
+    translate: 0 0;
+  }
+
+  40% {
+    opacity: 1;
+    translate: 0 calc(var(--desk-space-1) * -0.5);
+  }
+}
+
+@keyframes hud-follow {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes hud-fill {
+  from {
+    transform: scaleX(var(--hud-gone, 0));
+  }
+}
+
+@keyframes hud-wave {
+  to {
+    scale: 1 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud-wave i,
+  #hud-live,
+  #hud-busy,
+  #hud-busy i {
+    animation: none;
+  }
+}

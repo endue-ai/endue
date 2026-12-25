@@ -1,0 +1,386 @@
+/* The rows of the lists: a grid per list so the columns line up, the cursor, marks, state dots,
+   resource use as sparklines with their values, and size bars. Tokens only; the app's own
+   colours are declared in style.css. type: dense: the lists are tables, their rows 12px. */
+
+/* Rows: a grid per list so the columns line up; the cursor is the hover surface, a mark a bar. */
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  min-height: 26px;
+  padding: 0 var(--desk-space-3);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.row > *,
+.row > .use > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row[aria-level="2"] {
+  padding-left: var(--desk-space-8);
+}
+
+/* A container under its project's heading keeps every cell under its column heading: only the
+   name steps in. */
+.row.container[aria-level="2"] {
+  padding-left: var(--desk-space-3);
+}
+
+.row.container[aria-level="2"] > .name {
+  padding-left: var(--desk-space-4);
+}
+
+.row.is-cursor {
+  background: var(--desk-hover);
+}
+
+.row:focus {
+  outline: none;
+}
+
+.row.is-marked {
+  background: var(--desk-primary-soft);
+  box-shadow: inset 3px 0 0 var(--docker-link);
+}
+
+/* The ring shows on the focused row only once the cursor moved by keys (tree.js sets data-moved on
+   the list); after a click the surface alone says which row is chosen. A marked row keeps its bar. */
+[data-moved="keys"] .row:focus {
+  box-shadow: inset 0 0 0 1px var(--desk-ring);
+}
+
+[data-moved="keys"] .row.is-marked:focus {
+  box-shadow:
+    inset 3px 0 0 var(--docker-link),
+    inset 0 0 0 1px var(--desk-ring);
+}
+
+.row.is-marked.is-cursor {
+  background: color-mix(in srgb, var(--desk-primary-soft) 60%, var(--desk-hover));
+}
+
+.row.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  min-height: 28px;
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+
+.row.head .sort {
+  justify-content: flex-start;
+  min-height: 22px;
+  padding: 0 var(--desk-space-1);
+  font-size: var(--desk-text-xs);
+}
+
+.row.head .is-sorted {
+  color: var(--desk-text);
+}
+
+/* A container row on its own grid, where its list does not lay the columns out (below, both lists
+   do: their rows are subgrids). */
+.row.container,
+.row.head.containers {
+  display: grid;
+  grid-template-columns: 10px minmax(10ch, 1.3fr) minmax(8ch, 1fr) minmax(8ch, 0.9fr) 11ch 13ch 12ch minmax(9ch, 0.9fr);
+}
+
+/* The Containers list is one grid and each row a subgrid of it, so a column is as wide as its
+   widest value: Name up to half the list, Image, Ports and Status what theirs need, CPU, Memory
+   and Net fixed; the last track takes what is left. A heading or an empty state spans the row.
+   The rows' gap is the grid's, and the first track sizes to the dot with the row's padding. */
+.list:has(> .row.head.containers) {
+  display: grid;
+  grid-template-columns: max-content fit-content(50%) minmax(8ch, max-content) minmax(5ch, max-content) 11ch 13ch 12ch minmax(9ch, max-content) 1fr;
+  column-gap: var(--desk-space-3);
+  align-content: start;
+}
+
+.list:has(> .row.head.containers) > * {
+  grid-column: 1 / -1;
+}
+
+.list:has(> .row.head.containers) > .row.head,
+.list:has(> .row.head.containers) > .row.container {
+  grid-template-columns: subgrid;
+}
+
+/* A name keeps ten characters however narrow the list: the other columns give way first. */
+.list:has(> .row.head.containers) > .row.container > .name {
+  min-width: 10ch;
+}
+
+/* The Compose list: the caret, the dot, then Name, Status and Files under their headings. The
+   name is never cut; the files take what is left. */
+.list:has(> .row.head.compose) {
+  display: grid;
+  grid-template-columns: max-content 8px max-content max-content minmax(0, 1fr);
+  column-gap: var(--desk-space-3);
+  align-content: start;
+}
+
+.list:has(> .row.head.compose) > * {
+  grid-column: 1 / -1;
+}
+
+.list:has(> .row.head.compose) > .row.head,
+.list:has(> .row.head.compose) > .row.project,
+.list:has(> .row.head.compose) > .row.container {
+  display: grid;
+  grid-template-columns: subgrid;
+}
+
+/* A service under its project: the image, ports and resource use share the last column, in
+   columns of their own that line up from one service to the next. */
+.row.container > .use {
+  display: grid;
+  grid-template-columns: minmax(8ch, 22ch) minmax(5ch, 18ch) 11ch 13ch 12ch;
+  column-gap: var(--desk-space-3);
+  align-items: center;
+}
+
+.row.project > .name {
+  overflow: visible;
+}
+
+.row.image,
+.row.head.images {
+  display: grid;
+  grid-template-columns: minmax(14ch, 2fr) 13ch minmax(12ch, 1fr) 17ch 12ch;
+}
+
+@container list (max-width: 760px) {
+  .row.container,
+  .row.head.containers {
+    grid-template-columns: 10px minmax(10ch, 1.4fr) minmax(8ch, 0.9fr) 11ch 13ch minmax(9ch, 0.8fr);
+  }
+
+  .list:has(> .row.head.containers) {
+    grid-template-columns: max-content fit-content(50%) minmax(5ch, max-content) 11ch 13ch minmax(9ch, max-content) 1fr;
+  }
+
+  .row.container > .image,
+  .row.container > .metric.net,
+  .row.container > .use > .image,
+  .row.container > .use > .metric.net,
+  .row.head.containers > :nth-child(3),
+  .row.head.containers > :nth-child(7) {
+    display: none;
+  }
+
+  .row.container > .use {
+    grid-template-columns: minmax(5ch, 18ch) 11ch 13ch;
+  }
+
+  .row.image > .created,
+  .row.head.images > :nth-child(4) {
+    display: none;
+  }
+
+  .row.image,
+  .row.head.images {
+    grid-template-columns: minmax(14ch, 2fr) 13ch minmax(10ch, 1fr) 11ch;
+  }
+}
+
+/* A phone-wide list keeps the name, CPU and status: Ports and Memory go to the Detail. */
+@container list (max-width: 480px) {
+  .list:has(> .row.head.containers) {
+    grid-template-columns: max-content fit-content(50%) 11ch minmax(9ch, max-content) 1fr;
+  }
+
+  .row.container > .ports,
+  .row.container > .metric.mem,
+  .row.head.containers > :nth-child(4),
+  .row.head.containers > :nth-child(6) {
+    display: none;
+  }
+
+  .row.container > .use {
+    grid-template-columns: 11ch;
+  }
+
+  .row.container > .use > .ports,
+  .row.container > .use > .metric.mem {
+    display: none;
+  }
+}
+
+.row.section,
+.row.project {
+  min-height: 28px;
+  color: var(--desk-text-muted);
+}
+
+.row.section .title,
+.row .name {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+
+/* A project's only container: the project's name, then the container's, muted. */
+.row .name .muted {
+  font-weight: 400;
+}
+
+/* How many of a group's containers run, in words after its name. */
+.row.section .tally {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.row > .desk-tree-twisty {
+  overflow: visible;
+  cursor: pointer;
+}
+
+.muted,
+.row .label {
+  color: var(--desk-text-muted);
+}
+
+.row.dangling .name,
+.row.builtin .name,
+.row.anonymous .name,
+.row.state-exited .name,
+.row.state-created .name,
+.row.state-dead .name {
+  color: var(--desk-text-muted);
+  font-weight: 400;
+}
+
+.ports {
+  display: flex;
+  gap: var(--desk-space-2);
+}
+
+a.port {
+  color: var(--docker-link);
+  text-decoration: none;
+}
+
+a.port:hover {
+  text-decoration: underline;
+}
+
+.status {
+  color: var(--desk-text-muted);
+}
+
+.empty {
+  justify-content: center;
+  min-height: 64px;
+  white-space: normal;
+  text-align: center;
+}
+
+.size {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.bar,
+.meter {
+  flex: none;
+  width: 44px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+}
+
+.bar .fill,
+.meter .fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--desk-radius-full);
+  background: var(--docker-mem);
+}
+
+/* State dots: a colour and, for screen readers, the state in words (dom.js). */
+.dot {
+  display: inline-block;
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--desk-radius-full);
+  background: var(--docker-stopped);
+}
+
+.dot.state-running {
+  background: var(--docker-running);
+}
+
+.dot.state-paused,
+.dot.state-restarting,
+.dot.state-partial,
+.dot.health-starting {
+  background: var(--docker-paused);
+}
+
+.dot.state-dead,
+.dot.health-unhealthy {
+  background: var(--docker-failed);
+}
+
+/* Resource use: a sparkline and its value. */
+.metric {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.metric .value {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  text-overflow: ellipsis;
+}
+
+.spark {
+  flex: none;
+  width: 44px;
+  height: 14px;
+  overflow: visible;
+}
+
+.spark .line {
+  fill: none;
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.spark.cpu .line {
+  stroke: var(--docker-cpu);
+}
+
+.spark.mem .line {
+  stroke: var(--docker-mem);
+}
+
+.spark.net .line {
+  stroke: var(--docker-net);
+}
+
+.spark.cpu .area {
+  fill: color-mix(in srgb, var(--docker-cpu) 16%, transparent);
+}
+
+.spark.mem .area {
+  fill: color-mix(in srgb, var(--docker-mem) 16%, transparent);
+}
+
+.spark.net .area {
+  fill: color-mix(in srgb, var(--docker-net) 16%, transparent);
+}

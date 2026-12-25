@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "put an amount into a cell of a spreadsheet behind the person's window, on Eris's invocation",
+  "instance": {
+    "id": 10,
+    "method": "computer.ax.set",
+    "params": {
+      "element": {
+        "pid": 518,
+        "path": [0, 2, 0, 14],
+        "role": "AXTextField"
+      },
+      "value": "12,400",
+      "invocationId": "inv-7",
+      "scope": {
+        "permission": "computer:control",
+        "apps": ["com.apple.iWork.Numbers"]
+      }
+    }
+  }
+}

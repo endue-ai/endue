@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Git</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="repo" class="desk-header-title"></h1>
+        <p id="head" class="desk-header-desc">
+          <span id="branch"></span>
+          <span id="upstream"></span>
+          <span id="counts"></span>
+          <span id="busy" role="img" data-label="busy" hidden>…</span>
+        </p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="pair" type="button" class="desk-btn desk-btn-quiet" data-t="pair.open"></button>
+      </div>
+    </header>
+    <main>
+      <div id="view" class="desk-tree is-dense" role="tree" data-label="tree.status" tabindex="0"></div>
+      <form id="commit" hidden aria-labelledby="commit-title">
+        <h2 id="commit-title" data-t="commit.title"></h2>
+        <p id="commit-summary"></p>
+        <textarea
+          id="commit-message"
+          class="desk-field"
+          data-label="commit.message"
+          rows="8"
+          data-example="commit.example"
+          spellcheck="true"
+        ></textarea>
+        <p class="options">
+          <label class="desk-choice"
+            ><input type="checkbox" id="commit-amend" class="desk-check" />
+            <span data-t="commit.amend"></span
+          ></label>
+          <label class="desk-choice"
+            ><input type="checkbox" id="commit-signoff" class="desk-check" />
+            <span data-t="commit.signoff"></span
+          ></label>
+        </p>
+      </form>
+    </main>
+    <footer>
+      <p id="hints"></p>
+      <div id="status" class="desk-status-line is-inline" role="status"></div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

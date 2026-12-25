@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person stops everything that acts for them",
+  "instance": { "id": 41, "method": "brain.halt", "params": {} }
+}

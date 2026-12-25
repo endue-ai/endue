@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "nothing to choose from",
+  "instance": {
+    "id": 4,
+    "method": "computer.choose",
+    "params": {
+      "step": "보내기",
+      "controls": [],
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

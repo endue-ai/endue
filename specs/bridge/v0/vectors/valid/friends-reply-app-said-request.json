@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person opened the app a friend sent",
+  "instance": {
+    "id": 62,
+    "method": "friends.reply",
+    "params": {
+      "task": "r-9",
+      "message": {
+        "kind": "app.said",
+        "share": "s-1",
+        "yes": true
+      }
+    }
+  }
+}

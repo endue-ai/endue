@@ -1,0 +1,6 @@
+kern.memorystatus_vm_pressure_level: 2
+vm.swapusage: total = 3072.00M  used = 1536.50M  free = 1535.50M  (encrypted)
+vm.page_free_count: 20000
+vm.page_purgeable_count: 5000
+vm.page_pageable_external_count: 75000
+vm.pagesize: 16384

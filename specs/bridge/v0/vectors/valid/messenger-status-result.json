@@ -1,0 +1,18 @@
+{
+  "target": "MessengerStatusResult",
+  "description": "paired and read",
+  "instance": {
+    "status": {
+      "service": "telegram",
+      "state": "on",
+      "bot": {
+        "username": "my_desk_bot",
+        "name": "Eris"
+      },
+      "person": {
+        "name": "하늘",
+        "pairedAt": "2026-12-24T05:00:00Z"
+      }
+    }
+  }
+}

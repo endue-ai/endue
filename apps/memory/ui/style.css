@@ -1,0 +1,139 @@
+/* endue.memory: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css) over
+   the base sheet (/_desk/base.css), so the theme in force restyles the page. The page fits the
+   window the desk first opens (400×263 inside its frame): two rows of header, the rest is the list. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+}
+
+#bar {
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+#search {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+
+/* When it was kept and by whom: secondary text. */
+.meta,
+#more {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A short window keeps its height for the list. */
+@media (max-height: 420px) {
+  #where {
+    display: none;
+  }
+}
+
+#kinds {
+  flex: none;
+}
+/* Nothing to choose from until the memory is read. */
+#kinds:empty {
+  display: none;
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+
+#remember-form {
+  display: flex;
+  gap: var(--desk-space-2);
+  margin-bottom: var(--desk-space-2);
+}
+
+#remember-form input {
+  flex: 1;
+  min-width: 0;
+}
+
+#entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* An entry is a hairline row: what is kept, then its two actions. */
+.entry {
+  display: flex;
+  gap: var(--desk-space-3);
+  align-items: flex-start;
+  padding: var(--desk-space-3) 0;
+  border-top: var(--desk-border-width) solid var(--desk-border);
+}
+
+.body,
+.editor {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: var(--desk-space-1);
+}
+
+.text,
+.answer,
+.snippet {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.answer,
+.snippet {
+  color: var(--desk-text-muted);
+}
+
+/* A long entry: two lines of what was said until the person asks for all of it. */
+.clamped .text,
+.clamped .answer {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.more {
+  min-height: 0;
+  margin-left: var(--desk-space-1);
+  padding: 0 var(--desk-space-1);
+  vertical-align: baseline;
+}
+
+.tag {
+  margin-left: var(--desk-space-1);
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-muted);
+}
+
+.actions {
+  display: flex;
+  gap: var(--desk-space-1);
+}
+
+.empty {
+  padding: var(--desk-space-3) 0;
+  border-top: var(--desk-border-width) solid var(--desk-border);
+  color: var(--desk-text-muted);
+}

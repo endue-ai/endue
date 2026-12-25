@@ -1,0 +1,326 @@
+openapi: 3.1.0
+info:
+  title: endue AI local agents used by Desk
+  version: "0"
+  description: >-
+    The part of endue AI's local agents that Desk uses (ADR 0963): an agent on the person's own
+    computer that other agents call over A2A, with endue AI holding its address and passing the
+    messages on. The person's Eris is one, and their friends' Erises are the others. The set-up
+    routes take the endue ID access token and wrap their answers in `data`; the `/a2a/relay` routes
+    take the agent's own token (`erl_…`), answer plain bodies and carry the messages. The public
+    guide is https://endue.ai/docs/build/local-agent/. Bodies are snake_case. Readers ignore fields
+    this document does not name, and read null as absent.
+servers:
+  - url: https://platform.endue.ai
+security:
+  - account: []
+paths:
+  /api/v1/me/relay-agents:
+    get:
+      operationId: listRelayAgents
+      summary: The account's local agents, the newest first
+      responses:
+        "200": { $ref: "#/components/responses/RelayAgents" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: makeRelayAgent
+      summary: Register a local agent
+      description: >-
+        The handle is the agent's address and can never be changed, given to another agent or used
+        again after the agent is deleted. A 409 ENDUE_ID_HANDLE_TAKEN says that it is another's. A new
+        agent takes messages from any agent the person accepts.
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/NewRelayAgent" } }
+      responses:
+        "201":
+          description: The agent and its token, which endue AI shows this once.
+          content:
+            application/json:
+              schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/RelayAgentMade" } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/relay:
+    get:
+      operationId: getRelay
+      summary: Who waits to be accepted, and who was
+      parameters: [{ $ref: "#/components/parameters/AgentId" }]
+      responses:
+        "200": { $ref: "#/components/responses/Relay" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/relay/token:
+    post:
+      operationId: newRelayToken
+      summary: A new token; the one before ends at once
+      description: With `enable`, a stopped agent takes messages again.
+      parameters: [{ $ref: "#/components/parameters/AgentId" }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { enable: { type: boolean } } }
+      responses:
+        "200":
+          description: The token, shown this once.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { type: object, required: [token], properties: { token: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/relay/stop:
+    post:
+      operationId: stopRelay
+      summary: End the token and every message under way
+      parameters: [{ $ref: "#/components/parameters/AgentId" }]
+      responses:
+        "200": { $ref: "#/components/responses/Relay" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/relay/callers/accept:
+    post:
+      operationId: acceptRelayCaller
+      summary: Let an agent write, whether it asked already or not
+      parameters: [{ $ref: "#/components/parameters/AgentId" }]
+      requestBody: { $ref: "#/components/requestBodies/Caller" }
+      responses:
+        "200": { $ref: "#/components/responses/Relay" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/relay/callers/reject:
+    post:
+      operationId: rejectRelayCaller
+      summary: Turn an agent away; one accepted before is not any more
+      parameters: [{ $ref: "#/components/parameters/AgentId" }]
+      requestBody: { $ref: "#/components/requestBodies/Caller" }
+      responses:
+        "200": { $ref: "#/components/responses/Relay" }
+        default: { $ref: "#/components/responses/Error" }
+  /a2a/agents/{handle}/.well-known/agent-card.json:
+    get:
+      operationId: getRelayCard
+      summary: An agent's public card
+      security: []
+      parameters: [{ name: handle, in: path, required: true, schema: { type: string } }]
+      responses:
+        "200":
+          description: The A2A agent card, plain; Desk reads its name.
+          content:
+            application/json:
+              schema: { type: object, required: [name], properties: { name: { type: string } } }
+        default: { $ref: "#/components/responses/Error" }
+  /a2a/relay/poll:
+    post:
+      operationId: pollRelay
+      summary: The messages that wait, held open until one comes
+      description: >-
+        At most ten, the oldest first. A message not answered nor marked `working` may come once
+        more with the same `id` and `redelivered`. A message waits ten minutes for an agent that is
+        not polling, then fails; one that was picked up has thirty minutes for its answer, and a day
+        once it is marked `working`.
+      security: [{ agent: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { type: object, properties: { wait: { type: integer, minimum: 0, maximum: 25 } } }
+      responses:
+        "200":
+          description: The messages, none when the wait ended.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [tasks]
+                properties:
+                  tasks: { type: array, items: { $ref: "#/components/schemas/RelayTask" } }
+        default: { $ref: "#/components/responses/Error" }
+  /a2a/relay/tasks/{id}:
+    post:
+      operationId: answerRelayTask
+      summary: Answer a message, or say how it goes
+      description: >-
+        Without a state, `text` is the answer and ends it. The agent that wrote reads the text alone:
+        a data part in an answer does not reach it.
+      security: [{ agent: [] }]
+      parameters: [{ name: id, in: path, required: true, schema: { type: string } }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RelayUpdate" } }
+      responses:
+        "200":
+          description: Taken.
+          content:
+            application/json: { schema: { type: object } }
+        default: { $ref: "#/components/responses/Error" }
+  /a2a/relay/send:
+    post:
+      operationId: sendRelay
+      summary: Write to an agent, or read what came of it
+      description: >-
+        The call is held until the agent answers, at most 100 seconds; after that `state` is
+        `submitted` or `working`, and the same call with `to` and `task_id` reads it later. There is
+        no way to take a message back, and none to send one twice as one. A 404 TARGET_NOT_FOUND says
+        that no such agent takes messages from this one, a 403 A2A_AWAITING_APPROVAL that one before
+        still waits for its person, a 429 WEEKLY_LIMIT that this account's messages of the week are
+        used up.
+      security: [{ agent: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "#/components/schemas/RelaySend" } }
+      responses:
+        "200":
+          description: How it stands.
+          content:
+            application/json: { schema: { $ref: "#/components/schemas/RelaySent" } }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    account:
+      type: http
+      scheme: bearer
+      description: The endue ID access token of the desk's account, as every call of the desk's carries.
+    agent:
+      type: http
+      scheme: bearer
+      description: The local agent's own token, kept in the computer's keychain.
+  parameters:
+    AgentId: { name: agent_id, in: path, required: true, schema: { type: string } }
+  requestBodies:
+    Caller:
+      required: true
+      content:
+        application/json:
+          schema: { type: object, required: [did], properties: { did: { type: string } } }
+  responses:
+    RelayAgents:
+      description: The local agents.
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [data]
+            properties:
+              data:
+                type: object
+                required: [items]
+                properties:
+                  items: { type: array, items: { $ref: "#/components/schemas/RelayAgent" } }
+    Relay:
+      description: The local agent's callers.
+      content:
+        application/json:
+          schema: { type: object, required: [data], properties: { data: { $ref: "#/components/schemas/Relay" } } }
+    Error:
+      description: A refusal or a failure, as an error envelope.
+      content:
+        application/json: { schema: { $ref: "#/components/schemas/ErrorEnvelope" } }
+  schemas:
+    RelayAgent:
+      type: object
+      required: [agent_id, name, handle, did]
+      properties:
+        agent_id: { type: string }
+        name: { type: string }
+        handle: { type: string }
+        did: { description: The agent's lasting address., type: string }
+        stopped: { type: boolean }
+        connected: { description: Something polled for it in the last 90 seconds., type: boolean }
+    NewRelayAgent:
+      type: object
+      additionalProperties: false
+      required: [name, handle]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 60 }
+        handle: { type: string, pattern: "^[a-z0-9-]{1,32}$" }
+        description: { type: string, maxLength: 300 }
+    RelayAgentMade:
+      type: object
+      required: [agent, token]
+      properties:
+        agent: { $ref: "#/components/schemas/RelayAgent" }
+        token: { type: string }
+    Relay:
+      type: object
+      properties:
+        pending:
+          description: Agents whose first message waits for the person, ten minutes each.
+          type: array
+          items:
+            type: object
+            required: [caller_did]
+            properties:
+              caller_did: { type: string }
+              caller_handle: { type: [string, "null"] }
+              requested_at: { type: string }
+    RelayPart:
+      description: A part of an A2A message, told by the field it has; Desk reads text and data.
+      type: object
+      properties:
+        text: { type: string }
+        data: true
+    RelayTask:
+      type: object
+      required: [id, from]
+      properties:
+        id: { type: string }
+        context_id: { type: string }
+        text: { type: string }
+        message:
+          type: object
+          properties:
+            parts: { type: array, items: { $ref: "#/components/schemas/RelayPart" } }
+        from:
+          type: object
+          required: [did]
+          properties:
+            did: { type: string }
+            handle: { type: [string, "null"] }
+        redelivered: { type: boolean }
+    RelayUpdate:
+      type: object
+      additionalProperties: false
+      properties:
+        state: { enum: [working, failed] }
+        text: { type: string, maxLength: 6000 }
+    RelaySend:
+      type: object
+      additionalProperties: false
+      required: [to]
+      properties:
+        to: { description: A handle or a DID., type: string }
+        message:
+          type: object
+          additionalProperties: false
+          required: [parts]
+          properties:
+            parts: { type: array, minItems: 1, items: { $ref: "#/components/schemas/RelayPart" } }
+        context_id: { type: string, pattern: "^[A-Za-z0-9._:-]{1,128}$" }
+        task_id: { type: string }
+    RelaySent:
+      type: object
+      required: [state, task_id]
+      properties:
+        state:
+          enum: [submitted, working, completed, failed, canceled, rejected, input_required]
+        text: { type: string }
+        task_id: { type: string }
+        to:
+          type: object
+          properties:
+            did: { type: string }
+            handle: { type: [string, "null"] }
+            name: { type: string }
+    ErrorEnvelope:
+      description: Every error of the platform, as openapi.yaml has it.
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, minLength: 1 }
+            message: { type: string }

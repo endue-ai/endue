@@ -1,0 +1,31 @@
+{
+  "target": "MarketSearchResult",
+  "description": "a signed market's app found by its command, with the command named",
+  "instance": {
+    "entries": [
+      {
+        "listing": {
+          "market": "https://apps.market.test/index.json",
+          "entry": {
+            "id": "market.world-clock",
+            "kind": "app",
+            "name": "World clock",
+            "version": "1.0.0",
+            "publisher": "endue",
+            "license": "Apache-2.0",
+            "url": "https://apps.market.test/bundles/world-clock.desk-app",
+            "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+            "size": 14493,
+            "permissions": []
+          },
+          "verified": true,
+          "signer": "market",
+          "state": "available",
+          "added": []
+        },
+        "score": 12,
+        "does": ["World clock: Find a meeting hour"]
+      }
+    ]
+  }
+}

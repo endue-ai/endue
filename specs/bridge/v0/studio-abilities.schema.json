@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-abilities.schema.json",
+  "title": "endue bridge v0: what an endue AI agent can do, changed in its window's Studio",
+  "description": "What the window's Studio inspector changes of what an agent can do, as endue.ai's Trait, Built-in tools and Skills panels change it (ADR 0744): a trait turned on or off with its settings kept (studio.agents.trait), a skill turned on or off (studio.skills.update) or taken off (studio.skills.remove), the person's installed skills (studio.skills.installed) and one of them bound to the agent (studio.skills.add). The built-in tool groups the agent may not use go with studio.agents.update's disabledToolGroups.",
+  "$defs": {
+    "StudioTraitKey": {
+      "description": "A trait the inspector turns on or off: Personality, Self-evolving, Self Configuration or Autonomy. Dream, which makes a routine, is turned on or off on endue.ai.",
+      "type": "string",
+      "enum": ["personality", "self_evolving", "self_config", "autonomy"]
+    },
+    "StudioAgentsTraitRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.agents.trait"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioAgentsTraitParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioAgentsTraitParams": {
+      "description": "Parameters of studio.agents.trait: turn one trait on or off; its settings stay as they were.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "key": {
+          "$ref": "#/$defs/StudioTraitKey"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "key", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "StudioAgentsTraitResult": {
+      "description": "Result of studio.agents.trait: the trait as it now stands.",
+      "type": "object",
+      "properties": {
+        "trait": {
+          "$ref": "studio.schema.json#/$defs/StudioTrait"
+        }
+      },
+      "required": ["trait"],
+      "additionalProperties": false
+    },
+    "StudioSkillsUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillsUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillsUpdateParams": {
+      "description": "Parameters of studio.skills.update: turn a skill bound to the agent on or off.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "bindingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "bindingId", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillsUpdateResult": {
+      "description": "Result of studio.skills.update: the skill as it now stands.",
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "studio.schema.json#/$defs/StudioSkill"
+        }
+      },
+      "required": ["skill"],
+      "additionalProperties": false
+    },
+    "StudioSkillsRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillBindingParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillBindingParams": {
+      "description": "Parameters of studio.skills.remove: the skill to take off the agent; the person keeps it installed.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "bindingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "bindingId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillsRemoveResult": {
+      "description": "Result of studio.skills.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["removed"],
+      "additionalProperties": false
+    },
+    "StudioInstalledSkill": {
+      "description": "One of the person's installed skills, by its registry skill's id, with its name, description and icon address.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "StudioSkillsInstalledRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.installed"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillsInstalledParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillsInstalledParams": {
+      "description": "Parameters of studio.skills.installed.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillsInstalledResult": {
+      "description": "Result of studio.skills.installed: the person's installed skills, by name.",
+      "type": "object",
+      "properties": {
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioInstalledSkill"
+          }
+        }
+      },
+      "required": ["skills"],
+      "additionalProperties": false
+    },
+    "StudioSkillsAddRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.add"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillsAddParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillsAddParams": {
+      "description": "Parameters of studio.skills.add: bind one of the person's installed skills to the agent, by its registry skill's id.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "skillId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "skillId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillsAddResult": {
+      "description": "Result of studio.skills.add: the new skill on the agent.",
+      "type": "object",
+      "properties": {
+        "skill": {
+          "$ref": "studio.schema.json#/$defs/StudioSkill"
+        }
+      },
+      "required": ["skill"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "target": "BridgeRequest",
+  "description": "a part of the screen to the clipboard",
+  "instance": {
+    "id": 4,
+    "method": "system.act",
+    "params": {
+      "act": "screenshot",
+      "to": "clipboard",
+      "region": {
+        "x": -900.5,
+        "y": 20.0,
+        "width": 640.0,
+        "height": 360.0
+      },
+      "scope": {
+        "permission": "system:control",
+        "groups": ["display"]
+      }
+    }
+  }
+}

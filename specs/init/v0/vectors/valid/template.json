@@ -1,0 +1,17 @@
+{
+  "target": "InitDocument",
+  "description": "the template endue writes when there is no init.yaml",
+  "instance": {
+    "version": 0,
+    "profile": "default",
+    "apps": {
+      "disabled": []
+    },
+    "settings": {},
+    "agents": {},
+    "mcp": {},
+    "sync": {
+      "enabled": false
+    }
+  }
+}

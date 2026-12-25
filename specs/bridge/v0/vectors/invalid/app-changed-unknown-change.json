@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "renamed is not an app change",
+  "instance": {
+    "event": "app.changed",
+    "data": {
+      "app": "example.hello-ui",
+      "change": "renamed",
+      "revision": 1
+    }
+  }
+}

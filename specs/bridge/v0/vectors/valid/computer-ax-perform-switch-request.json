@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "the switch was on when it was seen",
+  "instance": {
+    "id": 4,
+    "method": "computer.ax.perform",
+    "params": {
+      "element": {
+        "pid": 412,
+        "path": [0, 1],
+        "role": "AXCheckBox",
+        "title": "알림 받기",
+        "checked": "on"
+      },
+      "action": "press",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

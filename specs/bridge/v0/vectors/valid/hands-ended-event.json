@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "the camera vanished",
+  "instance": {
+    "event": "hands.ended",
+    "data": {
+      "reason": "device",
+      "message": "the camera was disconnected"
+    }
+  }
+}

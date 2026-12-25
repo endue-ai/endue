@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "a focus lies in its provider's own surface or in another app's window, not both",
+  "instance": {
+    "id": 22,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-13",
+      "result": {},
+      "focus": {
+        "surface": "main",
+        "window": 4182,
+        "regions": [{ "x": 0, "y": 0, "width": 10, "height": 10, "kind": "read" }]
+      }
+    }
+  }
+}

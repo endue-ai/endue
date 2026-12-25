@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "a button is held for at most five seconds",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 1,
+      "y": 2,
+      "hold": 6,
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

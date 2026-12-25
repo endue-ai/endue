@@ -1,0 +1,63 @@
+{
+  "target": "AgentsUsageResult",
+  "description": "the usage fixtures' two days by project, counted by hand",
+  "instance": {
+    "rows": [
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "project": "/work/app",
+        "input": 55,
+        "output": 730,
+        "cacheRead": 8800,
+        "cacheWrite": 900,
+        "turns": 5,
+        "side": 0,
+        "firstAt": "2026-11-03T09:00:10Z",
+        "lastAt": "2026-11-04T08:00:00Z"
+      },
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "project": "/work/site",
+        "input": 53,
+        "output": 690,
+        "cacheRead": 3100,
+        "cacheWrite": 2050,
+        "turns": 5,
+        "side": 3,
+        "firstAt": "2026-11-04T14:00:00Z",
+        "lastAt": "2026-11-04T14:10:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "project": "/work/api",
+        "input": 1750,
+        "output": 350,
+        "cacheRead": 550,
+        "cacheWrite": 0,
+        "reasoning": 60,
+        "turns": 5,
+        "side": 2,
+        "firstAt": "2026-11-03T16:00:30Z",
+        "lastAt": "2026-11-04T13:10:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "project": "/work/app",
+        "input": 1900,
+        "output": 300,
+        "cacheRead": 1100,
+        "cacheWrite": 0,
+        "reasoning": 100,
+        "turns": 3,
+        "side": 0,
+        "firstAt": "2026-11-03T11:01:00Z",
+        "lastAt": "2026-11-04T09:00:00Z"
+      }
+    ],
+    "complete": true
+  }
+}

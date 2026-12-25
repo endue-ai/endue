@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Measurements of one model file with one set of load settings",
+  "description": "A file under ~/.endue/local-models/measurements/. What could not be read is null.",
+  "type": "object",
+  "properties": {
+    "version": { "const": 1 },
+    "model": { "$ref": "#/$defs/model" },
+    "settings": { "$ref": "#/$defs/settings" },
+    "records": {
+      "description": "Every run that ended by itself or ran out of memory, the newest last.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/record" },
+      "minItems": 1
+    }
+  },
+  "required": ["version", "model", "settings", "records"],
+  "additionalProperties": false,
+  "$defs": {
+    "count": { "type": "integer", "minimum": 0 },
+    "countOrNull": { "type": ["integer", "null"], "minimum": 0 },
+    "positiveOrNull": { "type": ["integer", "null"], "minimum": 1 },
+    "speed": { "description": "Tokens a second.", "type": "number", "minimum": 0 },
+    "pressure": { "enum": ["normal", "warning", "critical", null] },
+    "thermal": { "enum": ["none", "warning", "throttled", null] },
+    "model": {
+      "description": "The model file, wherever it lies: the same one has the same size, modified time and hash.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "file": { "description": "Its name when it was measured.", "type": "string" },
+        "quant": { "type": ["string", "null"] },
+        "size": { "description": "In bytes, every part of it.", "$ref": "#/$defs/count" },
+        "modified": { "type": ["string", "null"], "format": "date-time" },
+        "hash": {
+          "description": "SHA-256 of its header, from the start to the end of the metadata.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      },
+      "required": ["name", "file", "quant", "size", "modified", "hash"],
+      "additionalProperties": false
+    },
+    "settings": {
+      "description": "What the engine was started with; null is its own choice.",
+      "type": "object",
+      "properties": {
+        "ctx": { "type": "integer", "minimum": 1 },
+        "gpuLayers": { "$ref": "#/$defs/countOrNull" },
+        "threads": { "$ref": "#/$defs/positiveOrNull" },
+        "flashAttention": { "type": ["boolean", "null"] },
+        "cacheType": { "enum": ["f16", "q8_0", "q4_0"] },
+        "mlock": { "type": "boolean" },
+        "mmap": { "type": "boolean" },
+        "batch": { "$ref": "#/$defs/positiveOrNull" },
+        "parallel": { "$ref": "#/$defs/positiveOrNull" }
+      },
+      "required": [
+        "ctx",
+        "gpuLayers",
+        "threads",
+        "flashAttention",
+        "cacheType",
+        "mlock",
+        "mmap",
+        "batch",
+        "parallel"
+      ],
+      "additionalProperties": false
+    },
+    "prompt": {
+      "description": "One prompt of prompts.json: the median of its repeats.",
+      "type": "object",
+      "properties": {
+        "id": { "enum": ["short", "long"] },
+        "tokens": { "description": "Read of the prompt.", "$ref": "#/$defs/count" },
+        "generated": { "description": "Written in answer.", "$ref": "#/$defs/count" },
+        "firstTokenMs": { "$ref": "#/$defs/count" },
+        "promptPerSecond": { "$ref": "#/$defs/speed" },
+        "generationPerSecond": { "$ref": "#/$defs/speed" }
+      },
+      "required": [
+        "id",
+        "tokens",
+        "generated",
+        "firstTokenMs",
+        "promptPerSecond",
+        "generationPerSecond"
+      ],
+      "additionalProperties": false
+    },
+    "record": {
+      "type": "object",
+      "properties": {
+        "at": { "description": "When it ended.", "type": "string", "format": "date-time" },
+        "outcome": {
+          "description": "stopped: the OS's memory pressure reached critical.",
+          "enum": ["done", "stopped"]
+        },
+        "engine": {
+          "type": "object",
+          "properties": {
+            "name": { "const": "llama-server" },
+            "version": { "type": ["string", "null"] }
+          },
+          "required": ["name", "version"],
+          "additionalProperties": false
+        },
+        "estimateBytes": {
+          "description": "The memory these settings were estimated to take, not corrected.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "loadMs": {
+          "description": "From start to ready; null when it never was.",
+          "$ref": "#/$defs/countOrNull"
+        },
+        "prompts": { "type": "array", "items": { "$ref": "#/$defs/prompt" } },
+        "memory": {
+          "type": "object",
+          "properties": {
+            "peakBytes": {
+              "description": "The server's highest resident memory.",
+              "$ref": "#/$defs/positiveOrNull"
+            },
+            "lowestFreeBytes": { "$ref": "#/$defs/countOrNull" },
+            "pressure": { "description": "The highest seen.", "$ref": "#/$defs/pressure" }
+          },
+          "required": ["peakBytes", "lowestFreeBytes", "pressure"],
+          "additionalProperties": false
+        },
+        "contextTokens": {
+          "description": "The context that loaded; null when none did.",
+          "$ref": "#/$defs/positiveOrNull"
+        },
+        "gpu": {
+          "description": "The layers that ran on the GPU, as the engine's log says.",
+          "type": ["object", "null"],
+          "properties": {
+            "layers": { "$ref": "#/$defs/count" },
+            "of": { "$ref": "#/$defs/count" }
+          },
+          "required": ["layers", "of"],
+          "additionalProperties": false
+        },
+        "conditions": {
+          "type": "object",
+          "properties": {
+            "power": { "enum": ["ac", "battery", "ups", null] },
+            "thermalBefore": { "$ref": "#/$defs/thermal" },
+            "thermalAfter": { "$ref": "#/$defs/thermal" },
+            "os": { "type": ["string", "null"] }
+          },
+          "required": ["power", "thermalBefore", "thermalAfter", "os"],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "at",
+        "outcome",
+        "engine",
+        "estimateBytes",
+        "loadMs",
+        "prompts",
+        "memory",
+        "contextTokens",
+        "gpu",
+        "conditions"
+      ],
+      "additionalProperties": false,
+      "if": {
+        "type": "object",
+        "properties": { "outcome": { "const": "done" } },
+        "required": ["outcome"]
+      },
+      "then": {
+        "type": "object",
+        "properties": {
+          "loadMs": { "type": "integer" },
+          "prompts": { "type": "array", "minItems": 2 },
+          "contextTokens": { "type": "integer" }
+        }
+      }
+    }
+  }
+}

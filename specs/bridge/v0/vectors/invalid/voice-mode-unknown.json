@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a mode is one of the four",
+  "instance": {
+    "id": 3,
+    "method": "voice.mode",
+    "params": {
+      "lang": "ko",
+      "mode": "always"
+    }
+  }
+}

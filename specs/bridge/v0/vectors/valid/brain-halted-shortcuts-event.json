@@ -1,0 +1,17 @@
+{
+  "target": "BridgeEvent",
+  "description": "a halt that ended a shortcut's run names it",
+  "instance": {
+    "event": "brain.halted",
+    "data": {
+      "halted": true,
+      "stopped": {
+        "turns": 1,
+        "routines": [],
+        "agents": [],
+        "computer": false,
+        "shortcuts": ["Movie night"]
+      }
+    }
+  }
+}

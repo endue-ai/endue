@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "whether a call can be made, and whether she may call this number",
+  "instance": {
+    "id": 52,
+    "method": "call.check",
+    "params": {
+      "number": "02-1234-5678",
+      "region": "KR"
+    }
+  }
+}

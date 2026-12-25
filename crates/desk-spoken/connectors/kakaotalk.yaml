@@ -1,0 +1,18 @@
+app: com.kakao.KakaoTalkMac
+names: [KakaoTalk, 카카오톡, 카톡, カカオトーク]
+verbs:
+  friends:
+    tier: now
+    paths:
+      - keys: "cmd+1"
+  chats:
+    tier: now
+    paths:
+      - keys: "cmd+2"
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type
+  send:
+    paths:
+      - keys: "enter"

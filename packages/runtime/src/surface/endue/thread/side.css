@@ -1,0 +1,74 @@
+/* The side's tiles, tabs, sections, topics, row menus and the list a tile shows in the thread's
+   place (ADR 0411, FT-07, ADR 0741), on the desk's tokens. The side holds at 200 px. */
+.thread-side { min-width: 200px; }
+.thread-side-tabs { display: flex; flex: none; }
+.thread-side .thread-side-tabs { padding-inline: var(--space-1); }
+/* As wide as its word where the three have no even room, and a word too long still is cut. */
+.thread-side .thread-side-tab {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  height: 32px;
+  padding-inline: 2px;
+  font-size: var(--text-xs);
+}
+.thread-side-tab-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread-side-manage { align-self: flex-start; }
+.thread-side-headrow { display: flex; align-items: center; gap: var(--space-1); }
+.thread-side-count { color: var(--desk-text-muted); font-size: var(--text-xs); font-variant-numeric: tabular-nums; }
+.thread-side-headrow .thread-side-add { margin-left: auto; }
+.thread-topic .thread-chevron { transform: rotate(-90deg); }
+.thread-topic[aria-expanded="true"] .thread-chevron { transform: none; }
+.thread-topic-threads { padding-left: var(--space-4); }
+.thread-new-thread { color: var(--desk-text-muted); }
+.thread-side-skeleton { display: grid; gap: var(--space-1); }
+.thread-side-skeleton .thread-skeleton { height: var(--space-5); }
+.thread-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-1); }
+.thread-tile.menu-item { gap: var(--space-1); height: 30px; min-width: 0; padding: 0 var(--space-2); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.thread-tile .thread-side-title { flex: 1; min-width: 0; text-align: start; }
+.thread-tile.is-selected { background: var(--desk-hover); }
+.thread-tile-failed { flex: none; color: var(--desk-danger-text); font-size: var(--text-xs); white-space: nowrap; }
+.thread-inbox .thread-side-headrow { color: var(--desk-warning-text); }
+.thread-inbox .thread-side-heading { color: inherit; }
+.thread-archive-head .thread-side-title { flex: 1; text-align: start; }
+.thread-archive-head .thread-chevron { transform: rotate(-90deg); }
+.thread-archive-head[aria-expanded="true"] .thread-chevron { transform: none; }
+.thread-topic-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-1); }
+.thread-topic-form > .desk-error-panel { grid-column: 1 / -1; }
+.thread-topic-name { min-width: 0; height: 28px; font-size: var(--text-xs); }
+.thread-side-item { position: relative; }
+.thread-side-item .thread-side-row { padding-right: var(--space-6); }
+.thread-row-tools { position: absolute; top: 50%; right: var(--space-1); transform: translateY(-50%); }
+.thread-row-more.icon-button { width: 22px; height: 22px; opacity: 0; }
+.thread-side-item:hover .thread-row-more,
+.thread-row-more:focus-visible,
+.thread-row-more[aria-expanded="true"] { opacity: 1; }
+.thread-row-menu { top: calc(100% + var(--space-1)); right: 0; bottom: auto; left: auto; z-index: 2; min-width: 140px; }
+.thread-resource { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-1) var(--space-2); color: var(--desk-text); }
+.thread-resource .thread-side-title { flex: 1; min-width: 0; }
+
+.thread-panel { display: flex; flex: 1; flex-direction: column; align-items: flex-start; gap: var(--space-3); min-height: 0; padding: var(--space-4); overflow-y: auto; }
+.thread-panel[hidden] { display: none; }
+.thread-panel-title { margin: 0; font-size: var(--text-base); font-weight: 600; }
+.thread-panel-list { display: grid; gap: var(--space-1); width: 100%; max-width: 860px; margin: 0; padding: 0; list-style: none; }
+.thread-panel-row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; max-width: 860px; padding: var(--space-2) var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); font-size: var(--text-sm); }
+.thread-panel-sub { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.thread-routine-state { flex: none; color: var(--desk-text-muted); }
+.thread-routine-state.is-on { color: var(--desk-success-text); }
+.thread-routines-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); width: 100%; max-width: 860px; }
+.thread-routine { flex-direction: column; align-items: stretch; gap: var(--space-2); }
+.thread-routine-main { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.thread-routine-name.menu-item { gap: var(--space-1); width: auto; height: auto; margin-inline-start: calc(var(--space-1) * -1); padding: 0 var(--space-1); color: var(--desk-text); font-weight: 500; text-align: start; }
+.thread-routine-name svg { flex: none; color: var(--desk-text-muted); }
+.thread-routine-actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: var(--space-2); }
+.thread-routine-switch { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--desk-text-muted); font-size: var(--text-xs); }
+.thread-routine-ask { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); padding-top: var(--space-2); border-top: var(--desk-border-width) solid var(--desk-border); }
+.thread-routine-ask p { flex: 1 1 100%; margin: 0; }
+.thread-panel-files { display: grid; gap: var(--space-2); width: 100%; max-width: 860px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .thread-topic .thread-chevron,
+  .thread-archive-head .thread-chevron { transition: none; }
+}

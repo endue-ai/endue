@@ -1,0 +1,957 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/friends.schema.json",
+  "title": "endue bridge v0: friends' Erises",
+  "description": "The person's Eris and their friends' Erises, over endue AI's relay for local agents (specs/platform/v0/local-agents.openapi.yaml): who knows whom, and the few shapes they say to each other. The desk reads the relay itself while it runs; only a friend the person accepted is read, and only these shapes. The runtime alone calls and hears friends.*.",
+  "$defs": {
+    "FriendId": {
+      "description": "A person's Eris on the relay, by the address endue ID gave it: it never changes.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "FriendHandle": {
+      "description": "The name one Eris is reached by, without the @: it is the person's own to give out, and never changes once made.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "FriendTime": {
+      "description": "A moment (RFC 3339).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "FriendsState": {
+      "description": "How the person's friends reach their Eris: off (nobody does), on, or failed (problem says why; the desk keeps trying unless the person has to do something).",
+      "type": "string",
+      "enum": ["off", "on", "failed"]
+    },
+    "FriendsProblem": {
+      "description": "Why friends are not reached: signed_out (no endue ID is signed in), taken (the handle is another's), refused (endue AI does not let this account use the relay, or stopped it), limit (this week's messages are used up) or offline (endue AI cannot be reached).",
+      "type": "string",
+      "enum": ["signed_out", "taken", "refused", "limit", "offline"]
+    },
+    "FriendMe": {
+      "description": "This computer's Eris, as friends reach her.",
+      "type": "object",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        },
+        "name": {
+          "description": "The person's name, as friends see it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["handle", "name"],
+      "additionalProperties": false
+    },
+    "Friend": {
+      "description": "A friend whose Eris and this one know each other.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FriendId"
+        },
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        },
+        "name": {
+          "description": "Their name, as they gave it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "since": {
+          "$ref": "#/$defs/FriendTime"
+        },
+        "freeTimes": {
+          "description": "Eris tells this friend's Eris when the person is free, and only that, when it asks about a time to meet.",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "handle", "name", "since", "freeTimes"],
+      "additionalProperties": false
+    },
+    "FriendWaiting": {
+      "description": "Somebody whose Eris asks to know this one, until the person answers or it lapses.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FriendId"
+        },
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        },
+        "name": {
+          "description": "Their name, when endue AI gave it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "at": {
+          "$ref": "#/$defs/FriendTime"
+        }
+      },
+      "required": ["id", "handle", "at"],
+      "additionalProperties": false
+    },
+    "FriendAsked": {
+      "description": "A friend this Eris asked to know, who has not answered yet.",
+      "type": "object",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        },
+        "at": {
+          "$ref": "#/$defs/FriendTime"
+        },
+        "refused": {
+          "description": "Their person turned it away.",
+          "type": "boolean"
+        }
+      },
+      "required": ["handle", "at"],
+      "additionalProperties": false
+    },
+    "FriendsStatus": {
+      "description": "The person's friends' Erises, and how they reach this one.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/FriendsState"
+        },
+        "me": {
+          "$ref": "#/$defs/FriendMe"
+        },
+        "friends": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Friend"
+          },
+          "maxItems": 50
+        },
+        "waiting": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FriendWaiting"
+          },
+          "maxItems": 50
+        },
+        "asked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FriendAsked"
+          },
+          "maxItems": 50
+        },
+        "problem": {
+          "$ref": "#/$defs/FriendsProblem"
+        }
+      },
+      "required": ["state", "friends", "waiting", "asked"],
+      "additionalProperties": false
+    },
+    "FriendsStatusRequest": {
+      "description": "How the person's friends reach their Eris, and who they are. The runtime alone calls friends.*; any other caller is permission_denied, and a desk that cannot serve it answers unsupported.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.status"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsStatusParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsStatusParams": {
+      "description": "Parameters of friends.status.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "FriendsStatusResult": {
+      "description": "Result of friends.status.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsTurnOnRequest": {
+      "description": "Give this computer's Eris a handle on endue AI's relay (Local agents), with the signed-in endue ID, and begin to read what friends' Erises send. Without a handle it only begins again with the one it has. signed_out: no endue ID is signed in; invalid_value: the handle cannot be one, or there is none yet; already_exists: it is another's, or another computer of the person's uses it; permission_denied: endue AI does not let this account use the relay; offline: endue AI was not reached.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.turnOn"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsTurnOnParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsTurnOnParams": {
+      "description": "Parameters of friends.turnOn.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The person's name, as friends see it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "FriendsTurnOnResult": {
+      "description": "Result of friends.turnOn.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsTurnOffRequest": {
+      "description": "Stop: no friend reaches this Eris, and the relay's token is deleted. The handle and the friends stay for the next time; with forget this computer forgets them too.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.turnOff"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsTurnOffParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsTurnOffParams": {
+      "description": "Parameters of friends.turnOff.",
+      "type": "object",
+      "properties": {
+        "forget": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FriendsTurnOffResult": {
+      "description": "Result of friends.turnOff.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsAddRequest": {
+      "description": "Ask the Eris with this handle to know this one. It is in asked until its person accepts; friends.changed tells of it. not_found: nobody has this handle; invalid_value: it cannot be one, or is this Eris's own; offline: endue AI was not reached.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.add"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsAddParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsAddParams": {
+      "description": "Parameters of friends.add.",
+      "type": "object",
+      "properties": {
+        "handle": {
+          "$ref": "#/$defs/FriendHandle"
+        }
+      },
+      "required": ["handle"],
+      "additionalProperties": false
+    },
+    "FriendsAddResult": {
+      "description": "Result of friends.add.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsAnswerRequest": {
+      "description": "Accept or turn away somebody who waits.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.answer"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsAnswerParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsAnswerParams": {
+      "description": "Parameters of friends.answer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FriendId"
+        },
+        "accept": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "accept"],
+      "additionalProperties": false
+    },
+    "FriendsAnswerResult": {
+      "description": "Result of friends.answer.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsUpdateRequest": {
+      "description": "Change what a friend's Eris is told.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.update"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsUpdateParams": {
+      "description": "Parameters of friends.update.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FriendId"
+        },
+        "freeTimes": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "FriendsUpdateResult": {
+      "description": "Result of friends.update.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendsRemoveRequest": {
+      "description": "Forget a friend: their Eris reaches this one no longer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsRemoveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsRemoveParams": {
+      "description": "Parameters of friends.remove.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/FriendId"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "FriendsRemoveResult": {
+      "description": "Result of friends.remove.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/FriendsStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "FriendTask": {
+      "description": "One message and its answer, by the number the desk gave it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "FriendsSendRequest": {
+      "description": "Send a friend's Eris a message. It returns at once; friends.answered brings the answer, or why there is none. invalid_value: nobody with this id is a friend.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.send"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsSendParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsSendParams": {
+      "description": "Parameters of friends.send.",
+      "type": "object",
+      "properties": {
+        "to": {
+          "$ref": "#/$defs/FriendId"
+        },
+        "message": {
+          "$ref": "#/$defs/FriendMessage"
+        },
+        "until": {
+          "description": "Keep trying until this moment while their Eris is not running; without it one try is made.",
+          "$ref": "#/$defs/FriendTime"
+        }
+      },
+      "required": ["to", "message"],
+      "additionalProperties": false
+    },
+    "FriendsSendResult": {
+      "description": "Result of friends.send.",
+      "type": "object",
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/FriendTask"
+        }
+      },
+      "required": ["task"],
+      "additionalProperties": false
+    },
+    "FriendsReplyRequest": {
+      "description": "Answer a friend's message (friends.message). waiting instead of a message says that the person is being asked and the answer comes later; neither says that it is not taken.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "friends.reply"
+        },
+        "params": {
+          "$ref": "#/$defs/FriendsReplyParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "FriendsReplyParams": {
+      "description": "Parameters of friends.reply.",
+      "type": "object",
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/FriendTask"
+        },
+        "message": {
+          "$ref": "#/$defs/FriendMessage"
+        },
+        "waiting": {
+          "description": "The person is being asked: the friend's Eris waits on.",
+          "type": "boolean"
+        }
+      },
+      "required": ["task"],
+      "additionalProperties": false
+    },
+    "FriendsReplyResult": {
+      "description": "Result of friends.reply.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "FriendMeetId": {
+      "description": "The appointment the messages are about: the asking Eris's own number for it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "FriendSpan": {
+      "description": "A stretch of time.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/FriendTime"
+        },
+        "end": {
+          "$ref": "#/$defs/FriendTime"
+        }
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "FriendPlace": {
+      "description": "Where, in a few words, on one line.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "FriendMeetWhat": {
+      "description": "What the two would meet for.",
+      "type": "string",
+      "enum": ["breakfast", "lunch", "coffee", "dinner", "drinks", "call", "meeting", "other"]
+    },
+    "FriendHello": {
+      "description": "Who writes: the first message, and its answer.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "hello"
+        },
+        "name": {
+          "description": "The person's name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["kind", "name"],
+      "additionalProperties": false
+    },
+    "FriendMeetFree": {
+      "description": "When the asking person is free for it, and nothing else of their calendar.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "meet.free"
+        },
+        "meet": {
+          "$ref": "#/$defs/FriendMeetId"
+        },
+        "what": {
+          "$ref": "#/$defs/FriendMeetWhat"
+        },
+        "minutes": {
+          "description": "How long it takes.",
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 720
+        },
+        "free": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FriendSpan"
+          },
+          "minItems": 1,
+          "maxItems": 31
+        }
+      },
+      "required": ["kind", "meet", "what", "minutes", "free"],
+      "additionalProperties": false
+    },
+    "FriendMeetTimes": {
+      "description": "The answer to meet.free: the times out of those that suit the other person, the best first; none when none does.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "meet.times"
+        },
+        "meet": {
+          "$ref": "#/$defs/FriendMeetId"
+        },
+        "times": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/FriendSpan"
+          },
+          "maxItems": 31
+        }
+      },
+      "required": ["kind", "meet", "times"],
+      "additionalProperties": false
+    },
+    "FriendMeetSettle": {
+      "description": "One time and place to ask both people about, at the same moment.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "meet.settle"
+        },
+        "meet": {
+          "$ref": "#/$defs/FriendMeetId"
+        },
+        "what": {
+          "$ref": "#/$defs/FriendMeetWhat"
+        },
+        "time": {
+          "$ref": "#/$defs/FriendSpan"
+        },
+        "place": {
+          "$ref": "#/$defs/FriendPlace"
+        }
+      },
+      "required": ["kind", "meet", "what", "time"],
+      "additionalProperties": false
+    },
+    "FriendMeetSaid": {
+      "description": "What the other person said to meet.settle.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "meet.said"
+        },
+        "meet": {
+          "$ref": "#/$defs/FriendMeetId"
+        },
+        "yes": {
+          "type": "boolean"
+        }
+      },
+      "required": ["kind", "meet", "yes"],
+      "additionalProperties": false
+    },
+    "FriendMeetKept": {
+      "description": "Whether it is made: only once both people said yes. Then each Eris puts it in her own person's calendar.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "meet.kept"
+        },
+        "meet": {
+          "$ref": "#/$defs/FriendMeetId"
+        },
+        "kept": {
+          "type": "boolean"
+        }
+      },
+      "required": ["kind", "meet", "kept"],
+      "additionalProperties": false
+    },
+    "FriendShareId": {
+      "description": "An app two people use together: the number the Eris it comes from gave it.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "FriendShareState": {
+      "description": "The number of a state of a shared app's data, counted by the Eris that sends it and only ever higher; 0 is what app.open brought.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "FriendShareData": {
+      "description": "What a shared app keeps, by the keys its page saves under: 64 KiB of JSON at most.",
+      "type": "object"
+    },
+    "FriendAppOpen": {
+      "description": "An app this person made, to use together: its page and what it keeps now. Their person is asked before it opens. It runs there as an app of its own that reaches nothing but its own data. The same share again brings the app as it was changed since.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "app.open"
+        },
+        "share": {
+          "$ref": "#/$defs/FriendShareId"
+        },
+        "name": {
+          "description": "The app's name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "icon": {
+          "description": "An icon of the desk's set, by name.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "width": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 1600
+        },
+        "height": {
+          "type": "integer",
+          "minimum": 240,
+          "maximum": 1600
+        },
+        "files": {
+          "description": "Its page, index.html, and what goes with it.",
+          "type": "array",
+          "items": {
+            "$ref": "apps.schema.json#/$defs/AppSaveFile"
+          },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "data": {
+          "$ref": "#/$defs/FriendShareData"
+        }
+      },
+      "required": ["kind", "share", "name", "width", "height", "files", "data"],
+      "additionalProperties": false
+    },
+    "FriendAppSaid": {
+      "description": "What the other person said to app.open.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "app.said"
+        },
+        "share": {
+          "$ref": "#/$defs/FriendShareId"
+        },
+        "yes": {
+          "type": "boolean"
+        }
+      },
+      "required": ["kind", "share", "yes"],
+      "additionalProperties": false
+    },
+    "FriendAppChange": {
+      "description": "What the app keeps on the sender's side now. ok answers it, or app.stop where the app is not used together any more.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "app.change"
+        },
+        "share": {
+          "$ref": "#/$defs/FriendShareId"
+        },
+        "n": {
+          "$ref": "#/$defs/FriendShareState"
+        },
+        "on": {
+          "description": "The last state of the receiver's that is in this one.",
+          "$ref": "#/$defs/FriendShareState"
+        },
+        "data": {
+          "$ref": "#/$defs/FriendShareData"
+        },
+        "by": {
+          "description": "Who changed it, where it is another friend it is shared with.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["kind", "share", "n", "on", "data"],
+      "additionalProperties": false
+    },
+    "FriendAppStop": {
+      "description": "It is not used together any more: the friend's copy goes, or the friend put it away.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "app.stop"
+        },
+        "share": {
+          "$ref": "#/$defs/FriendShareId"
+        }
+      },
+      "required": ["kind", "share"],
+      "additionalProperties": false
+    },
+    "FriendOk": {
+      "description": "Taken: the answer to a message that asks nothing.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "const": "ok"
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "FriendMessage": {
+      "description": "All that one Eris can say to another: these shapes and no sentences of theirs to follow. It travels as a data part of an A2A message, beside a line that says the same for an agent that is no Eris; anything else a friend sends is turned away unread.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/FriendHello"
+        },
+        {
+          "$ref": "#/$defs/FriendMeetFree"
+        },
+        {
+          "$ref": "#/$defs/FriendMeetTimes"
+        },
+        {
+          "$ref": "#/$defs/FriendMeetSettle"
+        },
+        {
+          "$ref": "#/$defs/FriendMeetSaid"
+        },
+        {
+          "$ref": "#/$defs/FriendMeetKept"
+        },
+        {
+          "$ref": "#/$defs/FriendAppOpen"
+        },
+        {
+          "$ref": "#/$defs/FriendAppSaid"
+        },
+        {
+          "$ref": "#/$defs/FriendAppChange"
+        },
+        {
+          "$ref": "#/$defs/FriendAppStop"
+        },
+        {
+          "$ref": "#/$defs/FriendOk"
+        }
+      ]
+    },
+    "FriendsChangedEvent": {
+      "description": "Something of friends.status changed: a friend came or went, somebody waits, or endue AI is reached again or not. For the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "friends.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/FriendsChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "FriendsChangedData": {
+      "description": "Payload of friends.changed.",
+      "type": "object",
+      "properties": {
+        "known": {
+          "description": "The friend who is known just now: they accepted, or the person did.",
+          "$ref": "#/$defs/FriendId"
+        }
+      },
+      "additionalProperties": false
+    },
+    "FriendsMessageEvent": {
+      "description": "A friend's Eris wrote. Answer it with friends.reply. For the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "friends.message"
+        },
+        "data": {
+          "$ref": "#/$defs/FriendsMessageData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "FriendsMessageData": {
+      "description": "Payload of friends.message.",
+      "type": "object",
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/FriendTask"
+        },
+        "from": {
+          "$ref": "#/$defs/Friend"
+        },
+        "message": {
+          "$ref": "#/$defs/FriendMessage"
+        }
+      },
+      "required": ["task", "from", "message"],
+      "additionalProperties": false
+    },
+    "FriendsUnanswered": {
+      "description": "Why there is no answer: offline (their Eris is not running, or this desk is not online), late (they did not answer in time), refused (they turned it away, or took this Eris off their friends), limit (this week's messages are used up) or unknown (what came back is nothing an Eris says).",
+      "type": "string",
+      "enum": ["offline", "late", "refused", "limit", "unknown"]
+    },
+    "FriendsAnsweredEvent": {
+      "description": "What came of a message this desk sent (friends.send). waiting: the friend is being asked, and another friends.answered follows. For the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "friends.answered"
+        },
+        "data": {
+          "$ref": "#/$defs/FriendsAnsweredData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "FriendsAnsweredData": {
+      "description": "Payload of friends.answered.",
+      "type": "object",
+      "properties": {
+        "task": {
+          "$ref": "#/$defs/FriendTask"
+        },
+        "message": {
+          "$ref": "#/$defs/FriendMessage"
+        },
+        "waiting": {
+          "type": "boolean"
+        },
+        "problem": {
+          "$ref": "#/$defs/FriendsUnanswered"
+        }
+      },
+      "required": ["task"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "target": "BridgeEvent",
+  "description": "the words so far of one line of a capture heard line by line",
+  "instance": {
+    "event": "audio.heard",
+    "data": {
+      "captureId": "a-3",
+      "text": "Could you send the deck by Friday?",
+      "final": true,
+      "line": 2
+    }
+  }
+}

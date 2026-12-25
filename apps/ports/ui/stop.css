@@ -1,0 +1,60 @@
+/* The stop review, the sweep and the record of stops. Layout only: the kit draws the dialogs, rows and
+   buttons. */
+#stop .notes {
+  display: grid;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+}
+#stop .notes:empty {
+  display: none;
+}
+#stop .desk-list,
+#sweep .desk-list {
+  list-style: none;
+}
+#stop .desk-list-title,
+#stop .desk-list-desc,
+#sweep .desk-list-title,
+#sweep .desk-list-desc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#stop .again {
+  display: grid;
+  gap: var(--desk-space-2);
+  justify-items: start;
+}
+#stopped code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+#sweep label {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  min-width: 0;
+}
+#sweep .notes {
+  color: var(--desk-text-muted);
+}
+
+#stopped {
+  flex: 1;
+  min-width: 0;
+  padding: var(--desk-space-3);
+  overflow: hidden auto;
+}
+#stopped .desk-list {
+  list-style: none;
+}
+#stopped .desk-list-desc {
+  white-space: normal;
+}
+#stopped code {
+  display: block;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}

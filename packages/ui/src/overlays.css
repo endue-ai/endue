@@ -1,0 +1,281 @@
+/*
+ * @endue-ai/ui overlays (ADR 0956): what stands over a page to ask one thing (a dialog), beside a list to
+ * show one of its things (a sheet), across a page to say what holds for all of it (a banner), and at its
+ * corner to say what just happened (the toasts). Only what floats has a surface and a shadow. The build
+ * joins this sheet to base.css after form.css (sheets.ts), and the shell imports it too.
+ */
+
+/* A dialog: the browser's own, so the focus stays in it, Escape closes it, and what is behind it is out
+   of reach and dimmed. `openDialog` and `confirmDialog` of `@endue-ai/ui` draw one. */
+dialog.desk-dialog {
+  color: var(--desk-text);
+}
+dialog.desk-dialog::backdrop {
+  background: var(--desk-dialog-scrim);
+  backdrop-filter: var(--desk-dialog-scrim-filter);
+}
+
+/* With its parts it is as wide as a question needs, and what is long scrolls between its head and its
+   foot. A form that holds them all is not there for the layout. */
+.desk-dialog:has(.desk-dialog-head) {
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 2 * var(--desk-space-4)));
+  max-width: none;
+  max-height: min(760px, calc(100vh - 2 * var(--desk-space-4)));
+  padding: 0;
+  overflow: hidden;
+  font-size: var(--desk-text-sm);
+}
+.desk-dialog.is-wide:has(.desk-dialog-head) {
+  width: min(840px, calc(100vw - 2 * var(--desk-space-4)));
+}
+.desk-dialog:has(.desk-dialog-head):not(dialog:not([open])) {
+  display: flex;
+  flex-direction: column;
+}
+.desk-dialog > form:has(> .desk-dialog-head) {
+  display: contents;
+}
+
+/* The parts of a dialog and of a sheet: its name, with a line on what it is about and a button that
+   closes it; what it asks or shows; and the buttons, the one it leads to last. */
+.desk-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+  padding: var(--desk-dialog-padding) var(--desk-dialog-padding) var(--desk-space-2);
+  border-bottom: 1px solid transparent;
+}
+/* A question that says it all in its title has no body. */
+.desk-dialog-head:not(:has(~ .desk-dialog-body)) {
+  padding-bottom: var(--desk-dialog-padding);
+}
+.desk-dialog-head > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.desk-dialog-head > .desk-icon-btn {
+  margin-block: calc((var(--desk-text-lg) * 1.3 - var(--desk-control-xs)) / 2);
+}
+.desk-dialog-title {
+  margin: 0;
+  color: inherit;
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.desk-dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+  min-height: 0;
+  padding: var(--desk-space-1) var(--desk-dialog-padding) var(--desk-dialog-padding);
+  overflow: auto;
+  overscroll-behavior: contain;
+  /* What is brought into sight does not stick to the head or the foot. */
+  scroll-padding-block: var(--desk-space-3);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.desk-dialog-body > p {
+  margin: 0;
+}
+.desk-dialog-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3) var(--desk-dialog-padding);
+  border-top: 1px solid var(--desk-border);
+}
+/* What stands apart from the answers: "Do not ask again", a second way to do it. */
+.desk-dialog-foot > .is-start {
+  margin-inline-end: auto;
+}
+/* The head has a line under it, as the foot has over it, once something has gone under it. */
+@supports (timeline-scope: --desk-dialog-body) {
+  :is(.desk-dialog, .desk-sheet):has(.desk-dialog-head) {
+    timeline-scope: --desk-dialog-body;
+  }
+  .desk-dialog-body {
+    scroll-timeline: --desk-dialog-body;
+  }
+  .desk-dialog-head {
+    animation-name: desk-dialog-line;
+    animation-timing-function: linear;
+    animation-fill-mode: both;
+    animation-timeline: --desk-dialog-body;
+    animation-range: 0 1px;
+  }
+}
+@keyframes desk-dialog-line {
+  to {
+    border-bottom-color: var(--desk-border);
+  }
+}
+
+/* A sheet: one thing of a list, at the end of the row that has the list (`.desk-columns`), so its place
+   in the list stays in sight. A narrow window has no room for both: there it has the whole row until it
+   is closed, and what it covers is out of reach. */
+.desk-sheet {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: clamp(280px, 32%, 400px);
+  min-height: 0;
+  border-inline-start: 1px solid var(--desk-border);
+  background: var(--desk-background);
+  font-size: var(--desk-text-sm);
+}
+.desk-sheet[hidden] {
+  display: none;
+}
+.desk-sheet > .desk-dialog-body {
+  flex: 1;
+}
+@media (max-width: 640px) {
+  .desk-columns:has(> .desk-sheet:not([hidden])) {
+    position: relative;
+  }
+  .desk-columns:has(> .desk-sheet:not([hidden])) > :not(.desk-sheet) {
+    visibility: hidden;
+  }
+  .desk-columns > .desk-sheet {
+    position: absolute;
+    inset: 0;
+    width: auto;
+    border-inline-start: 0;
+  }
+}
+
+/* A window too short to keep the head and the foot in sight has it all in one scroll: a sheet, that has
+   a toolbar over it, before a dialog. */
+@media (max-height: 320px) {
+  .desk-sheet {
+    overflow: auto;
+  }
+  .desk-sheet > .desk-dialog-body {
+    flex: none;
+    overflow: visible;
+  }
+}
+@media (max-height: 240px) {
+  .desk-dialog:has(.desk-dialog-head) {
+    --desk-dialog-padding: var(--desk-space-3);
+    max-height: 100vh;
+    overflow: auto;
+  }
+  .desk-dialog .desk-dialog-body {
+    flex: none;
+    overflow: visible;
+  }
+}
+
+/* A banner: what holds for the whole page while it lasts (offline, read-only, a merge half done), under
+   its toolbar from edge to edge, one at a time. A surface in a tone is only for what needs the person;
+   the words stay in the text's colour and the icon has the tone. */
+.desk-banner {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  min-height: var(--desk-control-md);
+  padding: var(--desk-space-1) var(--desk-space-3) var(--desk-space-1) var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-muted);
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+}
+.desk-banner[hidden] {
+  display: none;
+}
+.desk-banner > p {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.desk-banner > .desk-banner-icon {
+  display: inline-flex;
+  flex: none;
+  color: var(--desk-text-muted);
+}
+.desk-banner[data-tone="warning"] {
+  border-color: var(--desk-warning-border);
+  background: var(--desk-warning-soft);
+}
+.desk-banner[data-tone="warning"] > .desk-banner-icon {
+  color: var(--desk-warning-text);
+}
+.desk-banner[data-tone="danger"] {
+  border-color: var(--desk-danger-border);
+  background: var(--desk-danger-soft);
+}
+.desk-banner[data-tone="danger"] > .desk-banner-icon {
+  color: var(--desk-danger-text);
+}
+
+/* The toasts at the page's corner, the newest nearest to it: `toast` of `@endue-ai/ui` stacks
+   `<desk-toast>` elements here, over a dialog too. The room between them is the page's. */
+.desk-toasts {
+  position: fixed;
+  inset: auto var(--desk-space-4) var(--desk-space-4) auto;
+  z-index: var(--desk-z-toast, 1002);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--desk-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+  font-size: var(--desk-text-sm);
+  pointer-events: none;
+}
+.desk-toasts > desk-toast {
+  position: static;
+  width: 360px;
+  max-width: calc(100vw - 2 * var(--desk-space-4));
+  pointer-events: auto;
+}
+/* A design system may turn a toast's colours around, so its button takes the toast's own. */
+desk-toast > .desk-btn {
+  border-color: transparent;
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+}
+desk-toast > .desk-btn:hover:not(:disabled) {
+  background: var(--desk-icon-button-hover-bg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.desk-dialog[open],
+  .desk-toasts > desk-toast:last-child {
+    animation: desk-overlay-in var(--desk-motion-base) var(--desk-easing);
+  }
+  dialog.desk-dialog[open]::backdrop {
+    animation: desk-overlay-dim var(--desk-motion-fast) var(--desk-easing);
+  }
+}
+@keyframes desk-overlay-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--desk-space-2));
+  }
+}
+@keyframes desk-overlay-dim {
+  from {
+    opacity: 0;
+  }
+}

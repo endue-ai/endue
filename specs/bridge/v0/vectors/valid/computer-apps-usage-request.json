@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "the five apps that use the computer most",
+  "instance": {
+    "id": 7,
+    "method": "computer.apps.usage",
+    "params": {
+      "limit": 5,
+      "scope": { "permission": "computer:see" }
+    }
+  }
+}

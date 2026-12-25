@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "Restore a space",
+  "instance": {
+    "id": 2,
+    "method": "studio.spaces.restore",
+    "params": {
+      "spaceId": "sp_launch",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

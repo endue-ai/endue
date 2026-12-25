@@ -1,0 +1,28 @@
+[package]
+name = "desk-messenger"
+description = "The person's chat with Eris in their messenger (ADR 0960): their own Telegram bot, read by long polling from this computer, one paired chat, the token in the keychain."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-bridge.workspace = true
+desk-core.workspace = true
+# Its QR code and one-time codes: a pairing is a phone's, over another wire.
+desk-phone = { path = "../desk-phone" }
+desk-sys.workspace = true
+jiff.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

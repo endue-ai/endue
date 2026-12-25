@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the price of a laptop seen this morning",
+  "instance": {
+    "id": 2,
+    "method": "seen.search",
+    "params": { "words": "맥북 가격", "since": "2026-12-19T00:00:00.000Z", "limit": 5 }
+  }
+}

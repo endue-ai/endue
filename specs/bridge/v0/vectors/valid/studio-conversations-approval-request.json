@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "ask every time in this conversation",
+  "instance": {
+    "id": 20,
+    "method": "studio.conversations.approval",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "approvalLevel": "ask",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

@@ -1,0 +1,75 @@
+{
+  "id": "computer-side-by-side",
+  "lang": "en",
+  "line": "Put Safari on the left and Mail on the right.",
+  "answers": {
+    "endue.computer.place": [
+      {
+        "when": {
+          "app": "Safari"
+        },
+        "result": {
+          "summary": "move and size (window 21)",
+          "window": {
+            "window": 21,
+            "frame": { "x": 0, "y": 25, "width": 720, "height": 800 }
+          }
+        }
+      },
+      {
+        "when": {
+          "app": "Mail"
+        },
+        "result": {
+          "summary": "move and size (window 34)",
+          "window": {
+            "window": 34,
+            "frame": { "x": 720, "y": 25, "width": 720, "height": 800 }
+          }
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.place",
+        "with": {
+          "app": "Safari",
+          "place": "left-half"
+        }
+      }
+    },
+    {
+      "ran": {
+        "command": "endue.computer.place",
+        "with": {
+          "app": "Mail",
+          "place": "right-half"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.computer.look"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.place",
+        "args": {
+          "app": "Safari",
+          "place": "left-half"
+        }
+      },
+      {
+        "command": "endue.computer.place",
+        "args": {
+          "app": "Mail",
+          "place": "right-half"
+        }
+      }
+    ],
+    "say": "Safari is on the left half and Mail on the right."
+  }
+}

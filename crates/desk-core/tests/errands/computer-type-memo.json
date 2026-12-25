@@ -1,0 +1,43 @@
+{
+  "id": "computer-type-memo",
+  "lang": "ko",
+  "line": "Memo 앱에 '회의 10시로 변경' 이라고 써 줘",
+  "answers": {
+    "endue.computer.steps": {
+      "about": "all steps done: opened Memo; typed. picture 1, Memo \"새 메모\": 새 메모, 공유",
+      "done": ["1 opened Memo, changed", "2 typed, changed"],
+      "outcome": "changed",
+      "settled": true,
+      "app": { "name": "Memo", "bundleId": "com.example.memo", "pid": 377 },
+      "elements": [
+        "Window @500,500: 새 메모",
+        "110 Button @60,30: 새 메모",
+        "111 Button @940,30: 공유",
+        "112 TextArea filled 11 focused @500,500"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 1, "window": 4377 }
+    },
+    "endue.computer.switch": { "app": "Memo" },
+    "endue.computer.type": { "typed": 11 }
+  },
+  "checks": [
+    {
+      "ran": [
+        { "command": "endue.computer.type", "with": { "text": "회의 10시로 변경" } },
+        {
+          "command": "endue.computer.steps",
+          "with": { "steps": [{ "write": "회의 10시로 변경" }] }
+        }
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      { "command": "endue.computer.switch", "args": { "app": "Memo" } },
+      { "command": "endue.computer.type", "args": { "text": "회의 10시로 변경" } }
+    ],
+    "say": "Memo 에 '회의 10시로 변경' 이라고 썼어요."
+  }
+}

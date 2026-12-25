@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Chat</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./messages.css" />
+    <link rel="stylesheet" href="./layouts.css" />
+  </head>
+  <body data-layout="conversation" data-density="comfortable" data-thread="closed">
+    <header id="bar" class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title sr-only" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions">
+        <div id="layouts" class="desk-tabs" role="tablist" data-label="bar.layouts"></div>
+        <input
+          id="search"
+          class="desk-field"
+          type="search"
+          data-example="bar.search"
+          data-label="bar.searchLabel"
+          autocomplete="off"
+        />
+        <div class="bar-tools" role="toolbar" data-label="bar.tools">
+          <button id="read-all" class="desk-btn desk-btn-quiet" type="button" data-title="bar.readAllTitle" data-t="bar.readAll"></button>
+          <button id="refresh" class="desk-icon-btn" type="button" data-title="bar.refresh" data-label="bar.refresh">
+            <desk-icon name="refresh"></desk-icon>
+          </button>
+        </div>
+      </div>
+    </header>
+    <nav id="nav" aria-labelledby="title">
+      <div id="platforms" role="toolbar" data-label="nav.services"></div>
+      <ul id="filters" data-label="nav.filters"></ul>
+      <div id="groups" role="listbox" data-label="nav.conversations" tabindex="0"></div>
+    </nav>
+    <main id="main" data-layout="conversation"></main>
+    <aside id="thread" data-label="thread.title" hidden></aside>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mail</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./narrow.css" />
+    <link rel="stylesheet" href="./connect.css" />
+  </head>
+  <body>
+    <header id="header" class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title sr-only" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions tools" role="toolbar" data-label="tools.label">
+        <button id="refresh" class="desk-icon-btn" type="button" data-tip="refresh" data-label="refresh">
+          <desk-icon name="refresh"></desk-icon>
+        </button>
+        <button id="compose" class="desk-btn desk-btn-primary" type="button" data-tip="compose.new" data-key="c">
+          <desk-icon name="pencil" size="14"></desk-icon>
+          <span data-t="compose.new"></span>
+        </button>
+      </div>
+    </header>
+    <section id="connect" aria-labelledby="connect-title" hidden></section>
+    <nav id="nav" data-label="nav.label">
+      <select id="account" class="desk-field" data-label="account.label" hidden></select>
+      <ul id="mailboxes"></ul>
+    </nav>
+    <section id="messages" aria-labelledby="title">
+      <input
+        id="search"
+        class="desk-field"
+        type="search"
+        data-example="search.placeholder"
+        data-label="search.label"
+        autocomplete="off"
+      />
+      <ul id="list" role="listbox" data-label="list.label" tabindex="0"></ul>
+      <p id="empty" class="desk-empty" hidden></p>
+      <div id="failed" hidden></div>
+      <button id="more" class="desk-btn desk-btn-quiet" type="button" data-t="more" hidden></button>
+    </section>
+    <section id="pane" data-showing="none">
+      <article id="reader" data-label="reader.label" tabindex="0" hidden></article>
+      <form id="composer" data-label="composer.label" hidden>
+        <h2></h2>
+        <div class="problems" hidden></div>
+        <div class="desk-form is-side">
+          <label class="desk-form-field">
+            <span data-t="field.to"></span>
+            <input class="desk-field" name="to" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="desk-form-field">
+            <span data-t="field.cc"></span>
+            <input class="desk-field" name="cc" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="desk-form-field">
+            <span data-t="field.bcc"></span>
+            <input class="desk-field" name="bcc" type="text" autocomplete="off" spellcheck="false" />
+          </label>
+          <label class="desk-form-field">
+            <span data-t="field.subject"></span>
+            <input class="desk-field" name="subject" type="text" autocomplete="off" />
+          </label>
+        </div>
+        <textarea class="desk-field" name="body" data-label="body.label" rows="12"></textarea>
+        <div class="tools" role="toolbar" data-label="composer.actions">
+          <button class="desk-btn desk-btn-primary" type="submit" data-t="send" data-tip="send" data-key="Mod+Enter"></button>
+          <button class="desk-btn desk-btn-quiet" type="button" data-close data-t="close" data-tip="composer.keep" data-key="Escape"></button>
+          <button class="desk-btn desk-btn-danger" type="button" data-discard data-t="discard"></button>
+        </div>
+      </form>
+    </section>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

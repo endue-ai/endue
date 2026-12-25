@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "drafts are made in Korean or English",
+  "instance": {
+    "id": 82,
+    "method": "studio.goals.draft",
+    "params": {
+      "goal": "毎週ニュースをまとめて",
+      "language": "ja",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

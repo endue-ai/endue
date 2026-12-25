@@ -1,0 +1,13 @@
+{
+  "target": "TurnEvent",
+  "description": "no part of a turn takes fewer tokens than none",
+  "instance": {
+    "type": "turn.completed",
+    "turnId": "t1",
+    "stopReason": "end_turn",
+    "usage": {
+      "input": -1,
+      "output": 311
+    }
+  }
+}

@@ -1,0 +1,290 @@
+/*
+ * @endue-ai/ui components (ADR 0090): the kit's classes on native controls (`.desk-btn`, `.desk-field`,
+ * `.desk-tabs` …), the same as the elements in ui.js. Both read the component tokens
+ * (`--desk-<component>-*`) that the design system in force sets, so a design system restyles every
+ * control the same way. The build joins this sheet to base.css (sheets.ts), and the shell imports it too.
+ */
+
+/* A native control has its page's font and colour, not the browser's own; any rule wins over this. */
+:where(.desk-btn, .desk-icon-btn, .desk-field, .desk-tab) {
+  font: inherit;
+  color: inherit;
+}
+
+/* A button: `.desk-btn` for every action, `.desk-btn-primary` for the main
+   one, `.desk-btn-danger` for a destructive one, `.desk-btn-quiet` in toolbars. */
+.desk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--desk-space-2);
+  min-height: var(--desk-button-height);
+  padding: 0 var(--desk-button-padding-x);
+  border: 1px solid var(--desk-button-border);
+  border-radius: var(--desk-button-radius);
+  background: var(--desk-button-bg);
+  color: var(--desk-button-fg);
+  box-shadow: var(--desk-button-shadow);
+  font-size: var(--desk-text-sm);
+  font-weight: var(--desk-button-weight);
+  text-transform: var(--desk-button-case);
+  letter-spacing: var(--desk-button-tracking);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--desk-motion-fast) ease,
+    border-color var(--desk-motion-fast) ease,
+    scale var(--desk-motion-fast) ease;
+}
+.desk-btn:hover:not(:disabled) {
+  border-color: var(--desk-button-hover-border);
+  background: var(--desk-button-hover-bg);
+  color: var(--desk-button-hover-fg);
+}
+.desk-btn-primary {
+  border-color: var(--desk-button-primary-border);
+  background: var(--desk-button-primary-bg);
+  color: var(--desk-button-primary-fg);
+  /* A product's mark on a fill takes the fill's ink (ADR 0778). */
+  --desk-product-ink: currentColor;
+}
+.desk-btn-primary:hover:not(:disabled) {
+  border-color: var(--desk-button-primary-hover-border);
+  background: var(--desk-button-primary-hover-bg);
+  color: var(--desk-button-primary-hover-fg);
+}
+.desk-btn-danger {
+  border-color: var(--desk-button-danger-border);
+  background: var(--desk-button-danger-bg);
+  color: var(--desk-button-danger-fg);
+  --desk-product-ink: currentColor;
+}
+.desk-btn-danger:hover:not(:disabled) {
+  border-color: var(--desk-button-danger-hover-border);
+  background: var(--desk-button-danger-hover-bg);
+  color: var(--desk-button-danger-hover-fg);
+}
+.desk-btn-quiet {
+  border-color: var(--desk-button-quiet-border);
+  background: var(--desk-button-quiet-bg);
+  color: var(--desk-button-quiet-fg);
+}
+.desk-btn-quiet:hover:not(:disabled) {
+  background: var(--desk-button-quiet-hover-bg);
+}
+/* Disabled: dimmed, and still hoverable so a tooltip can say why (never pointer-events: none). */
+.desk-btn:disabled,
+.desk-icon-btn:disabled,
+.desk-tab:disabled,
+.desk-field:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* A button with an icon alone; give it an aria-label. */
+.desk-icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--desk-icon-button-size);
+  height: var(--desk-icon-button-size);
+  padding: 0;
+  border: 1px solid var(--desk-icon-button-border);
+  border-radius: var(--desk-icon-button-radius);
+  background: var(--desk-icon-button-bg);
+  color: var(--desk-icon-button-fg);
+  cursor: pointer;
+}
+.desk-icon-btn:hover:not(:disabled),
+.desk-icon-btn[aria-pressed="true"],
+.desk-icon-btn[aria-expanded="true"] {
+  background: var(--desk-icon-button-hover-bg);
+  color: var(--desk-icon-button-hover-fg);
+}
+
+/* A text input, select or text area. */
+.desk-field {
+  min-height: var(--desk-field-height);
+  padding: 0 var(--desk-field-padding-x);
+  border-style: solid;
+  border-color: var(--desk-field-border-color);
+  border-width: var(--desk-field-border-width);
+  border-radius: var(--desk-field-radius);
+  background: var(--desk-field-bg);
+  color: var(--desk-text);
+}
+textarea.desk-field {
+  padding-block: var(--desk-space-2);
+}
+.desk-field::placeholder {
+  color: var(--desk-text-muted);
+}
+.desk-field:focus-visible {
+  border-color: var(--desk-field-focus-border);
+  outline: var(--desk-field-focus-ring-width) solid var(--desk-field-focus-ring);
+  outline-offset: var(--desk-field-focus-ring-offset);
+}
+.desk-field[aria-invalid="true"] {
+  border-color: var(--desk-danger);
+}
+
+/* A checkbox or radio button. */
+.desk-check {
+  width: var(--desk-check-size);
+  height: var(--desk-check-size);
+  margin: 0;
+  accent-color: var(--desk-check-accent);
+}
+
+/* Tabs or a segmented control: `.desk-tabs` around `.desk-tab` buttons, the chosen one
+   aria-selected="true" (or aria-pressed="true", or .is-selected). */
+.desk-tabs {
+  display: flex;
+  gap: var(--desk-tabs-gap);
+  padding: var(--desk-tabs-padding);
+  border-radius: var(--desk-tabs-radius);
+  background: var(--desk-tabs-bg);
+}
+.desk-tab {
+  /* The tabs' height is the control's: inside a segment's track an item gives up its padding. */
+  min-height: calc(var(--desk-tab-height) - 2 * var(--desk-tabs-padding));
+  padding: 0 var(--desk-tab-padding-x);
+  border: 1px solid var(--desk-tab-border);
+  border-radius: var(--desk-tab-radius);
+  background: transparent;
+  color: var(--desk-tab-fg);
+  cursor: pointer;
+  /* A squeezed tab breaks its label where English's breaks, not inside a Chinese or Japanese word. */
+  word-break: keep-all;
+}
+.desk-tab:hover:not(:disabled) {
+  background: var(--desk-tab-hover-bg);
+  color: var(--desk-tab-hover-fg);
+}
+.desk-tab[aria-selected="true"],
+.desk-tab[aria-pressed="true"],
+.desk-tab.is-selected {
+  border-color: var(--desk-tab-selected-border);
+  background: var(--desk-tab-selected-bg);
+  color: var(--desk-tab-selected-fg);
+  box-shadow: var(--desk-tab-selected-shadow);
+}
+
+/* A card, a row of a list or menu (active: hover, .is-active or data-active; chosen:
+   aria-selected="true" or .is-selected), a menu panel, a dialog panel and its scrim. */
+.desk-card {
+  padding: var(--desk-card-padding);
+  border: 1px solid var(--desk-card-border);
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-card-bg);
+  box-shadow: var(--desk-card-shadow);
+}
+.desk-row {
+  padding: var(--desk-row-padding-y) var(--desk-row-padding-x);
+  border-radius: var(--desk-row-radius);
+  cursor: pointer;
+}
+.desk-row:hover,
+.desk-row.is-active,
+.desk-row[data-active] {
+  background: var(--desk-row-active-bg);
+  color: var(--desk-row-active-fg);
+  box-shadow: var(--desk-row-active-shadow);
+}
+.desk-row[aria-selected="true"],
+.desk-row.is-selected {
+  color: var(--desk-row-selected-fg);
+  font-weight: 600;
+}
+.desk-menu {
+  padding: var(--desk-space-1);
+  border: 1px solid var(--desk-menu-border);
+  border-radius: var(--desk-menu-radius);
+  background: var(--desk-menu-bg);
+  box-shadow: var(--desk-menu-shadow);
+}
+.desk-dialog {
+  padding: var(--desk-dialog-padding);
+  border: 1px solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  background: var(--desk-dialog-bg);
+  box-shadow: var(--desk-dialog-shadow);
+}
+.desk-scrim {
+  background: var(--desk-dialog-scrim);
+  backdrop-filter: var(--desk-dialog-scrim-filter);
+}
+
+/* A badge, chip or count; a tooltip. */
+.desk-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 18px;
+  padding: 0 var(--desk-space-2);
+  border: 1px solid var(--desk-badge-border);
+  border-radius: var(--desk-badge-radius);
+  background: var(--desk-badge-bg);
+  color: var(--desk-badge-fg);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  text-transform: var(--desk-badge-case);
+  letter-spacing: var(--desk-badge-tracking);
+  white-space: nowrap;
+}
+.desk-tooltip {
+  padding: var(--desk-space-1) var(--desk-space-2);
+  border-radius: var(--desk-tooltip-radius);
+  background: var(--desk-tooltip);
+  color: var(--desk-tooltip-text);
+  box-shadow: var(--desk-tooltip-shadow);
+  font-size: var(--desk-text-xs);
+}
+
+/* A table (`<table class="desk-table">`) and a progress bar (`<progress class="desk-progress">`). */
+.desk-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.desk-table th,
+.desk-table td {
+  padding: var(--desk-table-cell-padding-y) var(--desk-table-cell-padding-x);
+  border-bottom: 1px solid var(--desk-table-row-border);
+  text-align: left;
+}
+.desk-table th {
+  background: var(--desk-table-header-bg);
+  color: var(--desk-text-muted);
+  font-weight: 600;
+}
+/* A row's name (`<th scope="row">`) is what the person reads, not a column's header. */
+.desk-table th[scope="row"] {
+  background: transparent;
+  color: inherit;
+  font-weight: 500;
+}
+.desk-table tbody tr:nth-child(even) {
+  background: var(--desk-table-stripe-bg);
+}
+.desk-progress {
+  appearance: none;
+  height: var(--desk-progress-thickness);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--desk-progress-radius);
+  background: var(--desk-border);
+}
+.desk-progress::-webkit-progress-bar {
+  background: var(--desk-border);
+}
+.desk-progress::-webkit-progress-value {
+  border-radius: var(--desk-progress-radius);
+  background: var(--desk-primary);
+}
+
+/* The turn of a ring while something is on its way: the spinner's (patterns.css), a busy button's
+   (controls.css). */
+@keyframes desk-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

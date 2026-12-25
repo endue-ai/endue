@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.run attaches no path: its caller is not the person",
+  "instance": {
+    "id": 43,
+    "method": "brain.run",
+    "params": {
+      "text": "read this",
+      "attachments": [
+        {
+          "path": "~/Documents/notes.md"
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

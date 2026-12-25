@@ -1,0 +1,11 @@
+{
+  "target": "AppManifest",
+  "description": "a role is provided once",
+  "instance": {
+    "id": "example.rail",
+    "version": "0.1.0",
+    "kind": "ui",
+    "entry": "ui/index.html",
+    "provides": ["role:rail", "role:rail"]
+  }
+}

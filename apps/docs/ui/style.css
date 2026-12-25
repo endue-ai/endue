@@ -1,0 +1,376 @@
+/* Every colour, font, size, radius and duration of the page comes from the theme's --desk-* tokens
+   (/_desk/tokens.css, then the runtime's values for the theme in force). Pages are paper: each page
+   is the kit's .desk-paper, Ink's page and ink in every theme unless the theme sets its own. A
+   narrow page's rules are in small.css, which the page loads after this. */
+:root {
+  /* Marks the app lays on the paper (find hits, commented ranges, the selected comment): shares
+     of the warning role over the page, so the document's ink stays readable in any theme. */
+  --docs-hit: color-mix(in srgb, var(--desk-warning) 40%, transparent);
+  --docs-hit-current: color-mix(in srgb, var(--desk-warning) 80%, transparent);
+  --docs-comment: color-mix(in srgb, var(--desk-warning) 20%, transparent);
+  --docs-comment-on: color-mix(in srgb, var(--desk-warning) 60%, transparent);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+/* The page header (.desk-header): the document's name and its format, then the quiet tools. */
+#bar {
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#title {
+  flex: 1;
+}
+
+#doc-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A side panel's title: the list pattern's header, not a faint micro-heading. */
+h2 {
+  margin: 0 0 var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+#outline-empty {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+#doc-badge {
+  margin-left: var(--desk-space-1);
+}
+
+#tools,
+#find {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+
+#find {
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#find-text {
+  min-width: 200px;
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+#zoom-level,
+#find-count {
+  min-width: 44px;
+  color: var(--desk-text-muted);
+  text-align: center;
+}
+
+#layout {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+#outline,
+#comments {
+  overflow: auto;
+  box-sizing: border-box;
+  width: 220px;
+  flex: none;
+  padding: var(--desk-space-3);
+}
+
+#outline {
+  border-right: 1px solid var(--desk-border);
+}
+
+#comments {
+  width: 260px;
+  border-left: 1px solid var(--desk-border);
+}
+
+#outline ol,
+#comments ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A heading of the outline and a comment are the kit's rows (.desk-row): no box of their own, the
+   hover surface when pointed at or chosen. */
+#outline li button,
+.comment {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+#outline li button {
+  display: block;
+  padding-left: calc(var(--desk-space-2) + (var(--level, 1) - 1) * var(--desk-space-3));
+  overflow: hidden;
+  width: 100%;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The comments are a list of hairline rows. */
+#comment-list li + li {
+  border-top: 1px solid var(--desk-border);
+}
+
+.comment {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+}
+
+.comment[aria-pressed="true"] {
+  background: var(--desk-hover);
+}
+
+.comment time {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+#desk {
+  overflow: auto;
+  flex: 1;
+  min-width: 0;
+  background: var(--desk-background);
+}
+
+#sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  width: max-content;
+  min-width: 100%;
+  box-sizing: border-box;
+  padding: 24px;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  overflow-wrap: break-word;
+  /* A document's own type, in points; the faces are view/render.js's FALLBACK. */
+  font: 11pt/1.17 -apple-system, "SUIT", "Inter", "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif; /* theme: content */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 792pt;
+}
+
+.page-header,
+.page-footer {
+  display: flex;
+  flex-direction: column;
+  color: color-mix(in srgb, var(--desk-paper-text) 80%, var(--desk-paper));
+}
+
+.page-footer { justify-content: flex-end; }
+
+.page-body {
+  flex: 1 0 auto;
+}
+
+.page-notes {
+  margin-top: 12pt;
+  padding-top: 6pt;
+  border-top: 0.75pt solid color-mix(in srgb, var(--desk-paper-text) 45%, var(--desk-paper));
+  /* A document's notes, 9pt under its 11pt body: the document's own type, as a share of it. */
+  font-size: 0.82em;
+}
+
+.note {
+  display: flex;
+  gap: 4pt;
+}
+
+.note-label {
+  min-width: 12pt;
+}
+
+.para {
+  margin: 0;
+  min-height: 1em;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
+/* Text-only documents carry no formatting: their headings still read as headings. */
+.text-only .para {
+  margin-bottom: 6pt;
+}
+
+.text-only [role="heading"] {
+  margin: 12pt 0 6pt;
+  font-size: 1.35em;
+  font-weight: 700;
+}
+
+.text-only [role="heading"][aria-level="1"] {
+  font-size: 1.6em;
+}
+
+.marker {
+  display: inline-block;
+  text-indent: 0;
+}
+
+.link {
+  color: #1a56c4; /* theme: content: a document's hyperlink blue, on its page */
+  text-decoration: underline;
+}
+
+.noteref {
+  padding: 0 1px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.7em;
+  vertical-align: super;
+}
+
+.commented {
+  background-color: var(--docs-comment);
+}
+
+.comment-point::after {
+  content: "\25B4";
+  color: var(--desk-warning);
+}
+
+.is-selected {
+  background-color: var(--docs-comment-on);
+  outline: 1px solid var(--desk-warning);
+}
+
+mark.find-hit {
+  background: var(--docs-hit);
+  color: inherit;
+}
+
+mark.is-current {
+  background: var(--docs-hit-current);
+}
+
+.page img {
+  max-width: 100%;
+  height: auto;
+  vertical-align: bottom;
+}
+
+.image-missing {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  max-width: 100%;
+  min-height: 2em;
+  padding: 4pt;
+  border: 1px dashed color-mix(in srgb, var(--desk-paper-text) 45%, var(--desk-paper));
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.table-wrap {
+  overflow-x: auto;
+  margin: 4pt 0;
+}
+
+.table {
+  border-collapse: collapse;
+}
+
+.table td {
+  padding: 2pt 5pt;
+  vertical-align: top;
+}
+
+.table.bordered td {
+  border: 0.75pt solid #000; /* theme: content: a bordered table's own rules */
+}
+
+#opening { flex: none; padding: var(--desk-space-2) var(--desk-space-3); }
+
+#details {
+  overflow: auto;
+  flex: 1;
+  padding: var(--desk-space-4) var(--desk-space-3);
+}
+
+#details-reason {
+  margin: 0 0 var(--desk-space-3);
+  font-weight: 600;
+}
+
+#details-preview {
+  display: block;
+  max-width: min(100%, 720px);
+  max-height: 60vh;
+  margin-bottom: 12px;
+  border: 1px solid var(--desk-border);
+}
+
+#details-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+}
+
+#details-facts dt {
+  color: var(--desk-text-muted);
+}
+
+#details-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.selectable {
+  user-select: all;
+  overflow-wrap: anywhere;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* A pressed or open tool: the hover surface, as a chosen row's (selection is a surface). */
+.desk-btn[aria-pressed="true"],
+.desk-btn[aria-expanded="true"] {
+  background: var(--desk-hover);
+}

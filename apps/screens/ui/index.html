@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header" data-label="title">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" id="title"></h1>
+        <p class="desk-header-desc state" id="state" aria-live="polite"></p>
+      </div>
+      <div class="desk-header-actions">
+        <button class="desk-btn desk-btn-quiet" id="view-only" type="button" aria-pressed="false" hidden data-t="bar.viewOnly"></button>
+        <button class="desk-btn desk-btn-quiet" id="fit" type="button" aria-pressed="true" hidden data-t="bar.fit"></button>
+        <button class="desk-btn" id="disconnect" type="button" hidden data-t="bar.disconnect"></button>
+      </div>
+    </header>
+
+    <main class="home" id="home">
+      <section class="list" aria-labelledby="computers-title">
+        <h2 id="computers-title" data-t="computers.title"></h2>
+        <ul class="desk-list computers" id="computers"></ul>
+        <p class="desk-empty" id="empty" data-t="computers.empty"></p>
+      </section>
+      <form class="desk-card add" id="add" autocomplete="off">
+        <h2 data-t="add.title"></h2>
+        <label class="desk-form-field">
+          <span data-t="add.address"></span>
+          <input class="desk-field" name="host" data-example="add.addressExample" required />
+        </label>
+        <p class="desk-field-error" id="host-error" role="alert"></p>
+        <div class="desk-form-row">
+          <label class="desk-form-field">
+            <span data-t="add.name"></span>
+            <input class="desk-field" name="name" data-example="add.nameExample" />
+          </label>
+          <label class="desk-form-field">
+            <span data-t="add.port"></span>
+            <input class="desk-field" name="port" inputmode="numeric" placeholder="5900" />
+          </label>
+        </div>
+        <p class="desk-field-error" id="port-error" role="alert"></p>
+        <label class="desk-form-field">
+          <span data-t="add.username"></span>
+          <input class="desk-field" name="username" data-example="add.usernameExample" />
+        </label>
+        <div class="desk-form-actions">
+          <button class="desk-btn desk-btn-primary" type="submit" data-t="add.connect"></button>
+        </div>
+        <p class="desk-muted hint" data-t="add.hint"></p>
+      </form>
+    </main>
+
+    <div class="screen" id="screen" hidden></div>
+
+    <div class="desk-status-line" id="status" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

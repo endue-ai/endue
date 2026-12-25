@@ -1,0 +1,94 @@
+# A made-up person's memory in English, and what they say later in other words (see ko.tsv).
+fact	allergy	Allergic to peanuts
+fact	spicy	Can't handle very hot food
+fact	coffee-time	No coffee after 2 pm
+fact	lactose	Lactose intolerant, takes oat milk
+fact	running	Runs on weekends, no more than 5 km because of a bad knee
+fact	back	Has a slipped disc and shouldn't sit for long
+fact	wife	His wife is Laura, her birthday is 14 September
+fact	daughter	Their daughter Emma is in second grade
+fact	mother	His mother lives in Leeds and loves flowers
+fact	dog	The dog is a poodle called Biscuit
+fact	vegetarian-friend	His friend Marcus is a vegetarian
+fact	son	Nursery closes at half past four
+fact	seat	Always takes an aisle seat on planes
+fact	lodging	Prefers Airbnb to hotels
+fact	passport	Passport expires in June 2028
+fact	recycling	The bins go out on Tuesday night
+fact	report	Wants a one-page summary before any tables
+fact	remote-day	Works from home on Fridays
+fact	short-meetings	Keeps meetings under 30 minutes
+fact	keynote	Makes presentations in Keynote
+fact	signature	Signs emails "Best, Theo"
+fact	legal	Contracts go to Priya in legal first
+fact	pnpm	Prefers pnpm over npm
+fact	indent	Two spaces for indentation
+fact	vitest	Tests run with vitest
+fact	deploy-day	Deploys only on Thursday afternoons
+fact	postgres	The database is Postgres
+fact	screenshots	Screenshots go to Pictures, not the desktop
+fact	dark	Likes the screen dark at all times
+fact	large-text	Likes large type
+fact	quiet-meetings	Turn notifications off during meetings
+fact	browser	Uses Arc, not Chrome
+fact	focus-music	Wants jazz without lyrics when concentrating
+fact	passwords	Passwords are kept in 1Password
+fact	battery	Charges the laptop only to 80%
+fact	night-quiet	No sounds after 11 pm
+fact	brief	Short answers, conclusion first
+fact	baseball	Supports Leeds United
+fact	guitar	Learning the guitar, knows G, C and D
+fact	company-card	The company card is for meals only
+fact	groceries	Orders food from Ocado
+fact	shoe-size	Shoe size is 9
+fact	clothes	Buys only black, white and grey clothes
+fact	english-class	Spanish class on Wednesdays at 7 pm
+fact	dentist	Dentist every six months, next in February
+fact	camping	The tent and stove are in the basement
+line	add a dependency	pnpm
+line	find me somewhere to eat	allergy spicy
+line	order me a latte	lactose coffee-time
+line	it's four o'clock and I need some caffeine	coffee-time
+line	plan a workout for me	running back
+line	which chair should I buy?	back
+line	what do I give my wife?	wife
+line	what would my mum like?	mother
+line	what class is our girl in?	daughter
+line	Marcus is coming for dinner, is steak alright?	vegetarian-friend
+line	when do I pick up the little one?	son
+line	book me a flight to Rome	seat
+line	where should we stay in Lisbon?	lodging
+line	are my travel documents fine for next year?	passport
+line	is it time to take the rubbish out?	recycling
+line	make some slides	keynote
+line	write back to the client	signature
+line	who looks at an NDA?	legal
+line	can we ship today?	deploy-day
+line	how wide should a tab be?	indent
+line	write me a query	postgres
+line	where did my screen capture go?	screenshots
+line	it's too bright	dark
+line	I can hardly read this	large-text
+line	I'm about to join a call	quiet-meetings
+line	open this link	browser
+line	play something while I work	focus-music
+line	where's my login?	passwords
+line	can I leave it plugged in?	battery
+line	it's midnight, is an alarm alright?	night-quiet
+line	you talk too much	brief
+line	who won last night?	baseball
+line	can I pay for this with the firm's money?	company-card
+line	we're out of milk and eggs	groceries lactose
+line	find me new trainers	shoe-size running
+line	recommend a winter coat	clothes
+line	can I meet someone on Wednesday evening?	english-class
+line	my tooth hurts, when is my appointment?	dentist
+line	set up a new repo	pnpm indent vitest
+line	점심 먹을 식당 골라 줘	allergy spicy
+line	비행기 표 예매해 줘	seat
+line	오늘 배포해도 돼?	deploy-day
+none	how many ounces are in a pound?
+none	what is the tallest mountain?
+none	press enter
+none	scroll down a bit
+none	what's seven times thirteen?

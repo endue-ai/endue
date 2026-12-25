@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "the desk is told to ring the Save button for four seconds",
+  "instance": {
+    "event": "computer.point",
+    "data": {
+      "frame": { "x": 812.5, "y": 64.5, "width": 72.0, "height": 28.0 },
+      "caption": "Save is here",
+      "seconds": 4
+    }
+  }
+}

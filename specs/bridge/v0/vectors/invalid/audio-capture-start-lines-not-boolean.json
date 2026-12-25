@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "transcribe.lines is a boolean",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": {
+      "transcribe": {
+        "lang": "en",
+        "lines": "yes"
+      },
+      "scope": {
+        "permission": "audio:capture"
+      }
+    }
+  }
+}

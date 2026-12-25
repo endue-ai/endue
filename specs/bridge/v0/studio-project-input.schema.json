@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-project-input.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectChange": {
+      "type": "object",
+      "properties": {
+        "updated": {
+          "type": "boolean"
+        }
+      },
+      "required": ["updated"],
+      "additionalProperties": false
+    },
+    "StudioProjectAssignee": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/StudioProjectAssigneeKind"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "required": ["kind", "id"],
+      "additionalProperties": false
+    },
+    "StudioProjectRoomMember": {
+      "type": "object",
+      "properties": {
+        "space_agent_id": {
+          "type": "string"
+        },
+        "role_label": {
+          "type": "string"
+        }
+      },
+      "required": ["space_agent_id"],
+      "additionalProperties": false
+    },
+    "StudioProjectNewRoom": {
+      "type": "object",
+      "properties": {
+        "create": {
+          "type": "boolean"
+        },
+        "members": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioProjectRoomMember"
+          }
+        },
+        "visibility": {
+          "type": "string"
+        }
+      },
+      "required": ["create", "members"],
+      "additionalProperties": false
+    },
+    "StudioProjectCreateProject": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "starts_on": {
+          "type": "string"
+        },
+        "ends_on": {
+          "type": "string"
+        },
+        "room": {
+          "$ref": "#/$defs/StudioProjectNewRoom"
+        },
+        "default_room_id": {
+          "type": "string"
+        },
+        "default_team_id": {
+          "type": "string"
+        }
+      },
+      "required": ["name", "code"],
+      "additionalProperties": false
+    },
+    "StudioProjectEditProject": {
+      "type": "object",
+      "properties": {
+        "expected_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "clearDescription": {
+          "type": "boolean"
+        },
+        "starts_on": {
+          "type": "string"
+        },
+        "clearStart": {
+          "type": "boolean"
+        },
+        "ends_on": {
+          "type": "string"
+        },
+        "clearEnd": {
+          "type": "boolean"
+        },
+        "default_room_id": {
+          "type": "string"
+        },
+        "clearRoom": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        }
+      },
+      "required": ["expected_revision"],
+      "additionalProperties": false
+    },
+    "StudioProjectCreateTicket": {
+      "type": "object",
+      "properties": {
+        "client_request_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "room_id": {
+          "type": "string"
+        },
+        "assignee": {
+          "$ref": "#/$defs/StudioProjectAssignee"
+        },
+        "start": {
+          "type": "boolean"
+        },
+        "follows": {
+          "type": "string"
+        },
+        "workflow": {
+          "type": "boolean"
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parent": {
+          "type": "string"
+        }
+      },
+      "required": ["client_request_id", "title"],
+      "additionalProperties": false
+    },
+    "StudioProjectEditPlan": {
+      "type": "object",
+      "properties": {
+        "expected_plan_revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "order": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "deps": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "required": ["expected_plan_revision", "order"],
+      "additionalProperties": false
+    },
+    "StudioProjectTicketState": {
+      "type": "string",
+      "enum": ["open", "closed"]
+    },
+    "StudioProjectTicketKind": {
+      "type": "string",
+      "enum": ["ticket", "child", "thread"]
+    },
+    "StudioProjectFilterKind": {
+      "type": "string",
+      "enum": ["ticket", "project"]
+    },
+    "StudioProjectAssigneeKind": {
+      "type": "string",
+      "enum": ["member", "team", "agent"]
+    }
+  }
+}

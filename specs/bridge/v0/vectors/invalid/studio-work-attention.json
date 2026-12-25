@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "Unknown attention state",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.attention",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "state": "pending"
+    }
+  }
+}

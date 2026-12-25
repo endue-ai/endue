@@ -1,0 +1,67 @@
+{
+  "target": "MarketListResult",
+  "description": "an entry a signed market's key checked, one the desk's release list holds in a group, and one no key checked",
+  "instance": {
+    "entries": [
+      {
+        "market": "https://apps.market.test/index.json",
+        "entry": {
+          "id": "acme.tracker",
+          "kind": "app",
+          "name": "Tracker",
+          "version": "2.1.0",
+          "publisher": "Acme",
+          "license": "Apache-2.0",
+          "url": "https://apps.market.test/tracker-2.1.0.desk-app",
+          "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+          "size": 48211,
+          "permissions": []
+        },
+        "verified": true,
+        "signer": "market",
+        "state": "available",
+        "added": []
+      },
+      {
+        "market": "https://releases.example.test/desk/releases/0.6.0/release.json",
+        "entry": {
+          "id": "endue.terminal",
+          "kind": "app",
+          "name": "Terminal",
+          "version": "1.0.0",
+          "publisher": "endue",
+          "license": "Apache-2.0",
+          "url": "https://releases.example.test/desk/apps/endue.terminal-8b1c6de7b93fdc3ec926fde3a23a30d079c496298346a4fa40f185f6f5ad0526.desk-app",
+          "sha256": "8b1c6de7b93fdc3ec926fde3a23a30d079c496298346a4fa40f185f6f5ad0526",
+          "size": 2376,
+          "permissions": []
+        },
+        "verified": true,
+        "signer": "release",
+        "groups": ["dev-tools"],
+        "state": "available",
+        "added": []
+      },
+      {
+        "market": "https://market.acme.test/index.json",
+        "entry": {
+          "id": "acme.board",
+          "kind": "view",
+          "name": "Board",
+          "version": "1.0.0",
+          "publisher": "Acme",
+          "license": "MIT",
+          "tags": ["dev-tools"],
+          "url": "https://market.acme.test/board.desk-app",
+          "sha256": "fedcba9876543210fedcba9876543210fedcba9876543210fedcba9876543210",
+          "size": 1024,
+          "permissions": []
+        },
+        "verified": false,
+        "state": "available",
+        "added": []
+      }
+    ],
+    "problems": []
+  }
+}

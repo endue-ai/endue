@@ -1,0 +1,41 @@
+/* The event form in the kit's dialog, whose fields scroll between its title and its foot, so Save,
+   Cancel, Delete and a series' choice stay in view at every size. */
+
+/* A day and its time on one line, or the time under the day where a year would be cut. */
+.times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.times > * {
+  flex: 1 1 9em;
+  min-width: 0;
+}
+
+/* Three short answers on one line while they fit, above the buttons. */
+#editor-scope {
+  flex: 1 0 100%;
+  flex-flow: row wrap;
+  gap: 2px 12px;
+}
+
+#editor-scope > legend {
+  margin-bottom: 2px;
+}
+
+/* Closing with changes: the question and its two answers, above the buttons (CT-07). */
+.discard {
+  display: flex;
+  flex: 1 0 100%;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.discard[hidden] {
+  display: none;
+}
+
+.discard > span {
+  flex: 1;
+}

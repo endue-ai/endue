@@ -1,0 +1,104 @@
+/* What she switches on, and her name learned: the card after the microphone question (setup.js) and
+   the dots that count her name's sayings (wake.js). */
+
+/* "Start as suggested" (setup.js, ADR 0809): what is here, a hairline list, and what she switches
+   on, a setting a row with the kit's switch, side by side under her question, one above the other in
+   a narrow window. */
+.setup-card {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--desk-space-8);
+  width: min(600px, calc(100vw - 2 * var(--desk-space-6)));
+  margin-top: var(--desk-space-4);
+  text-align: start;
+}
+
+/* Each column keeps to its own rows: the taller one does not spread the other's apart. */
+.setup-col {
+  align-content: start;
+}
+
+.setup-card .desk-list-row {
+  padding: var(--desk-space-2) 0;
+}
+
+.setup-card .desk-list-title {
+  flex: 1;
+}
+
+/* The settings' rows are the list's: a hairline over each, the first under the header. */
+.setup-card .desk-setting {
+  padding-block: var(--desk-space-2);
+  border-block-start: 1px solid var(--desk-border);
+  font-size: var(--desk-text-sm);
+  cursor: pointer;
+}
+
+.setup-card .setup-none {
+  padding-top: var(--desk-space-2);
+  border-top: 1px solid var(--desk-border);
+}
+
+@media (max-width: 640px) {
+  .setup-card {
+    grid-template-columns: 1fr;
+    gap: var(--desk-space-4);
+  }
+}
+
+/* The stage never grows past the window while the card shows: fit.js rounds the orb's margins to
+   whole pixels, which can leave it up to a pixel taller than its room. */
+#root:has(.setup-card) {
+  max-height: 100vh;
+}
+
+/* A short window (1024x500 the smallest) takes the card and its two choices whole, where the orb can
+   shrink no further: the caption keeps the height of its words, not of two lines; the choices stand
+   nearer the bottom edge, since no frame is up yet; the rows take the kit's row padding (a dense
+   list's, ADR 0809). The default and larger windows keep the card as it was. */
+@media (max-height: 700px) {
+  #root:has(.setup-card) #edge {
+    bottom: var(--desk-space-6);
+  }
+
+  #root:has(.setup-card) #cap {
+    display: grid;
+    align-items: start;
+    height: auto;
+  }
+
+  #root:has(.setup-card) #cap > .wrap {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+
+  .setup-card {
+    margin-top: var(--desk-space-2);
+  }
+
+  .setup-card :is(.desk-list-row, .desk-setting) {
+    padding-block: var(--desk-row-padding-y);
+  }
+}
+
+/* Her name, learned (wake.js, ADR 0810): a dot per saying, filled once she has it. */
+.wake-dots {
+  display: flex;
+  gap: var(--desk-space-3);
+  margin: var(--desk-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--desk-text);
+}
+
+.wake-dots .dot {
+  width: var(--desk-space-3);
+  height: var(--desk-space-3);
+  border-radius: var(--desk-radius-full);
+  border: 1px solid currentColor;
+  transition: background-color var(--desk-motion-base) ease;
+}
+
+.wake-dots .dot[data-done] {
+  background: currentColor;
+}

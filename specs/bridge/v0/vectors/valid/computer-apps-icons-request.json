@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "two apps, one by its bundle id and one by its name, at 16 points",
+  "instance": {
+    "id": 4,
+    "method": "computer.apps.icons",
+    "params": {
+      "apps": ["com.apple.finder", "Google Chrome"],
+      "size": 16,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

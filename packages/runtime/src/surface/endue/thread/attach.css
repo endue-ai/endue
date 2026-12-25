@@ -1,0 +1,8 @@
+/* Files that go with a line to an endue agent (ADR 0740): chips above the field, and how many a
+   sent line carried, on the desk's kit. */
+.thread-attached { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.thread-attached[hidden] { display: none; }
+.thread-attached-chip { display: inline-flex; align-items: center; gap: var(--space-1); max-width: 240px; }
+.thread-attached-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thread-attached-remove { width: 20px; height: 20px; }
+.thread-attached-count { display: inline-flex; align-items: center; gap: var(--space-1); align-self: flex-end; color: var(--desk-text-muted); font-size: var(--text-xs); }

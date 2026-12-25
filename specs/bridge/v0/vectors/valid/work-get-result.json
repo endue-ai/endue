@@ -1,0 +1,36 @@
+{
+  "target": "WorkGetResult",
+  "description": "a conversation in a folder, one folder from before that is gone, and a server still running",
+  "instance": {
+    "folder": {
+      "path": "~/Project/desk",
+      "name": "desk",
+      "access": "edit",
+      "branch": "main"
+    },
+    "recent": [
+      {
+        "path": "~/Project/desk",
+        "name": "desk",
+        "access": "edit",
+        "branch": "main"
+      },
+      {
+        "path": "~/Project/old",
+        "name": "old",
+        "access": "read",
+        "missing": true
+      }
+    ],
+    "confined": true,
+    "runs": [
+      {
+        "runId": "r-4",
+        "command": "pnpm dev",
+        "folder": "~/Project/desk",
+        "turnId": "t12",
+        "startedAt": "2026-12-22T01:00:00Z"
+      }
+    ]
+  }
+}

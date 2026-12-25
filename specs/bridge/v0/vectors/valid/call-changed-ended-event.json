@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "nobody answered",
+  "instance": {
+    "event": "call.changed",
+    "data": {
+      "call": "call-1",
+      "state": "ended",
+      "reason": "unanswered"
+    }
+  }
+}

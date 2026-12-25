@@ -1,0 +1,57 @@
+{
+  "id": "delegate-fix-tests",
+  "lang": "ko",
+  "line": "~/Projects/site 에서 실패하는 테스트 고치는 일은 백그라운드로 맡겨 줘",
+  "answers": {
+    "endue.local-agents.list": {
+      "agents": [
+        {
+          "id": "worker",
+          "name": "Worker",
+          "installed": true
+        }
+      ]
+    },
+    "desk.eris.delegate": {
+      "receipt": "r2",
+      "tasks": 1
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.eris.delegate",
+        "with": {
+          "tasks": [
+            {
+              "source": "local",
+              "changeFiles": true
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.local-agents.list",
+        "args": {}
+      },
+      {
+        "command": "desk.eris.delegate",
+        "args": {
+          "tasks": [
+            {
+              "source": "local",
+              "agent": "worker",
+              "changeFiles": true,
+              "task": "Fix the failing tests in ~/Projects/site."
+            }
+          ]
+        }
+      }
+    ],
+    "say": "백그라운드에서 고치도록 맡겼어요. 끝나면 알려 드릴게요."
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "there is no access write",
+  "instance": {
+    "id": 37,
+    "method": "work.set",
+    "params": {
+      "path": "~/Project/desk",
+      "access": "write",
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a ring stays at most fifteen seconds",
+  "instance": {
+    "id": 23,
+    "method": "computer.point",
+    "params": {
+      "frame": { "x": 0, "y": 0, "width": 10, "height": 10 },
+      "seconds": 16,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

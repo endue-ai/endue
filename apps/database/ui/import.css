@@ -1,0 +1,134 @@
+/* The import wizard and where a drag would land (#550). Every colour, size and radius is a --desk-*
+   token: /_desk/tokens.css declares the defaults and the desk applies the theme in force. */
+
+.import-into {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
+  gap: 6px 12px;
+}
+
+.import-into label,
+.import-fields label,
+#import .import-options label {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+
+.import-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+
+#import h3 {
+  margin: 6px 0 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+
+.import-scroll {
+  max-height: 28vh;
+  overflow: auto;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+}
+
+.import-map,
+.import-preview {
+  /* type: dense */
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--desk-text-xs);
+}
+
+.import-map th,
+.import-map td,
+.import-preview th,
+.import-preview td {
+  padding: 3px 8px;
+  border-bottom: 1px solid var(--desk-border);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.import-map thead th,
+.import-preview thead th {
+  position: sticky;
+  top: 0;
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+  font-weight: 600;
+}
+
+.import-map .example,
+.import-preview td {
+  max-width: 28ch;
+  overflow: hidden;
+  font-family: var(--desk-font-mono);
+  text-overflow: ellipsis;
+}
+
+.import-map select {
+  min-width: 16ch;
+}
+
+.import-preview td.null {
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+
+.import-sql pre {
+  max-height: 16vh;
+  margin-block-start: var(--desk-space-1);
+}
+
+/* The COPY part on PostgreSQL (PG-60): into the table or a new one, how the file reads, what an
+   error does, the new table's columns, the server's check and the progress. */
+.import-copy {
+  display: grid;
+  gap: 6px;
+}
+
+.import-target,
+.import-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.import-target label:last-child {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.import-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin-top: 6px;
+}
+
+.import-read summary {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  cursor: pointer;
+}
+
+.import-map td.new-column {
+  display: flex;
+  gap: 6px;
+}
+
+.import-map td.new-column input {
+  min-width: 12ch;
+}
+
+.import-copy[hidden],
+.import-checks[hidden],
+.import-scroll[hidden] {
+  display: none;
+}

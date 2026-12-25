@@ -1,0 +1,55 @@
+{
+  "promised.row": "Zusage {n}",
+  "promised.meeting": "Termin {when}",
+  "promised.due": "{what} · {by}",
+  "promised.drafting": "Ich schreibe den Entwurf im Hintergrund",
+  "promised.drafted": "Entwurf fertig · vor dem Senden prüfen",
+  "promised.blanks": "Entwurf fertig · offen: {things}",
+  "promised.noAddress": "Entwurf fertig · Empfänger unbekannt",
+  "promised.inviting": "Ich erstelle die Einladung",
+  "promised.invited": "Einladung fertig",
+  "promised.failed": "Ich konnte den Entwurf nicht schreiben",
+  "promised.todo": "Ich frage nach dem Gespräch bei den Aufgaben danach",
+  "promised.over": "Das Gespräch ist beendet",
+  "promised.ask": {
+    "one": "**Was du im Gespräch zugesagt hast, habe ich schon erledigt.** Senden?",
+    "other": "**Die {count} Dinge, die du im Gespräch zugesagt hast, habe ich schon erledigt.** Senden?"
+  },
+  "promised.askSaid": {
+    "one": "Was du im Gespräch zugesagt hast, habe ich schon erledigt. Senden?",
+    "other": "Die {count} Dinge, die du im Gespräch zugesagt hast, habe ich schon erledigt. Senden?"
+  },
+  "promised.look": "Erst ansehen",
+  "promised.sendOne": "Senden",
+  "promised.sendBoth": "Beide senden",
+  "promised.sendAll": "Alle senden",
+  "promised.invite": "Einladung · {when}",
+  "promised.people": {
+    "one": "{name} und {count} weitere Person",
+    "other": "{name} und {count} weitere"
+  },
+  "promised.nobody": "Keine Adresse",
+  "promised.sending": "Wird gesendet",
+  "promised.stop": "Anhalten",
+  "promised.soon": {
+    "one": "Ich sende in {count} Sekunde.",
+    "other": "Ich sende in {count} Sekunden."
+  },
+  "promised.pause": "Ich sende in {seconds} Sekunden, was du zugesagt hast. Sag „warte“, um es anzuhalten.",
+  "promised.held": "Angehalten. Es wurde nichts gesendet.",
+  "promised.again": "Soll ich senden, wenn du es angesehen hast?",
+  "promised.dont": "Nicht senden",
+  "promised.kept": "Die Entwürfe bleiben, wie sie sind.",
+  "promised.opened": "Die Entwürfe sind offen.",
+  "promised.sent": "Gesendet: {things}.",
+  "promised.notSent": "Nicht gesendet: {things}. Der Entwurf ist noch da.",
+  "promised.notInCalendar": "Der Termin steht noch nicht in deinem Kalender.",
+  "promised.drafts": "**Was du im Gespräch zugesagt hast, liegt als Entwurf bereit.** Sag mir, an wen es geht.",
+  "promised.draftsSaid": "Was du im Gespräch zugesagt hast, liegt als Entwurf bereit. Sag mir, an wen es geht.",
+  "promised.files": "Um vorzubereiten, was du im Gespräch zusagst, liest Eris passende frühere Angebote und Dokumente von dir.",
+  "promised.columns": "Position|Menge|Einzelpreis|Betrag",
+  "promised.with": "Mit: {names}",
+  "promised.inviteSubject": "{title} · {when}",
+  "promised.inviteBody": "Guten Tag,\n\n{title}\n{when}\n\ndie Einladung liegt bei. Bis dann.\n\n{from}",
+  "promised.inviteName": "die Einladung zum Termin"
+}

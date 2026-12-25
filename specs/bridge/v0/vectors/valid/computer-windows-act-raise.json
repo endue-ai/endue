@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a Mac window brought to the front, its app with it, from a card on the desk",
+  "instance": {
+    "id": 7,
+    "method": "computer.windows.act",
+    "params": {
+      "window": 4120,
+      "act": "raise",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

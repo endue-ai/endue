@@ -1,0 +1,55 @@
+{
+  "id": "desk.item",
+  "name": "Item",
+  "version": "0.1.0",
+  "kind": "view",
+  "description": "One item in endue: what the palette's Open in endue shows.",
+  "permissions": [
+    {
+      "permission": "data:read"
+    }
+  ],
+  "view": {
+    "id": "desk.item",
+    "title": "Item",
+    "description": "One item from a connected source.",
+    "params": {
+      "connector": {
+        "kind": "string",
+        "title": "Connector"
+      },
+      "instance": {
+        "kind": "string",
+        "title": "Instance"
+      },
+      "id": {
+        "kind": "string",
+        "title": "Item"
+      }
+    },
+    "type": "detail",
+    "source": {
+      "items": {
+        "where": [
+          {
+            "field": "source.connector",
+            "op": "eq",
+            "value": "{params.connector}"
+          },
+          {
+            "field": "source.instance",
+            "op": "eq",
+            "value": "{params.instance}"
+          },
+          {
+            "field": "id",
+            "op": "eq",
+            "value": "{params.id}"
+          }
+        ],
+        "limit": 1
+      }
+    },
+    "empty": "This item is not in endue any more."
+  }
+}

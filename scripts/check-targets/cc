@@ -1,0 +1,10 @@
+#!/bin/sh
+# Stands for a C compiler (check-targets.mjs): makes the object its arguments name, empty.
+out=
+before=
+for arg in "$@"; do
+  case "$before" in -o) out=$arg ;; esac
+  case "$arg" in [-/]Fo?*) out=${arg#?Fo} ;; esac
+  before=$arg
+done
+[ -z "$out" ] || : > "$out"

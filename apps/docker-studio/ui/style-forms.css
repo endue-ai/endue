@@ -1,0 +1,87 @@
+/* The dialogs' forms: fields, rows to add and remove, checks, and the command line they make.
+   Theme tokens only. */
+
+.run-form {
+  max-width: none;
+}
+
+.form-grid {
+  --desk-form-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--desk-space-3) var(--desk-space-4);
+}
+
+.span2 {
+  grid-column: 1 / -1;
+}
+
+.desk-field.mono {
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-sm);
+}
+
+.rows-set {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rows-set legend {
+  margin-bottom: var(--desk-space-2);
+  padding: 0;
+}
+
+.rows-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+.rows-item {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.rows-item > :is(.desk-field, .desk-combo) {
+  flex: 1;
+  min-width: 0;
+}
+
+.rows-item > .desk-choice {
+  flex: none;
+}
+
+.rows-item select.desk-field {
+  flex: none;
+  width: 90px;
+}
+
+.rows-arrow {
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+}
+
+.rows-empty {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.rows-set > .desk-btn.link {
+  align-self: flex-start;
+}
+
+.checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-4);
+}
+
+/* What a pull takes, read whole. */
+.pull-ref {
+  overflow-wrap: anywhere;
+}
+

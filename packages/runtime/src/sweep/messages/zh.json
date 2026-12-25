@@ -1,0 +1,25 @@
+{
+  "sweep.commandMode": "框选：选择 Cmd+拖动的作用",
+  "sweep.commandSelection": "框选：已选的窗口",
+  "sweep.commandSelect": "框选：选择窗口",
+  "sweep.commandClear": "框选：取消选择",
+  "sweep.commandSnapshot": "框选：把快照交给 Eris",
+  "sweep.bar": "框选",
+  "sweep.modes": "框选方式",
+  "sweep.pan": "平移",
+  "sweep.arrange": "排列",
+  "sweep.ask": "问 Eris",
+  "sweep.select": "选择",
+  "sweep.selected": "已选 {count} 个",
+  "sweep.putAway": "收进抽屉",
+  "sweep.close": "关闭",
+  "sweep.clear": "取消选择",
+  "sweep.snapshot": "快照",
+  "sweep.nothingThere": "此区域内没有可排列的窗口。",
+  "sweep.windows": {
+    "other": "{count} 个窗口"
+  },
+  "sweep.snapshotOf": {
+    "other": "快照 · {count} 个窗口"
+  }
+}

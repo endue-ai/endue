@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "their Eris is not running",
+  "instance": {
+    "event": "friends.answered",
+    "data": {
+      "task": "q8Yp0sXkQ1eN",
+      "problem": "offline"
+    }
+  }
+}

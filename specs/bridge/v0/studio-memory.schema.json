@@ -1,0 +1,346 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-memory.schema.json",
+  "title": "endue bridge v0: an endue AI agent's memory in its window's Studio",
+  "description": "What the window's Studio inspector reads and changes of an agent's memory, as endue.ai's Memory panel does (ADR 0743): a page of memories with their words (studio.memories.list), one added by hand for the agent (studio.memories.create), its words, pin or archive changed (studio.memories.update), one deleted (studio.memories.remove), and a promise moved on (studio.memories.transition). Only the shell reads a memory's words or changes one, as the person's own act in the window.",
+  "$defs": {
+    "StudioMemoryCategory": {
+      "description": "A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic).",
+      "type": "string",
+      "enum": ["semantic", "procedural", "prospective", "episodic"]
+    },
+    "StudioCommitmentStatus": {
+      "description": "Where a promise stands; done, cancelled and failed are its ends.",
+      "type": "string",
+      "enum": ["open", "waiting", "done", "cancelled", "failed"]
+    },
+    "StudioMemoryScope": {
+      "description": "Whose memory it is: the agent's own, or about one person, space, project or topic.",
+      "type": "string",
+      "enum": ["agent", "user", "space", "project", "topic"]
+    },
+    "StudioMemorySource": {
+      "description": "How a memory was made: by the agent's tool, by hand, drawn from a conversation, or imported.",
+      "type": "string",
+      "enum": ["tool", "manual", "extraction", "import"]
+    },
+    "StudioMemoryId": {
+      "description": "A memory's id on endue AI (mem_ followed by a ULID today).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "StudioMemoryText": {
+      "description": "A memory's words, as the person writes them.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 4000,
+      "pattern": "\\S"
+    },
+    "StudioMemoryItem": {
+      "description": "One memory as the inspector shows it: its kind, its words, a fact's or a rule's key, whose it is, a promise's status, whether it is pinned or archived, how it was made and when.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/StudioMemoryId"
+        },
+        "category": {
+          "$ref": "#/$defs/StudioMemoryCategory"
+        },
+        "text": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/StudioMemoryScope"
+        },
+        "status": {
+          "$ref": "#/$defs/StudioCommitmentStatus"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "source": {
+          "$ref": "#/$defs/StudioMemorySource"
+        },
+        "createdAt": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "category", "text", "scope", "pinned", "archived"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.memories.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMemoriesListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesListParams": {
+      "description": "Parameters of studio.memories.list: one page of the agent's memories, the newest first, matching query when given. page starts at 1; limit is 50 unless given.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesListResult": {
+      "description": "Result of studio.memories.list: one page, how many match in all, and whether a page follows.",
+      "type": "object",
+      "properties": {
+        "memories": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioMemoryItem"
+          }
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hasMore": {
+          "type": "boolean"
+        }
+      },
+      "required": ["memories", "total", "hasMore"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.memories.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMemoriesCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesCreateParams": {
+      "description": "Parameters of studio.memories.create: a memory the agent keeps for itself, its kind and words; a fact or a rule has a key (1 to 200 characters), under which a later one replaces it.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "category": {
+          "$ref": "#/$defs/StudioMemoryCategory"
+        },
+        "text": {
+          "$ref": "#/$defs/StudioMemoryText"
+        },
+        "key": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "category", "text", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesCreateResult": {
+      "description": "Result of studio.memories.create: the new memory.",
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/StudioMemoryItem"
+        }
+      },
+      "required": ["memory"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.memories.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMemoriesUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesUpdateParams": {
+      "description": "Parameters of studio.memories.update: exactly one of new words, a pin, or put away (true) or brought back (false).",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "memoryId": {
+          "$ref": "#/$defs/StudioMemoryId"
+        },
+        "text": {
+          "$ref": "#/$defs/StudioMemoryText"
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "archived": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "memoryId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesUpdateResult": {
+      "description": "Result of studio.memories.update: the memory as it now stands.",
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/StudioMemoryItem"
+        }
+      },
+      "required": ["memory"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.memories.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMemoryParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMemoryParams": {
+      "description": "Parameters of studio.memories.remove: the memory to delete, with its history.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "memoryId": {
+          "$ref": "#/$defs/StudioMemoryId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "memoryId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesRemoveResult": {
+      "description": "Result of studio.memories.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["removed"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesTransitionRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.memories.transition"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMemoriesTransitionParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesTransitionParams": {
+      "description": "Parameters of studio.memories.transition: where a promise now stands; one that ended moves no more.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "memoryId": {
+          "$ref": "#/$defs/StudioMemoryId"
+        },
+        "status": {
+          "$ref": "#/$defs/StudioCommitmentStatus"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "memoryId", "status", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMemoriesTransitionResult": {
+      "description": "Result of studio.memories.transition: the promise as it now stands.",
+      "type": "object",
+      "properties": {
+        "memory": {
+          "$ref": "#/$defs/StudioMemoryItem"
+        }
+      },
+      "required": ["memory"],
+      "additionalProperties": false
+    }
+  }
+}

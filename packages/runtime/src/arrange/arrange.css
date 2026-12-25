@@ -1,0 +1,25 @@
+/* Arranging windows (ADR 0116): the actions the right rail's Arrange button shows (ADR 0220). */
+
+/* The actions open beside their button, their bottom level with its bottom: the button is the
+   rail's last, and a list hung from its top would run down over the canvas map. Narrower than the
+   rail's other popovers: four short rows. */
+.rail-popover.is-arrange {
+  width: 240px;
+  transform: translateY(-100%);
+}
+.arrange-item {
+  gap: var(--space-2);
+}
+.arrange-item svg { flex: none; }
+.arrange-item .pop-text { flex: 1; text-align: left; }
+.arrange-item[aria-disabled="true"] {
+  color: var(--desk-text-muted);
+  cursor: default;
+  opacity: 0.5;
+}
+.arrange-item[aria-disabled="true"]:hover { background: transparent; }
+.pop-divider {
+  height: 1px;
+  margin: 2px var(--space-2);
+  background: var(--desk-border);
+}

@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "an app's files changed on disk",
+  "instance": {
+    "event": "app.changed",
+    "data": {
+      "app": "example.hello-ui",
+      "change": "updated",
+      "revision": 3
+    }
+  }
+}

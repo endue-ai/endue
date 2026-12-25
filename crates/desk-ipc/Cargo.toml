@@ -1,0 +1,31 @@
+[package]
+name = "desk-ipc"
+description = "The desk socket: the desk CLI and scripts reach a running desk as the caller cli over a same-user local socket."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-bridge.workspace = true
+desk-core.workspace = true
+desk-env.workspace = true
+dirs = "7"
+serde_json.workspace = true
+
+[dev-dependencies]
+# The microphone's tests use desk-sys's fake input (ADR 0245).
+desk-sys = { workspace = true, features = ["audio"] }
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

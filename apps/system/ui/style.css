@@ -1,0 +1,82 @@
+/* endue.system: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css)
+   over the base sheet (/_desk/base.css), so the theme in force restyles the page. */
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  overflow: hidden;
+}
+
+/* The header has the sections' inset. */
+.desk-header {
+  padding: var(--desk-space-3) var(--desk-space-3) 0;
+}
+
+/* It scrolls, so what the status line says at the foot stays in sight. */
+main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--desk-space-4);
+  min-height: 0;
+  padding: var(--desk-space-3);
+  overflow: auto;
+}
+main > * {
+  flex: none;
+}
+
+/* A section's title: UI text at 600, in the text colour. */
+h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.desk-tabs {
+  width: fit-content;
+}
+
+.line.wrap {
+  flex-wrap: wrap;
+  margin-block: var(--desk-space-2);
+}
+
+/* What the computer is doing is a value; a hint beside a control is secondary. */
+.state {
+  margin: 0 0 var(--desk-space-2);
+}
+
+.hint {
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.devices {
+  margin: 0 0 var(--desk-space-2);
+  padding-left: var(--desk-space-4);
+}
+
+/* Restart, shut down and log out: apart from the everyday acts. */
+.ends {
+  border-top: 1px solid var(--desk-border);
+  padding-top: var(--desk-space-3);
+}
+
+.ends .hint {
+  margin-bottom: var(--desk-space-2);
+}
+
+/* A slider or a list takes what its line has left. */
+.line > :is(input[type="range"], select) {
+  flex: 1 1 auto;
+  min-width: 0;
+}

@@ -1,0 +1,14 @@
+{
+  "id": "endue.dock",
+  "name": "Dock",
+  "version": "0.1.0",
+  "kind": "ui",
+  "provides": ["role:dock"],
+  "entry": "ui/index.html",
+  "description": "The bottom dock: the apps that open on the desk, to open, bring forward and put away.",
+  "permissions": [
+    { "permission": "app:manage" },
+    { "permission": "cmd:invoke", "ids": ["desk.windows.list", "desk.apps.open"] }
+  ],
+  "surfaces": [{ "id": "main", "title": "Dock", "placement": "bottom" }]
+}

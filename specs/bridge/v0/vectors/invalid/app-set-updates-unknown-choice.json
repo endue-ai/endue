@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.set_updates takes automatic, ask or pinned only",
+  "instance": {
+    "id": 162,
+    "method": "app.set_updates",
+    "params": {
+      "app": "market.week-ahead",
+      "updates": "never",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

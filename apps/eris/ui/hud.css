@@ -1,0 +1,381 @@
+/* Eris's island over other apps (ADR 0604, ADR 0832, ADR 0846): a black panel hung from the top
+   of the display, in the strip of the menu bar, as black as a display's notch so that it reads as
+   one with it. At rest it is the simplest thing: she herself on the left and a dot for each agent
+   at work and for the questions that wait on the right, with the middle left empty for the notch.
+   Under the pointer, and for the whole of her turn, it comes down under the strip with the rest.
+   The page fills its whole window with the island's black, so nothing but the island ever shows;
+   the shell rounds the window's lower corners where it can. Type, sizes and durations are the
+   desk's tokens; her gold is the theme's when the desk hands it over, else the chart's third.
+   What her turn shows under the strip: hud-turn.css; what goes on, the field and Listening:
+   hud-rest.css. */
+html,
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #000; /* theme: content — the black of a display's notch, which no theme changes */
+}
+
+#hud {
+  --hud-gold: var(--desk-eris, var(--desk-chart-3));
+  --hud-gold-deep: var(--desk-eris-gold-deep, var(--desk-chart-3));
+  --hud-strip: var(--desk-control-sm);
+  --hud-notch: 0px;
+  --hud-wide: 100vw;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  box-sizing: border-box;
+  width: var(--hud-wide);
+  translate: -50% 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  user-select: none;
+}
+
+#hud [hidden],
+#hud[hidden] {
+  display: none;
+}
+
+/* The strip: her wing and the agents' wing, each kept clear of the notch between them. As the
+   island grows and shrinks they move with its edge, which the shell moves by the same easing in the
+   same time (`eris_hud/shape.rs`). */
+#hud-wing {
+  position: relative;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: var(--hud-wide);
+  height: var(--hud-strip);
+  padding: 0 var(--desk-space-3);
+  translate: -50% 0;
+  transition: width var(--desk-motion-slow) var(--desk-easing);
+}
+
+/* Wider, the edge goes a little past and back, as the shell's spring takes the window's
+   (`eris_hud/shape.rs`: stiffness 420 and damping 32 in 400 ms, scaled to the theme's time);
+   narrower, it eases in as it always did. */
+#hud[data-grow] #hud-wing {
+  transition-timing-function: linear(
+    0,
+    0.027 3%,
+    0.093 6%,
+    0.217 10%,
+    0.357 14%,
+    0.494 18%,
+    0.647 23%,
+    0.771 28%,
+    0.88 34%,
+    0.95 40%,
+    0.995 47%,
+    1.016 55%,
+    1.019 64%,
+    1.014 74%,
+    1.006 86%,
+    1
+  );
+}
+
+#hud-open,
+#hud-side {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
+  max-width: calc((100% - var(--hud-notch)) / 2);
+}
+
+/* She is the kit's button without its surface: a press on her opens the desk. */
+#hud-open {
+  justify-content: flex-start;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+
+#hud-orb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--desk-control-xs);
+  height: var(--desk-control-xs);
+}
+
+/* Eris at the size of a control, as the desk's talk line draws her (`eris/orb.ts`, bottom.css):
+   the dots of her outer shell, the mesh of her middle one and its gold face over her core's glow. */
+.talk-orb {
+  width: var(--desk-space-6);
+  height: var(--desk-space-6);
+  fill: none;
+  stroke: var(--hud-gold);
+  stroke-linecap: round;
+  border-radius: var(--desk-radius-full);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--hud-gold) 30%, transparent),
+    transparent 64%
+  );
+  transition: scale var(--desk-motion-base) var(--desk-easing);
+}
+
+.talk-orb-dots {
+  stroke-width: 1.1;
+}
+
+.talk-orb-far {
+  stroke-width: 0.8;
+  opacity: 0.45;
+}
+
+.talk-orb-links {
+  stroke-width: 0.3;
+  opacity: 0.8;
+}
+
+.talk-orb-face {
+  fill: var(--hud-gold-deep);
+  stroke: none;
+}
+
+/* She turns while something goes on, and is larger while she listens. */
+.talk-orb g {
+  transform-origin: center;
+  animation: hud-turn calc(var(--desk-motion-slow) * 225) linear infinite paused;
+}
+
+#hud:not([data-ring="rest"]) .talk-orb g,
+#hud[data-open] .talk-orb g {
+  animation-play-state: running;
+}
+
+#hud[data-ring="thinking"] .talk-orb g,
+#hud[data-ring="working"] .talk-orb g {
+  animation-duration: calc(var(--desk-motion-slow) * 30);
+}
+
+#hud[data-ring="listening"] .talk-orb,
+#hud[data-ring="speaking"] .talk-orb {
+  scale: 1.2;
+}
+
+#hud-name {
+  color: var(--hud-gold);
+}
+
+/* Her name, how she stands and the close button come in a moment after the edge has started to
+   move. */
+#hud-name,
+#hud-state,
+#hud-close {
+  animation: hud-fade var(--desk-motion-base) var(--desk-easing) backwards;
+  animation-delay: calc(var(--desk-motion-fast) * 0.4);
+}
+
+#hud-state,
+#hud-agents {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud[data-ring="asking"] #hud-state,
+#hud[data-ring="due"] #hud-state,
+#hud-answers {
+  color: var(--desk-warning-text);
+  font-size: var(--desk-text-xs);
+  white-space: nowrap;
+}
+
+#hud[data-ring="problem"] #hud-state {
+  color: var(--desk-danger-text);
+}
+
+#hud-side {
+  justify-content: flex-end;
+}
+
+/* A dot for each agent at work, and a larger one while a question waits. */
+#hud-dots {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-dots i {
+  width: calc(var(--desk-space-1) * 1.5);
+  height: calc(var(--desk-space-1) * 1.5);
+  background: var(--desk-star);
+  border-radius: var(--desk-radius-full);
+}
+
+#hud-dots i.ask {
+  width: var(--desk-space-2);
+  height: var(--desk-space-2);
+  background: var(--desk-warning);
+  animation: hud-breathe calc(var(--desk-motion-slow) * 3) ease-in-out infinite alternate;
+}
+
+#hud-close {
+  flex: none;
+  min-height: 0;
+  padding: var(--desk-space-1);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--desk-text-muted);
+}
+
+#hud-close:hover {
+  color: var(--desk-text);
+}
+
+#hud-close desk-icon {
+  display: block;
+}
+
+/* Under the strip: what her turn shows, or at rest how she stands and the way to talk to her. The
+   shape moves first; each part comes in after it, one after another (`--hud-i`, `hud-live.js`),
+   out of a blur, so that no word is seen squeezed by the moving edge. */
+#hud-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3) var(--desk-space-3);
+}
+
+#hud-body > * {
+  animation: hud-come var(--desk-motion-base) var(--desk-easing) backwards;
+  animation-delay: calc(var(--desk-motion-fast) * (0.4 + var(--hud-i, 0) * 0.25));
+}
+
+#hud-standing {
+  display: flex;
+  gap: var(--desk-space-2);
+  margin: 0;
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-standing-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud[data-ring="asking"] #hud-standing-line {
+  color: var(--desk-warning-text);
+}
+
+#hud-detail {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* What is under the strip rises into its place out of a blur. */
+@keyframes hud-come {
+  from {
+    opacity: 0;
+    translate: 0 calc(var(--desk-space-1) * 1.5);
+    filter: blur(var(--desk-space-1));
+  }
+}
+
+@keyframes hud-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes hud-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes hud-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .talk-orb g,
+  #hud-dots i.ask,
+  #hud-body > *,
+  #hud-name,
+  #hud-state,
+  #hud-close {
+    animation: none;
+  }
+
+  #hud-wing {
+    transition: none;
+  }
+}
+/* Live subtitles (ADR 0850): at most two lines, the newest last, in the base size so they read
+   along; the words heard while their translation comes are muted, a question carries its mark and
+   one asked to the person a stronger one, as what needs them. */
+#hud-subtitles {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hud-subtitles[hidden] {
+  display: none;
+}
+
+#hud-subtitles li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  color: var(--desk-text);
+  font-size: var(--desk-text-base);
+}
+
+#hud-subtitles li[data-pending="on"] .words {
+  color: var(--desk-text-muted);
+}
+
+#hud-subtitles .asked,
+#hud-subtitles .who {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* Short names stand in one column, and hers is in her gold (ADR 0966). */
+#hud-subtitles .who {
+  min-width: var(--desk-space-8);
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-subtitles li[data-hers] .who {
+  color: var(--hud-gold);
+}
+
+#hud-subtitles li[data-asked="you"] .asked {
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-warning-text);
+  background: var(--desk-warning-soft);
+  border-radius: var(--desk-radius-sm);
+}
+

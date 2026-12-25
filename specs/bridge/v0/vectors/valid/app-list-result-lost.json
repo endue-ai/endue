@@ -1,0 +1,23 @@
+{
+  "target": "AppListResult",
+  "description": "two apps installed, and two of the desk's own apps the previous run held that this one lacks",
+  "instance": {
+    "apps": [
+      {
+        "id": "endue.notes",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1
+      },
+      {
+        "id": "endue.sidebar",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1
+      }
+    ],
+    "lost": ["endue.astronomy", "endue.database"]
+  }
+}

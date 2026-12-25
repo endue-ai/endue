@@ -1,0 +1,21 @@
+{
+  "target": "ToolResultRequest",
+  "description": "a screenshot's picture goes in content; output keeps the rest of the answer without the bytes",
+  "instance": {
+    "leaseId": "l1",
+    "callId": "c1",
+    "output": {
+      "image": "(sent as a picture)",
+      "mediaType": "image/png",
+      "width": 1,
+      "height": 1
+    },
+    "content": [
+      {
+        "type": "image",
+        "mediaType": "image/png",
+        "data": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg=="
+      }
+    ]
+  }
+}

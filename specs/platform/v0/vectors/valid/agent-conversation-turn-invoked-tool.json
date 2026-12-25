@@ -1,0 +1,11 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "a line that names a skill command, as the / palette sends it",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "/mail-triage sort today's inbox",
+    "invoked_tool": "mail-triage__sort",
+    "client_message_id": "desk_0123456789abcdef",
+    "stream": true
+  }
+}

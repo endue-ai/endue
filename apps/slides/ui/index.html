@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Slides</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="deck-name" class="desk-header-title" data-t="header.none"></h1>
+        <p id="deck-detail" class="desk-header-desc">
+          <span id="deck-format"></span>
+          <span id="deck-count"></span>
+          <span id="deck-badge" data-t="header.textOnly" hidden></span>
+          <desk-edit-tier id="deck-tier" tier="read-only" hidden></desk-edit-tier>
+        </p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="play" class="desk-btn desk-btn-primary" type="button" aria-keyshortcuts="F5 Shift+F5" data-t="header.play" hidden></button>
+      </div>
+    </header>
+    <desk-progress id="opening" hidden></desk-progress>
+    <main id="deck" hidden>
+      <nav id="rail-nav" data-label="rail.label">
+        <ol id="rail"></ol>
+      </nav>
+      <div id="viewer">
+        <section id="stage" tabindex="0" data-label="stage.label">
+          <div id="slide-frame" class="desk-paper"></div>
+        </section>
+        <section id="notes" aria-labelledby="notes-title">
+          <h2 id="notes-title" data-t="notes.title"></h2>
+          <div id="notes-text"></div>
+        </section>
+      </div>
+    </main>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
+    </div>
+    <section id="details" tabindex="-1" hidden aria-labelledby="details-name"></section>
+    <div id="player" role="dialog" aria-modal="true" data-label="player.label" tabindex="-1" hidden>
+      <div id="player-stage"></div>
+      <div id="player-bar">
+        <p id="player-counter"></p>
+        <p id="player-goto" aria-live="polite"></p>
+        <button id="player-leave" class="desk-btn" type="button" aria-keyshortcuts="Escape" data-t="player.leave"></button>
+      </div>
+    </div>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

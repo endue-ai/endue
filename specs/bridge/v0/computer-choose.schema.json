@@ -1,0 +1,51 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/computer-choose.schema.json",
+  "title": "endue bridge v0: which control a step means",
+  "description": "computer.choose (ADR 0976): which of a window's controls a step of an agent's means, where no control is called just that. endue AI's decision model picks one in a third of a second, where the agent's brain would take an answer of its own.",
+  "$defs": {
+    "ComputerChooseRequest": {
+      "description": "Which of these controls a step means. Nothing is pressed: the answer names a control only where the model is as sure as the scored threshold asks, and says why otherwise. For the computer app's own tools; permission_denied for any other caller. The desk asks only for Eris on endue AI's own brain, which is told of the same window; another agent's or another brain's screen is never sent there.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.choose" },
+        "params": { "$ref": "#/$defs/ComputerChooseParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerChooseParams": {
+      "description": "Parameters of computer.choose. step says in the agent's words what to press, open, choose or write in; around says where, the app and its window. controls are the window's, a line each in the order of the screen: the role, what it is in, and its name, never what a field holds. invocationId is the command invocation the step is of.",
+      "type": "object",
+      "properties": {
+        "step": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "around": { "type": "string", "maxLength": 1000 },
+        "controls": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "minItems": 1,
+          "maxItems": 480
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" },
+        "invocationId": { "$ref": "computer.schema.json#/$defs/ComputerLookFor" }
+      },
+      "required": ["step", "controls", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerChooseWhy": {
+      "description": "Why no control was chosen: off, the desk does not ask (another agent, another brain, nobody signed in, no network, or a language the model was not scored in); unsure, the model picked none or was not sure enough of one; late, no answer came in time.",
+      "type": "string",
+      "enum": ["off", "unsure", "late"]
+    },
+    "ComputerChooseResult": {
+      "description": "Result of computer.choose: the place of the control in controls, from 0, or why there is none.",
+      "type": "object",
+      "properties": {
+        "chosen": { "type": "integer", "minimum": 0, "maximum": 479 },
+        "why": { "$ref": "#/$defs/ComputerChooseWhy" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

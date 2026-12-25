@@ -1,0 +1,30 @@
+{
+  "target": "BridgeEvent",
+  "description": "the run ended on the program's limit message",
+  "instance": {
+    "event": "agents.run",
+    "data": {
+      "runId": "run-4",
+      "agent": "codex",
+      "kind": "failed",
+      "run": {
+        "runId": "run-4",
+        "agent": "codex",
+        "caller": "agent:eris",
+        "prompt": "Review the open changes",
+        "cwd": "/home/person/work/api",
+        "access": "read-only",
+        "state": "failed",
+        "startedAt": "2026-11-05T09:30:00Z",
+        "endedAt": "2026-11-05T09:30:04Z",
+        "text": "",
+        "tools": 0,
+        "error": "You’ve hit your usage limit. Upgrade to Pro or try again at 1:20 PM.",
+        "limit": {
+          "window": "primary",
+          "resetsAt": "2026-11-05T13:20:00Z"
+        }
+      }
+    }
+  }
+}

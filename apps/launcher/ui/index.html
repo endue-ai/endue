@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="launcher" id="launcher" data-label="title">
+      <label class="find">
+        <span data-t="find.label"></span>
+        <input
+          class="desk-field"
+          id="find"
+          type="text"
+          role="combobox"
+          aria-expanded="true"
+          aria-autocomplete="list"
+          aria-controls="recent all get"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="off"
+          data-example="find.example"
+        />
+      </label>
+      <div id="failed" role="alert" hidden></div>
+      <section class="group" id="recent-group" aria-labelledby="recent-title" hidden>
+        <h2 id="recent-title" data-t="recent"></h2>
+        <div class="grid" id="recent" role="listbox" aria-labelledby="recent-title"></div>
+      </section>
+      <section class="group" id="all-group" aria-labelledby="all-title">
+        <h2 id="all-title" data-t="all"></h2>
+        <div class="parts" id="all" role="listbox" aria-labelledby="all-title"></div>
+        <div class="desk-empty" id="none" hidden>
+          <p class="desk-empty-title" id="none-title" data-t="none"></p>
+          <button class="desk-btn" id="show-all" type="button" data-t="none.all"></button>
+        </div>
+        <p class="desk-muted more" id="more" data-t="more" hidden></p>
+      </section>
+      <section class="group" id="get-group" aria-labelledby="get-title" hidden>
+        <h2 id="get-title" data-t="get"></h2>
+        <div class="grid" id="get" role="listbox" aria-labelledby="get-title"></div>
+      </section>
+      <div class="desk-status-line hint" role="status" id="status"></div>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

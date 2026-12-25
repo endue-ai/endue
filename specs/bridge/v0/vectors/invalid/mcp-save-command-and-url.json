@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "mcp.save takes a command or a url, never both",
+  "instance": {
+    "id": 5,
+    "method": "mcp.save",
+    "params": {
+      "id": "notes",
+      "command": "notes-mcp",
+      "url": "http://127.0.0.1:8123/mcp",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

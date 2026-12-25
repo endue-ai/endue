@@ -1,0 +1,35 @@
+{
+  "format": "desk-market-index/1",
+  "entries": [
+    {
+      "id": "market.week-ahead",
+      "kind": "view",
+      "name": "Week ahead",
+      "version": "1.0.2",
+      "description": "The next seven days: events as an agenda and the tasks due before the week ends.",
+      "publisher": "Team endue",
+      "license": "CC0-1.0",
+      "tags": ["calendar", "tasks", "week"],
+      "url": "week-ahead.desk-app",
+      "sha256": "0e6b3e2854c7dbe949167f8cc54142b2f45a9dfb893d11a0dac85b0887a7bc38",
+      "size": 2517,
+      "permissions": [{ "permission": "data:read", "kinds": ["event", "task"] }],
+      "engines": { "desk": ">=0.1.0" }
+    },
+    {
+      "id": "market.review-queue",
+      "kind": "view",
+      "name": "Review queue",
+      "version": "1.0.2",
+      "description": "Open work across your task sources, the last updated first, with the project it belongs to.",
+      "publisher": "Team endue",
+      "license": "CC0-1.0",
+      "tags": ["tasks", "review"],
+      "url": "review-queue.desk-app",
+      "sha256": "4362f1cffa3dc90d29a123c9bb52ea4ce03fb2f4dba6475e1b3a20e1bce3ec82",
+      "size": 1587,
+      "permissions": [{ "permission": "data:read", "kinds": ["task"] }],
+      "engines": { "desk": ">=0.1.0" }
+    }
+  ]
+}

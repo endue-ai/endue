@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "what she is at now, in place of what she said first",
+  "instance": {
+    "id": 31,
+    "method": "messenger.edit",
+    "params": {
+      "messageId": 41,
+      "text": "네, Mac에서 할게요. 메일에서 찾는 중이에요."
+    }
+  }
+}

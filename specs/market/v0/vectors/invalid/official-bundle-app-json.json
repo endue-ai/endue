@@ -1,0 +1,18 @@
+{
+  "target": "OfficialBundle",
+  "description": "an official bundle with a file of its own named app.json",
+  "instance": {
+    "format": "desk-app/1",
+    "manifest": {
+      "id": "endue.database",
+      "name": "Database",
+      "version": "1.2.0",
+      "kind": "ui",
+      "entry": "ui/index.html"
+    },
+    "files": {
+      "ui/index.html": "PHA+ZGF0YWJhc2U8L3A+",
+      "app.json": "e30="
+    }
+  }
+}

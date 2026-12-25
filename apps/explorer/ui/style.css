@@ -1,0 +1,215 @@
+/* Every colour, font, size, radius and duration comes from the theme's --desk-* tokens (index.html
+   loads their defaults; the runtime sets the theme in force). */
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0 0 var(--desk-space-1);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+/* The page header (.desk-header): the title and its sentence, then the tools, quiet icon buttons
+   with the set's icons (<desk-icon>). A narrow panel puts the tools under the title. */
+header {
+  flex-wrap: wrap;
+  padding: var(--desk-space-3) var(--desk-space-3) var(--desk-space-2);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.tools {
+  gap: 2px;
+}
+
+.tools .desk-icon-btn {
+  --desk-icon-button-size: var(--desk-control-sm);
+}
+
+/* A short window keeps its height for the tree: the header is one line, its sentence gives way. */
+@media (max-height: 420px) {
+  header {
+    flex-wrap: nowrap;
+    padding: var(--desk-space-1) var(--desk-space-3);
+  }
+
+  header .desk-header-title {
+    font-size: var(--desk-text-sm);
+  }
+
+  header .desk-header-desc {
+    display: none;
+  }
+}
+
+main {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+#tree {
+  padding: var(--desk-space-1);
+  outline: none;
+}
+
+/* A click on a row or a tool selects it, never its text: WebKit (the desk's macOS and Linux
+   webviews) honours only the prefixed property, and nothing here drags away as an image or a link.
+   The preview and the status line stay selectable, so a path or a line can still be copied. */
+header,
+#tree {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+/* The entry's icon (file-icons.js, glyphs.js) is an icon of the set in the muted text colour, as the
+   kit draws a row's. Colour belongs to the star, so a file's kind has none. */
+.kind-dir > .desk-tree-name {
+  font-weight: 500;
+}
+
+.kind-more > .desk-tree-name,
+.is-hidden > .desk-tree-name,
+.kind-symlink > .desk-tree-name {
+  color: var(--desk-text-muted);
+}
+
+.kind-more > .desk-tree-name {
+  font-style: italic;
+}
+
+.desk-tree-meta.error {
+  color: var(--desk-danger-text);
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: -2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#preview {
+  flex: 0 1 40%;
+  min-height: 120px;
+  overflow: auto;
+  padding: var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+  background: var(--desk-background);
+}
+
+.preview-tools { display: flex; align-items: center; gap: var(--desk-space-1); }
+#preview-title { flex: 1; min-width: 0; margin: 0; font-size: var(--desk-text-sm); font-weight: 600; overflow-wrap: anywhere; }
+#preview-detail { margin: var(--desk-space-1) 0 var(--desk-space-2); color: var(--desk-text-muted); font-size: var(--desk-text-xs); overflow-wrap: anywhere; }
+#preview-content { color: var(--desk-text-muted); overflow: auto; }
+/* A file's own text, as a code editor shows it. type: dense */
+#preview-content pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--desk-text); font: var(--desk-text-xs)/1.6 var(--desk-font-mono); }
+#preview-content > p { margin: 0 0 8px; }
+#preview-content img { display: block; max-width: 100%; max-height: 280px; margin: auto; object-fit: contain; }
+
+/* The right-click menu (context-menu.js): as wide as its longest row, and compact as the tree's rows
+   are, at half the theme's row padding and a tighter line, so its nine rows (about 230 px) fit the
+   page of the window's first size (402×305: 263 px). Only a smaller window makes it scroll. */
+.context-menu {
+  position: fixed;
+  z-index: var(--desk-z-float);
+  box-sizing: border-box;
+  width: max-content;
+  min-width: 160px;
+  max-width: calc(100vw - 12px);
+  max-height: calc(100vh - 12px);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+}
+.context-menu button {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  padding: calc(var(--desk-row-padding-y) / 2) var(--desk-row-padding-x);
+  border: 0;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.context-menu button:focus { background: var(--desk-hover); }
+
+/* The find bar (find-view.js): a filter field, the "below" toggle and close, under the tools. */
+#find {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#find[hidden],
+#results[hidden] {
+  display: none;
+}
+
+/* The find box is the design system's field (.desk-field); here only its place in the bar. */
+#find-query {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  font: inherit;
+}
+
+/* What a search below found: the name, then its folder, faint, and the button that reveals it. */
+#results {
+  margin: 0;
+  padding: 4px 0;
+  list-style: none;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.found {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: 2px var(--desk-space-3);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.found:hover,
+.found:focus {
+  background: var(--desk-hover);
+  outline: none;
+}
+
+.found .name,
+.found .folder {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.found .folder {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A pressed or open tool: the hover surface, as a chosen row's (selection is a surface). */
+.desk-btn[aria-pressed="true"],
+.desk-btn[aria-expanded="true"] {
+  background: var(--desk-hover);
+}

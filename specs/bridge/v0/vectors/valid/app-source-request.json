@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.source reads the current files of an app app.save wrote",
+  "instance": {
+    "id": 72,
+    "method": "app.source",
+    "params": {
+      "app": "local.todo-list",
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

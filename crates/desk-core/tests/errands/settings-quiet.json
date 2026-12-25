@@ -1,0 +1,31 @@
+{
+  "id": "settings-quiet",
+  "lang": "en",
+  "line": "Hold my notifications for now, I'm presenting.",
+  "answers": {
+    "desk.notify.dnd": {
+      "on": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.notify.dnd",
+        "with": {
+          "on": true
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.notify.dnd",
+        "args": {
+          "on": true
+        }
+      }
+    ],
+    "say": "Do not disturb is on."
+  }
+}

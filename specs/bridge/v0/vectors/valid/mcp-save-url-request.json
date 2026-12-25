@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "save a server that runs as a local web service",
+  "instance": {
+    "id": 9,
+    "method": "mcp.save",
+    "params": {
+      "id": "catalog",
+      "url": "http://127.0.0.1:4317/mcp",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

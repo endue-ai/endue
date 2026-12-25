@@ -1,0 +1,331 @@
+/*
+ * @endue-ai/ui answer: the parts of a page that answers something at a glance (ADR 0894, ADR 0895):
+ * Eris's answers, a dashboard, a calculator, an app Eris makes. One surface that lights one thing. A
+ * lead sentence and one large number carry it, size and room give the order, and what belongs
+ * together shares a well, the sunken surface without an edge. Ink marks one thing in a part (the
+ * best option, the step the person is on, what a press does next); a chosen chip or tab takes the
+ * hover surface; spans, bars and charts take the chart colours, which data keeps. The build joins
+ * this sheet to base.css (sheets.ts); the shell's answers read it as it is, so every rule names all
+ * it needs. How to put the parts together: docs/design-system.md, Answers.
+ */
+
+/* The answer: its parts one under another with room between, measured for the ones that fold in a
+   narrow place. It looks the same wherever it stands: in the UI's own text, a long word broken only
+   where it has no room, no part with a margin of its own, whatever the page or the words around it
+   give theirs. */
+.desk-answer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-5);
+  width: 100%;
+  min-width: 0;
+  font-size: var(--desk-text-sm);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  container-type: inline-size;
+}
+.desk-answer.desk-answer > * {
+  margin: 0;
+}
+.desk-answer [data-number] {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The one sentence that answers, first. */
+.desk-lead {
+  color: var(--desk-text);
+  font-size: var(--desk-text-xl);
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  user-select: text;
+}
+.desk-lead strong {
+  font-weight: 700;
+}
+
+/* What belongs together: the sunken surface with the card's corners and no edge. High contrast has
+   one colour for both surfaces, so there it takes one. */
+.desk-well {
+  padding: var(--desk-card-padding);
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-muted);
+}
+[data-contrast="high"] :is(.desk-well, .desk-control, .desk-day-track, .desk-meter-track) {
+  outline: 1px solid var(--desk-border);
+  outline-offset: -1px;
+}
+
+/* A number with its name: large where it stands alone, a tile in a row of two to four
+   (`.desk-numbers`, each a `.desk-well`). The numbers of a row are one size: `data-long` steps them
+   down once, `data-long="more"` twice, `data-digits` says the longest has nine characters or more. */
+.desk-number {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  min-width: 0;
+}
+.desk-number-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+  min-height: var(--desk-space-5);
+}
+.desk-number-label {
+  min-width: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  overflow-wrap: anywhere;
+}
+.desk-number-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--desk-space-1);
+  color: var(--desk-text);
+  font-size: var(--desk-text-4xl);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.desk-number-note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.desk-unit {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.desk-number-value .desk-unit {
+  font-size: var(--desk-text-xl);
+}
+.desk-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  gap: var(--desk-space-2);
+}
+.desk-numbers .desk-number-label {
+  font-size: var(--desk-text-xs);
+}
+.desk-numbers .desk-number-value {
+  font-size: var(--desk-text-2xl);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+.desk-numbers .desk-unit {
+  font-size: var(--desk-text-sm);
+}
+.desk-numbers[data-long] .desk-number-value {
+  font-size: var(--desk-text-xl);
+}
+.desk-numbers[data-long="more"] .desk-number-value {
+  font-size: var(--desk-text-lg);
+}
+
+/* The way a number went, as an arrow in a round: beside a large number, by a tile's name. Say it in
+   words too (`role="img"` and an `aria-label`). */
+.desk-trend {
+  display: inline-grid;
+  flex: none;
+  align-self: center;
+  place-items: center;
+  width: var(--desk-space-5);
+  height: var(--desk-space-5);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-hover);
+  color: var(--desk-text-muted);
+}
+.desk-number-value .desk-trend {
+  width: var(--desk-space-6);
+  height: var(--desk-space-6);
+  margin-inline-start: var(--desk-space-1);
+}
+.desk-trend[data-trend="up"] {
+  color: var(--desk-success-text);
+}
+.desk-trend[data-trend="up"] > * {
+  rotate: 45deg;
+}
+.desk-trend[data-trend="down"] {
+  color: var(--desk-danger-text);
+}
+.desk-trend[data-trend="down"] > * {
+  rotate: 135deg;
+}
+
+/* In a narrow place: two numbers in a row and a third under them, each a size smaller, so a sum of
+   eight digits keeps its line. */
+@container (max-width: 420px) {
+  .desk-number-value {
+    font-size: var(--desk-text-3xl);
+  }
+  .desk-numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+  .desk-numbers > :last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .desk-numbers .desk-number-value {
+    font-size: var(--desk-text-xl);
+  }
+  .desk-numbers[data-digits] .desk-number-value,
+  .desk-numbers[data-long="more"] .desk-number-value {
+    font-size: var(--desk-text-lg);
+  }
+}
+
+/* Facts (`<dl>`): a name and its value a row, on hairlines. */
+.desk-facts {
+  display: flex;
+  flex-direction: column;
+}
+.desk-fact {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--desk-space-4);
+  padding: var(--desk-space-3) 0;
+  border-bottom: 1px solid var(--desk-border);
+}
+.desk-fact:first-child {
+  padding-top: 0;
+}
+.desk-fact:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.desk-fact dt {
+  color: var(--desk-text-muted);
+}
+.desk-fact dd {
+  margin: 0;
+  color: var(--desk-text);
+  font-weight: 600;
+  text-align: end;
+  user-select: text;
+}
+
+/* Points: a list of short lines. */
+.desk-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  padding-left: var(--desk-space-5);
+}
+.desk-points li::marker {
+  color: var(--desk-text-muted);
+}
+
+/* Options side by side, each a well, as many in a row as have room to be read; the best one is
+   ringed and says so in words (`.desk-option-best`). */
+.desk-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(calc(var(--desk-space-12) * 3), 100%), 1fr));
+  gap: var(--desk-space-2);
+}
+.desk-option {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+.desk-option[data-best] {
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--desk-text) 60%, transparent);
+}
+.desk-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+  min-height: var(--desk-space-5);
+}
+.desk-option-title {
+  min-width: 0;
+  margin: 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-base);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+/* type: label: the design system's badge, in a line */
+.desk-option-best {
+  flex: none;
+  padding: 0 var(--desk-space-2);
+  border-radius: var(--desk-badge-radius);
+  background: var(--desk-text);
+  color: var(--desk-popover);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  line-height: var(--desk-space-5);
+  letter-spacing: var(--desk-badge-tracking);
+  text-transform: var(--desk-badge-case);
+  white-space: nowrap;
+}
+.desk-option-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A meter: how far of how much, in words over a thick bar. Its whole length is seen as a slider's
+   is, on a page's card too, which the sunken surface is near to. */
+.desk-meter {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+.desk-meter-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+}
+.desk-meter-label {
+  min-width: 0;
+  color: var(--desk-text-muted);
+  overflow-wrap: anywhere;
+}
+.desk-meter-value {
+  flex: none;
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.desk-meter-track {
+  height: calc(var(--desk-progress-thickness) * 1.5);
+  overflow: hidden;
+  border-radius: var(--desk-progress-radius);
+  background: color-mix(in srgb, var(--desk-text) 16%, var(--desk-muted));
+}
+.desk-meter-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--desk-chart-1);
+  transition: width var(--desk-motion-base) var(--desk-easing);
+}
+
+/* Forced colours drop every surface: what is only one keeps an edge, or a fill of the person's. */
+@media (forced-colors: active) {
+  .desk-meter-track {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .desk-meter-fill {
+    background: Highlight;
+  }
+  .desk-option[data-best] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

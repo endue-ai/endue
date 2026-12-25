@@ -1,0 +1,7 @@
+{
+  "target": "ComputerChooseResult",
+  "description": "the first of the controls",
+  "instance": {
+    "chosen": 0
+  }
+}

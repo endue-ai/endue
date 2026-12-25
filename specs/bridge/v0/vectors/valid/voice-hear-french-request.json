@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a final heard line in French",
+  "instance": {
+    "id": 1,
+    "method": "voice.hear",
+    "params": {
+      "text": "ouvre Slack",
+      "final": true,
+      "lang": "fr"
+    }
+  }
+}

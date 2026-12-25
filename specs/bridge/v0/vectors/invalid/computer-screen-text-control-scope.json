@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "reading the screen is computer:see",
+  "instance": {
+    "id": 4,
+    "method": "computer.screen.text",
+    "params": {
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

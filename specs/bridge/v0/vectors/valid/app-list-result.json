@@ -1,0 +1,42 @@
+{
+  "target": "AppListResult",
+  "description": "a ready app with the folder it was installed from, and a failed one",
+  "instance": {
+    "apps": [
+      {
+        "id": "endue.sidebar",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1,
+        "folder": "/Applications/endue.app/Contents/Resources/apps/sidebar",
+        "manifest": {
+          "id": "endue.sidebar",
+          "version": "0.1.0",
+          "kind": "ui",
+          "entry": "ui/index.html",
+          "permissions": [
+            {
+              "permission": "app:manage"
+            }
+          ],
+          "surfaces": [
+            {
+              "id": "main",
+              "title": "Apps",
+              "placement": "left"
+            }
+          ]
+        }
+      },
+      {
+        "id": "example.broken",
+        "status": "failed",
+        "enabled": false,
+        "builtIn": false,
+        "revision": 0,
+        "error": "app.json: entry ui/index.html does not exist"
+      }
+    ]
+  }
+}

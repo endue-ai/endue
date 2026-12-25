@@ -1,0 +1,19 @@
+{
+  "target": "MemoryLesson",
+  "description": "a path that worked in one app, kept on this computer",
+  "instance": {
+    "id": "les_01jc8x7p2q8t",
+    "what": "recipe",
+    "key": "back",
+    "value": "keys: cmd+[",
+    "lang": "ko",
+    "by": "eris",
+    "device": "dev_4k2m9x7p1qzt",
+    "at": "2026-12-05T06:00:00Z",
+    "updated": "2026-12-05T06:00:00Z",
+    "clock": 3,
+    "scope": "device",
+    "trust": 60,
+    "app": "com.apple.Safari"
+  }
+}

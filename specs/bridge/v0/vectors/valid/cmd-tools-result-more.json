@@ -1,0 +1,29 @@
+{
+  "target": "CmdToolsResult",
+  "description": "a ranked answer cut at its limit, saying how many more matched",
+  "instance": {
+    "tools": [
+      {
+        "name": "endue_git_state",
+        "command": "endue.git.state",
+        "title": "Git: state",
+        "description": "The repository's branch, upstream and changed files.",
+        "argsSchema": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string"
+            }
+          }
+        },
+        "resultSchema": {
+          "type": "object"
+        },
+        "readOnly": true,
+        "provider": "endue.git",
+        "granted": true
+      }
+    ],
+    "more": 3
+  }
+}

@@ -1,0 +1,13 @@
+app: com.microsoft.Word
+names: [Word, Microsoft Word, 워드, ワード]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  save:
+    paths:
+      - keys: "cmd+s"
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type

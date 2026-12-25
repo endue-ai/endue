@@ -1,0 +1,12 @@
+{
+  "target": "AppInfo",
+  "description": "an origin is one of the five the desk tells apart",
+  "instance": {
+    "id": "acme.clock",
+    "status": "ready",
+    "enabled": true,
+    "builtIn": false,
+    "revision": 1,
+    "origin": "store"
+  }
+}

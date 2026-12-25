@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "the draft she asks about, with its two buttons",
+  "instance": {
+    "id": 31,
+    "method": "messenger.send",
+    "params": {
+      "text": "이렇게 보낼까요? **보내**라고 답해 주세요.",
+      "picture": {
+        "image": "iVBORw0KGgo=",
+        "width": 640,
+        "height": 420
+      },
+      "choices": [
+        {
+          "id": "yes",
+          "label": "보내기"
+        },
+        {
+          "id": "no",
+          "label": "그만두기"
+        }
+      ]
+    }
+  }
+}

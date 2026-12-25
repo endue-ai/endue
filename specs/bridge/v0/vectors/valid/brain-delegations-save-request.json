@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.delegations.save",
+  "instance": {
+    "id": 40,
+    "method": "brain.delegations.save",
+    "params": {
+      "tasks": [
+        {
+          "id": "batch-mj3k2a-1",
+          "batch": "batch-mj3k2a",
+          "source": "local",
+          "agent": "codex",
+          "name": "Codex",
+          "task": "Read the release notes",
+          "state": "running",
+          "text": "",
+          "after": []
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

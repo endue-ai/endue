@@ -1,0 +1,36 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.save needs at least the entry file",
+  "instance": {
+    "id": 71,
+    "method": "app.save",
+    "params": {
+      "manifest": {
+        "id": "local.todo-list",
+        "name": "Todo list",
+        "version": "0.1.0",
+        "kind": "ui",
+        "entry": "index.html",
+        "description": "Things to do, checked off one by one.",
+        "surfaces": [
+          {
+            "id": "main",
+            "title": "Todo list",
+            "placement": "center",
+            "window": {
+              "size": {
+                "width": 420,
+                "height": 520
+              },
+              "opens": "canvas"
+            }
+          }
+        ]
+      },
+      "files": [],
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

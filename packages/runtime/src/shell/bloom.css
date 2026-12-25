@@ -1,0 +1,60 @@
+/* The desk opening around Eris (ADR 0832, ADR 0846, `bloom.ts`). She arrives from where she was
+   drawn on her island over the other app (`--bloom-x` and `--bloom-y`, from her own centre on the
+   desk to that place), and each other part of the desk's chrome comes out of her once: from her
+   centre on the desk to its own place, the nearest to her first (`--bloom-n`). It runs because the
+   person pressed her, and nothing of it loops. `translate` and `scale`, not `transform`: the bars
+   are centred by a transform of their own, and `away.css` slides them by `translate`, which the
+   running motion only covers. The times are the theme's, so reduced motion zeroes them; `bloom.ts`
+   then marks nothing. */
+.shell [data-bloom] {
+  animation: desk-bloom var(--motion-slow) var(--ease-out-expo) backwards;
+  animation-delay: calc(var(--bloom-n, 0) * var(--motion-fast) / 6);
+}
+
+@keyframes desk-bloom {
+  from {
+    translate: var(--bloom-x, 0) var(--bloom-y, 0);
+    scale: 0.2;
+    opacity: 0;
+  }
+}
+
+/* What comes out of her starts once she is nearly there: one fast motion after her. */
+.shell [data-bloom="out"] {
+  animation-delay: calc(var(--motion-fast) + var(--bloom-n, 0) * var(--motion-fast) / 6);
+}
+
+/* Her figure, on a desk with no seat for her: in sight all the way, from the island's size. */
+.shell [data-bloom="her"] {
+  animation: desk-bloom-her var(--motion-slow) var(--ease-out-expo) backwards;
+}
+
+@keyframes desk-bloom-her {
+  from {
+    translate: var(--bloom-x, 0) var(--bloom-y, 0);
+    scale: 0.16;
+  }
+}
+
+/* Where the desk keeps a seat for her (ADR 0841) the seat comes from where she stood as it is,
+   and her gold stays around it a moment longer, only then. Three slow motions in all: `bloom.ts`
+   waits for the gold's end, and lets go later than that under every motion a theme can choose. */
+.shell [data-bloom="seat"] {
+  animation:
+    desk-bloom-seat var(--motion-slow) var(--ease-out-expo) backwards,
+    desk-bloom-glow calc(var(--motion-slow) * 3) var(--ease-out-expo) backwards;
+}
+
+@keyframes desk-bloom-seat {
+  from {
+    translate: var(--bloom-x, 0) var(--bloom-y, 0);
+  }
+}
+
+/* Whole while she comes, so it is around the seat when it arrives, and fading from there. */
+@keyframes desk-bloom-glow {
+  from,
+  34% {
+    box-shadow: 0 0 var(--space-8) var(--desk-eris);
+  }
+}

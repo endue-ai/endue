@@ -1,0 +1,38 @@
+/* The Apps list: layout only. Colours, type and sizes are the desk's tokens over the base sheet. */
+body {
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* A hairline row: the box and the app's name, and under them why it is off or failed. */
+.desk-list-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-2) 0;
+}
+
+.desk-list-row:first-child {
+  border-top: 0;
+}
+
+/* Why an app is off for this start. */
+small {
+  display: block;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* The list's rows have the page's edges, so its status line does too. */
+.desk-status-line {
+  margin-inline: calc(-1 * var(--desk-space-3));
+}

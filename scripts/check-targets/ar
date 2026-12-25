@@ -1,0 +1,8 @@
+#!/bin/sh
+# Stands for an archiver (check-targets.mjs): makes the archive its arguments name, empty.
+for arg in "$@"; do
+  case "$arg" in [-/][oO][uU][tT]:*) : > "${arg#*:}"; exit ;; esac
+done
+for arg in "$@"; do
+  case "$arg" in *.a) : > "$arg"; exit ;; esac
+done

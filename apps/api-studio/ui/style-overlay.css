@@ -1,0 +1,226 @@
+/* What floats over the window: menus, dialogs, toasts and the variable tooltip. */
+
+/* ── menus ──────────────────────────────────────────────────────────── */
+.as-menu {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  max-height: 70vh;
+  padding: 4px;
+  overflow: auto;
+  border: 1px solid var(--desk-menu-border);
+  border-radius: var(--desk-menu-radius);
+  background: var(--desk-menu-bg);
+  box-shadow: var(--desk-menu-shadow);
+}
+.as-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--desk-text-sm);
+  text-align: left;
+  cursor: pointer;
+}
+.as-menu-item:hover:not(:disabled),
+.as-menu-item:focus-visible {
+  outline: none;
+  background: var(--desk-hover);
+}
+.as-menu-item:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.as-menu-item.is-danger {
+  color: var(--desk-danger);
+}
+.as-menu-label {
+  flex: 1;
+}
+.as-menu-hint {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.as-menu-check {
+  display: inline-grid;
+  place-items: center;
+  width: 14px;
+  color: var(--desk-primary);
+}
+.as-menu-method .as-menu-label {
+  color: var(--m);
+  font-family: var(--as-mono);
+  font-size: var(--desk-text-sm);
+  font-weight: 700;
+}
+.as-menu-sep {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--as-line);
+}
+.as-menu-heading {
+  padding: 6px 10px 2px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+/* ── variable tooltip and completion ────────────────────────────────── */
+.var-tip {
+  position: fixed;
+  z-index: 70;
+  width: 300px;
+  padding: 10px 12px;
+  border: 1px solid var(--desk-menu-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-menu-bg);
+  box-shadow: var(--desk-menu-shadow);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--desk-motion-fast) ease;
+}
+.var-tip.is-shown {
+  opacity: 1;
+}
+.var-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.var-tip-name {
+  font-family: var(--as-mono);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+.var-tip-scope {
+  padding: 1px 8px;
+  border-radius: var(--desk-radius-full);
+  background: color-mix(in srgb, var(--desk-success) 16%, transparent);
+  color: var(--desk-success-text);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+.var-tip-scope.s-missing {
+  background: color-mix(in srgb, var(--desk-danger) 16%, transparent);
+  color: var(--desk-danger);
+}
+.var-tip-scope.s-dynamic {
+  background: color-mix(in srgb, var(--desk-info) 16%, transparent);
+  color: var(--desk-info);
+}
+.var-tip-value {
+  color: var(--desk-text-muted);
+  font-family: var(--as-mono);
+  font-size: var(--desk-text-xs);
+  word-break: break-all;
+}
+
+/* ── settings, the cookie jar, pasting a command ────────────────────── */
+.as-paste.desk-field {
+  /* type: dense */
+  min-height: 180px;
+  padding: 10px 12px;
+  font-family: var(--as-mono);
+  font-size: var(--desk-text-xs);
+  line-height: 1.6;
+  resize: vertical;
+}
+.as-jar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 60vh;
+  overflow: auto;
+}
+.as-jar-domain {
+  overflow: hidden;
+  border: 1px solid var(--as-line);
+  border-radius: var(--desk-radius-md);
+}
+.as-jar-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 12px;
+  background: var(--as-soft);
+}
+.as-jar-head strong {
+  flex: 1;
+  font-family: var(--as-mono);
+  font-size: var(--desk-text-sm);
+}
+.as-jar-row {
+  /* type: dense */
+  display: grid;
+  grid-template-columns: minmax(80px, auto) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 8px 4px 12px;
+  border-top: 1px solid var(--as-line-soft);
+  font-size: var(--desk-text-xs);
+}
+.as-jar-value {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-family: var(--as-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.as-jar .desk-icon-btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+
+/* ── the code dialog ────────────────────────────────────────────────── */
+.as-gen {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 12px;
+  min-height: 420px;
+}
+.as-gen-langs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 8px;
+  border-right: 1px solid var(--as-line);
+}
+.as-gen-lang.desk-row {
+  border: 0;
+  background: transparent;
+  color: var(--desk-text-muted);
+  font: inherit;
+  font-size: var(--desk-text-xs);
+  text-align: left;
+  cursor: pointer;
+}
+.as-gen-lang.desk-row.is-selected {
+  background: var(--as-select);
+  color: var(--desk-primary);
+}
+.as-gen-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.as-gen-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.as-gen-code {
+  flex: 1;
+  max-height: 60vh;
+}

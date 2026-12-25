@@ -1,0 +1,52 @@
+/* Work in a folder at the talk line (ADR 0892): the chip that goes with the next line and the panel
+   in the tray over it, where the line's list opens (talk-over.css draws the tray's surface). */
+
+/* The chip names the folder; what follows it is quieter and gives way first. */
+.work-chip {
+  display: inline-flex; flex: 0 1 auto; align-items: center; gap: var(--space-1);
+  min-width: 0; max-width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--desk-card);
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+}
+.work-chip[hidden] { display: none; }
+.work-chip > svg { flex: none; }
+.work-chip-name { flex: none; color: var(--desk-text); max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-chip-more { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.work-chip-more:empty { display: none; }
+
+/* The panel holds more than the list does, and scrolls where the desk is low. */
+.work-panel {
+  display: grid; gap: var(--space-4);
+  max-height: min(520px, calc(100vh - 220px));
+  overflow: auto;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  font-size: var(--text-sm);
+}
+.work-panel[hidden] { display: none; }
+.work-panel:focus { outline: none; }
+.talk-pill[data-work] .composer-list { display: none; }
+.work-lead { margin: 0; }
+.work-hint { margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); text-wrap: pretty; }
+.work-muted { overflow: hidden; color: var(--desk-text-muted); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.work-part { display: grid; gap: var(--space-2); }
+.work-part-title { color: var(--desk-text); font-weight: 500; }
+
+.work-folder { display: flex; align-items: center; gap: var(--space-2); }
+.work-folder > svg { flex: none; }
+.work-folder-said { display: grid; flex: 1; min-width: 0; }
+.work-folder-said > strong { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+
+.work-recent { display: grid; margin-inline: calc(-1 * var(--space-2)); }
+.work-recent-item { gap: var(--space-2); padding-inline: var(--space-2); text-align: start; }
+.work-recent-name { flex: none; max-width: 24ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.work-panel > .btn { justify-self: start; }
+
+.work-row { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
+.work-row > :is(select, .btn) { flex: none; margin-inline-start: auto; }
+.work-row > select.input { width: auto; max-width: 60%; height: var(--control-sm); font-size: var(--text-sm); }
+.work-value { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.work-runs { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.work-command { min-width: 0; overflow: hidden; font-family: var(--desk-font-mono); font-size: var(--text-xs); text-overflow: ellipsis; white-space: nowrap; }
+.work-last { flex-wrap: wrap; }
+.work-keep { display: inline-flex; align-items: center; gap: var(--space-2); }

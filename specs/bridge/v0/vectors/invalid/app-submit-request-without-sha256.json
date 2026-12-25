@@ -1,0 +1,17 @@
+{
+  "target": "AppSubmitRequest",
+  "description": "a submission that does not name the bundle the person looked at",
+  "instance": {
+    "id": 41,
+    "method": "app.submit",
+    "params": {
+      "app": "local.todo",
+      "id": "acme.todo",
+      "tried": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+      "market": "http://127.0.0.1:8790/",
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

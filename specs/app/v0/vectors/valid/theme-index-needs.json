@@ -1,0 +1,21 @@
+{
+  "target": "ThemeIndex",
+  "description": "a theme whose entry names the fields a desk must read to offer it",
+  "instance": {
+    "format": "desk-theme-index/1",
+    "themes": [
+      {
+        "id": "market.glow",
+        "name": "Glow",
+        "version": "1.0.0",
+        "author": "Team endue",
+        "license": "CC0-1.0",
+        "preview": ["#1e1d21", "#b6a3f5"],
+        "url": "glow.desk-theme",
+        "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+        "size": 400,
+        "needs": ["preview"]
+      }
+    ]
+  }
+}

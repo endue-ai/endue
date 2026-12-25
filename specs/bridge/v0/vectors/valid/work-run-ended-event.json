@@ -1,0 +1,14 @@
+{
+  "target": "BridgeEvent",
+  "description": "it ended, kept from a host",
+  "instance": {
+    "event": "work.run",
+    "data": {
+      "runId": "r-5",
+      "kind": "ended",
+      "turnId": "t13",
+      "code": 101,
+      "refused": ["connect to index.crates.io:443"]
+    }
+  }
+}

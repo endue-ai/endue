@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "an install says person, eris or automatic; back is app.go_back's",
+  "instance": {
+    "id": 177,
+    "method": "app.install",
+    "params": {
+      "id": "acme.tracker",
+      "accept": [],
+      "why": "back",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

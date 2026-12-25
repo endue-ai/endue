@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a spreadsheet opened in the app named, for an agent's invocation",
+  "instance": {
+    "id": 6,
+    "method": "computer.files.open",
+    "params": {
+      "file": "/Users/person/Documents/budget.xlsx",
+      "app": "com.apple.Numbers",
+      "invocationId": "inv-7",
+      "scope": { "permission": "computer:control", "apps": ["com.apple.Numbers"] }
+    }
+  }
+}

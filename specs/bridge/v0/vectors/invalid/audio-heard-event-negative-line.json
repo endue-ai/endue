@@ -1,0 +1,13 @@
+{
+  "target": "BridgeEvent",
+  "description": "a line's number counts from 0",
+  "instance": {
+    "event": "audio.heard",
+    "data": {
+      "captureId": "a-3",
+      "text": "hello",
+      "final": false,
+      "line": -1
+    }
+  }
+}

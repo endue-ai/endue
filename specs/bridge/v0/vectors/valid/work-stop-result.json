@@ -1,0 +1,7 @@
+{
+  "target": "WorkStopResult",
+  "description": "it had already ended",
+  "instance": {
+    "stopped": false
+  }
+}

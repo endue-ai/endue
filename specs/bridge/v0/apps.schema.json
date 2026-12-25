@@ -1,0 +1,807 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/apps.schema.json",
+  "title": "endue bridge v0: app",
+  "description": "Installed apps: list them, turn them on and off, save a local UI app, and hear when they change. Scoped by app:manage.",
+  "$defs": {
+    "AppListRequest": {
+      "description": "List every installed app with its state.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.list" },
+        "params": { "$ref": "#/$defs/AppListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppListParams": {
+      "description": "Parameters of app.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppListResult": {
+      "description": "Result of app.list, in install order.",
+      "type": "object",
+      "properties": {
+        "apps": { "type": "array", "items": { "$ref": "#/$defs/AppInfo" } },
+        "lost": {
+          "description": "The desk's own apps (ids under endue. or desk.) the previous run's apps.lock, or the line kept of a missing app (ADR 0963), listed as the installer's or an official install's that this run does not hold: not installed at this start, not left out or kept waiting by the official check, not turned off by the person. Worked out once at start from the desk's own files; an app installed later in the run leaves it. Absent when there are none and on a desk without an official source.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+          "uniqueItems": true,
+          "maxItems": 256
+        },
+        "missing": {
+          "description": "The apps this desk does not hold now and keeps what the person had with (ADR 0963), sorted by id: each app a previous run's apps.lock held that a start lacked, from that start for 90 days or until a start holds it again, and each app removed with keep (ADR 0929) until its seven days end or it is put back. The runtime keeps their windows, the files open in them, the note that a file turned them on and their place in a profile's turned-off list while they are listed here. Absent when there are none.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/MissingApp" },
+          "maxItems": 512
+        }
+      },
+      "required": ["apps"],
+      "additionalProperties": false
+    },
+    "MissingApp": {
+      "description": "An app the desk does not hold now and keeps what the person had with.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "since": {
+          "description": "When it went missing: the start that first lacked it, or its removal.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "removed": {
+          "description": "The person removed it with keep: until when app.restore can put it back.",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "since"],
+      "additionalProperties": false
+    },
+    "AppInfo": {
+      "description": "One installed app. A failed app has no manifest it can run with and says why.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "status": { "$ref": "#/$defs/AppStatus" },
+        "enabled": { "type": "boolean" },
+        "builtIn": { "description": "Shipped with endue.", "type": "boolean" },
+        "revision": {
+          "description": "Increases every time the app's files change.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "manifest": { "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest" },
+        "error": { "description": "Why the app failed, for people.", "type": "string" },
+        "folder": {
+          "description": "The folder the app was installed from, as an absolute path, so people can be shown its files.",
+          "$ref": "bridge.schema.json#/$defs/Path"
+        },
+        "heldOff": { "$ref": "#/$defs/AppHold" },
+        "autoStart": {
+          "description": "True for a ready autoload app without a saved manual choice or current hold. The desk can activate or release it automatically.",
+          "type": "boolean"
+        },
+        "temporary": {
+          "description": "True for an app app.save kept for a while only (temporary): the launcher leaves it out, and the core deletes it once it is a week old.",
+          "type": "boolean"
+        },
+        "origin": {
+          "$ref": "#/$defs/AppOrigin"
+        },
+        "installed": {
+          "$ref": "#/$defs/AppInstalled"
+        }
+      },
+      "required": ["id", "status", "enabled", "builtIn", "revision"],
+      "additionalProperties": false
+    },
+    "AppOrigin": {
+      "description": "Where an installed app came from (ADR 0930), as app.list says it: base, the installer's (it comes with endue and can be turned off, not removed); official, an app of endue's release list that its check holds; market, installed from a market, a pack's nested apps too; made, in the local apps folder (an app Eris made with app.save, temporary or kept); developer, any other folder, such as a development folder.",
+      "type": "string",
+      "enum": ["base", "official", "market", "made", "developer"]
+    },
+    "AppInstalled": {
+      "description": "When and why the version installed now came to the desk (ADR 0930), as app.list says it: for a market or official app installed since the desk kept it, and for a made app when it was saved, with no why.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "RFC 3339 timestamp.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "why": {
+          "$ref": "#/$defs/AppInstallWhy"
+        }
+      },
+      "required": ["at"],
+      "additionalProperties": false
+    },
+    "AppInstallWhy": {
+      "description": "Why a version was installed (ADR 0930): release, the release carried it or its list installed it; person, the person installed or updated it; eris, Eris did as the person's own words asked; automatic, an automatic update (ADR 0914); back, app.go_back put it back.",
+      "type": "string",
+      "enum": ["release", "person", "eris", "automatic", "back"]
+    },
+    "AppHold": {
+      "description": "Why an app is off for this run only, whatever its remembered choice says: init (init.yaml's apps.disabled), safe-mode (ADR 0061) or quarantine (its version stopped an earlier start, ADR 0061). Absent when nothing holds it. app.setEnabled ends the hold; desk app sync leaves a held app as it is.",
+      "type": "string",
+      "enum": ["init", "safe-mode", "quarantine"]
+    },
+    "AppStatus": {
+      "description": "ready: the manifest is valid and the entry exists; failed: it cannot run.",
+      "type": "string",
+      "enum": ["ready", "failed"]
+    },
+    "AppSaveRequest": {
+      "description": "Write a UI app inside local. into the local apps folder and install it at once, no restart: a new app, or a new version of one app.save wrote there before. A new version keeps the one it replaces for app.source and is raised past it: the given version when it is higher, otherwise the next patch. temporary keeps it in a folder of its own for a week only.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.save" },
+        "params": { "$ref": "#/$defs/AppSaveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSaveParams": {
+      "description": "Parameters of app.save.",
+      "type": "object",
+      "properties": {
+        "manifest": {
+          "description": "The app's app.json: kind ui, an id inside local. (for example local.todo-list), and an entry among files. An id the desk holds from elsewhere (built in, a market, a dev folder) is already_exists.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest",
+          "type": "object",
+          "properties": {
+            "id": { "type": "string", "pattern": "^local\\." },
+            "kind": { "const": "ui" },
+            "entry": { "$ref": "../../app/v0/app.schema.json#/$defs/EntryPath" }
+          },
+          "required": ["id", "kind", "entry"]
+        },
+        "files": {
+          "description": "The folder's files besides app.json, each path once; 2 MiB of text in all. Left out only to keep a temporary app for good as it is, with this manifest.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/AppSaveFile" },
+          "minItems": 1,
+          "maxItems": 32
+        },
+        "temporary": {
+          "description": "Keep the app for a week only, apart from the apps the person keeps: app.list marks it temporary, and an app.save of the same id without temporary keeps it for good.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["manifest", "scope"],
+      "additionalProperties": false
+    },
+    "AppSaveFile": {
+      "description": "One text file of the app, by its path inside the folder.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "A relative path with forward slashes, without .. segments; not app.json.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/-]+$"
+        },
+        "text": { "description": "The file's text (UTF-8).", "type": "string" }
+      },
+      "required": ["path", "text"],
+      "additionalProperties": false
+    },
+    "AppSaveResult": {
+      "description": "Result of app.save: the app as installed.",
+      "type": "object",
+      "properties": { "app": { "$ref": "#/$defs/AppInfo" } },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "AppReviewRequest": {
+      "description": "Put the review of an app Eris made in front of the person again (ADR 0949): the one perm.prompt that lists everything its manifest declares. Allow grants it until the next save; Don't allow takes back what an earlier Allow gave, and the app's requests are refused until the next save or the next review. For any other app, and one that declares nothing, nothing is asked.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.review" },
+        "params": { "$ref": "#/$defs/AppReviewParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppReviewParams": {
+      "description": "Parameters of app.review.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppReviewResult": {
+      "description": "Result of app.review. asked: the review is in front of the person (or was already); false when the app has nothing to review or nobody can be asked. It resolves before the person answers.",
+      "type": "object",
+      "properties": { "asked": { "type": "boolean" } },
+      "required": ["asked"],
+      "additionalProperties": false
+    },
+    "AppBuildRequest": {
+      "description": "Hand an app to build to a coding agent on this computer (ADR 0952): the core makes the folder <data>/builds/<app>/ beside the apps folder, writes the seed under current/, and starts the program there confined to that folder whatever the confinement setting says, with a minimal environment, the person's MCP servers, hooks and extensions off where the program offers that, and a time limit. One build runs at a time. Where nothing can confine the program, nothing starts. Nothing in the folder is installed: the caller reads it with app.build.read and saves what passes its check with app.save.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.build" },
+        "params": { "$ref": "#/$defs/AppBuildParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppBuildParams": {
+      "description": "Parameters of app.build. app: an id inside local., free or of an app app.save wrote. prompt: the whole text the program is told. again: continue in the folder an earlier build of the app left, keeping what is in it (the seed is then not given). seed: files of the app as it is, written under current/ for the program to read.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "agent": { "$ref": "agents.schema.json#/$defs/LocalAgentId" },
+        "prompt": { "type": "string", "minLength": 1, "maxLength": 65536 },
+        "again": { "type": "boolean" },
+        "seed": {
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/AppSaveFile" }
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "agent", "prompt", "scope"],
+      "additionalProperties": false
+    },
+    "AppBuildResult": {
+      "description": "Result of app.build: the run as it starts, which agents.runs lists and agents.stop ends, and the folder it works in, an absolute path.",
+      "type": "object",
+      "properties": {
+        "run": { "$ref": "agents.schema.json#/$defs/LocalAgentRun" },
+        "folder": { "type": "string" }
+      },
+      "required": ["run", "folder"],
+      "additionalProperties": false
+    },
+    "AppBuildState": {
+      "description": "Where a build is: running; done, the program ended by itself; failed, it ended with an error; stopped, someone stopped it; timed-out, the desk stopped it at its time limit; gone, the desk no longer knows its run.",
+      "type": "string",
+      "enum": ["running", "done", "failed", "stopped", "timed-out", "gone"]
+    },
+    "AppBuildReadRequest": {
+      "description": "Read a build's folder (ADR 0952): its state and the files the program was asked for at the top of the folder (make.json, index.html, style.css, script.js), each a regular file of at most 1 MiB of UTF-8, never read through a link.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.build.read" },
+        "params": { "$ref": "#/$defs/AppBuildReadParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppBuildReadParams": {
+      "description": "Parameters of app.build.read.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppBuildReadResult": {
+      "description": "Result of app.build.read. files: those of the four that are there and readable; skipped: the ones that are there but were not read (a link, not a file, too large, not UTF-8), each with why. error: the run's error when it failed. startedAt and endedAt: RFC 3339.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "agent": { "$ref": "agents.schema.json#/$defs/LocalAgentId" },
+        "folder": { "type": "string" },
+        "runId": { "type": "string" },
+        "state": { "$ref": "#/$defs/AppBuildState" },
+        "startedAt": { "type": "string" },
+        "endedAt": { "type": "string" },
+        "error": { "type": "string" },
+        "files": { "type": "array", "items": { "$ref": "#/$defs/AppSaveFile" } },
+        "skipped": { "type": "array", "items": { "$ref": "#/$defs/AppBuildSkipped" } }
+      },
+      "required": ["app", "agent", "folder", "runId", "state", "startedAt", "files", "skipped"],
+      "additionalProperties": false
+    },
+    "AppBuildSkipped": {
+      "description": "A file of a build that is there but was not read, and why, in words.",
+      "type": "object",
+      "properties": { "path": { "type": "string" }, "why": { "type": "string" } },
+      "required": ["path", "why"],
+      "additionalProperties": false
+    },
+    "AppBuildDropRequest": {
+      "description": "End a build (ADR 0952): stop its run if it runs and remove its folder. A build nobody drops goes seven days after it ended.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.build.drop" },
+        "params": { "$ref": "#/$defs/AppBuildDropParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppBuildDropParams": {
+      "description": "Parameters of app.build.drop.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppBuildDropResult": {
+      "description": "Result of app.build.drop. dropped: there was a build of the app.",
+      "type": "object",
+      "properties": { "dropped": { "type": "boolean" } },
+      "required": ["dropped"],
+      "additionalProperties": false
+    },
+    "AppTrialRequest": {
+      "description": "Open a page of an app that is not installed in a page of its own that the person never sees and that reaches nothing (ADR 0958), and take a picture of it: a quality check, not a safety boundary. The files are served from memory on a host of their own, under the app frames' CSP and sandbox and with no bridge, so whatever the page does stays in it; the page's own scripts play the desk (the runtime's trial page) and the page reports itself with one console line, `desk.trial ` then a JSON object. The desk waits for that line at most ten seconds, then pictures the page at the given size. The picture is kept as the app's trial picture beside the builds folder until the app's next trial or until its build is dropped. unsupported where no shell can open such a page.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.trial" },
+        "params": { "$ref": "#/$defs/AppTrialParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppTrialParams": {
+      "description": "Parameters of app.trial. app: an id inside local., installed or not. files: the app's pages as they would be saved, at most 64 files and 2 MiB in all, each path once and none app.json. entry: the page to open, index.html when left out. width and height: the page's size in CSS pixels, the size its manifest declares.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/AppSaveFile" }
+        },
+        "entry": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^(?!/)(?!.*(^|/)\\.\\.(/|$))[A-Za-z0-9._/-]+\\.html$"
+        },
+        "width": { "type": "integer", "minimum": 160, "maximum": 2000 },
+        "height": { "type": "integer", "minimum": 120, "maximum": 2000 },
+        "source": {
+          "description": "The digest app.source gave of the saved app these files stand for, when they are its pages (ADR 0961): the core keeps the trial, its picture with it, as the trial of those files, for app.export.",
+          "$ref": "#/$defs/AppDigest"
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "files", "width", "height", "scope"],
+      "additionalProperties": false
+    },
+    "AppTrialResult": {
+      "description": "Result of app.trial. report: the JSON object the page reported, its own words, which the caller reads as such; absent when it said nothing in time. unloaded: why the page did not load, when it did not. image: the picture as a PNG in base64, of width by height pixels, absent when the page painted nothing; picture: where the desk keeps it.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "report": { "type": "object" },
+        "unloaded": { "type": "string" },
+        "image": { "type": "string", "contentEncoding": "base64", "contentMediaType": "image/png" },
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 },
+        "picture": { "type": "string" }
+      },
+      "required": ["app", "width", "height"],
+      "additionalProperties": false
+    },
+    "AppSourceRequest": {
+      "description": "Read the files of an app app.save wrote, at its current version or an earlier one the core keeps: each save of such an app keeps the version it replaces and raises the version.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.source" },
+        "params": { "$ref": "#/$defs/AppSourceParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSourceParams": {
+      "description": "Parameters of app.source.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "version": {
+          "description": "An earlier version the core keeps (AppSourceResult.versions), or the current one. Absent: the current version.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "scope"],
+      "additionalProperties": false
+    },
+    "AppSourceResult": {
+      "description": "Result of app.source: the app's files at that version, and the earlier versions the core keeps.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "version": {
+          "description": "The version these files are.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/Version"
+        },
+        "manifest": {
+          "description": "The app.json of that version.",
+          "$ref": "../../app/v0/app.schema.json#/$defs/AppManifest"
+        },
+        "files": {
+          "description": "Every file of that version but app.json, by path.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/AppSaveFile" }
+        },
+        "versions": {
+          "description": "The earlier versions the core keeps, newest first: at most ten.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+          "maxItems": 10
+        },
+        "digest": {
+          "description": "The digest of that version's app.json and files as they are on disk (ADR 0961), which app.trial and app.export carry so that what is exported is what was tried.",
+          "$ref": "#/$defs/AppDigest"
+        }
+      },
+      "required": ["app", "version", "manifest", "files", "versions", "digest"],
+      "additionalProperties": false
+    },
+    "AppDigest": {
+      "description": "The sha256, in lowercase hex, of an app's files in the order of their paths, app.json among them: for each, its path, a line feed, its length in bytes in decimal, a line feed and its bytes.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "AppExportRequest": {
+      "description": "Pack an app app.save wrote into a .desk-app bundle (specs/market/v0 AppBundle) that passes a market's checks, under a publishing id of the person's in place of its local. one (ADR 0961). Only the app's own files go in: its app.json, with the publishing id and its commands renamed to match, and the files of its current version; not what made it, not its kept versions, not its stored data. The bytes are the bytes tried: tried is the digest app.source gave and app.trial carried as its source, and the call refuses when the app's files on disk no longer have that digest or when the core ran no trial of those files. It refuses anything shaped like a key in the app's text, naming the file, line and kind and never the text, and lists what else looks private for the person to look at before the bundle is written or sent. It writes nothing: the caller writes the bundle. The bundle is for a market's review or the developer's own folder; no desk installs a file directly.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.export" },
+        "params": { "$ref": "#/$defs/AppExportParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppExportParams": {
+      "description": "Parameters of app.export. app: the app app.save wrote. id: the publishing id the bundle carries, <publisher>.<name>, never inside local., market., desk. or endue.. tried: the digest of the files the trial stood for.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "tried": { "$ref": "#/$defs/AppDigest" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "id", "tried", "scope"],
+      "additionalProperties": false
+    },
+    "AppExportResult": {
+      "description": "Result of app.export. bundle: the .desk-app as the text to write, whose bytes have sha256; files: how many files it carries beside its app.json. private: what looks private in the app's text, for the person to look at before it is written or sent. picture: where the desk keeps the picture of the trial these files had.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "bundle": { "type": "string" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 1 },
+        "files": { "type": "integer", "minimum": 0 },
+        "private": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/AppPrivateFinding" }
+        },
+        "picture": { "type": "string" }
+      },
+      "required": ["id", "bundle", "sha256", "size", "files", "private"],
+      "additionalProperties": false
+    },
+    "AppSubmitRequest": {
+      "description": "Send an app app.save wrote to a market for its review (ADR 0967), as app.export packs it (ADR 0961): the same files, the same publishing id, the same refusals. sha256 is the sha256 of the bundle app.export answered, which the person looked at with its list of what looks private: the call refuses when the bundle it packs again is not that one, so what is sent is what was looked at, and the files what was tried. For now it sends only to a market on this computer: every address the market's host resolves to is a loopback one (127.0.0.0/8, ::1), checked before the call connects and again as it connects; no proxy is used and no redirect is followed. Anything else is refused before a byte is sent. It sends POST <market>submissions with a MarketSubmission (specs/market/v0) and answers the market's MarketSubmissionResult: a refusal by the market is an answer with its reasons, not an error.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.submit" },
+        "params": { "$ref": "#/$defs/AppSubmitParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSubmitParams": {
+      "description": "Parameters of app.submit. app, id and tried as app.export takes them. sha256: the sha256 app.export answered for the bundle the person looked at. market: the market's address, an http or https URL ending in /, on this computer.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "tried": { "$ref": "#/$defs/AppDigest" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "market": {
+          "type": "string",
+          "pattern": "^https?://[^/?#\\s]+(/[^?#\\s]*)?/$",
+          "maxLength": 2048
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission" }
+      },
+      "required": ["app", "id", "tried", "sha256", "market", "scope"],
+      "additionalProperties": false
+    },
+    "AppSubmitResult": {
+      "description": "Result of app.submit: what was sent (the publishing id, the bundle's sha256 and size, the address it was posted to) and the market's answer. state listed: the market's index lists it now; held: it waits for the market's review; refused: reasons says why, in the market's words. version is the version the market read from the bundle.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "size": { "type": "integer", "minimum": 1 },
+        "posted": { "type": "string", "minLength": 1 },
+        "state": { "$ref": "../../market/v0/market.schema.json#/$defs/MarketSubmissionState" },
+        "version": { "$ref": "../../app/v0/app.schema.json#/$defs/Version" },
+        "reasons": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 500 },
+          "maxItems": 20
+        }
+      },
+      "required": ["id", "sha256", "size", "posted", "state"],
+      "additionalProperties": false
+    },
+    "AppPrivateFinding": {
+      "description": "Something in an app's text that looks private: a mail address, a phone number or a home folder's path, in file (app.json for the manifest) at line, counted from 1; text is what was found.",
+      "type": "object",
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "kind": { "$ref": "#/$defs/AppPrivateKind" },
+        "text": { "type": "string", "maxLength": 200 }
+      },
+      "required": ["file", "line", "kind", "text"],
+      "additionalProperties": false
+    },
+    "AppPrivateKind": {
+      "description": "What an AppPrivateFinding looks like: a mail address, a phone number, or the path of a person's home folder.",
+      "type": "string",
+      "enum": ["mail", "phone", "home"]
+    },
+    "AppSetEnabledRequest": {
+      "description": "Turn an app on or off. By default the choice is remembered as a manual choice.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "app.setEnabled" },
+        "params": { "$ref": "#/$defs/AppSetEnabledParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppSetEnabledParams": {
+      "description": "Parameters of app.setEnabled.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "enabled": { "type": "boolean" },
+        "automatic": {
+          "description": "Use the desk's automatic activation state for an eligible autoload app, without changing a manual choice. Available only to the desk.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AppManagePermission"
+        }
+      },
+      "required": ["app", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "AppSetEnabledResult": {
+      "description": "Result of app.setEnabled: the app after the change.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "#/$defs/AppInfo" }
+      },
+      "required": ["app"],
+      "additionalProperties": false
+    },
+    "AppStatsRequest": {
+      "description": "Count the bridge calls each caller made over the last minute, for an inspector.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "app.stats"
+        },
+        "params": {
+          "$ref": "#/$defs/AppStatsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppStatsParams": {
+      "description": "Parameters of app.stats.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppStatsResult": {
+      "description": "Result of app.stats: every caller that made a call in the window, most calls first.",
+      "type": "object",
+      "properties": {
+        "windowSeconds": {
+          "description": "How far back the counts go, in seconds.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "callers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/CallerStats"
+          }
+        }
+      },
+      "required": ["windowSeconds", "callers"],
+      "additionalProperties": false
+    },
+    "CallerStats": {
+      "description": "The bridge calls one caller made in the window: an app, the runtime (desk) or the CLI (cli).",
+      "type": "object",
+      "properties": {
+        "caller": {
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "calls": {
+          "description": "Calls the core answered.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "description": "Calls among them that it answered with an error.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["caller", "calls", "failed"],
+      "additionalProperties": false
+    },
+    "AppProcessesRequest": {
+      "description": "List the desk's own processes, with the memory and CPU each uses, for an inspector and for Eris. Read-only.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "app.processes"
+        },
+        "params": {
+          "$ref": "#/$defs/AppProcessesParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppProcessesParams": {
+      "description": "Parameters of app.processes.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppProcessesResult": {
+      "description": "Result of app.processes: the desk's own process first, then every process it started and theirs, each once, as the system's process list shows them now. A sum of rssBytes counts memory the processes share once for each of them.",
+      "type": "object",
+      "properties": {
+        "processes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeskProcess"
+          }
+        }
+      },
+      "required": ["processes"],
+      "additionalProperties": false
+    },
+    "DeskProcess": {
+      "description": "One process of the desk.",
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentPid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/DeskProcessKind"
+        },
+        "name": {
+          "description": "The program's file name; for a utility process, the service it runs. Never its arguments.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "startedBy": {
+          "description": "For a program, the caller that started it (an app id).",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "rssBytes": {
+          "description": "Resident memory, the pages it shares with other processes included.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuPercent": {
+          "description": "CPU as the system's process list reports it, in percent of one core: on macOS its recent use, on Linux its average since it started.",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["pid", "parentPid", "kind", "name", "rssBytes", "cpuPercent"],
+      "additionalProperties": false
+    },
+    "DeskProcessKind": {
+      "description": "desk: the app itself; gpu: its GPU process; page: a process that draws pages (the desk's, its apps' and its windows'); utility: a utility process, such as the network service; helper: another process the desk started itself, such as the voice helper; program: a program an app started (proc.spawn), or one of its children.",
+      "type": "string",
+      "enum": ["desk", "gpu", "page", "utility", "helper", "program"]
+    },
+    "AppChangedEvent": {
+      "description": "An app was installed, updated on disk, removed, enabled or disabled.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "app.changed" },
+        "data": { "$ref": "#/$defs/AppChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AppChangedData": {
+      "description": "Payload of app.changed.",
+      "type": "object",
+      "properties": {
+        "app": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "change": { "$ref": "#/$defs/AppChange" },
+        "revision": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["app", "change", "revision"],
+      "additionalProperties": false
+    },
+    "AppChange": {
+      "description": "What happened to the app.",
+      "type": "string",
+      "enum": ["installed", "updated", "removed", "enabled", "disabled"]
+    }
+  }
+}

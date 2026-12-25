@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "spoken is a boolean, not a word",
+  "instance": {
+    "id": 43,
+    "method": "brain.say",
+    "params": {
+      "text": "what time is it",
+      "spoken": "yes",
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

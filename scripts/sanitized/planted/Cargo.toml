@@ -1,0 +1,12 @@
+# Faults that `just test-sanitized --planted` must catch (#926), each in the program named after the
+# sanitizer that finds it.
+
+[package]
+name = "desk-planted"
+version = "0.0.0"
+edition = "2024"
+license = "Apache-2.0"
+publish = false
+
+# Its own workspace, so the repository's cargo commands and gates never build it.
+[workspace]

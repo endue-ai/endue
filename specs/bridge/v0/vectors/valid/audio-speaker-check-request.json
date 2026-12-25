@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.speaker.check",
+  "instance": {
+    "id": 8,
+    "method": "audio.speaker.check",
+    "params": {
+      "pcm": "AAABAAIA",
+      "scope": { "permission": "audio:capture" }
+    }
+  }
+}

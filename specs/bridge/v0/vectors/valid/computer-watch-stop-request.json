@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person said never mind: what was seen goes",
+  "instance": {
+    "id": 4,
+    "method": "computer.watch.stop",
+    "params": {
+      "keep": false,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

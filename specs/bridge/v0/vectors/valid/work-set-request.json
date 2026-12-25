@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person gives the conversation a folder to edit",
+  "instance": {
+    "id": 32,
+    "method": "work.set",
+    "params": {
+      "path": "~/Project/desk",
+      "access": "edit",
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

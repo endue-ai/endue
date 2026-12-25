@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Hello Answer</title>
+    <!-- The answer parts are in the kit's one sheet, /_desk/base.css; which part is for what, and how
+         they go together, is docs/design/answers.md. -->
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="desk-answer">
+      <!-- The sentence that answers, first. -->
+      <p class="desk-lead" id="lead"></p>
+
+      <!-- What the person sets: one control right after another shares its well. -->
+      <div class="desk-control">
+        <div class="desk-control-head">
+          <label class="desk-control-label" for="monthly">Each month</label>
+          <span class="desk-control-value"><output id="monthly-said"></output><span class="desk-unit">USD</span></span>
+        </div>
+        <input class="desk-range" id="monthly" type="range" min="100" max="2000" step="100" />
+        <div class="desk-control-ends" aria-hidden="true"><span>100</span><span>2,000</span></div>
+      </div>
+      <div class="desk-control">
+        <div class="desk-control-head">
+          <span class="desk-control-label" id="years-name">Years</span>
+          <div class="desk-stepper" role="group" aria-labelledby="years-name">
+            <button class="desk-icon-btn" id="fewer" type="button" aria-label="Fewer years"><desk-icon name="minus"></desk-icon></button>
+            <output class="desk-control-value" id="years"></output>
+            <button class="desk-icon-btn" id="more" type="button" aria-label="More years"><desk-icon name="plus"></desk-icon></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Numbers in a row, each in a well. -->
+      <div class="desk-numbers">
+        <div class="desk-number desk-well">
+          <div class="desk-number-head"><span class="desk-number-label">Paid in</span></div>
+          <span class="desk-number-value"><span id="paid"></span><span class="desk-unit">USD</span></span>
+        </div>
+        <div class="desk-number desk-well">
+          <div class="desk-number-head"><span class="desk-number-label">Interest</span></div>
+          <span class="desk-number-value"><span id="interest"></span><span class="desk-unit">USD</span></span>
+        </div>
+      </div>
+
+      <!-- A chart lights the one position the page is about (`highlight`), and says its source. -->
+      <figure class="desk-figure">
+        <desk-universal-view id="chart" type="chart" unit="USD"></desk-universal-view>
+        <figcaption class="desk-figure-foot"><span class="desk-source">At 3.5% a year, paid every month.</span></figcaption>
+      </figure>
+
+      <!-- Options side by side; the best one says so. -->
+      <div class="desk-options">
+        <section class="desk-option desk-well" data-best>
+          <div class="desk-option-head">
+            <h2 class="desk-option-title">Savings account</h2>
+            <span class="desk-option-best">Best pick</span>
+          </div>
+          <ul class="desk-option-points">
+            <li>Take money out any day</li>
+            <li>3.5% a year</li>
+          </ul>
+        </section>
+        <section class="desk-option desk-well">
+          <div class="desk-option-head"><h2 class="desk-option-title">Fixed deposit</h2></div>
+          <ul class="desk-option-points">
+            <li>Locked until the end</li>
+            <li>4.1% a year</li>
+          </ul>
+        </section>
+      </div>
+
+      <!-- What is left to do: the kit's check, drawn as the box right after it. -->
+      <ul class="desk-ticks">
+        <li>
+          <label class="desk-tick-row">
+            <input class="desk-check" type="checkbox" />
+            <span class="desk-tick" aria-hidden="true"><desk-icon name="check" size="14"></desk-icon></span>
+            <span class="desk-tick-text">Open the account</span>
+          </label>
+        </li>
+        <li>
+          <label class="desk-tick-row">
+            <input class="desk-check" type="checkbox" />
+            <span class="desk-tick" aria-hidden="true"><desk-icon name="check" size="14"></desk-icon></span>
+            <span class="desk-tick-text">Set up the monthly transfer</span>
+          </label>
+        </li>
+      </ul>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

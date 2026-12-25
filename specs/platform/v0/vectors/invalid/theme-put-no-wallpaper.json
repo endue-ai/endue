@@ -1,0 +1,5 @@
+{
+  "target": "AgentThemeDoc",
+  "description": "a theme is written whole: its wallpaper is null, not left out",
+  "instance": { "v": 1, "accent": "agent" }
+}

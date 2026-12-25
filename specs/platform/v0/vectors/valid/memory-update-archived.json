@@ -1,0 +1,5 @@
+{
+  "target": "MemoryUpdateRequest",
+  "description": "a memory brought back from the archive",
+  "instance": { "archived": false }
+}

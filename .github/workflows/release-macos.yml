@@ -1,0 +1,301 @@
+name: release-macos
+
+# Dispatch with an existing release tag to attach macOS installers and available signed updates.
+# Only build and cli use the signing environment, and both start when gate ends, so a person
+# approves a run once (#823): the build also signs the upgrade path, and attach holds no secret.
+# artifacts-from names an earlier run of this workflow for the same tag whose build kept its signed
+# packages but failed a later test (#820): verify checks their code signature, notarisation and
+# staple, and attach publishes them without building again.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag of an existing GitHub Release (vX.Y.Z)
+        required: true
+        type: string
+      min-from:
+        description: Oldest installed app version that can install this tag directly
+        required: false
+        type: string
+      artifacts-from:
+        description: Run id of an earlier release-macos run for this tag whose packages to publish (no build)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-macos-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # No environment: it reads repository variables and the release, never a secret.
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      commit: ${{ steps.version.outputs.commit }}
+      updates: ${{ steps.version.outputs.updates }}
+      cli: ${{ steps.version.outputs.cli }}
+      installer: ${{ steps.version.outputs.installer }}
+      reuse: ${{ steps.reuse.outputs.reuse }}
+    env:
+      TAG: ${{ inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - id: version
+        name: The tag's version and commit
+        env:
+          HAS_UPDATER_KEY: ${{ vars.ENDUE_UPDATER_PUBLIC_KEY != '' }}
+        run: |
+          # Installed copies and `gh attestation verify` look there alone, and the signing environment
+          # is there; the development repository hands its releases over (ADR 1003).
+          if [ "$GITHUB_REPOSITORY" != endue-ai/endue ]; then
+            echo "::error::Releases are built in endue-ai/endue: hand $TAG over first (docs/releasing.md)"
+            exit 1
+          fi
+          version="$(node scripts/release-assets.mjs version "$TAG")"
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null; then
+            echo "::error::$TAG has no GitHub Release: publish one, then run this again"
+            exit 1
+          fi
+          git fetch --quiet --depth 1 origin "refs/tags/$TAG"
+          commit="$(git rev-parse 'FETCH_HEAD^{commit}')"
+          { echo "version=$version"; echo "commit=$commit"; } | tee -a "$GITHUB_OUTPUT"
+          # A manual rerun for a line final may attach DMGs, but its cross-platform path and
+          # staged rollout belong to release-final.
+          author="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.author.type')"
+          if [ "$author" = Bot ]; then HAS_UPDATER_KEY=false; fi
+          echo "updates=$HAS_UPDATER_KEY" >> "$GITHUB_OUTPUT"
+          cli=false
+          if [ "$author" != Bot ] && git cat-file -e "$commit:scripts/package-cli.py" 2>/dev/null; then
+            if [ "$HAS_UPDATER_KEY" != true ]; then
+              echo "::error::Configure ENDUE_UPDATER_PRIVATE_KEY and ENDUE_UPDATER_PUBLIC_KEY before attaching downloads"
+              exit 1
+            fi
+            cli=true
+          fi
+          echo "cli=$cli" >> "$GITHUB_OUTPUT"
+          # The CLI-only installer goes with the CLI from the tag that has one (ADR 0446).
+          installer=false
+          if [ "$cli" = true ] && git cat-file -e "$commit:desktop/desk/shell/packager/cli/install-cli.sh" 2>/dev/null; then
+            installer=true
+          fi
+          echo "installer=$installer" >> "$GITHUB_OUTPUT"
+      - id: reuse
+        name: The earlier run whose packages to publish, if one is named
+        env:
+          FROM: ${{ inputs.artifacts-from }}
+          CLI: ${{ steps.version.outputs.cli }}
+          UPDATES: ${{ steps.version.outputs.updates }}
+        # Only this workflow's own run on main, started after the release was published, so its
+        # build was of this tag; and it must still hold every package attach takes.
+        run: |
+          if [ -z "$FROM" ]; then echo "reuse=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          [[ "$FROM" =~ ^[0-9]+$ ]] || { echo "::error::artifacts-from is a run id"; exit 1; }
+          api="repos/$GITHUB_REPOSITORY/actions/runs/$FROM"
+          read -r path branch event created < <(gh api "$api" --jq '[.path, .head_branch, .event, .created_at] | @tsv')
+          published="$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/$TAG" --jq '.published_at')"
+          if [ "$path" != .github/workflows/release-macos.yml ] || [ "$branch" != main ] || [ "$event" != workflow_dispatch ]; then
+            echo "::error::Run $FROM is not a release-macos run dispatched on main"
+            exit 1
+          fi
+          if [[ "$created" < "$published" ]]; then
+            echo "::error::Run $FROM started before $TAG was published, so it did not build $TAG"
+            exit 1
+          fi
+          names="$(gh api "$api/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | .name')"
+          wanted=(endue-app-darwin-aarch64)
+          if [ "$CLI" = true ]; then wanted+=(endue-linux-cli); fi
+          if [ "$UPDATES" = true ]; then wanted+=(endue-upgrade-path); fi
+          for name in "${wanted[@]}"; do
+            grep -qx "$name" <<<"$names" || { echo "::error::Run $FROM holds no $name (expired or never uploaded)"; exit 1; }
+          done
+          echo "reuse=true" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: gate
+    if: needs.gate.outputs.reuse != 'true'
+    uses: ./.github/workflows/release-build.yml
+    with:
+      version: ${{ needs.gate.outputs.version }}
+      ref: ${{ needs.gate.outputs.commit }}
+      targets: darwin
+      installers-only: ${{ needs.gate.outputs.updates != 'true' }}
+      upgrade-path: ${{ needs.gate.outputs.updates == 'true' && 'manual' || '' }}
+      min-from: ${{ inputs.min-from || vars.DESK_UPDATE_MIN_FROM }}
+    secrets: inherit
+
+  cli:
+    name: Linux x86_64 CLI
+    needs: gate
+    if: needs.gate.outputs.cli == 'true' && needs.gate.outputs.reuse != 'true'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    environment: signing
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.gate.outputs.commit }}
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build just the public CLI at the app's tag
+        env:
+          DESK_VERSION: ${{ needs.gate.outputs.version }}
+        run: |
+          rustup toolchain install
+          source scripts/package-cli-build-env.sh
+          cargo build --locked -p desk-cli --bin endue --release --target x86_64-unknown-linux-gnu
+          python3 -B scripts/package-cli-licenses/test_archive.py
+          python3 -B scripts/package-cli.py target/x86_64-unknown-linux-gnu/release/endue "$VERSION" --out dist
+      - name: Write the CLI-only installer for this release
+        if: needs.gate.outputs.installer == 'true'
+        run: |
+          sed "s/^version=\$/version=$VERSION/" desktop/desk/shell/packager/cli/install-cli.sh > dist/install-cli.sh
+          grep -qx "version=$VERSION" dist/install-cli.sh
+      - name: Sign the CLI archive
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY_PASSWORD }}
+        run: pnpm --filter @endue-ai/desk-app exec tauri signer sign --app-version "$VERSION" "$PWD/dist/endue-cli_${VERSION}_linux-x86_64.tar.gz"
+      - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3.0.0
+        with:
+          subject-path: dist/endue-cli_*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: endue-linux-cli
+          path: dist/
+          if-no-files-found: error
+      - name: Download and install on minimal Debian
+        env:
+          DESK_UPDATER_PUBKEY: ${{ vars.ENDUE_UPDATER_PUBLIC_KEY }}
+        run: e2e/smoke/cli-install-ci.sh dist "$VERSION"
+
+  verify:
+    name: verify the earlier run's packages
+    needs: gate
+    if: needs.gate.outputs.reuse == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      VERSION: ${{ needs.gate.outputs.version }}
+      # A published build is signed with the Developer ID and notarised; an ad-hoc one is rebuilt.
+      DESK_REQUIRE_SIGNED: "1"
+      UPDATER_PUBKEY: ${{ needs.gate.outputs.updates == 'true' && vars.ENDUE_UPDATER_PUBLIC_KEY || '' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: endue-app-darwin-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.artifacts-from }}
+          github-token: ${{ github.token }}
+      - name: Code signature, notarisation and staple of each disk image and its app
+        run: |
+          shopt -s nullglob
+          images=(dist/*_"$VERSION"_darwin-*.dmg)
+          [ "${#images[@]}" -gt 0 ] || { echo "::error::no disk image for $VERSION"; exit 1; }
+          for dmg in "${images[@]}"; do
+            e2e/smoke/verify-signature.sh --code "$dmg"
+            mnt="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mnt" "$dmg" >/dev/null
+            for app in "$mnt"/*.app; do e2e/smoke/verify-signature.sh --code "$app"; done
+            hdiutil detach "$mnt" >/dev/null
+          done
+          if [ -n "$UPDATER_PUBKEY" ]; then
+            for file in dist/*.app.tar.gz; do e2e/smoke/verify-signature.sh "$file" "$UPDATER_PUBKEY"; done
+          fi
+
+  attach:
+    name: attach
+    needs: [gate, build, cli, verify]
+    if: >-
+      always() && needs.gate.result == 'success'
+      && (needs.build.result == 'success' || (needs.gate.outputs.reuse == 'true' && needs.verify.result == 'success'))
+      && (needs.cli.result == 'success' || needs.cli.result == 'skipped')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # No environment: it uploads what the approved build signed, with the run's own token.
+    permissions:
+      contents: write
+      actions: read
+    env:
+      TAG: ${{ inputs.tag }}
+      VERSION: ${{ needs.gate.outputs.version }}
+      SIGNED: ${{ (needs.gate.outputs.reuse == 'true' || needs.build.outputs.apple-signed == 'true') && 'true' || 'false' }}
+      CLI: ${{ needs.gate.outputs.cli }}
+      INSTALLER: ${{ needs.gate.outputs.installer }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # This run's packages, or with artifacts-from the earlier run's (the token reads them).
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: endue-app-darwin-*
+          path: dist
+          merge-multiple: true
+          run-id: ${{ inputs.artifacts-from || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.cli == 'true'
+        with:
+          name: endue-linux-cli
+          path: dist
+          run-id: ${{ inputs.artifacts-from || github.run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: needs.gate.outputs.updates == 'true'
+        with:
+          name: endue-upgrade-path
+          path: upgrade-path
+          run-id: ${{ inputs.artifacts-from || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Verify the release file list
+        run: |
+          node scripts/release-manifest.mjs check-files dist --version "$VERSION"
+          prefix="$(node scripts/release-assets.mjs desktop-prefix "$VERSION")"
+          echo "DESKTOP_PREFIX=$prefix" >> "$GITHUB_ENV"
+      - name: Attach the disk images and their checksums
+        run: |
+          (cd dist && sha256sum "$DESKTOP_PREFIX"*.dmg > SHA256SUMS-macos)
+          cli=()
+          if [ "$CLI" = true ]; then cli+=(--cli); fi
+          if [ "$INSTALLER" = true ]; then cli+=(--installer); fi
+          files="$(node scripts/release-assets.mjs files dist --version "$VERSION" "${cli[@]}")"
+          mapfile -t files <<<"$files"
+          gh release upload "$TAG" "${files[@]}" --clobber --repo "$GITHUB_REPOSITORY"
+      - name: Publish the signed upgrade path and packages
+        if: needs.gate.outputs.updates == 'true'
+        run: bash scripts/publish-upgrade-path.sh signed dist "$VERSION" upgrade-path
+      - name: Say in the notes where they are and whether Apple knows the build
+        run: |
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json body --jq .body > body.md
+          cli=()
+          if [ "$CLI" = true ]; then cli+=(--cli); fi
+          if [ "$INSTALLER" = true ]; then cli+=(--installer); fi
+          node scripts/release-assets.mjs notes body.md --repo "$GITHUB_REPOSITORY" --tag "$TAG" \
+            --version "$VERSION" --signed "$SIGNED" "${cli[@]}" > notes.md
+          gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --notes-file notes.md
+          if [ "$SIGNED" = true ]; then state="signed with the Developer ID and notarised"; else state="ad-hoc signed, not notarised"; fi
+          echo "::notice::$TAG carries the macOS app for Apple silicon ($state)"

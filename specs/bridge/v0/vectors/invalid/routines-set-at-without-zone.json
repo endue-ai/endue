@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "times of the day need a time zone",
+  "instance": {
+    "id": 6,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "nine",
+        "name": "Nine",
+        "when": { "at": ["09:00"] },
+        "line": "Check.",
+        "allow": [],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true
+      }
+    }
+  }
+}

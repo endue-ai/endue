@@ -1,0 +1,8 @@
+{
+  "target": "AppListResult",
+  "description": "a missing app says when it went missing",
+  "instance": {
+    "apps": [],
+    "missing": [{ "id": "endue.database" }]
+  }
+}

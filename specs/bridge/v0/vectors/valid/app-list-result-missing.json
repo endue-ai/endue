@@ -1,0 +1,24 @@
+{
+  "target": "AppListResult",
+  "description": "one app installed; one the last start lacked, still named lost, and one the person removed with keep",
+  "instance": {
+    "apps": [
+      {
+        "id": "endue.notes",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1
+      }
+    ],
+    "lost": ["endue.database"],
+    "missing": [
+      { "id": "endue.database", "since": "2026-12-20T09:00:00Z" },
+      {
+        "id": "example.weather",
+        "since": "2026-12-23T10:00:00Z",
+        "removed": "2026-12-30T10:00:00Z"
+      }
+    ]
+  }
+}

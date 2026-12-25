@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.stats carries its perm:manage scope",
+  "instance": {
+    "id": 44,
+    "method": "app.stats",
+    "params": {}
+  }
+}

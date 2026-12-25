@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "call a restaurant",
+  "instance": {
+    "id": 52,
+    "method": "call.start",
+    "params": {
+      "number": "+82 2-1234-5678"
+    }
+  }
+}

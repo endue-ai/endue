@@ -1,0 +1,57 @@
+{
+  "target": "AppProcessesResult",
+  "description": "the desk, its GPU and page processes, the voice helper and a shell the Terminal started",
+  "instance": {
+    "processes": [
+      {
+        "pid": 501,
+        "parentPid": 1,
+        "kind": "desk",
+        "name": "endue",
+        "rssBytes": 312000000,
+        "cpuPercent": 4.2
+      },
+      {
+        "pid": 502,
+        "parentPid": 501,
+        "kind": "gpu",
+        "name": "endue Helper (GPU)",
+        "rssBytes": 180000000,
+        "cpuPercent": 6.1
+      },
+      {
+        "pid": 503,
+        "parentPid": 501,
+        "kind": "page",
+        "name": "endue Helper (Renderer)",
+        "rssBytes": 240000000,
+        "cpuPercent": 2.5
+      },
+      {
+        "pid": 504,
+        "parentPid": 501,
+        "kind": "utility",
+        "name": "network.mojom.NetworkService",
+        "rssBytes": 40000000,
+        "cpuPercent": 0.1
+      },
+      {
+        "pid": 505,
+        "parentPid": 501,
+        "kind": "helper",
+        "name": "eris-voice",
+        "rssBytes": 1400000000,
+        "cpuPercent": 0.0
+      },
+      {
+        "pid": 506,
+        "parentPid": 501,
+        "kind": "program",
+        "name": "zsh",
+        "startedBy": "endue.terminal",
+        "rssBytes": 6000000,
+        "cpuPercent": 0.0
+      }
+    ]
+  }
+}

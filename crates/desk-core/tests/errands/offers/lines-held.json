@@ -1,0 +1,552 @@
+[
+  {
+    "id": "held-docker-en-1",
+    "line": "Is my postgres container still running?",
+    "lang": "en",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "held-docker-en-2",
+    "line": "Restart the web container, it's stuck",
+    "lang": "en",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "held-docker-ko-1",
+    "line": "돌고 있는 컨테이너들 상태 좀 봐 줘",
+    "lang": "ko",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "held-docker-ko-2",
+    "line": "컴포즈로 띄운 스택 내려 줘",
+    "lang": "ko",
+    "needs": "endue.docker"
+  },
+  {
+    "id": "held-docker-studio-en-1",
+    "line": "Open a dashboard of everything Docker is doing",
+    "lang": "en",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "held-docker-studio-en-2",
+    "line": "Why does my container keep crashing on start?",
+    "lang": "en",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "held-docker-studio-ko-1",
+    "line": "도커 상황을 한눈에 볼 수 있는 대시보드 열어 줘",
+    "lang": "ko",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "held-docker-studio-ko-2",
+    "line": "이 앱을 컨테이너로 만들 Dockerfile 하나 만들어 줘",
+    "lang": "ko",
+    "needs": "endue.docker-studio"
+  },
+  {
+    "id": "held-database-en-1",
+    "line": "How many rows are in the customers table?",
+    "lang": "en",
+    "needs": "endue.database"
+  },
+  {
+    "id": "held-database-en-2",
+    "line": "Connect to my local MySQL and list the tables",
+    "lang": "en",
+    "needs": "endue.database"
+  },
+  {
+    "id": "held-database-ko-1",
+    "line": "로컬 MySQL에 접속해서 테이블 목록 보여 줘",
+    "lang": "ko",
+    "needs": "endue.database"
+  },
+  {
+    "id": "held-database-ko-2",
+    "line": "customers 테이블에 행이 몇 개야?",
+    "lang": "ko",
+    "needs": "endue.database"
+  },
+  {
+    "id": "held-api-studio-en-1",
+    "line": "Hit our staging endpoint with an auth header and tell me what comes back",
+    "lang": "en",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "held-api-studio-en-2",
+    "line": "Test whether the login API returns 200",
+    "lang": "en",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "held-api-studio-ko-1",
+    "line": "스테이징 서버 엔드포인트 호출해서 응답 코드 확인해 줘",
+    "lang": "ko",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "held-api-studio-ko-2",
+    "line": "로그인 API가 200 돌려주는지 테스트해 줘",
+    "lang": "ko",
+    "needs": "endue.api-studio"
+  },
+  {
+    "id": "held-projects-en-1",
+    "line": "What's assigned to me in Linear right now?",
+    "lang": "en",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "held-projects-en-2",
+    "line": "Put all my open issues in one list by due date",
+    "lang": "en",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "held-projects-ko-1",
+    "line": "리니어에서 나한테 배정된 이슈 뭐 있어?",
+    "lang": "ko",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "held-projects-ko-2",
+    "line": "마감일 순으로 내 이슈들 정리해서 보여 줘",
+    "lang": "ko",
+    "needs": "endue.projects"
+  },
+  {
+    "id": "held-ports-en-1",
+    "line": "Something is already using port 3000, what is it?",
+    "lang": "en",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "held-ports-en-2",
+    "line": "Kill whatever is holding port 5173",
+    "lang": "en",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "held-ports-ko-1",
+    "line": "3000번 포트 누가 쓰고 있어?",
+    "lang": "ko",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "held-ports-ko-2",
+    "line": "8080 포트 쓰는 프로세스 종료해 줘",
+    "lang": "ko",
+    "needs": "endue.ports"
+  },
+  {
+    "id": "held-network-en-1",
+    "line": "Is there an unknown device on my home network?",
+    "lang": "en",
+    "needs": "endue.network"
+  },
+  {
+    "id": "held-network-en-2",
+    "line": "How secure is the Wi-Fi I'm connected to?",
+    "lang": "en",
+    "needs": "endue.network"
+  },
+  {
+    "id": "held-network-ko-1",
+    "line": "지금 연결된 와이파이 안전한지 봐 줘",
+    "lang": "ko",
+    "needs": "endue.network"
+  },
+  {
+    "id": "held-network-ko-2",
+    "line": "인터넷이 왜 이렇게 느린지 원인 좀 찾아 줘",
+    "lang": "ko",
+    "needs": "endue.network"
+  },
+  {
+    "id": "held-traffic-en-1",
+    "line": "Which app is uploading so much in the background?",
+    "lang": "en",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "held-traffic-en-2",
+    "line": "Show me every server this Mac is talking to",
+    "lang": "en",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "held-traffic-ko-1",
+    "line": "백그라운드에서 업로드 많이 하는 앱이 뭐야?",
+    "lang": "ko",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "held-traffic-ko-2",
+    "line": "이 맥이 지금 통신하는 서버들 다 보여 줘",
+    "lang": "ko",
+    "needs": "endue.traffic"
+  },
+  {
+    "id": "held-local-models-en-1",
+    "line": "Pull qwen with Ollama so I can chat with it offline",
+    "lang": "en",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "held-local-models-en-2",
+    "line": "Is a llama.cpp server running on this machine?",
+    "lang": "en",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "held-local-models-ko-1",
+    "line": "오프라인에서 돌릴 수 있는 작은 언어 모델 하나 설치해 줘",
+    "lang": "ko",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "held-local-models-ko-2",
+    "line": "지금 이 컴퓨터에서 돌아가는 로컬 모델 서버 있어?",
+    "lang": "ko",
+    "needs": "endue.local-models"
+  },
+  {
+    "id": "held-knowledge-en-1",
+    "line": "What did Claude Code change in this repo yesterday?",
+    "lang": "en",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "held-knowledge-en-2",
+    "line": "Search my old coding agent conversations for the migration plan",
+    "lang": "en",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "held-knowledge-ko-1",
+    "line": "어제 클로드 코드가 이 레포에서 뭐 했는지 알려 줘",
+    "lang": "ko",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "held-knowledge-ko-2",
+    "line": "예전 코덱스 대화에서 마이그레이션 얘기한 거 찾아 줘",
+    "lang": "ko",
+    "needs": "endue.knowledge"
+  },
+  {
+    "id": "held-screens-en-1",
+    "line": "Open a remote desktop to the Mac mini in the living room",
+    "lang": "en",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "held-screens-en-2",
+    "line": "View my work computer's screen without taking control",
+    "lang": "en",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "held-screens-ko-1",
+    "line": "거실 맥 미니 원격으로 화면 띄워 줘",
+    "lang": "ko",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "held-screens-ko-2",
+    "line": "VNC로 회사 컴퓨터 접속해 줘",
+    "lang": "ko",
+    "needs": "endue.screens"
+  },
+  {
+    "id": "held-android-emulator-en-1",
+    "line": "Boot an Android virtual device so I can test the app",
+    "lang": "en",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "held-android-emulator-en-2",
+    "line": "Rotate the emulator to landscape and take a screenshot",
+    "lang": "en",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "held-android-emulator-ko-1",
+    "line": "앱 테스트하게 안드로이드 가상 기기 하나 띄워 줘",
+    "lang": "ko",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "held-android-emulator-ko-2",
+    "line": "에뮬레이터에 이 apk 설치해 줘",
+    "lang": "ko",
+    "needs": "endue.android-emulator"
+  },
+  {
+    "id": "held-astronomy-en-1",
+    "line": "How far is Mars from Earth today?",
+    "lang": "en",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "held-astronomy-en-2",
+    "line": "What phase is the moon in tonight?",
+    "lang": "en",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "held-astronomy-ko-1",
+    "line": "오늘 화성이랑 지구 거리 얼마나 돼?",
+    "lang": "ko",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "held-astronomy-ko-2",
+    "line": "오늘 밤 달 모양 어때?",
+    "lang": "ko",
+    "needs": "endue.astronomy"
+  },
+  {
+    "id": "held-social-studio-en-1",
+    "line": "Schedule this announcement on LinkedIn and X for tomorrow morning",
+    "lang": "en",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "held-social-studio-en-2",
+    "line": "How many likes did my last post get?",
+    "lang": "en",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "held-social-studio-ko-1",
+    "line": "이 공지 내일 아침에 링크드인이랑 엑스에 예약해 줘",
+    "lang": "ko",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "held-social-studio-ko-2",
+    "line": "지난번 올린 글 좋아요 몇 개 받았어?",
+    "lang": "ko",
+    "needs": "endue.social-studio"
+  },
+  {
+    "id": "held-image-studio-en-1",
+    "line": "Remove the background layer and save it as WebP",
+    "lang": "en",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "held-image-studio-en-2",
+    "line": "Make this picture black and white",
+    "lang": "en",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "held-image-studio-ko-1",
+    "line": "이 사진 흑백으로 바꿔 줘",
+    "lang": "ko",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "held-image-studio-ko-2",
+    "line": "이 이미지 크기 절반으로 줄여서 저장해 줘",
+    "lang": "ko",
+    "needs": "endue.image-studio"
+  },
+  {
+    "id": "held-git-studio-en-1",
+    "line": "Show me the commit graph of this repository",
+    "lang": "en",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "held-git-studio-en-2",
+    "line": "Which commit changed the login page? Search the history",
+    "lang": "en",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "held-git-studio-ko-1",
+    "line": "이 저장소 커밋 그래프 보여 줘",
+    "lang": "ko",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "held-git-studio-ko-2",
+    "line": "새 브랜치 만들어서 그쪽으로 체크아웃해 줘",
+    "lang": "ko",
+    "needs": "endue.git-studio"
+  },
+  {
+    "id": "held-replay-en-1",
+    "line": "Let me watch what you did in Mail just now",
+    "lang": "en",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "held-replay-en-2",
+    "line": "Play back the steps you took on that errand",
+    "lang": "en",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "held-replay-ko-1",
+    "line": "방금 메일에서 한 작업 다시 보여 줘",
+    "lang": "ko",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "held-replay-ko-2",
+    "line": "아까 그 심부름 어떻게 했는지 영상으로 보고 싶어",
+    "lang": "ko",
+    "needs": "endue.replay"
+  },
+  {
+    "id": "held-mac-windows-en-1",
+    "line": "Show the Mac's other app windows on the desk",
+    "lang": "en",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "held-mac-windows-en-2",
+    "line": "Remember where my Mac windows are so you can put them back later",
+    "lang": "en",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "held-mac-windows-ko-1",
+    "line": "맥 앱 창들을 데스크에 카드로 띄워 줘",
+    "lang": "ko",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "held-mac-windows-ko-2",
+    "line": "지금 맥 창 배치 저장해 뒀다가 나중에 되돌려 줘",
+    "lang": "ko",
+    "needs": "endue.mac-windows"
+  },
+  {
+    "id": "held-usage-en-1",
+    "line": "How much of my Claude Code limit is left this week?",
+    "lang": "en",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "held-usage-en-2",
+    "line": "How many tokens did Codex use today?",
+    "lang": "en",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "held-usage-ko-1",
+    "line": "클로드 코드 사용량 한도 얼마나 남았어?",
+    "lang": "ko",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "held-usage-ko-2",
+    "line": "오늘 토큰 얼마나 썼는지 모델별로 보여 줘",
+    "lang": "ko",
+    "needs": "endue.usage"
+  },
+  {
+    "id": "held-chat-digest-en-1",
+    "line": "Give me a dashboard of my unread chats",
+    "lang": "en",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "held-chat-digest-en-2",
+    "line": "At a glance, who is waiting on me across all my chats?",
+    "lang": "en",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "held-chat-digest-ko-1",
+    "line": "안 읽은 채팅을 한눈에 보는 대시보드 열어 줘",
+    "lang": "ko",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "held-chat-digest-ko-2",
+    "line": "모든 채팅에서 나를 기다리는 사람 한눈에 보여 줘",
+    "lang": "ko",
+    "needs": "endue.chat-digest"
+  },
+  {
+    "id": "held-none-en-1",
+    "line": "Explain what a Docker volume is",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-2",
+    "line": "Tell me a fun fact about Mars",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-3",
+    "line": "Write a haiku about my database",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-4",
+    "line": "Draft an email to my landlord about the heating",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-5",
+    "line": "Summarise the open tabs",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-6",
+    "line": "Set a timer for ten minutes",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-en-7",
+    "line": "What does HTTP 404 mean?",
+    "lang": "en"
+  },
+  {
+    "id": "held-none-ko-1",
+    "line": "도커 볼륨이 뭔지 설명해 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-2",
+    "line": "화성에 대한 재밌는 사실 하나 알려 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-3",
+    "line": "데이터베이스에 관한 짧은 시 써 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-4",
+    "line": "집주인한테 난방 문제로 보낼 메일 초안 써 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-5",
+    "line": "열려 있는 탭들 요약해 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-6",
+    "line": "10분 타이머 맞춰 줘",
+    "lang": "ko"
+  },
+  {
+    "id": "held-none-ko-7",
+    "line": "HTTP 404가 무슨 뜻이야?",
+    "lang": "ko"
+  }
+]

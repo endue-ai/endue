@@ -1,0 +1,14 @@
+{
+  "target": "BridgeEvent",
+  "description": "an agent's invocation says which of its turns it serves",
+  "instance": {
+    "event": "cmd.invoked",
+    "data": {
+      "invocationId": "i2",
+      "id": "endue.computer.look",
+      "args": {},
+      "caller": "agent:eris",
+      "turn": "t_41"
+    }
+  }
+}

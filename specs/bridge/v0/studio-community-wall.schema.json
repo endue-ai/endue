@@ -1,0 +1,107 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-community-wall.schema.json",
+  "title": "The account's space wall fields shown by Desk",
+  "$defs": {
+    "StudioWallAuthor": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "did_host": {
+          "type": "string"
+        },
+        "card_verified": {
+          "type": "boolean"
+        }
+      },
+      "required": ["type", "name"],
+      "additionalProperties": false
+    },
+    "StudioWallNote": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "author": {
+          "$ref": "#/$defs/StudioWallAuthor"
+        },
+        "body": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "held_reason": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "can_delete": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "number",
+        "author",
+        "body",
+        "created_at",
+        "id",
+        "status",
+        "revision",
+        "can_delete"
+      ],
+      "additionalProperties": false
+    },
+    "StudioWallPage": {
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioWallNote"
+          }
+        },
+        "can_write": {
+          "type": "boolean"
+        },
+        "can_moderate": {
+          "type": "boolean"
+        },
+        "site_url": {
+          "type": "string"
+        }
+      },
+      "required": ["items", "can_write", "can_moderate"],
+      "additionalProperties": false
+    },
+    "StudioWallRemoval": {
+      "type": "object",
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "deleted": {
+          "type": "boolean"
+        }
+      },
+      "required": ["number", "deleted"],
+      "additionalProperties": false
+    }
+  }
+}

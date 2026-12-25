@@ -1,0 +1,320 @@
+/* Her work's islands (islands/Islands.ts, ADR 0800). An island's region is framed on the open desk,
+   under its windows. Its card floats over the windows, as an agent's profile does (desk.floats): at
+   the right edge of the app while the island is out of sight, in the island's own column while the
+   person is at it. The card says the request, how it stands in one sentence, how far her plan is,
+   and a row per piece of work. The star is the one thing that moves on it. */
+
+.island-frames { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.island-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: 1px dashed var(--desk-border);
+  border-radius: calc(var(--radius-lg) * 2);
+  background: color-mix(in srgb, var(--desk-card) 40%, transparent);
+}
+.island-frame[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
+}
+
+.islands { position: absolute; inset: 0; z-index: var(--z-float); pointer-events: none; }
+/* The cards of the islands out of sight: under the desktops, beside the rail, which the task panel
+   moves over (task-panel.css `--task-room`); at an island, under its card in its column. */
+.islands-edge { display: flex; flex-direction: column; gap: var(--space-2); width: 240px; }
+.islands > .islands-edge {
+  position: absolute;
+  top: calc(var(--space-16) + var(--space-5));
+  right: var(--bar-reach);
+  transition: translate var(--motion-base) var(--ease-out-expo);
+}
+.islands > .islands-edge[data-tasks="open"]:not(.is-out) { translate: calc(-1 * (360px + var(--space-3))) 0; }
+.islands-edge:empty { display: none; }
+
+.island-dock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: 240px;
+  min-height: 0;
+}
+/* In its island's column: placed, and as large as the canvas is drawn, by Islands.ts. */
+.islands > .island-dock { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+/* Over the cards: the way back from an island, and her task panel's button (ADR 0904). */
+.island-bar { display: flex; flex: none; gap: var(--space-2); align-items: center; }
+.islands-edge > .island-bar { justify-content: flex-end; }
+.island-home { flex: none; pointer-events: auto; box-shadow: var(--desk-shadow-md); }
+.island-tasks { flex: none; pointer-events: auto; box-shadow: var(--desk-shadow-md); }
+/* Open: the hover surface, as a pressed chip; never primary (the design system's selection). */
+.island-tasks[aria-expanded="true"] { background: var(--desk-hover); }
+/* In the button beside its word, not on its corner, where it would lie over the word. */
+.island-tasks-count { position: static; margin-left: var(--space-1); }
+
+.island-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: var(--space-3);
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  text-align: left;
+  pointer-events: auto;
+}
+.island-card[data-status="waiting"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border));
+}
+.island-card[data-status="failed"] {
+  border-color: color-mix(in srgb, var(--desk-danger) 60%, var(--desk-border));
+}
+.island-card[data-status="partial"] {
+  border-color: color-mix(in srgb, var(--desk-warning) 60%, var(--desk-border));
+}
+/* Partly failed (ADR 0826): the cross of failed, on the warning's colour. */
+.task-status[data-status="partial"] { background: var(--desk-warning); color: var(--desk-warning-foreground); }
+
+.island-head { display: flex; align-items: flex-start; gap: var(--space-2); min-width: 0; }
+.island-head > .task-status { flex: none; }
+/* The request is the press that brings the island into sight: the kit's button, with the card's look. */
+.island-card .btn.island-title {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+.island-card .btn.island-title:hover:not(:disabled) { background: transparent; text-decoration: underline; }
+.island-title:focus-visible { outline: 2px solid var(--desk-ring); outline-offset: 2px; }
+.island-title-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.island-card .icon-button.island-dismiss {
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+.island-card .icon-button.island-dismiss:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
+
+.island-meta { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.island-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.island-summary[data-tone="warning"] { color: var(--desk-warning-text); font-weight: 600; }
+.island-summary[data-tone="danger"] { color: var(--desk-danger-text); }
+.island-summary-text {
+  display: -webkit-box;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+.island-progress { width: 100%; }
+
+.island-rows { display: grid; gap: var(--space-1); min-width: 0; margin: 0; padding: 0; list-style: none; }
+.island-row {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr) var(--space-4) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+}
+.island-row-who-mark { display: grid; place-items: center; color: var(--desk-text-muted); }
+.island-row-text { display: grid; min-width: 0; }
+.island-row-who,
+.island-row-what { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-row-what { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.island-row[data-state="waiting"] .island-row-what { color: var(--desk-warning-text); }
+.island-row[data-state="failed"] .island-row-what { color: var(--desk-danger-text); }
+.island-row-state { display: grid; place-items: center; width: var(--space-4); height: var(--space-4); color: var(--desk-text-muted); }
+.island-row-state[data-state="failed"] { color: var(--desk-danger); }
+.island-row-state[data-state="queued"]::before {
+  content: "";
+  width: var(--space-2);
+  height: var(--space-2);
+  border: 1px solid var(--desk-text-muted);
+  border-radius: 50%;
+}
+.island-card .icon-button.island-row-open,
+.island-card .icon-button.island-row-reopen,
+.island-card .icon-button.island-note-act {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+  color: var(--desk-text-muted);
+}
+.island-card .icon-button.island-row-open:hover:not(:disabled),
+.island-card .icon-button.island-row-reopen:hover:not(:disabled),
+.island-card .icon-button.island-note-act:hover:not(:disabled) { background: var(--desk-hover); color: var(--desk-text); }
+.island-more { color: var(--desk-text-muted); font-size: var(--text-xs); }
+/* What became of the windows her work is done with (ADR 0802): one line, one button. */
+.island-note {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+  margin: 0;
+  padding-top: var(--space-1);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.island-note-mark { display: grid; place-items: center; width: var(--space-4); }
+.island-note[data-note="closed"] .island-note-mark { color: var(--desk-success-text); }
+.island-note-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (forced-colors: active) {
+  .island-card,
+  .island-frame { border-color: CanvasText; }
+}
+
+/* The work map (islands/MapPanel.ts, ADR 0804, ADR 0969): the person's own work and every island side
+   by side, each drawn small (`.desk-map`, desktops.css). The desktops overview's panel: its lines
+   have fixed heights, and inside its scrim the width outranks the kit's `.desk-dialog`. */
+.islands-map .islands-map-panel {
+  width: fit-content;
+  max-width: min(1120px, calc(100vw - 96px));
+  max-height: calc(100vh - 96px);
+}
+.islands-map-panel .desk-dialog-title { height: 28px; line-height: 28px; }
+.islands-map-panel .desk-hint {
+  height: 20px;
+  overflow: hidden;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* No work of hers yet: said beside the person's own tile, in the room a tile has. */
+.islands-map-empty {
+  flex: none;
+  align-self: center;
+  width: 264px;
+  margin: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--text-sm);
+}
+.islands-map-grid { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+/* One full-width column: the map takes the tile's width, never its name's. */
+.islands-map .island-tile {
+  display: grid;
+  flex: none;
+  width: 264px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-content: stretch;
+  align-content: start;
+  align-items: start;
+  gap: var(--space-2);
+  height: auto;
+  padding: var(--space-2);
+  text-align: left;
+  white-space: normal;
+}
+.islands-map .island-tile[aria-current="true"] { border-color: var(--desk-accent); }
+/* What ended (ADR 0826): under its heading, with the one button that puts it all away. */
+.islands-map-ended { display: grid; gap: var(--space-2); margin-top: var(--space-4); }
+.islands-map-ended:empty { display: none; }
+.islands-map-ended-head { display: flex; align-items: center; gap: var(--space-3); min-height: var(--control-xs); }
+.islands-map-part { flex: 1; margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); font-weight: 600; }
+.islands-map-put-away { flex: none; }
+.island-tile[data-status="waiting"] .desk-map {
+  border-color: color-mix(in srgb, var(--desk-warning) 55%, var(--desk-border));
+}
+.island-tile-name {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  min-width: 0;
+  height: 20px;
+  line-height: 20px;
+}
+.island-tile-name > :first-child { flex: none; }
+.island-tile-name strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Where the person is, in words beside the border (ADR 0826): a label in a corner of the box. */
+.island-tile-here {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-1);
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-accent);
+  border-radius: var(--radius-sm);
+  background: var(--desk-popover);
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 16px;
+}
+/* The work an island with no window handed off, drawn in its box: one line each, then the plan. */
+.island-tile-rows {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  height: 100%;
+  padding: var(--space-2);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.island-tile-row {
+  display: grid;
+  grid-template-columns: var(--space-4) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+  line-height: 16px;
+}
+.island-tile-who { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.island-tile-row[data-state="failed"] .island-tile-who { color: var(--desk-danger-text); }
+.island-tile-row[data-state="waiting"] .island-tile-who { color: var(--desk-warning-text); }
+.island-tile-more { color: var(--desk-text-muted); font-size: var(--text-xs); line-height: 16px; }
+.island-tile-progress {
+  position: absolute;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  left: var(--space-2);
+  width: auto;
+}
+.island-tile-meta {
+  height: 16px;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

@@ -1,0 +1,36 @@
+{
+  "target": "BridgeRequest",
+  "description": "numbers drawn on two controls",
+  "instance": {
+    "id": 4,
+    "method": "computer.screenshot",
+    "params": {
+      "target": {
+        "window": 7
+      },
+      "marks": [
+        {
+          "n": 1,
+          "frame": {
+            "x": 10.0,
+            "y": 20.0,
+            "width": 80.0,
+            "height": 24.0
+          }
+        },
+        {
+          "n": 48,
+          "frame": {
+            "x": -1200.0,
+            "y": 20.0,
+            "width": 80.0,
+            "height": 24.0
+          }
+        }
+      ],
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

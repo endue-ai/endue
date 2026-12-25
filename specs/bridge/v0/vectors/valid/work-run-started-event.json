@@ -1,0 +1,19 @@
+{
+  "target": "BridgeEvent",
+  "description": "a program started in the folder",
+  "instance": {
+    "event": "work.run",
+    "data": {
+      "runId": "r-5",
+      "kind": "started",
+      "turnId": "t13",
+      "run": {
+        "runId": "r-5",
+        "command": "cargo test -p desk-work",
+        "folder": "~/Project/desk",
+        "turnId": "t13",
+        "startedAt": "2026-12-22T01:02:03Z"
+      }
+    }
+  }
+}

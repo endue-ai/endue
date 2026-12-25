@@ -1,0 +1,11 @@
+{
+  "target": "StudioChatAskResult",
+  "description": "the run waits for the person, and says what it asks",
+  "instance": {
+    "agentId": "ag_fixture",
+    "conversationId": "cnv_fixture",
+    "runId": "run_1",
+    "state": "needsInput",
+    "message": "May I search the web?"
+  }
+}

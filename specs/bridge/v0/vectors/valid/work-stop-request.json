@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person stops a server Eris left running",
+  "instance": {
+    "id": 35,
+    "method": "work.stop",
+    "params": {
+      "runId": "r-4",
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

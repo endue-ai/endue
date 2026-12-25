@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "a token has the bot's number, a colon and its secret",
+  "instance": {
+    "id": 31,
+    "method": "messenger.connect",
+    "params": {
+      "token": "please connect my own bot"
+    }
+  }
+}

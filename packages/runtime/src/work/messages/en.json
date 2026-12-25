@@ -1,0 +1,110 @@
+{
+  "work.settings.group": "Eris in a folder",
+  "work.settings.rules": "Rules for her commands",
+  "work.settings.rulesHint": "One a line: allow, ask or deny, then how a command begins. An allowed command runs without a question, outside the folder too; a denied one never runs. Eris cannot change these.",
+  "work.settings.rulesWrong": {
+    "one": "Line {lines} is not a rule. Start it with allow, ask or deny, then a command.",
+    "other": "Lines {lines} are not rules. Start each with allow, ask or deny, then a command."
+  },
+  "work.settings.steps": "Steps per request",
+  "work.settings.stepsHint": "After this many steps Eris stops and says what she did and what is left.",
+  "work.settings.stepsOf": {
+    "one": "{count} step",
+    "other": "{count} steps"
+  },
+  "work.settings.minutes": "Time per request",
+  "work.settings.minutesHint": "After this long Eris stops and says what she did and what is left. Waiting for your answer does not count.",
+  "work.settings.minutesOf": {
+    "one": "{count} minute",
+    "other": "{count} minutes"
+  },
+  "work.settings.tokens": "Tokens per request",
+  "work.settings.tokensHint": "After this many tokens, read and written in all, Eris stops and says what she did and what is left. Every step reads the conversation again, so they add up fast.",
+  "work.settings.tokensNone": "No limit",
+  "work.settings.tokensOf": {
+    "one": "{tokens} token",
+    "other": "{tokens} tokens"
+  },
+  "work.settings.hoursOf": {
+    "one": "{count} hour",
+    "other": "{count} hours"
+  },
+  "work.command.open": "Eris: work in a folder",
+  "work.command.clear": "Eris: stop working in the folder",
+  "work.chip.none": "Work in a folder",
+  "work.chip.label": "Eris works in {folder}",
+  "work.access.label": "What Eris may do",
+  "work.access.read": "Read only",
+  "work.access.edit": "Read and change",
+  "work.access.readMeans": "She reads and searches the files of the folder and changes nothing.",
+  "work.access.editMeans": "She changes files in the folder, which you can undo, and runs commands there.",
+  "work.access.confined": "Her commands stay in the folder and off the network until you let them out.",
+  "work.access.free": "This computer cannot keep a command inside the folder, so each new program waits for your answer.",
+  "work.asks.important": "She asks before a command deletes, throws work away, sends something or leaves the folder.",
+  "work.asks.every": "She also asks before each new program she runs.",
+  "work.asks.never": "In a folder she still asks before a command deletes, throws work away, sends something or leaves the folder.",
+  "work.panel.none": "Eris works on the files of the folder you choose.",
+  "work.panel.choose": "Choose a folder…",
+  "work.panel.another": "Choose another folder…",
+  "work.panel.recent": "Recent folders",
+  "work.panel.missing": "This folder is no longer there. Choose another.",
+  "work.panel.keep": "Use this folder again without asking",
+  "work.panel.brain": "Model",
+  "work.panel.change": "Change",
+  "work.panel.runs": "Running now",
+  "work.panel.stop": "Stop",
+  "work.panel.stopRun": "Stop {command}",
+  "work.panel.clear": "Stop working here",
+  "work.panel.settings": "Rules and limits",
+  "work.panel.tooWide": "That folder is too wide to work in. Choose the folder of one project.",
+  "work.panel.failed": "The folder could not be opened. Try again, or choose another.",
+  "work.log.label": "Work in the folder",
+  "work.log.steps": {
+    "one": "{count} step",
+    "other": "{count} steps"
+  },
+  "work.log.earlier": {
+    "one": "{count} earlier step",
+    "other": "{count} earlier steps"
+  },
+  "work.log.files": {
+    "one": "{count} file changed",
+    "other": "{count} files changed"
+  },
+  "work.log.more": {
+    "one": "{count} more file",
+    "other": "{count} more files"
+  },
+  "work.log.running": "Running",
+  "work.log.code": "Exit code {code}",
+  "work.log.stopped": "Stopped",
+  "work.log.kept": "Kept from {what}",
+  "work.log.undo": "Undo changes",
+  "work.log.redo": "Redo changes",
+  "work.log.undone": "undone",
+  "work.log.undoFailed": "The changes were not undone.",
+  "work.log.redoFailed": "The changes were not redone.",
+  "work.log.failed": "Failed",
+  "work.log.added": "new",
+  "work.log.deleted": "deleted",
+  "work.log.moved": "now {to}",
+  "work.ask.run": "May I run “{command}” in {folder}?",
+  "work.ask.cut": "That is only its beginning; all of it is on the desk’s screen.",
+  "work.ask.why": "Why: {why}",
+  "work.ask.elevates": "It runs with administrator rights.",
+  "work.ask.system": "It changes this computer, not only the folder.",
+  "work.ask.deletes": "It deletes files or data.",
+  "work.ask.discards": "It throws away changes git has not kept.",
+  "work.ask.sends": "It sends or publishes something.",
+  "work.ask.unconfined": "It runs with all your rights, not kept to the folder.",
+  "work.ask.rule": "Your own rule says to ask.",
+  "work.ask.hosts": "It connects to {hosts}.",
+  "work.ask.reads": "It reads {paths}.",
+  "work.ask.writes": "It changes {paths}.",
+  "work.ask.others": {
+    "one": "{count} other",
+    "other": "{count} others"
+  },
+  "work.ask.local": "this computer’s own ports",
+  "work.ask.whole": "The whole command"
+}

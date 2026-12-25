@@ -1,0 +1,21 @@
+      1       0       1       1 ?        root                                                             Wed Nov 25 09:27:41 2026  0.0 13312 /sbin/init splash
+      2       0       0       0 ?        root                                                             Wed Nov 25 09:27:41 2026  0.0     0 [kthreadd]
+    640       1     640     640 ?        root                                                             Wed Nov 25 09:27:44 2026  0.0 43008 /usr/lib/systemd/systemd-journald
+    900       1     900     900 ?        person                                                           Sun Nov 29 07:55:10 2026  0.0 11264 /usr/lib/systemd/systemd --user
+   1000     900    1000    1000 ?        person                                                           Sun Nov 29 08:00:02 2026  3.4 398336 /usr/bin/endue-desk
+   1100     900    1100    1100 ?        person                                                           Sun Nov 29 07:58:00 2026  0.4 61440 /usr/libexec/console-server
+   1101    1100    1101    1101 pts/0    person                                                           Sun Nov 29 07:58:01 2026  0.0  5120 bash
+   1102    1101    1102    1101 pts/0    person                                                           Sun Nov 29 08:22:40 2026  1.6 118784 codex
+   1103    1102    1102    1101 pts/0    person                                                           Sun Nov 29 08:30:02 2026  0.9 88064 node /home/person/work/app-feature/scripts/dev-server.js
+   1201    1000    1201    1000 ?        person                                                           Sun Nov 29 08:40:11 2026  1.1 97280 claude -p --output-format stream-json --verbose --permission-mode plan  Look at the logs
+   1202    1201    1201    1000 ?        person                                                           Sun Nov 29 08:40:15 2026  0.3 64512 node /home/person/work/app/node_modules/.bin/test-runner
+   1203    1202    1201    1000 ?        person                                                           Sun Nov 29 08:40:16 2026  0.0  1792 /bin/sh -c make check
+   1204    1203    1201    1000 ?        person                                                           Sun Nov 29 08:40:16 2026 11.8 176128 make check
+   1300    1000    1300    1300 pts/1    person                                                           Sun Nov 29 08:05:00 2026  0.0  5376 bash
+   1301    1300    1301    1300 pts/1    person                                                           Sun Nov 29 08:06:12 2026  0.1 19968 python3 -m http.server 8000
+   1399     900    1399    1399 ?        person                                                           Sun Nov 29 07:59:00 2026  0.0  2560 /usr/libexec/engine/monitor
+   1400    1399    1399    1399 ?        person                                                           Sun Nov 29 07:59:01 2026  0.2 30720 /usr/libexec/engine/port-forward --port 8080
+   1450     900    1450    1450 ?        person                                                           Sun Nov 29 08:01:30 2026  2.2 262144 /snap/notes-board/31/usr/bin/notes-board
+   1500       1    1500    1500 ?        person                                                           Sat Nov 28 21:14:09 2026  0.0 60416 node /home/person/work/app/scripts/dev-server.js
+   1501       1    1501    1501 ?        person                                                           Sun Nov 29 07:59:30 2026  0.0  7168 /home/person/.local/bin/sync-tool --watch
+   1502       1    1502    1502 ?        person                                                           Sun Nov 29 07:59:31 2026  0.1  9216 /home/person/.local/bin/data-agent --token abc123def

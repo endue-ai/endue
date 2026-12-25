@@ -1,0 +1,14 @@
+{
+  "target": "TurnEvent",
+  "description": "this part of the turn took so many tokens, by the brain's own estimate",
+  "instance": {
+    "type": "turn.completed",
+    "turnId": "t1",
+    "stopReason": "tool_call",
+    "usage": {
+      "input": 18204,
+      "output": 311,
+      "about": true
+    }
+  }
+}

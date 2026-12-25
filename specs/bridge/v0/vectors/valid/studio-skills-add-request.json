@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "bind one of the person's installed skills",
+  "instance": {
+    "id": 42,
+    "method": "studio.skills.add",
+    "params": {
+      "agentId": "ag_fixture",
+      "skillId": "sk_fixture",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

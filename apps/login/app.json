@@ -1,0 +1,16 @@
+{
+  "id": "desk.login",
+  "name": "Start at login",
+  "version": "0.1.0",
+  "kind": "policy",
+  "description": "Whether endue starts when the person logs in (ADR 0225): in the background, with no window and the shortcuts ready.",
+  "contributes": {
+    "settings": {
+      "desk.login.start": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Start endue at login, with no window: the shortcuts, the tray and the Dock open the desk. Off, endue starts when it is opened."
+      }
+    }
+  }
+}

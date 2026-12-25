@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the Computer page checks computer use",
+  "instance": {
+    "id": 4,
+    "method": "computer.check",
+    "params": {
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

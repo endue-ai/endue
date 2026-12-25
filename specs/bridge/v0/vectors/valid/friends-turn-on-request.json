@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a handle of the person's choice",
+  "instance": {
+    "id": 51,
+    "method": "friends.turnOn",
+    "params": {
+      "name": "하늘",
+      "handle": "eris-a"
+    }
+  }
+}

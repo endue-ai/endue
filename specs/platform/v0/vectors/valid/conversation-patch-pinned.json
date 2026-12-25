@@ -1,0 +1,1 @@
+{ "target": "ConversationPatch", "description": "pin it", "instance": { "pinned": true } }

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "nothing takes a card away: no cost is said by leaving it out",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 120,
+      "y": 340,
+      "costs": "none",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

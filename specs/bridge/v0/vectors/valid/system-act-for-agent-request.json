@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the System app locks the screen for an agent's command",
+  "instance": {
+    "id": 4,
+    "method": "system.act",
+    "params": {
+      "act": "lock",
+      "invocationId": "i-7",
+      "scope": { "permission": "system:control", "groups": ["session"] }
+    }
+  }
+}

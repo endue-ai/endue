@@ -1,0 +1,88 @@
+{
+  "target": "UniversalView",
+  "description": "actions offered only where a field has a value or a rule kept the entry, each with its key, one marking the entry seen; view keys for commands of no entry",
+  "instance": {
+    "id": "example.runs",
+    "type": "attention",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "options": {
+      "rules": [
+        {
+          "id": "waiting",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "waiting"
+            }
+          ]
+        }
+      ]
+    },
+    "actions": [
+      {
+        "command": "example.runs.review",
+        "title": "Review",
+        "titleMessage": "action.review",
+        "key": "a",
+        "args": {
+          "approval": "{approval}"
+        },
+        "when": [
+          {
+            "field": "approval",
+            "op": "exists"
+          }
+        ]
+      },
+      {
+        "command": "example.runs.dismiss",
+        "title": "Dismiss",
+        "key": "x",
+        "seen": true,
+        "args": {
+          "run": "{id}"
+        },
+        "when": [
+          {
+            "field": "rule",
+            "op": "in",
+            "value": ["failed", "done"]
+          }
+        ]
+      },
+      {
+        "command": "example.runs.open",
+        "title": "Open",
+        "key": "Enter",
+        "seen": true,
+        "args": {
+          "run": "{id}"
+        }
+      }
+    ],
+    "keys": [
+      {
+        "key": "j",
+        "command": "example.runs.next"
+      },
+      {
+        "key": "k",
+        "command": "example.runs.previous"
+      },
+      {
+        "key": "1",
+        "command": "example.runs.type",
+        "args": {
+          "type": "attention"
+        }
+      }
+    ],
+    "seen": true
+  }
+}

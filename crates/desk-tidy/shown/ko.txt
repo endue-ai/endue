@@ -1,0 +1,24 @@
+Line: 나 우유 못 마시니까 라테 말고 다른 걸로 추천해 줘
+{"about":"asks for another drink, tells they cannot drink milk","facts":[{"copy":"나 우유 못 마시니까","fact":"우유를 못 마심","lasts":"yes"}]}
+Line: 모레 오전에 치과 예약 잡아 줘
+{"about":"asks for an appointment","facts":[]}
+Line: 차 팔았어 이제 자전거 타고 다녀
+{"about":"tells they sold the car and cycle from now on","facts":[{"copy":"이제 자전거 타고 다녀","fact":"자전거를 타고 다님","lasts":"yes"}]}
+Line: 일정 알림은 늘 십 분 전에 울리게 해
+{"about":"tells how they want reminders every time","facts":[{"copy":"일정 알림은 늘 십 분 전에 울리게 해","fact":"일정 알림은 십 분 전에 받기를 원함","lasts":"yes"}]}
+Line: 우리 결혼기념일이 며칠이었더라
+{"about":"asks for a date","facts":[]}
+Line: 우리 아들 이름은 지호고 첼로 배워
+{"about":"tells of their son","facts":[{"copy":"우리 아들 이름은 지호고","fact":"아들 이름은 지호","lasts":"yes"},{"copy":"첼로 배워","fact":"아들 지호는 첼로를 배움","lasts":"yes"}]}
+Line: 목이 마르네 가까운 편의점 찾아 줘
+{"about":"asks for a shop, tells they are thirsty now","facts":[{"copy":"목이 마르네","fact":"목이 마름","lasts":"no"}]}
+Line: 밤 열 시 넘으면 알림 울리지 마
+{"about":"tells they want no alerts late at night","facts":[{"copy":"밤 열 시 넘으면 알림 울리지 마","fact":"밤 열 시 이후에는 알림을 원하지 않음","lasts":"yes"}]}
+Line: 나는 간호사입니다 이 문장 일본어로 바꿔 줘
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: 만약 내가 강릉에 살면 출근은 어떻게 해
+{"about":"asks about an if","facts":[]}
+Line: 이번 답만 좀 짧게 해 줘
+{"about":"asks for one short answer, this once","facts":[]}
+Line: 이 창은 닫고 소리는 줄여 줘
+{"about":"asks to close a window and to lower the sound","facts":[]}

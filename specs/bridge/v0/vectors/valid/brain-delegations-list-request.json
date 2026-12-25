@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.delegations.list, the second page",
+  "instance": {
+    "id": 41,
+    "method": "brain.delegations.list",
+    "params": {
+      "offset": 40,
+      "limit": 40,
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

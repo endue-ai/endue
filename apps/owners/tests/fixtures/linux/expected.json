@@ -1,0 +1,53 @@
+[
+  { "pid": 1, "owner": { "kind": "system", "user": "root" } },
+  { "pid": 2, "owner": { "kind": "system", "user": "root" } },
+  { "pid": 640, "owner": { "kind": "system", "user": "root" } },
+  { "pid": 900, "owner": { "kind": "system", "user": "person" } },
+  { "pid": 1000, "owner": { "kind": "unknown" } },
+  { "pid": 1100, "owner": { "kind": "system", "user": "person" } },
+  { "pid": 1101, "owner": { "kind": "shell", "terminal": "console-server" } },
+  {
+    "pid": 1102,
+    "owner": { "kind": "agent", "program": "codex", "pid": 1102, "session": "s-codex-9" }
+  },
+  {
+    "pid": 1103,
+    "owner": { "kind": "agent", "program": "codex", "pid": 1102, "session": "s-codex-9" }
+  },
+  {
+    "pid": 1201,
+    "owner": { "kind": "run", "runId": "run-12", "agent": "claude", "sessionId": "s-run-12" }
+  },
+  {
+    "pid": 1202,
+    "owner": { "kind": "run", "runId": "run-12", "agent": "claude", "sessionId": "s-run-12" }
+  },
+  {
+    "pid": 1203,
+    "owner": { "kind": "run", "runId": "run-12", "agent": "claude", "sessionId": "s-run-12" }
+  },
+  {
+    "pid": 1204,
+    "owner": { "kind": "run", "runId": "run-12", "agent": "claude", "sessionId": "s-run-12" }
+  },
+  { "pid": 1300, "owner": { "kind": "terminal", "session": "t-1", "title": "bash" } },
+  { "pid": 1301, "owner": { "kind": "terminal", "session": "t-1", "title": "bash" } },
+  { "pid": 1399, "owner": { "kind": "system", "user": "person" } },
+  {
+    "pid": 1400,
+    "owner": {
+      "kind": "container",
+      "container": "shop-web-1",
+      "image": "example/web:1.0",
+      "stack": "shop"
+    }
+  },
+  { "pid": 1450, "owner": { "kind": "app", "name": "notes-board" } },
+  {
+    "pid": 1500,
+    "owner": { "kind": "unknown" },
+    "left": { "rule": "project-listener", "since": "2026-11-29T09:00:00Z" }
+  },
+  { "pid": 1501, "owner": { "kind": "unknown" } },
+  { "pid": 1502, "owner": { "kind": "unknown" } }
+]

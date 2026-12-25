@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "the second page of Codex's archived sessions about the parser",
+  "instance": {
+    "id": 2,
+    "method": "agents.sessions",
+    "params": {
+      "agent": "codex",
+      "from": "archive",
+      "query": "parser",
+      "sortBy": "created",
+      "direction": "asc",
+      "offset": 20,
+      "limit": 20,
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

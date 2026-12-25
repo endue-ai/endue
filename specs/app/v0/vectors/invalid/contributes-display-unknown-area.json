@@ -1,0 +1,14 @@
+{
+  "target": "AppContributes",
+  "description": "areas are surface placements",
+  "instance": {
+    "display": [
+      {
+        "match": {
+          "app": "endue.eris"
+        },
+        "area": "top"
+      }
+    ]
+  }
+}

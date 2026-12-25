@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the limit windows of every account",
+  "instance": {
+    "id": 31,
+    "method": "agents.limits",
+    "params": {
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

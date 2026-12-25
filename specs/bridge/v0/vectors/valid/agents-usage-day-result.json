@@ -1,0 +1,63 @@
+{
+  "target": "AgentsUsageResult",
+  "description": "the usage fixtures' two days by day, counted by hand",
+  "instance": {
+    "rows": [
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "day": "2026-11-03",
+        "input": 43,
+        "output": 650,
+        "cacheRead": 6600,
+        "cacheWrite": 600,
+        "turns": 4,
+        "side": 0,
+        "firstAt": "2026-11-03T09:00:10Z",
+        "lastAt": "2026-11-03T10:10:00Z"
+      },
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "day": "2026-11-04",
+        "input": 65,
+        "output": 770,
+        "cacheRead": 5300,
+        "cacheWrite": 2350,
+        "turns": 6,
+        "side": 3,
+        "firstAt": "2026-11-04T08:00:00Z",
+        "lastAt": "2026-11-04T14:10:00Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "day": "2026-11-03",
+        "input": 2200,
+        "output": 350,
+        "cacheRead": 900,
+        "cacheWrite": 0,
+        "reasoning": 100,
+        "turns": 3,
+        "side": 0,
+        "firstAt": "2026-11-03T11:01:00Z",
+        "lastAt": "2026-11-03T16:00:30Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "day": "2026-11-04",
+        "input": 1450,
+        "output": 300,
+        "cacheRead": 750,
+        "cacheWrite": 0,
+        "reasoning": 60,
+        "turns": 5,
+        "side": 2,
+        "firstAt": "2026-11-04T09:00:00Z",
+        "lastAt": "2026-11-04T13:10:00Z"
+      }
+    ],
+    "complete": true
+  }
+}

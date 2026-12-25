@@ -1,0 +1,7 @@
+{
+  "erisContext.cmdClosed": "窗口 · 最近关闭",
+  "erisContext.cmdReopen": "窗口 · 重新打开已关闭的窗口",
+  "erisContext.cmdCapabilities": "我能在这里做什么",
+  "erisContext.noneClosed": "最近没有关闭过窗口。",
+  "erisContext.notClosed": "最近关闭的窗口中没有 {id}。"
+}

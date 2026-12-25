@@ -1,0 +1,179 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-project-project.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectProjectRights": {
+      "type": "object",
+      "properties": {
+        "can_manage": {
+          "type": "boolean"
+        },
+        "can_close": {
+          "type": "boolean"
+        },
+        "can_create_ticket": {
+          "type": "boolean"
+        },
+        "is_owner": {
+          "type": "boolean"
+        }
+      },
+      "required": ["can_manage", "can_create_ticket"],
+      "additionalProperties": false
+    },
+    "StudioProjectCounts": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "todo": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "in_progress": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "review": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "done": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "closed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "running": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["total"],
+      "additionalProperties": false
+    },
+    "StudioProjectPreview": {
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        }
+      },
+      "required": ["key", "state"],
+      "additionalProperties": false
+    },
+    "StudioProjectRecord": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "space_id": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "is_default": {
+          "type": "boolean"
+        },
+        "code_provisional": {
+          "type": "boolean"
+        },
+        "starts_on": {
+          "type": "string"
+        },
+        "ends_on": {
+          "type": "string"
+        },
+        "closed_at": {
+          "type": "string"
+        },
+        "default_room_id": {
+          "type": "string"
+        },
+        "default_team_id": {
+          "type": "string"
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "updated_at": {
+          "type": "string"
+        },
+        "next_number": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "counts": {
+          "$ref": "#/$defs/StudioProjectCounts"
+        },
+        "viewer": {
+          "$ref": "#/$defs/StudioProjectProjectRights"
+        },
+        "tickets_preview": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioProjectPreview"
+          }
+        },
+        "coordinator_space_agent_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "space_id",
+        "code",
+        "name",
+        "status",
+        "revision",
+        "is_default",
+        "code_provisional",
+        "created_at",
+        "updated_at"
+      ],
+      "additionalProperties": false
+    },
+    "StudioProjectCollection": {
+      "type": "object",
+      "properties": {
+        "projects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioProjectRecord"
+          }
+        },
+        "can_create": {
+          "$ref": "studio-project-ticket.schema.json#/$defs/StudioProjectNullableBool"
+        }
+      },
+      "required": ["projects"],
+      "additionalProperties": false
+    }
+  }
+}

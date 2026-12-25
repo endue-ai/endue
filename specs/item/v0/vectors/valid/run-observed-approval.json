@@ -1,0 +1,20 @@
+{
+  "target": "Item",
+  "description": "an observed session waiting for the person's approval in its own terminal names no approval of the desk",
+  "instance": {
+    "id": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e.2",
+    "source": {
+      "connector": "desk.agents.observed",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Fix the flaky upload test",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "codex",
+    "state": "waiting",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "session": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+    "waitingFor": "approval",
+    "question": "Run the migration against the local database?"
+  }
+}

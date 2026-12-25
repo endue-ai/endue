@@ -1,0 +1,15 @@
+{
+  "target": "StudioRoutinesUpdateResult",
+  "description": "a routine paused",
+  "instance": {
+    "routine": {
+      "id": "rtn_01",
+      "name": "Morning report",
+      "enabled": false,
+      "trigger": {
+        "kind": "schedule",
+        "text": "Weekdays at 09:00"
+      }
+    }
+  }
+}

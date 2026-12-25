@@ -1,0 +1,10 @@
+{
+  "target": "ComputerDoResult",
+  "description": "a verb that worked and showed nothing",
+  "instance": {
+    "done": true,
+    "path": "keys",
+    "summary": "next in Music",
+    "outcome": "same"
+  }
+}

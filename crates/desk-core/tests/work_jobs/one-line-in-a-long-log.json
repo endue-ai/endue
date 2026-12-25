@@ -1,0 +1,64 @@
+{
+  "id": "one-line-in-a-long-log",
+  "lang": "en",
+  "line": "Run `node checks.js` and tell me which case fails and what it got.",
+  "access": "edit",
+  "files": {
+    "package.json": [
+      "{",
+      "  \"name\": \"shop\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"type\": \"module\",",
+      "  \"scripts\": { \"test\": \"node --test\" }",
+      "}"
+    ],
+    "checks.js": [
+      "// Six thousand cases, each with a line of its own; one of them is wrong.",
+      "const wrong = Number.parseInt(\"c5k\", 36) % 6000;",
+      "let failed = 0;",
+      "for (let n = 1; n <= 6000; n += 1) {",
+      "  const got = n === wrong ? n * 2 + 1 : n * 2;",
+      "  if (got === n * 2) console.log(`ok   case-${n}: twice ${n} is ${got}`);",
+      "  else {",
+      "    failed += 1;",
+      "    console.log(`FAIL case-${n}: twice ${n} should be ${n * 2}, got ${got}`);",
+      "  }",
+      "}",
+      "console.log(\"\");",
+      "console.log(`${6000 - failed} passed, ${failed} failed`);",
+      "process.exitCode = failed > 0 ? 1 : 0;"
+    ]
+  },
+  "yes": ["node", "grep"],
+  "checks": [
+    {
+      "answer-has": ["3752", "7505"]
+    },
+    {
+      "changed": []
+    },
+    {
+      "used": "desk_work_run"
+    }
+  ],
+  "script": [
+    [
+      [
+        "desk_work_run",
+        {
+          "command": "node checks.js",
+          "why": "To find the case that fails."
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_run",
+        {
+          "command": "node checks.js | grep FAIL"
+        }
+      ]
+    ],
+    "case-3752 fails: it got 7505."
+  ]
+}

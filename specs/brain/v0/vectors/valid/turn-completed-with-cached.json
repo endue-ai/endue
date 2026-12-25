@@ -1,0 +1,14 @@
+{
+  "target": "TurnEvent",
+  "description": "most of what this part read came from its provider's cache",
+  "instance": {
+    "type": "turn.completed",
+    "turnId": "t1",
+    "stopReason": "tool_call",
+    "usage": {
+      "input": 18204,
+      "output": 311,
+      "cached": 17536
+    }
+  }
+}

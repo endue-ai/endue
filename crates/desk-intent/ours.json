@@ -1,0 +1,414 @@
+[
+  {
+    "key": "desk.window.left",
+    "like": ["computer.place.left-half"],
+    "command": "desk.windows.fill",
+    "args": {
+      "window": "$window?",
+      "fill": "left"
+    }
+  },
+  {
+    "key": "desk.window.right",
+    "like": ["computer.place.right-half"],
+    "command": "desk.windows.fill",
+    "args": {
+      "window": "$window?",
+      "fill": "right"
+    }
+  },
+  {
+    "key": "desk.window.full",
+    "like": ["computer.place.fill"],
+    "command": "desk.windows.fill",
+    "args": {
+      "window": "$window?",
+      "fill": "full"
+    }
+  },
+  {
+    "key": "desk.window.restore",
+    "like": ["computer.window.restore"],
+    "command": "desk.windows.fill",
+    "args": {
+      "window": "$window?",
+      "fill": "none"
+    },
+    "said": {
+      "en": "Back to its own size.",
+      "ko": "창을 원래 크기로 돌렸어요.",
+      "ja": "ウィンドウを元の大きさに戻しました。",
+      "zh": "窗口已恢复原来的大小。",
+      "fr": "La fenêtre a repris sa taille.",
+      "de": "Das Fenster hat wieder seine alte Größe."
+    }
+  },
+  {
+    "key": "desk.window.go-to",
+    "like": ["computer.open"],
+    "command": "desk.windows.focus",
+    "args": {
+      "window": "$window"
+    },
+    "said": {
+      "en": "Here it is.",
+      "ko": "그 창으로 갔어요.",
+      "ja": "そのウィンドウに移りました。",
+      "zh": "已切换到该窗口。",
+      "fr": "La voici.",
+      "de": "Da ist es."
+    }
+  },
+  {
+    "key": "desk.window.close",
+    "like": ["computer.window.close", "computer.quit"],
+    "command": "desk.windows.close",
+    "args": {
+      "window": "$window"
+    }
+  },
+  {
+    "key": "desk.window.put-away",
+    "like": ["computer.window.minimize"],
+    "command": "desk.windows.put-away",
+    "args": {
+      "window": "$window?"
+    },
+    "said": {
+      "en": "Put it in the drawer.",
+      "ko": "창을 서랍에 넣었어요.",
+      "ja": "ウィンドウを引き出しにしまいました。",
+      "zh": "已将窗口收进抽屉。",
+      "fr": "Je l’ai rangée dans le tiroir.",
+      "de": "In die Schublade gelegt."
+    }
+  },
+  {
+    "key": "desk.tab.new",
+    "like": ["computer.tab.new"],
+    "command": "desk.windows.new-tab",
+    "args": {
+      "window": "$window?"
+    }
+  },
+  {
+    "key": "desk.tab.close",
+    "like": ["computer.tab.close"],
+    "command": "desk.windows.close-tab",
+    "args": {
+      "window": "$window",
+      "tab": "$tab"
+    }
+  },
+  {
+    "key": "desk.tab.next",
+    "like": ["computer.tab.next"],
+    "command": "desk.display.next-tab",
+    "args": {},
+    "needs": "tabs"
+  },
+  {
+    "key": "desk.tab.previous",
+    "like": ["computer.tab.previous"],
+    "command": "desk.display.previous-tab",
+    "args": {},
+    "needs": "tabs"
+  },
+  {
+    "key": "desk.page.back",
+    "like": ["computer.back"],
+    "command": "endue.browser.back",
+    "args": {},
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.forward",
+    "like": ["computer.forward"],
+    "command": "endue.browser.forward",
+    "args": {},
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.reload",
+    "like": ["computer.reload"],
+    "command": "endue.browser.reload",
+    "args": {},
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.down",
+    "like": ["computer.scroll.down"],
+    "command": "endue.browser.scroll",
+    "args": {
+      "to": "down"
+    },
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.up",
+    "like": ["computer.scroll.up"],
+    "command": "endue.browser.scroll",
+    "args": {
+      "to": "up"
+    },
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.bottom",
+    "like": ["computer.scroll.bottom"],
+    "command": "endue.browser.scroll",
+    "args": {
+      "to": "bottom"
+    },
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.page.top",
+    "like": ["computer.scroll.top"],
+    "command": "endue.browser.scroll",
+    "args": {
+      "to": "top"
+    },
+    "app": "endue.browser"
+  },
+  {
+    "key": "desk.windows.tile",
+    "command": "desk.windows.tile",
+    "args": {},
+    "needs": "windows",
+    "tells": true,
+    "said": {
+      "en": "Tiled the windows.",
+      "ko": "창을 바둑판으로 배열했어요.",
+      "ja": "ウィンドウを並べて表示しました。",
+      "zh": "已平铺窗口。",
+      "fr": "J’ai mis les fenêtres en mosaïque.",
+      "de": "Die Fenster sind gekachelt."
+    }
+  },
+  {
+    "key": "desk.windows.cascade",
+    "command": "desk.windows.cascade",
+    "args": {},
+    "needs": "windows",
+    "tells": true,
+    "said": {
+      "en": "Cascaded the windows.",
+      "ko": "창을 계단식으로 배열했어요.",
+      "ja": "ウィンドウを重ねて表示しました。",
+      "zh": "已层叠窗口。",
+      "fr": "J’ai mis les fenêtres en cascade.",
+      "de": "Die Fenster überlappen sich jetzt."
+    }
+  },
+  {
+    "key": "desk.windows.tidy",
+    "command": "desk.windows.tidy",
+    "args": {},
+    "needs": "windows",
+    "tells": true,
+    "said": {
+      "en": "Tidied the windows.",
+      "ko": "창을 정리했어요.",
+      "ja": "ウィンドウを整理しました。",
+      "zh": "已整理窗口。",
+      "fr": "J’ai rangé les fenêtres.",
+      "de": "Die Fenster sind aufgeräumt."
+    }
+  },
+  {
+    "key": "desk.windows.as-before",
+    "command": "desk.windows.restore-arrangement",
+    "args": {},
+    "tells": true,
+    "said": {
+      "en": "Put the windows back as they were.",
+      "ko": "창을 이전 배치로 되돌렸어요.",
+      "ja": "ウィンドウを前の配置に戻しました。",
+      "zh": "已恢复之前的布局。",
+      "fr": "J’ai rétabli la disposition précédente.",
+      "de": "Die vorherige Anordnung ist wieder da."
+    }
+  },
+  {
+    "key": "desk.windows.only",
+    "command": "desk.windows.feature",
+    "args": {
+      "windows": ["$window"]
+    },
+    "needs": "others",
+    "said": {
+      "en": "Just that window now. The others are in the drawer.",
+      "ko": "그 창만 남기고 나머지는 서랍에 넣었어요.",
+      "ja": "そのウィンドウだけ残して、ほかは引き出しにしまいました。",
+      "zh": "只留下了这个窗口，其他的已收进抽屉。",
+      "fr": "Seule cette fenêtre reste, les autres sont dans le tiroir.",
+      "de": "Nur noch dieses Fenster, die anderen sind in der Schublade."
+    }
+  },
+  {
+    "key": "desk.windows.close-all",
+    "command": "desk.windows.close-all",
+    "args": {},
+    "needs": "windows",
+    "said": {
+      "en": "Closed all the windows.",
+      "ko": "창을 모두 닫았어요.",
+      "ja": "ウィンドウをすべて閉じました。",
+      "zh": "已关闭所有窗口。",
+      "fr": "J’ai fermé toutes les fenêtres.",
+      "de": "Alle Fenster sind geschlossen."
+    }
+  },
+  {
+    "key": "desk.windows.close-others",
+    "command": "desk.windows.close-all",
+    "args": {
+      "except": ["$window"]
+    },
+    "needs": "others",
+    "said": {
+      "en": "Closed the other windows.",
+      "ko": "다른 창을 모두 닫았어요.",
+      "ja": "ほかのウィンドウをすべて閉じました。",
+      "zh": "已关闭其他窗口。",
+      "fr": "J’ai fermé les autres fenêtres.",
+      "de": "Die anderen Fenster sind geschlossen."
+    }
+  },
+  {
+    "key": "desk.windows.reopen",
+    "command": "desk.windows.reopen",
+    "args": {},
+    "needs": "closed",
+    "said": {
+      "en": "Opened it again.",
+      "ko": "닫은 창을 다시 열었어요.",
+      "ja": "閉じたウィンドウを開き直しました。",
+      "zh": "已重新打开刚关闭的窗口。",
+      "fr": "J’ai rouvert la fenêtre.",
+      "de": "Das Fenster ist wieder offen."
+    }
+  },
+  {
+    "key": "desk.windows.new",
+    "like": ["computer.window.new"],
+    "command": "desk.windows.new",
+    "args": {},
+    "said": {
+      "en": "Opened a new window.",
+      "ko": "새 창을 열었어요.",
+      "ja": "新しいウィンドウを開きました。",
+      "zh": "已打开新窗口。",
+      "fr": "J’ai ouvert une nouvelle fenêtre.",
+      "de": "Ein neues Fenster ist offen."
+    }
+  },
+  {
+    "key": "desk.windows.open-agents",
+    "command": "desk.windows.open-agents",
+    "args": {
+      "count": "$number?"
+    },
+    "tells": true,
+    "said": {
+      "en": "Agents opened: {count}.",
+      "ko": "에이전트 {count}개를 열었어요.",
+      "ja": "エージェントを{count}件開きました。",
+      "zh": "已打开 {count} 个智能体。",
+      "fr": "Agents ouverts : {count}.",
+      "de": "Geöffnete Agenten: {count}."
+    },
+    "counts": {
+      "of": "opened",
+      "none": {
+        "en": "All of the agents are open already.",
+        "ko": "에이전트가 모두 열려 있어요.",
+        "ja": "エージェントはすべて開いています。",
+        "zh": "所有智能体都已打开。",
+        "fr": "Tous les agents sont déjà ouverts.",
+        "de": "Alle Agenten sind schon offen."
+      },
+      "more": {
+        "en": "Agents opened: {count}. There are {left} more.",
+        "ko": "에이전트 {count}개를 열었어요. 아직 {left}개가 더 있어요.",
+        "ja": "エージェントを{count}件開きました。あと{left}件あります。",
+        "zh": "已打开 {count} 个智能体，还有 {left} 个。",
+        "fr": "Agents ouverts : {count}. Il en reste {left}.",
+        "de": "Geöffnete Agenten: {count}. Es gibt noch {left} weitere."
+      }
+    }
+  },
+  {
+    "key": "desk.windows.close-agents",
+    "command": "desk.windows.close-agents",
+    "args": {},
+    "needs": "windows",
+    "tells": true,
+    "said": {
+      "en": "Closed all the agents’ windows.",
+      "ko": "에이전트 창을 모두 닫았어요.",
+      "ja": "エージェントのウィンドウをすべて閉じました。",
+      "zh": "已关闭所有智能体窗口。",
+      "fr": "J’ai fermé toutes les fenêtres d’agents.",
+      "de": "Alle Agentenfenster sind geschlossen."
+    }
+  },
+  {
+    "key": "desk.desktop.next",
+    "command": "desk.shell.desktop-next",
+    "args": {},
+    "needs": "desktops",
+    "said": {
+      "en": "On the next desktop.",
+      "ko": "다음 데스크톱으로 갔어요.",
+      "ja": "次のデスクトップに移りました。",
+      "zh": "已切换到下一个桌面。",
+      "fr": "Bureau suivant.",
+      "de": "Nächster Desktop."
+    }
+  },
+  {
+    "key": "desk.desktop.previous",
+    "command": "desk.shell.desktop-previous",
+    "args": {},
+    "needs": "desktops",
+    "said": {
+      "en": "On the previous desktop.",
+      "ko": "이전 데스크톱으로 갔어요.",
+      "ja": "前のデスクトップに移りました。",
+      "zh": "已切换到上一个桌面。",
+      "fr": "Bureau précédent.",
+      "de": "Vorheriger Desktop."
+    }
+  },
+  {
+    "key": "desk.desktop.go",
+    "command": "desk.shell.desktop-go",
+    "args": {
+      "desktop": "$number"
+    },
+    "said": {
+      "en": "Switched the desktop.",
+      "ko": "데스크톱을 바꿨어요.",
+      "ja": "デスクトップを切り替えました。",
+      "zh": "已切换桌面。",
+      "fr": "J’ai changé de bureau.",
+      "de": "Der Desktop ist gewechselt."
+    }
+  },
+  {
+    "key": "desk.desktop.new",
+    "command": "desk.shell.desktop-new",
+    "args": {},
+    "answers": true,
+    "said": {
+      "en": "Made a new desktop.",
+      "ko": "새 데스크톱을 만들었어요.",
+      "ja": "新しいデスクトップを作りました。",
+      "zh": "已新建桌面。",
+      "fr": "J’ai créé un nouveau bureau.",
+      "de": "Ein neuer Desktop ist da."
+    }
+  }
+]

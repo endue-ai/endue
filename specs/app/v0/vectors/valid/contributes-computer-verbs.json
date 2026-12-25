@@ -1,0 +1,16 @@
+{
+  "target": "AppContributes",
+  "description": "verbs for another app: a menu item first, then a chord that types what the verb is about",
+  "instance": {
+    "computerVerbs": [
+      {
+        "app": "com.example.Player",
+        "names": ["Player"],
+        "verbs": {
+          "next": { "paths": [{ "menu": ["Controls", "Next"] }, { "keys": "cmd+right" }] },
+          "search": { "tier": "now", "paths": [{ "keys": "cmd+f", "then": "type-enter" }] }
+        }
+      }
+    ]
+  }
+}

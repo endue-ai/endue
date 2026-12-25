@@ -1,0 +1,9 @@
+{
+  "erisCard.cmdCard": "Eris · Karte zeigen",
+  "erisCard.cmdUpdate": "Eris · Eine Antwort auf dem Bildschirm ändern",
+  "erisCard.cmdKeep": "Eris · Letzte Karte als Ansicht behalten",
+  "erisCard.cmdRemove": "Eris · Ansicht einer behaltenen Karte entfernen",
+  "erisCard.untitled": "Karte von Eris",
+  "erisCard.kept": "Eris hat die Karte als Ansicht behalten: {where}",
+  "erisCard.undo": "Rückgängig"
+}

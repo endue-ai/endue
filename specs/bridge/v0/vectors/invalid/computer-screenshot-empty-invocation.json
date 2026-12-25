@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a look serves an invocation that has an id",
+  "instance": {
+    "id": 4,
+    "method": "computer.screenshot",
+    "params": {
+      "invocationId": "",
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

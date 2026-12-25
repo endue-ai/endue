@@ -1,0 +1,128 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-metrics.schema.json",
+  "title": "Space activity and run metrics",
+  "$defs": {
+    "StudioWorkDaily": {
+      "type": "object",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "user_messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "agent_messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["date", "user_messages", "agent_messages", "runs"],
+      "additionalProperties": false
+    },
+    "StudioWorkAgentMetric": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runs_failed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["messages", "runs", "runs_failed"],
+      "additionalProperties": false
+    },
+    "StudioWorkRoomMetric": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "threads": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["name", "messages", "threads"],
+      "additionalProperties": false
+    },
+    "StudioWorkPersonMetric": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reactions": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["messages", "reactions"],
+      "additionalProperties": false
+    },
+    "StudioWorkTokensMetric": {
+      "type": "object",
+      "properties": {
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "prompt": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "completion": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["total", "prompt", "completion"],
+      "additionalProperties": false
+    },
+    "StudioWorkHistorySummary": {
+      "type": "object",
+      "properties": {
+        "run_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "elapsed_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkTokensMetric"
+        }
+      },
+      "required": ["run_count", "active_ms", "tokens"],
+      "additionalProperties": false
+    }
+  }
+}

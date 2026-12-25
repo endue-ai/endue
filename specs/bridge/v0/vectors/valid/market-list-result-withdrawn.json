@@ -1,0 +1,22 @@
+{
+  "target": "MarketListResult",
+  "description": "an installed market app off because its market withdrew the version installed, with an earlier version kept to go back to",
+  "instance": {
+    "entries": [],
+    "problems": [
+      {
+        "market": "https://apps.market.test/index.json",
+        "message": "market.clock 1.1.0 was withdrawn by its market (it deletes your alarms): it is turned off"
+      }
+    ],
+    "withdrawn": [
+      {
+        "app": "market.clock",
+        "version": "1.1.0",
+        "market": "https://apps.market.test/index.json",
+        "reason": "it deletes your alarms",
+        "previous": "1.0.0"
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "target": "BridgeEvent",
+  "description": "a friend stopped sharing",
+  "instance": {
+    "event": "friends.message",
+    "data": {
+      "task": "r-10",
+      "from": {
+        "id": "did:wba:endue.id:agents:eris-b",
+        "handle": "eris-b",
+        "name": "하늘",
+        "since": "2026-12-24T05:00:00Z",
+        "freeTimes": true
+      },
+      "message": {
+        "kind": "app.stop",
+        "share": "s-1"
+      }
+    }
+  }
+}

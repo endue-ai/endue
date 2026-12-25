@@ -1,0 +1,227 @@
+/* The Network app's page: the bar, the tabs, the banner and the question, the panels beside the
+   device's sheet, the status line. Every value is a --desk-* token, so the theme reaches all of it. */
+:root {
+  /* Status colours: known, new and needing attention, as the theme's success, warning and danger. */
+  --net-known: var(--desk-success);
+  --net-known-soft: var(--desk-success-soft);
+  --net-known-text: var(--desk-success-text);
+  --net-new: var(--desk-warning);
+  --net-new-soft: var(--desk-warning-soft);
+  --net-new-text: var(--desk-warning-text);
+  --net-caution: var(--desk-danger);
+  --net-caution-soft: var(--desk-danger-soft);
+  --net-caution-text: var(--desk-danger-text);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font-family: var(--desk-font-sans);
+  font-size: var(--desk-text-sm);
+}
+
+.top {
+  flex: none;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+
+.here {
+  font-family: var(--desk-font-mono);
+}
+
+.busy-text {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.desk-tabs {
+  margin: var(--desk-space-2) var(--desk-space-4) 0;
+  align-self: flex-start;
+}
+
+.problem,
+.ask {
+  margin: var(--desk-space-3) var(--desk-space-4) 0;
+}
+
+.ask p {
+  margin: var(--desk-space-1) 0;
+}
+
+.ask h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-base);
+}
+
+.panels {
+  flex: 1;
+  min-width: 0;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  overflow: auto;
+}
+
+.panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+}
+
+.panel-title {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-lg);
+}
+
+/* The device's sheet: its kind's picture stands before its name, and its body has the room between the
+   parts. */
+#device .desk-dialog-body > :is(.actions, .said, .who, .ports) {
+  margin: 0;
+}
+
+.device-name {
+  display: flex;
+  gap: var(--desk-space-2);
+}
+
+.device-name > .kind-icon {
+  height: 1.3em;
+  font-size: var(--desk-text-lg);
+}
+
+.device-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+}
+
+.facts dt {
+  color: var(--desk-text-muted);
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+/* An address or a MAC is a value: the mono face, at the size of the text around it. */
+.mono {
+  font-family: var(--desk-font-mono);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-3) 0 0;
+}
+
+.who {
+  display: grid;
+  gap: var(--desk-space-3);
+  margin-top: var(--desk-space-3);
+  padding-top: var(--desk-space-3);
+  border-top: var(--desk-border-width) solid var(--desk-border);
+}
+
+.who h3,
+.said :is(h3, h4),
+.device-ports-title {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+}
+
+.said {
+  margin-top: var(--desk-space-3);
+}
+
+.term {
+  font-style: normal;
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: help;
+}
+
+.glossary dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--desk-space-1) var(--desk-space-3);
+}
+
+.glossary dd {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+footer {
+  padding: var(--desk-space-2) var(--desk-space-4);
+  border-top: var(--desk-border-width) solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+footer p {
+  margin: 0;
+}
+
+.kind-icon,
+.status-icon,
+.port-icon {
+  width: 1.25em;
+  height: 1.25em;
+  flex: none;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: 0 var(--desk-space-2);
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  border: var(--desk-border-width) solid transparent;
+}
+
+.badge.status-known {
+  background: var(--net-known-soft);
+  color: var(--net-known-text);
+  border-color: var(--net-known);
+}
+
+.badge.status-new {
+  background: var(--net-new-soft);
+  color: var(--net-new-text);
+  border-color: var(--net-new);
+}
+
+.badge.status-caution {
+  background: var(--net-caution-soft);
+  color: var(--net-caution-text);
+  border-color: var(--net-caution);
+}

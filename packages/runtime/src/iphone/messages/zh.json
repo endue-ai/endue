@@ -1,0 +1,9 @@
+{
+  "iphone.command": "Eris：关注 iPhone 上的订单",
+  "iphone.ordered": "已下单。",
+  "iphone.orderedBefore": "已下单。送达前 {length}我会告诉你。",
+  "iphone.orderedSoon": "已下单，{length}后送达。",
+  "iphone.arrives": "{about} 送达",
+  "iphone.near": "{about}还有 {length}送达。",
+  "iphone.here": "{about}该到了。"
+}

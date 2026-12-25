@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "cmd.invoked of a call made for an agent: the provider makes its own runs for it in turn",
+  "instance": {
+    "event": "cmd.invoked",
+    "data": {
+      "invocationId": "i1",
+      "id": "eris.say",
+      "args": {
+        "text": "Plan my week"
+      },
+      "caller": "desk.views",
+      "onBehalfOf": "agent:eris"
+    }
+  }
+}

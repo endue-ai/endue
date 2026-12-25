@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "what installing the reporter would change",
+  "instance": {
+    "id": 32,
+    "method": "agents.reporter.plan",
+    "params": {
+      "agent": "claude",
+      "account": "1111111111111111",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

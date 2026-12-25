@@ -1,0 +1,242 @@
+# The towns whose weather people ask for (towns.rs, ADR 1002) outside Korea, Japan and China. How a line
+# is written is told in east-asia.txt. The coordinates, at two decimals, and the zones are from GeoNames
+# (geonames.org), CC BY 4.0.
+
+# The rest of Asia, and the Pacific
+13.75 100.50 Asia/Bangkok | 방콕, Bangkok, バンコク, 曼谷
+18.79 98.98 Asia/Bangkok | 치앙마이, Chiang Mai, チェンマイ, 清迈
+7.89 98.40 Asia/Bangkok | 푸켓, 푸껫, Phuket, プーケット, 普吉, 普吉岛
+12.93 100.88 Asia/Bangkok | 파타야, Pattaya, パタヤ, 芭提雅
+1.29 103.85 Asia/Singapore | 싱가포르, 싱가폴, Singapore, fr=Singapour, de=Singapur, シンガポール, 新加坡
+3.14 101.69 Asia/Kuala_Lumpur | 쿠알라룸푸르, Kuala Lumpur, クアラルンプール, 吉隆坡
+5.97 116.07 Asia/Kuching | 코타키나발루, Kota Kinabalu, コタキナバル, 亚庇
+-6.21 106.85 Asia/Jakarta | 자카르타, Jakarta, ジャカルタ, 雅加达
+-8.65 115.22 Asia/Makassar | 발리, Bali, バリ, バリ島, 巴厘岛
+-8.65 115.22 Asia/Makassar | 덴파사르, Denpasar, デンパサール, 登巴萨
+14.60 120.98 Asia/Manila | 마닐라, Manila, fr=Manille, マニラ, 马尼拉
+10.32 123.89 Asia/Manila | 세부, Cebu, セブ, セブ島, 宿务
+11.97 121.93 Asia/Manila | 보라카이, Boracay, ボラカイ, 长滩岛
+21.02 105.84 Asia/Ho_Chi_Minh | 하노이, Hanoi, ハノイ, zh:河内
+10.82 106.63 Asia/Ho_Chi_Minh | 호찌민, 호치민, 사이공, Ho Chi Minh City, Saigon, fr=Hô Chi Minh-Ville, de=Ho-Chi-Minh-Stadt, ホーチミン, 胡志明市
+16.07 108.22 Asia/Ho_Chi_Minh | 다낭, Da Nang, ダナン, 岘港
+12.25 109.19 Asia/Ho_Chi_Minh | 나트랑, 냐짱, Nha Trang, ニャチャン, 芽庄
+10.22 103.96 Asia/Ho_Chi_Minh | 푸꾸옥, Phu Quoc, フーコック, 富国岛
+11.56 104.92 Asia/Phnom_Penh | 프놈펜, Phnom Penh, プノンペン, 金边
+13.36 103.86 Asia/Phnom_Penh | 시엠립, 앙코르와트, Siem Reap, シェムリアップ, 暹粒
+17.97 102.60 Asia/Vientiane | 비엔티안, Vientiane, ビエンチャン, 万象
+16.81 96.16 Asia/Yangon | 양곤, Yangon, Rangun, ヤンゴン, 仰光
+28.62 77.21 Asia/Kolkata | 뉴델리, 델리, New Delhi, Delhi, de=Neu-Delhi, ニューデリー, デリー, 新德里, 德里
+19.07 72.88 Asia/Kolkata | 뭄바이, Mumbai, Bombay, ムンバイ, 孟买
+12.97 77.59 Asia/Kolkata | 벵갈루루, 방갈로르, Bengaluru, Bangalore, ベンガルール, 班加罗尔
+13.09 80.28 Asia/Kolkata | 첸나이, Chennai, チェンナイ, 金奈
+22.56 88.36 Asia/Kolkata | 콜카타, Kolkata, de=Kalkutta, コルカタ, 加尔各答
+17.38 78.46 Asia/Kolkata | 하이데라바드, Hyderabad, ハイデラバード, 海得拉巴
+27.70 85.32 Asia/Kathmandu | 카트만두, Kathmandu, fr=Katmandou, カトマンズ, 加德满都
+23.71 90.41 Asia/Dhaka | 다카, Dhaka, Dacca, ダッカ, 达卡
+6.94 79.85 Asia/Colombo | 콜롬보, Colombo, コロンボ, 科伦坡
+24.86 67.01 Asia/Karachi | 카라치, Karachi, de=Karatschi, カラチ, 卡拉奇
+4.18 73.51 Indian/Maldives | 말레, Malé, マレ, 马累
+4.18 73.51 Indian/Maldives | 몰디브, Maldives, Malediven, モルディブ, 马尔代夫
+41.26 69.22 Asia/Tashkent | 타슈켄트, Tashkent, fr=Tachkent, de=Taschkent, タシケント, 塔什干
+43.25 76.91 Asia/Almaty | 알마티, Almaty, アルマトイ, 阿拉木图
+47.91 106.88 Asia/Ulaanbaatar | 울란바토르, Ulaanbaatar, fr=Oulan-Bator, ウランバートル, 乌兰巴托
+25.08 55.31 Asia/Dubai | 두바이, Dubai, ドバイ, 迪拜
+24.45 54.40 Asia/Dubai | 아부다비, Abu Dhabi, fr=Abou Dabi, アブダビ, 阿布扎比
+25.29 51.53 Asia/Qatar | 도하, Doha, ドーハ, 多哈
+24.69 46.72 Asia/Riyadh | 리야드, Riyadh, fr=Riyad, de=Riad, リヤド, 利雅得
+35.69 51.42 Asia/Tehran | 테헤란, Tehran, fr=Téhéran, de=Teheran, テヘラン, 德黑兰
+33.34 44.40 Asia/Baghdad | 바그다드, Baghdad, fr=Bagdad, de=Bagdad, バグダッド, 巴格达
+31.77 35.22 Asia/Jerusalem | 예루살렘, Jerusalem, エルサレム, 耶路撒冷
+32.08 34.78 Asia/Jerusalem | 텔아비브, Tel Aviv, テルアビブ, 特拉维夫
+41.01 28.95 Europe/Istanbul | 이스탄불, Istanbul, イスタンブール, 伊斯坦布尔
+39.92 32.85 Europe/Istanbul | 앙카라, Ankara, アンカラ, 安卡拉
+13.48 144.75 Pacific/Guam | 괌, Guam, グアム, 关岛
+15.19 145.75 Pacific/Saipan | 사이판, Saipan, サイパン, 塞班岛
+-33.87 151.21 Australia/Sydney | 시드니, Sydney, シドニー, 悉尼
+-37.81 144.96 Australia/Melbourne | 멜버른, 멜번, Melbourne, メルボルン, 墨尔本
+-27.47 153.03 Australia/Brisbane | 브리즈번, Brisbane, ブリスベン, 布里斯班
+-31.95 115.86 Australia/Perth | 퍼스, Perth, パース, 珀斯
+-34.93 138.60 Australia/Adelaide | 애들레이드, Adelaide, アデレード, 阿德莱德
+-35.28 149.13 Australia/Sydney | 캔버라, Canberra, キャンベラ, 堪培拉
+-28.00 153.43 Australia/Brisbane | 골드코스트, Gold Coast, ゴールドコースト, 黄金海岸
+-16.92 145.77 Australia/Brisbane | 케언스, Cairns, ケアンズ, 凯恩斯
+-36.85 174.76 Pacific/Auckland | 오클랜드, Auckland, オークランド, 奥克兰
+-41.29 174.78 Pacific/Auckland | 웰링턴, Wellington, ウェリントン, 惠灵顿
+-43.53 172.63 Pacific/Auckland | 크라이스트처치, Christchurch, クライストチャーチ, 基督城
+-45.03 168.66 Pacific/Auckland | 퀸스타운, Queenstown, クイーンズタウン, 皇后镇
+21.31 -157.86 Pacific/Honolulu | 호놀룰루, Honolulu, ホノルル, 檀香山
+21.31 -157.86 Pacific/Honolulu | 하와이, Hawaii, ハワイ, 夏威夷
+
+# Europe
+51.51 -0.13 Europe/London | 런던, London, fr=Londres, ロンドン, 伦敦
+53.48 -2.24 Europe/London | 맨체스터, Manchester, マンチェスター, 曼彻斯特
+52.48 -1.90 Europe/London | 버밍엄, Birmingham, バーミンガム, 伯明翰
+53.41 -2.98 Europe/London | 리버풀, Liverpool, リバプール, 利物浦
+53.80 -1.55 Europe/London | 리즈, Leeds, リーズ, 利兹
+51.46 -2.60 Europe/London | 브리스틀, Bristol, ブリストル, 布里斯托
+51.75 -1.26 Europe/London | 옥스퍼드, Oxford, オックスフォード, 牛津
+52.20 0.12 Europe/London | 케임브리지, Cambridge, ケンブリッジ, 剑桥
+55.95 -3.20 Europe/London | 에든버러, Edinburgh, fr=Édimbourg, Edinburg, エディンバラ, 爱丁堡
+55.87 -4.26 Europe/London | 글래스고, Glasgow, グラスゴー, 格拉斯哥
+54.60 -5.93 Europe/London | 벨파스트, Belfast, ベルファスト, 贝尔法斯特
+53.33 -6.25 Europe/Dublin | 더블린, Dublin, ダブリン, 都柏林
+48.85 2.35 Europe/Paris | 파리, Paris, パリ, 巴黎
+43.30 5.38 Europe/Paris | 마르세유, Marseille, Marseilles, マルセイユ, 马赛
+45.75 4.85 Europe/Paris | 리옹, Lyon, リヨン, 里昂
+43.60 1.44 Europe/Paris | 툴루즈, Toulouse, トゥールーズ, 图卢兹
+43.70 7.27 Europe/Paris | 니스, fr:Nice, de=Nizza, ニース, 尼斯
+47.22 -1.55 Europe/Paris | 낭트, Nantes, ナント, 南特
+43.61 3.88 Europe/Paris | 몽펠리에, Montpellier, モンペリエ, 蒙彼利埃
+48.58 7.75 Europe/Paris | 스트라스부르, Strasbourg, de=Straßburg, ストラスブール, 斯特拉斯堡
+44.84 -0.58 Europe/Paris | 보르도, Bordeaux, ボルドー, 波尔多
+50.63 3.06 Europe/Paris | 릴, Lille, リール, 里尔
+48.11 -1.67 Europe/Paris | 렌, Rennes, レンヌ, 雷恩
+45.18 5.71 Europe/Paris | 그르노블, Grenoble, グルノーブル, 格勒诺布尔
+47.31 5.01 Europe/Paris | 디종, Dijon, ディジョン, 第戎
+49.49 0.11 Europe/Paris | 르아브르, Le Havre, fr:Havre, ル・アーヴル, 勒阿弗尔
+48.39 -4.49 Europe/Paris | 브레스트, Brest, ブレスト, 布雷斯特
+43.74 7.42 Europe/Monaco | 모나코, Monaco, モナコ, 摩纳哥
+52.52 13.41 Europe/Berlin | 베를린, Berlin, ベルリン, 柏林
+53.55 9.99 Europe/Berlin | 함부르크, Hamburg, fr=Hambourg, ハンブルク, 汉堡
+48.14 11.58 Europe/Berlin | 뮌헨, Munich, de=München, ミュンヘン, 慕尼黑
+50.93 6.95 Europe/Berlin | 쾰른, Cologne, de=Köln, ケルン, 科隆
+50.12 8.68 Europe/Berlin | 프랑크푸르트, Frankfurt, fr=Francfort, Frankfurt am Main, フランクフルト, 法兰克福
+48.78 9.18 Europe/Berlin | 슈투트가르트, Stuttgart, シュトゥットガルト, 斯图加特
+51.22 6.78 Europe/Berlin | 뒤셀도르프, de=Düsseldorf, デュッセルドルフ, 杜塞尔多夫
+51.34 12.37 Europe/Berlin | 라이프치히, Leipzig, ライプツィヒ, 莱比锡
+51.51 7.47 Europe/Berlin | 도르트문트, Dortmund, ドルトムント, 多特蒙德
+51.46 7.01 Europe/Berlin | 에센, Essen, エッセン, 埃森
+53.08 8.81 Europe/Berlin | 브레멘, Bremen, fr=Brême, ブレーメン, 不来梅
+51.05 13.74 Europe/Berlin | 드레스덴, Dresden, fr=Dresde, ドレスデン, 德累斯顿
+52.37 9.73 Europe/Berlin | 하노버, de=Hannover, Hanover, fr=Hanovre, ハノーファー, 汉诺威
+49.45 11.08 Europe/Berlin | 뉘른베르크, Nuremberg, de=Nürnberg, ニュルンベルク, 纽伦堡
+49.41 8.69 Europe/Berlin | 하이델베르크, Heidelberg, ハイデルベルク, 海德堡
+48.00 7.85 Europe/Berlin | 프라이부르크, Freiburg, Fribourg-en-Brisgau, フライブルク, 弗赖堡
+50.73 7.10 Europe/Berlin | 본, Bonn, ボン, 波恩
+49.01 8.40 Europe/Berlin | 카를스루에, Karlsruhe, カールスルーエ, 卡尔斯鲁厄
+49.49 8.47 Europe/Berlin | 만하임, Mannheim, マンハイム, 曼海姆
+51.96 7.63 Europe/Berlin | 뮌스터, de=Münster, ミュンスター, 明斯特
+54.32 10.13 Europe/Berlin | 킬, Kiel, キール, 基尔
+48.21 16.37 Europe/Vienna | 빈, 비엔나, Vienna, fr=Vienne, de=Wien, ウィーン, 维也纳
+47.80 13.04 Europe/Vienna | 잘츠부르크, Salzburg, fr=Salzbourg, ザルツブルク, 萨尔茨堡
+47.07 15.44 Europe/Vienna | 그라츠, Graz, グラーツ, 格拉茨
+48.31 14.29 Europe/Vienna | 린츠, Linz, リンツ, 林茨
+47.26 11.39 Europe/Vienna | 인스브루크, Innsbruck, インスブルック, 因斯布鲁克
+47.37 8.55 Europe/Zurich | 취리히, Zurich, de=Zürich, チューリッヒ, 苏黎世
+46.20 6.15 Europe/Zurich | 제네바, Geneva, fr=Genève, de=Genf, ジュネーブ, 日内瓦
+46.95 7.45 Europe/Zurich | 베른, Bern, fr=Berne, ベルン, 伯尔尼
+47.56 7.57 Europe/Zurich | 바젤, Basel, fr=Bâle, バーゼル, 巴塞尔
+46.52 6.63 Europe/Zurich | 로잔, Lausanne, ローザンヌ, 洛桑
+46.69 7.86 Europe/Zurich | 인터라켄, Interlaken, インターラーケン, 因特拉肯
+50.85 4.35 Europe/Brussels | 브뤼셀, Brussels, fr=Bruxelles, de=Brüssel, ブリュッセル, 布鲁塞尔
+51.22 4.40 Europe/Brussels | 앤트워프, Antwerp, fr=Anvers, de=Antwerpen, アントワープ, 安特卫普
+51.21 3.22 Europe/Brussels | 브뤼헤, Bruges, de=Brügge, ブルージュ, 布鲁日
+50.63 5.57 Europe/Brussels | 리에주, fr=Liège, de=Lüttich, リエージュ, 列日
+52.37 4.89 Europe/Amsterdam | 암스테르담, Amsterdam, アムステルダム, 阿姆斯特丹
+51.92 4.48 Europe/Amsterdam | 로테르담, Rotterdam, ロッテルダム, 鹿特丹
+52.08 4.30 Europe/Amsterdam | 헤이그, The Hague, fr=La Haye, de=Den Haag, ハーグ, 海牙
+49.61 6.13 Europe/Luxembourg | 룩셈부르크, Luxembourg, de=Luxemburg, ルクセンブルク, 卢森堡
+40.42 -3.70 Europe/Madrid | 마드리드, Madrid, マドリード, 马德里
+41.39 2.16 Europe/Madrid | 바르셀로나, Barcelona, fr=Barcelone, バルセロナ, 巴塞罗那
+39.47 -0.38 Europe/Madrid | 발렌시아, Valencia, バレンシア, 巴伦西亚
+37.38 -5.97 Europe/Madrid | 세비야, Seville, de=Sevilla, セビリア, 塞维利亚, fr=Séville
+36.72 -4.42 Europe/Madrid | 말라가, Malaga, マラガ, 马拉加
+37.19 -3.61 Europe/Madrid | 그라나다, Granada, fr:Grenade, グラナダ, 格拉纳达
+39.57 2.65 Europe/Madrid | 마요르카, Mallorca, Majorca, Majorque, マヨルカ島, 马略卡岛
+39.57 2.65 Europe/Madrid | 팔마, Palma, Palma de Mallorca, パルマ・デ・マヨルカ, 帕尔马
+38.73 -9.15 Europe/Lisbon | 리스본, Lisbon, fr=Lisbonne, de=Lissabon, リスボン, 里斯本
+41.15 -8.61 Europe/Lisbon | 포르투, Porto, ポルト, 波尔图
+41.89 12.51 Europe/Rome | 로마, Rome, de=Rom, ローマ, 罗马, Roma
+45.46 9.19 Europe/Rome | 밀라노, Milan, de=Mailand, ミラノ, 米兰, Milano
+45.44 12.33 Europe/Rome | 베네치아, 베니스, Venice, fr=Venise, de=Venedig, ヴェネツィア, ベネチア, 威尼斯
+43.78 11.25 Europe/Rome | 피렌체, Florence, de=Florenz, フィレンツェ, 佛罗伦萨
+40.85 14.27 Europe/Rome | 나폴리, Naples, de=Neapel, ナポリ, 那不勒斯
+45.07 7.69 Europe/Rome | 토리노, Turin, トリノ, 都灵
+44.49 11.34 Europe/Rome | 볼로냐, Bologna, fr=Bologne, ボローニャ, 博洛尼亚
+38.12 13.36 Europe/Rome | 팔레르모, Palermo, fr=Palerme, パレルモ, 巴勒莫
+37.98 23.73 Europe/Athens | 아테네, Athens, fr=Athènes, de=Athen, アテネ, 雅典
+36.42 25.43 Europe/Athens | 산토리니, Santorini, Santorin, サントリーニ島, 圣托里尼
+50.09 14.42 Europe/Prague | 프라하, Prague, de=Prag, プラハ, 布拉格
+47.50 19.04 Europe/Budapest | 부다페스트, Budapest, ブダペスト, 布达佩斯
+52.23 21.01 Europe/Warsaw | 바르샤바, Warsaw, fr=Varsovie, de=Warschau, ワルシャワ, 华沙
+50.06 19.94 Europe/Warsaw | 크라쿠프, Krakow, Cracow, fr=Cracovie, de=Krakau, クラクフ, 克拉科夫
+44.43 26.11 Europe/Bucharest | 부쿠레슈티, Bucharest, fr=Bucarest, de=Bukarest, ブカレスト, 布加勒斯特
+42.70 23.32 Europe/Sofia | 소피아, Sofia, ソフィア, 索非亚
+44.80 20.47 Europe/Belgrade | 베오그라드, Belgrade, de=Belgrad, ベオグラード, 贝尔格莱德
+45.81 15.98 Europe/Zagreb | 자그레브, Zagreb, ザグレブ, 萨格勒布
+42.64 18.11 Europe/Zagreb | 두브로브니크, Dubrovnik, ドゥブロヴニク, 杜布罗夫尼克
+46.05 14.51 Europe/Ljubljana | 류블랴나, Ljubljana, Laibach, リュブリャナ, 卢布尔雅那
+48.15 17.11 Europe/Bratislava | 브라티슬라바, Bratislava, Pressburg, ブラチスラバ, 布拉迪斯拉发
+55.68 12.57 Europe/Copenhagen | 코펜하겐, Copenhagen, fr=Copenhague, de=Kopenhagen, コペンハーゲン, 哥本哈根
+59.33 18.07 Europe/Stockholm | 스톡홀름, Stockholm, ストックホルム, 斯德哥尔摩
+57.71 11.97 Europe/Stockholm | 예테보리, Gothenburg, de=Göteborg, ヨーテボリ, 哥德堡, fr=Göteborg
+59.91 10.75 Europe/Oslo | 오슬로, Oslo, オスロ, 奥斯陆
+60.39 5.32 Europe/Oslo | 베르겐, Bergen, ベルゲン, 卑尔根
+60.17 24.94 Europe/Helsinki | 헬싱키, Helsinki, ヘルシンキ, 赫尔辛基
+64.14 -21.90 Atlantic/Reykjavik | 레이캬비크, Reykjavik, レイキャビク, 雷克雅未克
+64.14 -21.90 Atlantic/Reykjavik | 아이슬란드, Iceland, Islande, de:Island
+59.44 24.75 Europe/Tallinn | 탈린, Tallinn, タリン, 塔林
+56.95 24.11 Europe/Riga | 리가, Riga, リガ, 里加
+54.69 25.28 Europe/Vilnius | 빌뉴스, Vilnius, Wilna, ビリニュス, 维尔纽斯
+50.45 30.52 Europe/Kyiv | 키이우, 키예프, Kyiv, fr=Kiev, de=Kiew, キーウ, キエフ, 基辅
+55.75 37.62 Europe/Moscow | 모스크바, Moscow, fr=Moscou, de=Moskau, モスクワ, 莫斯科
+59.94 30.31 Europe/Moscow | 상트페테르부르크, Saint Petersburg, St Petersburg, fr=Saint-Pétersbourg, de=Sankt Petersburg, サンクトペテルブルク, 圣彼得堡
+43.11 131.87 Asia/Vladivostok | 블라디보스토크, Vladivostok, de=Wladiwostok, ウラジオストク, 海参崴
+
+# The Americas
+40.71 -74.01 America/New_York | 뉴욕, New York, New York City, NYC, ニューヨーク, 纽约
+34.05 -118.24 America/Los_Angeles | 로스앤젤레스, 엘에이, ko:LA, en:LA, ja:LA, de:LA, Los Angeles, ロサンゼルス, ロス, 洛杉矶
+37.77 -122.42 America/Los_Angeles | 샌프란시스코, San Francisco, サンフランシスコ, 旧金山, en:SF
+37.34 -121.89 America/Los_Angeles | 새너제이, San Jose, サンノゼ, 圣何塞
+37.34 -121.89 America/Los_Angeles | 실리콘밸리, Silicon Valley, シリコンバレー, 硅谷
+32.72 -117.16 America/Los_Angeles | 샌디에이고, San Diego, サンディエゴ
+41.85 -87.65 America/Chicago | 시카고, Chicago, シカゴ, 芝加哥
+42.36 -71.06 America/New_York | 보스턴, Boston, ボストン, 波士顿
+38.90 -77.04 America/New_York | 워싱턴, 워싱턴 DC, Washington, Washington DC, ワシントン, 华盛顿
+47.61 -122.33 America/Los_Angeles | 시애틀, Seattle, シアトル, 西雅图
+45.52 -122.68 America/Los_Angeles | 포틀랜드, Portland, ポートランド, 波特兰
+36.17 -115.14 America/Los_Angeles | 라스베이거스, Las Vegas, Vegas, ラスベガス, 拉斯维加斯
+29.76 -95.36 America/Chicago | 휴스턴, Houston, ヒューストン, 休斯敦
+32.78 -96.81 America/Chicago | 댈러스, Dallas, ダラス, 达拉斯
+30.27 -97.74 America/Chicago | 오스틴, Austin, オースティン, 奥斯汀
+29.42 -98.49 America/Chicago | 샌안토니오, San Antonio, サンアントニオ, 圣安东尼奥
+33.75 -84.39 America/New_York | 애틀랜타, Atlanta, アトランタ, 亚特兰大
+25.77 -80.19 America/New_York | 마이애미, Miami, マイアミ, 迈阿密
+28.54 -81.38 America/New_York | 올랜도, Orlando, オーランド, 奥兰多
+39.95 -75.16 America/New_York | 필라델피아, Philadelphia, fr=Philadelphie, フィラデルフィア, 费城
+39.74 -104.98 America/Denver | 덴버, Denver, デンバー, 丹佛
+33.45 -112.07 America/Phoenix | 피닉스, Phoenix, フェニックス, 菲尼克斯
+42.33 -83.05 America/Detroit | 디트로이트, Detroit, デトロイト, 底特律
+44.98 -93.26 America/Chicago | 미니애폴리스, Minneapolis, ミネアポリス, 明尼阿波利斯
+29.95 -90.08 America/Chicago | 뉴올리언스, New Orleans, fr=La Nouvelle-Orléans, ニューオーリンズ, 新奥尔良
+36.17 -86.78 America/Chicago | 내슈빌, Nashville, ナッシュビル, 纳什维尔
+40.76 -111.89 America/Denver | 솔트레이크시티, Salt Lake City, ソルトレイクシティ, 盐湖城
+61.22 -149.90 America/Anchorage | 앵커리지, Anchorage, アンカレッジ, 安克雷奇
+61.22 -149.90 America/Anchorage | 알래스카, Alaska
+43.71 -79.40 America/Toronto | 토론토, Toronto, トロント, 多伦多
+49.25 -123.12 America/Vancouver | 밴쿠버, 벤쿠버, Vancouver, バンクーバー, 温哥华
+45.51 -73.59 America/Toronto | 몬트리올, fr=Montréal, モントリオール, 蒙特利尔
+45.41 -75.70 America/Toronto | 오타와, Ottawa, オタワ, 渥太华
+51.05 -114.09 America/Edmonton | 캘거리, Calgary, カルガリー, 卡尔加里
+53.55 -113.47 America/Edmonton | 에드먼턴, Edmonton, エドモントン, 埃德蒙顿
+46.81 -71.21 America/Toronto | 퀘벡, fr=Québec, Quebec City, ケベック, 魁北克
+19.43 -99.13 America/Mexico_City | 멕시코시티, Mexico City, fr:Mexico, de=Mexiko-Stadt, メキシコシティ, 墨西哥城
+21.17 -86.85 America/Cancun | 칸쿤, Cancun, カンクン, 坎昆
+23.13 -82.38 America/Havana | 아바나, Havana, fr=La Havane, de=Havanna, ハバナ, 哈瓦那
+4.61 -74.08 America/Bogota | 보고타, Bogota, ボゴタ, 波哥大
+-12.04 -77.03 America/Lima | 리마, Lima, リマ, 利马
+-33.46 -70.65 America/Santiago | 산티아고, Santiago, サンティアゴ, 圣地亚哥
+-34.61 -58.38 America/Argentina/Buenos_Aires | 부에노스아이레스, Buenos Aires, ブエノスアイレス, 布宜诺斯艾利斯
+-23.55 -46.64 America/Sao_Paulo | 상파울루, São Paulo, サンパウロ, 圣保罗
+-22.91 -43.18 America/Sao_Paulo | 리우데자네이루, Rio de Janeiro, Rio, リオデジャネイロ, 里约热内卢, 里约
+
+# Africa
+30.06 31.25 Africa/Cairo | 카이로, Cairo, fr=Le Caire, fr:Caire, de=Kairo, カイロ, 开罗
+-33.93 18.42 Africa/Johannesburg | 케이프타운, Cape Town, fr:Le Cap, fr:Cap, de=Kapstadt, ケープタウン, 开普敦
+-26.20 28.04 Africa/Johannesburg | 요하네스버그, Johannesburg, ヨハネスブルグ, 约翰内斯堡
+-1.28 36.82 Africa/Nairobi | 나이로비, Nairobi, ナイロビ, 内罗毕
+6.45 3.39 Africa/Lagos | 라고스, Lagos, ラゴス, 拉各斯
+33.59 -7.61 Africa/Casablanca | 카사블랑카, Casablanca, カサブランカ, 卡萨布兰卡
+31.63 -8.00 Africa/Casablanca | 마라케시, Marrakech, Marrakesh, Marrakesch, マラケシュ, 马拉喀什
+36.82 10.17 Africa/Tunis | 튀니스, Tunis, チュニス, 突尼斯
+36.73 3.09 Africa/Algiers | 알제, Algiers, fr=Alger, de=Algier, アルジェ, 阿尔及尔

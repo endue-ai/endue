@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "ui.surface.snapshot of an app's main surface, at most 640 pixels wide",
+  "instance": {
+    "id": 31,
+    "method": "ui.surface.snapshot",
+    "params": {
+      "app": "example.hello-ui",
+      "maxWidth": 640,
+      "scope": {
+        "permission": "ui:surface"
+      }
+    }
+  }
+}

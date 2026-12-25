@@ -1,0 +1,45 @@
+{
+  "target": "ComputerCheckResult",
+  "description": "screen recording is not allowed; clicks take a fifth of a second; ten of the twelve acts in KakaoTalk changed something",
+  "instance": {
+    "checks": [
+      {
+        "check": "accessibility",
+        "ok": true,
+        "ms": 1
+      },
+      {
+        "check": "pictures",
+        "ok": false,
+        "ms": 12,
+        "error": "a screenshot needs Screen Recording"
+      },
+      {
+        "check": "controls",
+        "ok": true,
+        "ms": 40,
+        "count": 118
+      }
+    ],
+    "times": [
+      {
+        "method": "computer.input.click",
+        "count": 12,
+        "middle": 210,
+        "slow": 480
+      }
+    ],
+    "apps": [
+      {
+        "app": "카카오톡",
+        "sent": 12,
+        "changed": 10,
+        "same": 1,
+        "keptBack": 1,
+        "failed": 0,
+        "asked": 2,
+        "allowed": 2
+      }
+    ]
+  }
+}

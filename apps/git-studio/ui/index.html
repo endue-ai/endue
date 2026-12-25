@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Git Studio</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./style-graph.css" />
+    <link rel="stylesheet" href="./style-panel.css" />
+    <link rel="stylesheet" href="./style-wip.css" />
+    <link rel="stylesheet" href="./style-side.css" />
+    <link rel="stylesheet" href="./style-overlay.css" />
+    <link rel="stylesheet" href="./style-diff.css" />
+    <link rel="stylesheet" href="./style-conflict.css" />
+    <link rel="stylesheet" href="./style-history.css" />
+    <link rel="stylesheet" href="./style-ai.css" />
+    <link rel="stylesheet" href="./style-origin.css" />
+  </head>
+  <body>
+    <div id="studio" class="studio no-repo">
+      <header id="toolbar" class="toolbar desk-bar" role="toolbar" aria-label="Git"></header>
+      <div class="workspace">
+        <aside id="sidebar" class="sidebar"></aside>
+        <main id="center" class="center">
+          <div id="banner" class="desk-banner" data-tone="warning" role="status" hidden></div>
+          <div id="graph-host" class="graph-host"></div>
+          <div id="view-host" class="view-host" hidden></div>
+        </main>
+        <aside id="panel" class="panel">
+          <div id="detail" class="panel-page"></div>
+          <div id="wip" class="panel-page" hidden></div>
+        </aside>
+      </div>
+      <div id="welcome" class="welcome-host"></div>
+      <div id="notice" class="desk-status-line" role="status"></div>
+      <footer id="statusbar" class="statusbar" role="status"></footer>
+    </div>
+    <div id="layer" class="layer"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

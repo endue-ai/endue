@@ -1,0 +1,304 @@
+/* Every colour, font, size, radius and duration comes from the theme's --desk-* tokens (index.html
+   loads their defaults; the runtime sets the theme in force). States are statuses: ready and done
+   are success, running and waiting the primary colour, checking and stopped muted, failed and broken
+   danger, missing warning. */
+:root {
+  --agents-ok: var(--desk-success-text);
+  --agents-busy: var(--desk-primary-text);
+  --agents-idle: var(--desk-text-muted);
+  --agents-bad: var(--desk-danger-text);
+  --agents-warn: var(--desk-warning-text);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm)/1.55 var(--desk-font-sans);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+/* The page's own header (.desk-header): the app's name, and the state as one sentence under it, which
+   wraps rather than being cut; the tabs below. A card's, a message's and a pane's header are styled
+   in views.css. */
+body > header {
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3) var(--desk-space-3) var(--desk-space-2);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+h2 {
+  margin: 0 0 6px;
+  font-size: var(--desk-text-sm);
+}
+
+h3 {
+  margin: 10px 0 4px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+#access.safe {
+  color: var(--agents-ok);
+}
+
+#access.open {
+  color: var(--agents-warn);
+}
+
+#busy {
+  color: var(--agents-busy);
+}
+
+/* A narrow window moves a whole tab to the next line, never a tab's key apart from its name. */
+#tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+#tabs .desk-tab {
+  white-space: nowrap;
+}
+
+/* A view that cannot open yet looks as the kit's disabled tab does (base.css `.desk-tab:disabled`:
+   dimmed, not-allowed), apart from the views that open; it stays focusable for its tooltip, so it
+   is `aria-disabled` rather than `disabled`. */
+#tabs .desk-tab[aria-disabled="true"],
+#tabs .desk-tab[aria-disabled="true"]:hover {
+  background: none;
+  color: var(--desk-text-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+/* Each view's list keeps a height it can be read at (views.css); a window too short for that
+   scrolls the whole view rather than squeezing the list into a strip. */
+.view {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+  overflow-y: auto;
+}
+
+.view[hidden] {
+  display: none;
+}
+
+button {
+  padding: 2px 10px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--desk-hover);
+}
+
+button[aria-pressed="true"] {
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-soft);
+}
+
+button.danger {
+  border-color: var(--desk-danger-border);
+  color: var(--desk-danger-text);
+}
+
+button:disabled {
+  color: var(--desk-text-muted);
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 1px;
+}
+
+.bar,
+.picker,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+
+.note {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+code {
+  /* type: dense: code, read as code. */
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+
+.badge {
+  padding: 0 6px;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+  color: var(--agents-idle);
+  font-size: var(--desk-text-2xs);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.badge.ready,
+.badge.done {
+  color: var(--agents-ok);
+}
+
+.badge.running,
+.badge.waiting {
+  color: var(--agents-busy);
+}
+
+.badge.failed,
+.badge.broken,
+.badge.denied,
+.badge.unsupported {
+  color: var(--agents-bad);
+}
+
+.badge.missing {
+  color: var(--agents-warn);
+}
+
+.meta,
+.facts,
+.origin {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 2px 0;
+}
+
+/* The key line: the row's name, the keys that act on it as buttons, then "? All keys", which
+   always shows. Buttons that would wrap are clipped here and hidden by key-line.js. The line
+   keeps room for a key or two, so a status too long for the row goes to a line of its own. */
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  padding: var(--desk-space-1) var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+footer .desk-btn {
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  gap: var(--desk-space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.keyline {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: min(100%, 200px);
+}
+
+.keyline-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 40%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.keyline-keys {
+  display: flex;
+  flex: 1 1 0;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  height: var(--desk-control-xs);
+  overflow: hidden;
+}
+
+#keys-btn {
+  flex: none;
+}
+
+/* Every key of the view under headings, from `?` or All keys, over the view's lower right corner. */
+#keys {
+  position: absolute;
+  right: var(--desk-space-3);
+  bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
+  max-width: calc(100% - 2 * var(--desk-space-3));
+  max-height: calc(100% - var(--desk-control-xs) - 2 * var(--desk-space-4));
+  padding: 8px 12px;
+  overflow: auto;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+}
+
+#keys[hidden] {
+  display: none;
+}
+
+#keys h3 {
+  margin: var(--desk-space-2) 0 var(--desk-space-1);
+}
+
+#keys dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+}
+
+#keys dt {
+  white-space: nowrap;
+}
+
+#keys dd {
+  margin: 0;
+}

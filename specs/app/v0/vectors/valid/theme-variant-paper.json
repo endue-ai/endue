@@ -1,0 +1,13 @@
+{
+  "target": "ThemeVariant",
+  "description": "a dark scheme whose documents sit on a warm paper of its own",
+  "instance": {
+    "colors": { "background": "#101418" },
+    "paper": {
+      "surface": "#fbf6ea",
+      "text": "#2a2418",
+      "textMuted": "#6b604c",
+      "border": "#e6dcc6"
+    }
+  }
+}

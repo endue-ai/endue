@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "the verbs of a named app",
+  "instance": {
+    "id": 4,
+    "method": "computer.verbs",
+    "params": {
+      "app": "com.apple.Music",
+      "scope": { "permission": "computer:see" }
+    }
+  }
+}

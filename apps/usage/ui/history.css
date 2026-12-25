@@ -1,0 +1,124 @@
+/* Usage's history: layout only, on theme tokens. Linked before style.css, whose narrow and
+   forced-colours rules come after it. */
+/* The history: the total, a bar per program, model or project, the grid and the sessions. */
+#history {
+  display: grid;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+#history > .desk-bar {
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  padding: 0;
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+}
+.bar .name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack {
+  width: 100%;
+  height: var(--desk-space-3);
+}
+.stack rect,
+.grid rect[data-mark] {
+  fill: var(--mark);
+}
+.bar .price {
+  color: var(--desk-text-muted);
+}
+/* The chart's key: each kind's name as secondary text, its tokens a value, its share secondary. */
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2) var(--desk-space-4);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+.legend .num {
+  color: var(--desk-text);
+}
+.swatch {
+  background: var(--mark);
+  width: var(--desk-space-3);
+  height: var(--desk-space-3);
+  border-radius: var(--desk-radius-sm);
+}
+#heat {
+  min-width: 0;
+  overflow-x: auto;
+}
+/* The day grid: the days' names in a column as wide as the longest, then 24 square cells an hour,
+   and the axis of hours under them. */
+.grid {
+  display: grid;
+  grid-template-columns: max-content repeat(24, minmax(0, 1fr));
+  align-items: center;
+  gap: 2px;
+  min-width: 18rem;
+  max-width: 40rem;
+}
+/* The day grid's axes: its days and its hours. */
+.grid .day,
+.grid .hour {
+  /* type: label */
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.grid .day {
+  padding-right: var(--desk-space-2);
+}
+.grid .hour {
+  grid-column: span 6;
+  padding-top: var(--desk-space-1);
+}
+.grid .cell {
+  aspect-ratio: 1;
+  border-radius: calc(var(--desk-radius-sm) / 2);
+}
+.grid .cell[data-mark] {
+  background: color-mix(in srgb, var(--mark) calc(var(--level) * 100%), transparent);
+}
+.grid .nil {
+  background: var(--desk-hover);
+}
+/* An hour still to come today: hollow. */
+.grid .later {
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+}
+.sessions {
+  max-height: 30rem;
+}
+/* The sessions are the kit's dense table, wide enough for its columns, so the box scrolls sideways
+   before a model's name or a number breaks; a session's title is the row's text. */
+.sessions table {
+  min-width: 40rem;
+}
+.sessions td:nth-of-type(2),
+.sessions td.is-num {
+  white-space: nowrap;
+}
+.sessions tbody th {
+  min-width: 9rem;
+}
+.sessions .gap td {
+  padding: 0;
+  border: 0;
+}

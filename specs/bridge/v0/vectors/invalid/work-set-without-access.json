@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "work.set says what Eris may do there",
+  "instance": {
+    "id": 36,
+    "method": "work.set",
+    "params": {
+      "path": "~/Project/desk",
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

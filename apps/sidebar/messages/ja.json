@@ -1,0 +1,13 @@
+{
+  "title": "アプリ",
+  "list.label": "インストール済みのアプリ",
+  "hold.init": "今回の起動ではオフ: init.yaml の apps.disabled に含まれています",
+  "hold.safeMode": "今回の起動ではオフ: セーフモード",
+  "hold.quarantine": "今回の起動ではオフ: 以前の起動を止めたため",
+  "load.failed": "読み込めませんでした。",
+  "load.cause": "app.json に正しくない内容があります。",
+  "load.fix": "詳細に示された箇所を直すか、Eris に見せてください。",
+  "toggle.on": "{name} をオンにできませんでした。",
+  "toggle.off": "{name} をオフにできませんでした。",
+  "status": "{count}件インストール済み · {key} で 設定 › アプリ を開きます"
+}

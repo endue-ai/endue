@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "open-settings names a pane the system has none of",
+  "instance": {
+    "id": 6,
+    "method": "system.act",
+    "params": {
+      "act": "open-settings",
+      "pane": "keychain",
+      "scope": { "permission": "system:control", "groups": ["display"] }
+    }
+  }
+}

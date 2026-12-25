@@ -1,0 +1,5 @@
+{
+  "target": "KnowledgeDocumentPatch",
+  "description": "not used in answers",
+  "instance": { "enabled": false, "expected_version": 3 }
+}

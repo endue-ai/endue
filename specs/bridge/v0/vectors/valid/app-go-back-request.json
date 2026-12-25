@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.go_back of a market app whose update failed",
+  "instance": {
+    "id": 74,
+    "method": "app.go_back",
+    "params": { "app": "market.week-ahead", "scope": { "permission": "app:manage" } }
+  }
+}

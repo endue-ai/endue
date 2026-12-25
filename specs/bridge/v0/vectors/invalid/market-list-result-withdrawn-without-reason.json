@@ -1,0 +1,11 @@
+{
+  "target": "MarketListResult",
+  "description": "a withdrawn app must say its market's reason",
+  "instance": {
+    "entries": [],
+    "problems": [],
+    "withdrawn": [
+      { "app": "market.clock", "version": "1.1.0", "market": "https://apps.market.test/index.json" }
+    ]
+  }
+}

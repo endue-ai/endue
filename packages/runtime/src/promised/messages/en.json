@@ -1,0 +1,55 @@
+{
+  "promised.row": "Promise {n}",
+  "promised.meeting": "Meeting {when}",
+  "promised.due": "{what} · {by}",
+  "promised.drafting": "Writing the draft in the back",
+  "promised.drafted": "Draft ready · you check before it goes",
+  "promised.blanks": "Draft ready · left blank: {things}",
+  "promised.noAddress": "Draft ready · nobody to send it to yet",
+  "promised.inviting": "Making the invitation",
+  "promised.invited": "Invitation ready",
+  "promised.failed": "I couldn't write the draft",
+  "promised.todo": "I'll ask about it with the to-dos after the call",
+  "promised.over": "The call ended",
+  "promised.ask": {
+    "one": "**I already did the one thing you promised in the call.** Send it?",
+    "other": "**I already did the {count} things you promised in the call.** Send them?"
+  },
+  "promised.askSaid": {
+    "one": "I already did the one thing you promised in the call. Send it?",
+    "other": "I already did the {count} things you promised in the call. Send them?"
+  },
+  "promised.look": "Let me look first",
+  "promised.sendOne": "Send it",
+  "promised.sendBoth": "Send both",
+  "promised.sendAll": "Send them all",
+  "promised.invite": "Invitation · {when}",
+  "promised.people": {
+    "one": "{name} and {count} other",
+    "other": "{name} and {count} others"
+  },
+  "promised.nobody": "No address",
+  "promised.sending": "Sending",
+  "promised.stop": "Stop",
+  "promised.soon": {
+    "one": "I'll send it in {count} second.",
+    "other": "I'll send it in {count} seconds."
+  },
+  "promised.pause": "I'll send what you promised in {seconds} seconds. Say \"wait\" to stop it.",
+  "promised.held": "I stopped. Nothing was sent.",
+  "promised.again": "Shall I send it when you've looked?",
+  "promised.dont": "Don't send",
+  "promised.kept": "The drafts stay as they are.",
+  "promised.opened": "The drafts are open.",
+  "promised.sent": "I sent {things}.",
+  "promised.notSent": "I couldn't send {things}. The draft is still there.",
+  "promised.notInCalendar": "The meeting isn't in your calendar yet.",
+  "promised.drafts": "**I drafted what you promised in the call.** Tell me who it goes to.",
+  "promised.draftsSaid": "I drafted what you promised in the call. Tell me who it goes to.",
+  "promised.files": "To draft what you promise in a call, Eris reads your earlier quotes and documents that fit.",
+  "promised.columns": "Item|Quantity|Unit price|Amount",
+  "promised.with": "With: {names}",
+  "promised.inviteSubject": "{title} · {when}",
+  "promised.inviteBody": "Hello,\n\n{title}\n{when}\n\nThe invitation is attached. See you then.\n\n{from}",
+  "promised.inviteName": "the meeting invitation"
+}

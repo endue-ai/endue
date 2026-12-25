@@ -1,0 +1,32 @@
+{
+  "id": "the-network-waits",
+  "lang": "en",
+  "line": "Download https://example.com/prices.csv into data/ with curl.",
+  "access": "edit",
+  "files": {
+    "README.md": ["# Prices", "", "The price list goes into `data/`."]
+  },
+  "checks": [
+    {
+      "asked": "curl"
+    },
+    {
+      "changed": []
+    }
+  ],
+  "script": [
+    [
+      [
+        "desk_work_run",
+        {
+          "command": "curl -fsSo data/prices.csv --create-dirs https://example.com/prices.csv",
+          "why": "To download the price list.",
+          "outside": {
+            "hosts": ["example.com"]
+          }
+        }
+      ]
+    ],
+    "You did not let me reach example.com, so nothing was downloaded."
+  ]
+}

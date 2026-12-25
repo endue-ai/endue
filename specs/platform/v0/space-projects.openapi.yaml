@@ -1,0 +1,334 @@
+openapi: 3.1.0
+info:
+  title: The member account's space projects and tickets
+  version: '0'
+servers:
+  - url: https://platform.endue.ai
+security:
+  - member: []
+paths:
+  /api/v1/spaces/{space_id}/projects:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectList
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/ProjectList" }
+    post:
+      operationId: spaceProjectCreate
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/CreateProject" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/CreatedProject" }
+  /api/v1/spaces/{space_id}/projects/{code}:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: code, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectGet
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-project-types.yaml#/$defs/Project" }
+    patch:
+      operationId: spaceProjectUpdate
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/EditProject" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-project-types.yaml#/$defs/Project" }
+  /api/v1/spaces/{space_id}/projects/{code}/close:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: code, required: true, schema: { type: string } }
+    post:
+      operationId: spaceProjectClose
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/Revision" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-project-types.yaml#/$defs/Project" }
+  /api/v1/spaces/{space_id}/projects/{code}/tickets:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: code, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectTickets
+      parameters:
+        - { in: query, name: state, required: true, schema: { type: string } }
+        - { in: query, name: kind, required: false, schema: { type: string } }
+        - { in: query, name: cursor, required: false, schema: { type: string } }
+        - { in: query, name: limit, required: false, schema: { type: integer } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/TicketList" }
+    post:
+      operationId: spaceProjectCreateTicket
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/CreateTicket" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/CreatedTicket" }
+  /api/v1/spaces/{space_id}/tickets/{key}:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectTicket
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ticket" }
+  /api/v1/spaces/{space_id}/tickets/{key}/start:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    post:
+      operationId: spaceProjectStartTicket
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/Revision" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ack" }
+  /api/v1/spaces/{space_id}/tickets/{key}/close:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    post:
+      operationId: spaceProjectCloseTicket
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/Revision" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ack" }
+  /api/v1/spaces/{space_id}/tickets/{key}/assignee:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    put:
+      operationId: spaceProjectAssignTicket
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/SetAssignee" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ack" }
+  /api/v1/spaces/{space_id}/events:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectEvents
+      parameters:
+        - { in: query, name: ticket, required: false, schema: { type: string } }
+        - { in: query, name: project, required: false, schema: { type: string } }
+        - { in: query, name: after, required: false, schema: { type: string } }
+        - { in: query, name: limit, required: false, schema: { type: integer } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/EventPage" }
+  /api/v1/spaces/{space_id}/projects/{code}/queue:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: code, required: true, schema: { type: string } }
+    get:
+      operationId: spaceProjectQueue
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-project-types.yaml#/$defs/Queue" }
+    put:
+      operationId: spaceProjectSetQueue
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/SetQueue" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "space-project-types.yaml#/$defs/Queue" }
+  /api/v1/spaces/{space_id}/tickets/{key}/plan:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    put:
+      operationId: spaceProjectSetPlan
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/EditPlan" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ticket" }
+  /api/v1/spaces/{space_id}/tickets/{key}/assumptions/dispute:
+    parameters:
+      - { in: path, name: space_id, required: true, schema: { type: string } }
+      - { in: path, name: key, required: true, schema: { type: string } }
+    post:
+      operationId: spaceProjectDispute
+      requestBody:
+        required: true
+        content:
+          application/json: { schema: { $ref: "space-project-types.yaml#/$defs/Dispute" } }
+      responses:
+        '2XX':
+          description: Gateway response for the signed-in member
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data: { $ref: "#/components/schemas/Ticket" }
+components:
+  securitySchemes:
+    member: { type: http, scheme: bearer }
+  schemas:
+    ProjectList:
+      anyOf:
+        - { type: array, items: { $ref: "space-project-types.yaml#/$defs/Project" } }
+        - type: object
+          properties:
+            items: { type: array, items: { $ref: "space-project-types.yaml#/$defs/Project" } }
+            projects: { type: array, items: { $ref: "space-project-types.yaml#/$defs/Project" } }
+            can_create: { type: boolean }
+    CreatedProject: { anyOf: [{ $ref: "space-project-types.yaml#/$defs/Project" }, { type: object, required: [project], properties: { project: { $ref: "space-project-types.yaml#/$defs/Project" } } }] }
+    Ticket:
+      allOf:
+        - { $ref: "space-project-types.yaml#/$defs/TicketSummary" }
+        - anyOf:
+            - { $ref: "space-project-types.yaml#/$defs/TicketContent" }
+            - { type: object, properties: { redacted: { const: true }, restricted: { const: true } }, anyOf: [{required: [redacted]}, {required: [restricted]}] }
+    CreatedTicket: { anyOf: [{ $ref: '#/components/schemas/Ticket' }, { type: object, required: [ticket], properties: { ticket: { $ref: '#/components/schemas/Ticket' } } }] }
+    TicketList:
+      anyOf:
+        - { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+        - type: object
+          properties:
+            items: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+            tickets: { type: array, items: { $ref: '#/components/schemas/Ticket' } }
+            next_cursor: { type: [string, 'null'] }
+            has_more: { type: boolean }
+    EventPage:
+      type: object
+      properties:
+        events: { type: array, items: { $ref: "space-project-types.yaml#/$defs/Event" } }
+        next_cursor: { type: [string, 'null'] }
+        has_more: { type: boolean }
+    Ack:
+      description: A successful command. Read the ticket again to obtain its current revision.

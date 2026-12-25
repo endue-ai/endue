@@ -1,0 +1,12 @@
+[package]
+name = "desk-text"
+description = "Text someone else wrote, as the person or a brain reads it: what of it nobody sees, one line of it, and where its lines begin."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

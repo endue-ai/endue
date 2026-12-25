@@ -1,0 +1,14 @@
+{
+  "notifyCentre.bell": "通知",
+  "notifyCentre.bellUnread": "通知，{count} 条未读",
+  "notifyCentre.title": "通知",
+  "notifyCentre.count": "{count} 条通知",
+  "notifyCentre.none": "没有通知",
+  "notifyCentre.empty": "endue 和应用的通知会留在这里，方便你稍后查看。",
+  "notifyCentre.today": "今天",
+  "notifyCentre.earlier": "更早",
+  "notifyCentre.dnd": "勿扰模式",
+  "notifyCentre.clear": "全部清除",
+  "notifyCentre.dismiss": "关闭",
+  "notifyCentre.desk": "endue"
+}

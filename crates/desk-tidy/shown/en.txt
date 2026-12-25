@@ -1,0 +1,24 @@
+Line: I can't have milk, so suggest something other than a latte
+{"about":"asks for another drink, tells they cannot have milk","facts":[{"copy":"I can't have milk","fact":"Cannot have milk","lasts":"yes"}]}
+Line: Book me a dentist for Friday morning
+{"about":"asks for an appointment","facts":[]}
+Line: We sold the car, I cycle everywhere now
+{"about":"tells they sold the car and cycle from now on","facts":[{"copy":"I cycle everywhere now","fact":"Cycles everywhere","lasts":"yes"}]}
+Line: Always read me the headlines first
+{"about":"tells how they want the news every time","facts":[{"copy":"Always read me the headlines first","fact":"Wants the headlines read first","lasts":"yes"}]}
+Line: When is my parents' anniversary again?
+{"about":"asks for a date","facts":[]}
+Line: My wife Dana is vegetarian and teaches chemistry
+{"about":"tells of their wife","facts":[{"copy":"My wife Dana is vegetarian","fact":"Wife Dana is vegetarian","lasts":"yes"},{"copy":"teaches chemistry","fact":"Wife Dana teaches chemistry","lasts":"yes"}]}
+Line: I'm thirsty, find me a shop nearby
+{"about":"asks for a shop, tells they are thirsty now","facts":[{"copy":"I'm thirsty","fact":"Is thirsty","lasts":"no"}]}
+Line: Don't ring any alerts after ten at night
+{"about":"tells they want no alerts late at night","facts":[{"copy":"Don't ring any alerts after ten at night","fact":"Wants no alerts after ten at night","lasts":"yes"}]}
+Line: Put this in Italian: I work at a bakery
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: If I had a dog, what would it eat?
+{"about":"asks about an if","facts":[]}
+Line: Leave out the greeting this one time
+{"about":"asks for one mail without a greeting, this once","facts":[]}
+Line: Make the text bigger and open my calendar
+{"about":"asks for bigger text and for the calendar","facts":[]}

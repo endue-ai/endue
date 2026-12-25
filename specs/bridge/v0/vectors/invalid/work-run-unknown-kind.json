@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "a program does not pause",
+  "instance": {
+    "event": "work.run",
+    "data": {
+      "runId": "r-5",
+      "kind": "paused"
+    }
+  }
+}

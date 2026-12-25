@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.capture.start of one app's sound, heard line by line for subtitles",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": {
+      "app": {
+        "pid": 4321
+      },
+      "transcribe": {
+        "lang": "en",
+        "lines": true
+      },
+      "scope": {
+        "permission": "audio:capture"
+      }
+    }
+  }
+}

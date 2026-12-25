@@ -1,0 +1,25 @@
+{
+  "sweep.commandMode": "영역 선택: Cmd+끌기로 할 일 고르기",
+  "sweep.commandSelection": "영역 선택: 선택한 창",
+  "sweep.commandSelect": "영역 선택: 창 선택하기",
+  "sweep.commandClear": "영역 선택: 선택 해제",
+  "sweep.commandSnapshot": "영역 선택: Eris에게 스냅샷 주기",
+  "sweep.bar": "영역 선택",
+  "sweep.modes": "영역 선택 방식",
+  "sweep.pan": "이동",
+  "sweep.arrange": "정리",
+  "sweep.ask": "Eris에게 묻기",
+  "sweep.select": "선택",
+  "sweep.selected": "{count}개 선택",
+  "sweep.putAway": "서랍에 넣기",
+  "sweep.close": "닫기",
+  "sweep.clear": "선택 해제",
+  "sweep.snapshot": "스냅샷",
+  "sweep.nothingThere": "이 영역에는 정리할 창이 없습니다.",
+  "sweep.windows": {
+    "other": "창 {count}개"
+  },
+  "sweep.snapshotOf": {
+    "other": "스냅샷 · 창 {count}개"
+  }
+}

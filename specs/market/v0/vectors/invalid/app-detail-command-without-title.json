@@ -1,0 +1,8 @@
+{
+  "target": "MarketAppDetail",
+  "description": "a command the detail names must have a title",
+  "instance": {
+    "id": "market.world-clock",
+    "commands_list": [{ "id": "market.world-clock.time" }]
+  }
+}

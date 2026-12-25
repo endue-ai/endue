@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "free times to offer, or no message",
+  "instance": {
+    "id": 51,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "meet.free",
+        "meet": "m-1",
+        "what": "dinner",
+        "minutes": 120,
+        "free": []
+      }
+    }
+  }
+}

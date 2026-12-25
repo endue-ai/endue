@@ -1,0 +1,95 @@
+/* The right status panel: layout only. Colours, type and sizes are the desk's tokens (/_desk/tokens.css)
+   over the base sheet (/_desk/base.css), so the theme in force restyles the panel. */
+body {
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+#root {
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+
+/* The panel's title, a list's header. */
+h1 {
+  margin: var(--desk-space-1) 0 var(--desk-space-1);
+}
+
+h2 {
+  margin: 0;
+  font: inherit;
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The drawers: hairline rows, each a head that opens its body. */
+.drawer {
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  width: 100%;
+  margin: var(--desk-space-1) 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.title {
+  flex: 1;
+  font-weight: 600;
+}
+
+.summary {
+  color: var(--desk-text-muted);
+}
+
+/* Closed, the chevron points at the drawer's title; open, down into its body. */
+.chevron {
+  flex: none;
+  color: var(--desk-text-muted);
+  transform: rotate(-90deg);
+  transition: transform var(--desk-motion-fast);
+}
+
+.head[aria-expanded="true"] .chevron {
+  transform: none;
+}
+
+.body {
+  padding: 0 0 var(--desk-space-2);
+}
+
+/* The drawer's own lines; a row's failure keeps the desk's words and colours. */
+.body > p {
+  margin: 0 0 var(--desk-space-2);
+  color: var(--desk-text-muted);
+}
+
+/* What a drawer says about its rows: secondary text. */
+.body > .note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.rows li {
+  display: grid;
+  padding: var(--desk-space-1) 0;
+}
+
+/* A row's second line: why, or what asks. */
+.detail {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  overflow-wrap: anywhere;
+}

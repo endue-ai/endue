@@ -1,0 +1,13 @@
+{
+  "target": "Session",
+  "description": "a session whose brain reads pictures",
+  "instance": {
+    "id": "s1",
+    "status": "active",
+    "createdAt": "2026-12-11T09:00:00Z",
+    "updatedAt": "2026-12-11T09:00:00Z",
+    "capabilities": {
+      "images": true
+    }
+  }
+}

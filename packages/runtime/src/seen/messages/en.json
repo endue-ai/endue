@@ -1,0 +1,32 @@
+{
+  "seen.group": "What was on screen",
+  "seen.switch": "Remember the screen",
+  "seen.statement": "Off until you turn it on. While it is on, the desk keeps the words of the window in front (never pictures) with the app, the window and the time, on this computer only, for 7 days. Password managers, banking apps, private browser windows, password fields and the apps you list below are never kept. Say \"stop remembering\" or \"forget the last ten minutes\" at any time.",
+  "seen.skip": "Apps never kept",
+  "seen.skipHint": "Bundle ids or app names, comma separated (com.example.Bank, Notes).",
+  "seen.keptTitle": "Kept now",
+  "seen.kept": {
+    "one": "1 moment kept",
+    "other": "{count} moments kept"
+  },
+  "seen.since": "since {when}",
+  "seen.none": "Nothing kept",
+  "seen.unavailable": "This computer cannot keep what is on screen.",
+  "seen.forgetRecent": "Forget the last 10 minutes",
+  "seen.forgetAll": "Forget everything",
+  "seen.forgetSure": "Forget it all",
+  "seen.command.find": "Eris: find what was on screen",
+  "seen.command.go": "Eris: take me to what was on screen",
+  "seen.command.forget": "Eris: forget what was on screen",
+  "seen.command.stop": "Stop remembering the screen",
+  "seen.command.status": "What was on screen: what is kept",
+  "seen.command.settings": "Remember the screen: settings",
+  "seen.said.stopped": "I stopped remembering the screen. What I kept goes after 7 days, or when you tell me to forget it.",
+  "seen.said.wasOff": "I wasn't remembering the screen.",
+  "seen.said.forgot": {
+    "one": "I forgot what was on screen in the last minute.",
+    "other": "I forgot what was on screen in the last {count} minutes."
+  },
+  "seen.said.forgotAll": "I forgot everything that was on screen.",
+  "seen.said.nothing": "There was nothing of the screen to forget."
+}

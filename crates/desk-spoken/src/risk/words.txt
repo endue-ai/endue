@@ -1,0 +1,155 @@
+# Words on a control that say what a press may cost (risk.rs, ADR 0896).
+# kind | language | words, each lower case with no punctuation. A word in a script with spaces is
+# matched as a whole word of the name; one in Hangul, kana or Han is matched anywhere in it.
+# `harmless` phrases are taken out of the name first: they only look costly.
+# `yes` is the whole name of a button that only agrees: what stands over it says what it costs.
+# `clears` is of a button beside a field that only empties it: Return in the field does not press it.
+# `message`, `body` and `search` are of fields: a line break in a message or a comment sends it, not in
+# the body of a letter; one that searches or opens an address costs nothing.
+# `quits` is of a menu item that quits its app, logs out or turns the computer off.
+# `replaces` is of what moves something onto something else, which is gone then: not every move.
+
+pay | en | pay, buy, purchase, order, checkout, check out, subscribe, donate, transfer, withdraw
+pay | en | place bid, reserve, book now, top up, confirm booking, complete booking
+pay | ko | 결제, 구매, 주문, 송금, 이체, 지불, 예약하기, 구독, 후원하기, 충전하기, 출금, 입찰
+pay | ko | 예매하기, 발권하기
+pay | ja | 購入, 支払, 注文, 予約する, 振込, 送金
+pay | zh | 支付, 付款, 购买, 購買, 下单, 下單, 订购, 訂購, 结账, 結帳, 转账, 轉帳, 充值
+pay | fr | payer, acheter, commander, abonner, réserver, virer
+pay | de | bezahlen, kaufen, bestellen, abonnieren, überweisen, buchen, spenden, kostenpflichtig
+pay | es | pagar, comprar
+pay | it | paga, acquista
+
+delete | en | delete, remove, erase, trash, discard, uninstall, wipe, destroy, reset, empty trash
+delete | en | empty bin, clear all, clear history, clear data, don t save, dont save
+delete | en | close account, deactivate, without saving, cancel subscription, cancel membership
+delete | en | cancel booking, cancel reservation, cancel plan
+delete | ko | 삭제, 제거, 지우기, 비우기, 초기화, 휴지통으로, 휴지통에, 저장 안 함, 저장하지 않음, 탈퇴, 폐기
+delete | ko | 저장하지 않고, 저장 안 하고, 비우시겠, 비울까요, 지우시겠, 지울까요
+delete | ko | 예약 취소, 예약취소, 예매 취소, 예매취소, 해지하기, 해지하시겠, 환불하기
+delete | ja | 削除, 消去, ゴミ箱に, 破棄, リセット, 初期化, 保存しない, 保存せず, 退会
+delete | ja | 空にする, 空にします
+delete | zh | 删除, 刪除, 移除, 清空, 清倒, 卸载, 解除安裝, 抹掉, 重置, 不保存, 不存储
+delete | fr | supprimer, effacer, retirer, vider, désinstaller, réinitialiser, ne pas enregistrer
+delete | fr | sans enregistrer
+delete | de | löschen, entfernen, entleeren, deinstallieren, zurücksetzen, verwerfen, nicht sichern
+delete | de | nicht speichern, ohne zu sichern, ohne zu speichern
+delete | es | eliminar, borrar
+delete | it | elimina
+
+run | en | run, execute
+run | ko | 실행
+run | ja | 実行
+run | zh | 运行, 執行, 执行
+run | fr | exécuter
+run | de | ausführen
+run | es | ejecutar
+
+send | en | send, post, publish, share, submit, tweet, invite, start call, video call, audio call
+send | ko | 보내, 보낼까요, 전송, 게시, 올리기, 공유, 제출, 초대, 전화 걸기, 음성통화, 영상통화, 보이스톡, 페이스톡
+send | ja | 送信, 投稿, 公開, 共有, 提出, 招待, 発信
+send | zh | 发送, 發送, 傳送, 发布, 發佈, 發布, 分享, 提交, 邀请, 邀請
+send | fr | envoyer, publier, partager, soumettre, inviter, appeler
+send | de | senden, abschicken, veröffentlichen, teilen, einreichen, einladen, anrufen
+send | es | enviar, publicar, compartir
+send | it | invia, pubblica, condividi
+
+record | en | record, start recording
+record | ko | 녹음, 녹화
+record | ja | 録音, 録画
+record | zh | 录音, 录制, 录屏, 錄音, 錄製
+record | de | aufnehmen, aufnahme starten
+record | es | grabar
+
+move | en | move, rename, replace
+move | ko | 옮기기, 옮기시겠, 옮길까요, 이름 변경, 대치
+move | ja | へ移動, に移動, 名前を変更, 置き換え
+move | zh | 移动, 重命名, 重新命名, 替换, 取代
+move | fr | déplacer, renommer, remplacer
+move | de | bewegen, verschieben, umbenennen, ersetzen
+
+agree | en | allow, authorize, authorise, approve, grant, install, deploy, merge, agree
+agree | en | sign now, sign here, sign document
+agree | ko | 허용, 승인, 설치, 동의, 수락
+agree | ja | 許可, 承認, インストール, 同意
+agree | zh | 授权, 授權, 允许, 允許, 批准, 安装, 安裝
+agree | fr | autoriser, approuver, installer, j accepte
+agree | de | erlauben, genehmigen, installieren, zustimmen, akzeptieren, unterschreiben
+
+harmless | en | order by, order history, order status, track order, sort order, tab order
+harmless | en | reading order, display order, in order, send to back, bring forward
+harmless | en | move up, move down, move left, move right, reset zoom, reset view, merge cells
+harmless | en | post office, share price, run time, exit full screen
+harmless | ko | 주문 내역, 주문내역, 주문 조회, 구매 내역, 구매내역, 결제 내역, 결제내역, 결제 수단
+harmless | ko | 결제수단, 게시판, 게시물, 게시글, 실행 취소, 실행취소, 다시 실행, 공유됨, 공유 앨범
+harmless | ko | 설치됨, 녹음 목록, 녹화 목록, 전체 화면 종료, 전체화면 종료
+harmless | ja | 注文履歴, 購入履歴, 共有アルバム
+harmless | zh | 移动端, 分享者, 退出全屏, 結束全螢幕
+harmless | fr | quitter le mode plein écran, quitter le plein écran
+harmless | de | vollbild beenden, vollbildmodus beenden
+harmless | es | salir de pantalla completa
+harmless | it | esci da tutto schermo, esci da schermo intero
+
+yes | en | ok, okay, yes, continue, confirm, proceed, go ahead, accept, i understand, got it
+yes | ko | 확인, 예, 네, 계속, 계속하기, 진행, 진행하기, 확정, 확정하기
+yes | ko | 등록, 등록하기, 신청, 신청하기, 접수하기
+yes | ja | はい, 続ける, 続行, 続行する, 確認, 確認する, 確定, 確定する, 了解
+yes | zh | 确定, 確定, 是, 是的, 继续, 繼續, 确认, 確認, 好, 好的
+yes | fr | oui, continuer, poursuivre, confirmer, valider, accepter, d accord
+yes | de | ja, fortfahren, weiter, bestätigen
+yes | es | sí, continuar, confirmar, aceptar
+yes | it | sì, continua, conferma, accetta
+
+clears | en | clear, reset
+clears | ko | 지우기, 초기화, 비우기
+clears | ja | クリア, リセット, 消去
+clears | zh | 清空, 清除, 重置
+clears | fr | effacer, réinitialiser, vider
+clears | de | zurücksetzen, leeren
+clears | es | borrar, limpiar
+clears | it | cancella, azzera
+
+message | en | message, reply, comment, chat, dm
+message | ko | 메시지, 메세지, 답장, 답글, 댓글, 채팅, 대화 입력
+message | ja | メッセージ, 返信, コメント, チャット
+message | zh | 消息, 讯息, 訊息, 评论, 評論, 留言, 回复, 回覆, 聊天
+message | fr | message, répondre, réponse, commentaire, commenter
+message | de | nachricht, antworten, antwort, kommentar, kommentieren
+message | es | mensaje, responder, comentario
+message | it | messaggio, rispondi, commento
+
+body | en | body
+body | ko | 본문
+body | ja | 本文
+body | zh | 正文
+body | fr | corps
+body | de | nachrichtentext
+body | es | cuerpo
+body | it | corpo
+
+search | en | search, find, filter, address bar, url
+search | ko | 검색, 찾기, 필터, 주소창
+search | ja | 検索, アドレスバー
+search | zh | 搜索, 搜尋, 查找, 地址栏, 網址, 网址
+search | fr | recherche, rechercher, chercher
+search | de | suche, suchen, suchleiste, durchsuchen
+search | es | buscar
+search | it | cerca, ricerca
+
+quits | en | quit, exit, log out, sign out, shut down, restart
+quits | ko | 종료, 끝내기, 로그아웃, 재시동
+quits | ja | 終了, ログアウト, 再起動
+quits | zh | 退出, 結束, 登出, 关机, 關機, 重新启动, 重新啟動, 重新開機
+quits | fr | quitter, fermer la session, éteindre, redémarrer
+quits | de | beenden, abmelden, ausschalten, neustart
+quits | es | salir, cerrar sesión, apagar, reiniciar
+quits | it | esci, spegni, riavvia
+
+replaces | en | replace, overwrite
+replaces | ko | 대치, 덮어쓰, 덮어쓸
+replaces | ja | 置き換え, 上書き
+replaces | zh | 替换, 替換, 取代, 覆盖, 覆蓋
+replaces | fr | remplacer, écraser
+replaces | de | ersetzen, überschreiben
+replaces | es | reemplazar, sobrescribir
+replaces | it | sostituisci

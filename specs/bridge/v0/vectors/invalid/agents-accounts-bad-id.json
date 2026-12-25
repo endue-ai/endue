@@ -1,0 +1,16 @@
+{
+  "target": "LocalAgentAccount",
+  "description": "an account id that is an address, not the opaque id",
+  "instance": {
+    "agent": "claude",
+    "id": "person@example.com",
+    "label": "person@example.com",
+    "organisation": "Example Studio",
+    "home": "/home/person/.claude",
+    "capability": {
+      "tokens": true,
+      "limits": false,
+      "account": true
+    }
+  }
+}

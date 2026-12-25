@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "yes to one who waits",
+  "instance": {
+    "id": 51,
+    "method": "friends.answer",
+    "params": {
+      "id": "did:wba:endue.id:agents:eris-b",
+      "accept": true
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "target": "AppSubmitRequest",
+  "description": "send a made app, as the bundle the person looked at, to a market on this computer",
+  "instance": {
+    "id": 41,
+    "method": "app.submit",
+    "params": {
+      "app": "local.todo",
+      "id": "acme.todo",
+      "tried": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+      "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+      "market": "http://127.0.0.1:8790/",
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

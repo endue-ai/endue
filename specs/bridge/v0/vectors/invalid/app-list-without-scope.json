@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.list needs app:manage",
+  "instance": {
+    "id": 9,
+    "method": "app.list",
+    "params": {}
+  }
+}

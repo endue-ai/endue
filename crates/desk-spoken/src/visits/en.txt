@@ -1,0 +1,31 @@
+# How people ask Eris for a web page in English (visits.rs, ADR 0987), written as ko.txt says.
+go | (go|head|navigate|browse) (over|) to {}
+go | (take|bring|get) me (over|) to {}
+go | (visit|pull up|bring up|load|load up|go on|get on) {}
+
+search | (open|open up|go to|pull up|bring up|visit) {} and (search for|search up|search|look up) {w}
+search | (use|using) {} (to|) (search for|search|look up) {w}
+search | search {} for {w}
+search | (search|look|do a search|run a search) (on|in|with|using) {} for {w}
+search | (search for|search up|search|look up) {w} (on|in|with|using) {}
+google | (do a google search for|run a google search for|google for|google) {w}
+words | search {} for {w}
+words | (search|look|do a search|run a search) (on|in|with|using) {} for {w}
+words | (search for|search|look up) {w}
+
+browser | (open|open up|launch|start|go to) {} and
+browser | (in|on|with|using) (the|my|) {} (browser|)
+browser | use {} to
+tab | (open|open up|make|create) (a|another) new tab in {} and
+tab | in (a|another) new tab (in|on|of|with) {}
+tab | in (a|another) new {} tab
+tab | (open|open up|make|create) (a|another) new tab and
+tab | in (a|another) new (browser|) tab
+
+page | website, web site, site, homepage, home page, webpage, web page, main page, page, in the browser, in my browser, in a browser
+before | the, up, my
+after | s
+noun | s, is, isn, was, has, can, will, on, and, or
+alone | again, the, more
+first | it, him, her, his, them, their, its, me, my, our, your, something, someone, selected, copied, what i
+leave | clipboard, selection, and then, and tell, and show, and open, and play, and click, and read, and find, and give, and pick, and send, and write, and summarize, and summarise, and sort, sorted by, instead of, in a minute

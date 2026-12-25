@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "an input volume above 100",
+  "instance": {
+    "id": 7,
+    "method": "system.set",
+    "params": {
+      "inputVolume": 101,
+      "scope": { "permission": "system:control", "groups": ["sound"] }
+    }
+  }
+}

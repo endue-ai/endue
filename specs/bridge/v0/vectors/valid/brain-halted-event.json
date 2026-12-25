@@ -1,0 +1,5 @@
+{
+  "target": "BridgeEvent",
+  "description": "everything goes on again after a halt",
+  "instance": { "event": "brain.halted", "data": { "halted": false } }
+}

@@ -1,0 +1,366 @@
+/* Every colour, font, size, radius and duration is a token: /_desk/tokens.css, then the desk's theme. */
+/* The page is an overlay over the whole desk: a scrim, and one panel in the middle of it, whole at
+   every size. A panel's body scrolls; its buttons stay in view. */
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+body {
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.6 var(--desk-font-sans);
+}
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  background: var(--desk-scrim);
+}
+
+.panel {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(440px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  padding: 16px;
+  transform: translate(-50%, -50%);
+  /* The desk's one floating surface: the dialog tokens, as the palette and the crash card (SH-09). */
+  border: 1px solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  background: var(--desk-dialog-bg);
+  box-shadow: var(--desk-dialog-shadow);
+}
+
+.panel > * {
+  flex: none;
+}
+
+.panel > .panel-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+}
+
+#approval {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.sheet {
+  width: min(560px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 32px));
+}
+
+.sheet-head {
+  margin-bottom: var(--desk-space-3);
+}
+
+/* The title takes the focus when the sheet opens: its ring hugs the word. */
+#grants-title {
+  align-self: flex-start;
+}
+
+/* Whose question it is: their mark (ADR 0944), the question's title, as a dialog's, and their id. */
+.question-head {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  margin-bottom: var(--desk-space-2);
+}
+
+.question-head > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#prompt-title,
+#approval-title {
+  margin: 0;
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+}
+
+/* A caller's name over its grants: a section's title, UI text at 600. */
+h2,
+h3 {
+  margin: var(--desk-space-5) 0 var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+/* A caller's heading leads with their mark. */
+.caller > :is(h2, h3) {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+.caller > :is(h2, h3) > .name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+#agents-title {
+  margin-top: var(--desk-space-8);
+}
+
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desk-list-row {
+  align-items: flex-start;
+}
+
+p {
+  margin: 0;
+}
+
+/* Who a caller is, how long a grant lasts, what waits: secondary text. */
+.kind,
+.duration,
+#prompt-waiting,
+#approval-waiting {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: normal;
+}
+
+code {
+  font-family: var(--desk-font-mono);
+}
+
+.warning {
+  margin: var(--desk-space-1) 0;
+}
+
+#grants-filter {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+button:focus-visible,
+[tabindex="-1"]:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+#prompt-body > *,
+#approval-body > * {
+  margin: 6px 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 8px;
+}
+
+/* A long folder in a button's words wraps instead of running out of the card. */
+.actions .desk-btn {
+  max-width: 100%;
+  white-space: normal;
+}
+
+/* The recommended answer says so on the button itself, in the button's ink. */
+.actions .recommended {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--desk-radius-full);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* Don't allow stands apart from the two ways to allow, at the far end of the row. */
+#prompt .actions .refuse,
+#approval .actions .refuse {
+  margin-left: auto;
+}
+
+/* A sheet's rows (sheet-view.js) are the kit's settings: the page only makes the whole row the
+   switch's to press, and keeps a long scope from pushing the switch out. */
+.sheet-rows > .desk-setting {
+  cursor: pointer;
+}
+
+.sheet-rows .scope {
+  overflow-wrap: anywhere;
+}
+
+/* What an answer did, under the panel, while the overlay is up. While a card stands the next card
+   says it by being there: the line is then for a screen reader only, unless it holds a button
+   (Undo), so no words lie over the desk's own talk line under the scrim. */
+body:has(:is(#prompt, #approval):not([hidden])) #status:not(:has(button)) {
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#status {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  max-width: calc(100vw - 32px);
+  padding: 4px 12px;
+  transform: translateX(-50%);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+}
+
+#status:empty {
+  display: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+/* Match the shell's action feedback inside the isolated app frame. */
+button:not(:disabled),
+select:not(:disabled) {
+  cursor: pointer;
+}
+
+button:disabled,
+select:disabled {
+  cursor: not-allowed;
+}
+
+/* The approval card's preview (ADR 0078) scrolls in the card's body. */
+.preview {
+  max-height: 40vh;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  font: inherit;
+  white-space: pre;
+}
+
+/* A command, and an act on the computer in words with all it types, are read whole: they wrap. */
+.preview:is([data-kind="command"], [data-kind="input"]) {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* What about a command line is the person's to decide (ADR 0892), a sentence each. */
+#approval-notes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  overflow-wrap: anywhere;
+}
+#approval-notes[hidden] {
+  display: none;
+}
+
+/* The change itself, line by line: a code view. type: dense */
+.preview .line {
+  font: var(--desk-text-xs) / 1.5 var(--desk-font-mono);
+}
+
+.preview .added {
+  color: var(--desk-success-text);
+}
+
+.preview .removed {
+  color: var(--desk-danger-text);
+}
+
+.preview .hunk,
+.preview .file {
+  color: var(--desk-text-muted);
+}
+/* A review's list of the other approvals of one command and scope (ADR 0542). */
+.same-list,
+.review-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.same-item {
+  display: flex;
+  gap: var(--desk-space-2);
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.same-item code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* A question's edge turns in Eris's colours (ADR 0942): while the prompt or an agent's card waits for
+   the person, a ring of her gold and frost goes round it, so a question over the desk is seen at once.
+   The ring sits on the card's own edge, drawn with the theme's eris tokens. Reduced motion holds it
+   still (the theme's motion tokens are 0ms then); forced colours keep the system's own edge. */
+@property --perm-edge-turn {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+#prompt::before,
+#approval::before {
+  position: absolute;
+  inset: -2px;
+  padding: 2px;
+  border-radius: inherit;
+  /* Her deep gold all round, and one light of gold and frost travelling on it. */
+  background: conic-gradient(
+    from var(--perm-edge-turn),
+    var(--desk-eris-gold-deep, var(--desk-chart-3)) 0turn,
+    var(--desk-eris, var(--desk-chart-3)) 0.3turn,
+    var(--desk-eris-gold-light, var(--desk-chart-3)) 0.42turn,
+    var(--desk-eris-frost, var(--desk-text)) 0.5turn,
+    var(--desk-eris-gold-light, var(--desk-chart-3)) 0.58turn,
+    var(--desk-eris, var(--desk-chart-3)) 0.7turn,
+    var(--desk-eris-gold-deep, var(--desk-chart-3)) 1turn
+  );
+  /* Only the ring: the padding box is cut out of the gradient. */
+  -webkit-mask:
+    linear-gradient(var(--desk-text) 0 0) content-box,
+    linear-gradient(var(--desk-text) 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: perm-edge-turn calc(var(--desk-motion-slow) * 10) linear infinite;
+  pointer-events: none;
+  content: "";
+}
+
+@keyframes perm-edge-turn {
+  to {
+    --perm-edge-turn: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #prompt::before,
+  #approval::before {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  #prompt::before,
+  #approval::before {
+    display: none;
+  }
+}

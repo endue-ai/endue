@@ -1,0 +1,26 @@
+[package]
+name = "desk-tidy"
+description = "What Eris learns of a person from what they say to her, by a model on this computer (ADR 1008)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde = { workspace = true }
+serde_json.workspace = true
+
+[dev-dependencies]
+# The model a person runs, for the example that scores one.
+desk-brain-local = { path = "../desk-brain-local" }
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

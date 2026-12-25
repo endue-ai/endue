@@ -1,0 +1,376 @@
+/* Eris's task panel (ADR 0729, `task-panel.ts`): a button over the right rail, floating as the
+   rail's actions do, and the panel that slides in from the right edge. While it is out, the rail,
+   its cards and the button slide left by the panel's width plus a gap (`--task-room`). `translate`,
+   not `transform`: the rail is centred by a transform of its own, and a part sent away (ADR 0221)
+   keeps its own translate. Reduced motion zeroes `--motion-base`: it is there or not. */
+
+[data-task-panel] {
+  --task-width: 360px;
+  --task-room: calc(var(--task-width) + var(--space-3));
+}
+
+.task-dock {
+  position: absolute;
+  right: var(--bar-inset);
+  z-index: var(--z-float);
+  display: grid;
+  place-items: center;
+  width: var(--bar-width);
+  padding: calc((var(--bar-width) - var(--bar-button)) / 2 - 1px) 0;
+  border-radius: var(--bar-radius);
+  transition: translate var(--motion-base) var(--ease-out-expo);
+}
+.task-dock-button {
+  width: var(--bar-button);
+  height: var(--bar-button);
+  border-radius: var(--bar-button-radius);
+}
+.task-dock-button.is-open { background: var(--desk-primary-soft); }
+.task-dock-button[data-tone="warning"] { background: var(--desk-warning-soft); color: var(--desk-warning-text); }
+.task-dock-count { top: -6px; right: -6px; }
+.task-dock-count[data-tone="warning"] { background: var(--desk-warning); color: var(--desk-warning-foreground); }
+.task-panel-waiting { color: var(--desk-warning-text); font-weight: 600; }
+
+.rail-popover { transition: translate var(--motion-base) var(--ease-out-expo); }
+[data-task-panel="open"] > :is(.rail, .task-dock):not(.is-out),
+[data-task-panel="open"] > .rail-popover-slot > .rail-popover {
+  translate: calc(-1 * var(--task-room)) 0;
+}
+/* The rail moves with the same curve as when it goes away (away.css sets it while it may). */
+[data-task-panel] > .rail { transition: translate var(--motion-base) var(--ease-out-expo); }
+
+/* Below the desktops at the top, above the canvas map at the bottom right. */
+.task-panel {
+  position: absolute;
+  top: calc(var(--space-6) + var(--control-sm) + var(--space-3));
+  right: var(--bar-inset);
+  bottom: calc(var(--space-16) + var(--space-16) + var(--space-16) + var(--space-6));
+  display: flex;
+  flex-direction: column;
+  width: var(--task-width);
+  max-width: calc(100% - var(--space-12));
+  translate: calc(100% + var(--bar-inset)) 0;
+  transition: translate var(--motion-base) var(--ease-out-expo);
+}
+.task-panel.is-open { translate: 0 0; }
+.task-panel-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+.task-panel-title { font-size: var(--text-sm); font-weight: 600; }
+.task-panel-head .pop-muted { margin-left: auto; }
+.task-panel-close {
+  width: var(--control-xs);
+  height: var(--control-xs);
+  border-color: transparent;
+  background: transparent;
+}
+.task-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-1) var(--space-1) var(--space-2);
+}
+/* A group's title folds it, with how many it holds: muted and small, over the shell's buttons. */
+.task-panel .task-panel-body > button.task-group {
+  gap: var(--space-1);
+  height: auto;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 600;
+}
+.task-panel .task-panel-body > button.task-group:hover { color: var(--desk-text); }
+.task-panel .task-panel-body > button.task-group[data-group="waiting"] { color: var(--desk-warning-text); }
+/* The time line (ADR 0769): a column for when each task began, a line down through their state
+   marks within a group, the request with where it went, and on the right how long with a word. */
+.task-group-rows {
+  --task-at: var(--space-10);
+  --task-mark-x: calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-2));
+  --task-mark-y: calc(var(--space-2) + var(--space-2) + 2px);
+}
+.task-row {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: 0 0 var(--space-1);
+}
+.task-row::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: var(--task-mark-x);
+  border-left: 1px solid var(--desk-border);
+  content: "";
+}
+.task-row:first-of-type::before { top: var(--task-mark-y); }
+.task-row:last-of-type::before { bottom: auto; height: var(--task-mark-y); }
+.task-row:first-of-type:last-of-type::before { content: none; }
+/* What a thread pressed on the desk opened (task-threads.ts, ADR 0767): the hover surface, a moment. */
+:is(.task-row, .task-step)[data-picked] {
+  border-radius: var(--radius-sm);
+  background: var(--desk-hover);
+}
+.task-head {
+  display: grid;
+  grid-template-columns: var(--task-at) var(--space-4) minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-2);
+  height: auto;
+  padding: var(--space-2);
+  white-space: normal;
+}
+.task-at {
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--space-4) + var(--space-1));
+  text-align: end;
+}
+/* A task's state on the line: a ring cut out of it, filled by the state. */
+.task-status {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--space-4);
+  height: var(--space-4);
+  margin-top: 2px;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  outline: 3px solid var(--desk-popover);
+  background: var(--desk-popover);
+}
+.task-status[data-status="waiting"] {
+  padding: 2px;
+  border-color: var(--desk-warning);
+  background: linear-gradient(90deg, var(--desk-warning) 50%, var(--desk-popover) 50%) content-box;
+}
+.task-status[data-status="running"] { border-color: transparent; }
+.task-status[data-status="handed"] {
+  border-style: dotted;
+  border-color: var(--desk-info);
+  background: radial-gradient(circle, var(--desk-info) 0 30%, var(--desk-popover) 34%);
+}
+.task-status[data-status="done"] { background: var(--desk-text-muted); color: var(--desk-popover); }
+.task-status[data-status="failed"] { background: var(--desk-danger); color: var(--desk-danger-foreground); }
+.task-status[data-status="stopped"] { border-color: var(--desk-text-muted); color: var(--desk-text-muted); }
+/* A task that waits its turn in its line of work (ADR 0779): an empty ring. */
+.task-status[data-status="queued"] { border-color: var(--desk-text-muted); }
+.task-status > svg { stroke-width: 3; }
+.task-main { display: grid; gap: 2px; min-width: 0; }
+.task-top { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.task-line {
+  overflow: hidden;
+  font-size: var(--text-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-row[data-listed="ended"] .task-line { color: var(--desk-text-muted); }
+/* A task that follows another in its line (ADR 0779): "next" before its request. */
+.task-next-chip {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-warning);
+  border-radius: var(--radius-sm);
+  color: var(--desk-warning-text);
+  font-size: var(--text-xs);
+  line-height: var(--space-4);
+}
+/* A part of a request she split (ADR 0781): its name, "2-1", before its request. */
+.task-part-chip {
+  flex: none;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--desk-primary-border);
+  border-radius: var(--radius-sm);
+  color: var(--desk-primary-text);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--space-4);
+}
+.task-row[data-open="true"] .task-line { white-space: normal; overflow-wrap: anywhere; }
+/* Where it went: the set's icons in the muted text colour; one that waits or failed, its status dot. */
+.task-icons { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); color: var(--desk-text-muted); }
+.task-icon { position: relative; display: grid; place-items: center; }
+.task-icon[data-tone]::after {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  outline: 1.5px solid var(--desk-popover);
+  content: "";
+}
+.task-icon[data-tone="warning"] { color: var(--desk-warning-text); }
+.task-icon[data-tone="warning"]::after { background: var(--desk-warning); }
+.task-icon[data-tone="danger"]::after { background: var(--desk-danger); }
+.task-now {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.task-num { color: var(--desk-text-muted); font-variant-numeric: tabular-nums; }
+.task-now[data-tone="warning"] { color: var(--desk-warning-text); white-space: normal; }
+.task-now[data-tone="danger"] { color: var(--desk-danger-text); }
+.task-time {
+  display: grid;
+  justify-items: end;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  line-height: calc(var(--space-4) + var(--space-1));
+}
+.task-time-word { font-size: var(--text-2xs); line-height: var(--space-4); white-space: nowrap; }
+.task-row[data-listed="waiting"] .task-time { color: var(--desk-warning-text); }
+.task-fold,
+.task-handed-head .task-fold { display: grid; place-items: center; color: var(--desk-text-muted); }
+/* The marks, as on her card: the star where an agent is at work, a warning dot after what needs the
+   person, a check for what is done; a failure is its words in danger text. */
+.task-mark { flex: none; width: var(--space-3); height: var(--space-3); }
+.task-mark[data-state="working"] {
+  background: var(--desk-star);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: task-star calc(var(--motion-slow) * 5.5) ease-in-out infinite;
+}
+.task-mark:is([data-state="needs"], [data-state="needs_input"]) {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--desk-warning);
+}
+@keyframes task-star { 50% { transform: scale(0.74); opacity: 0.6; } }
+[data-motion="reduce"] .task-mark { animation: none; }
+/* Under the head, along a thread line from the number: how it goes. */
+.task-detail {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 var(--space-2) 0 calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-4) + var(--space-1));
+  padding: 0 0 var(--space-1);
+}
+.task-progress { width: 100%; }
+.task-steps { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.task-step { display: flex; align-items: center; gap: var(--space-1); min-width: 0; }
+.task-step-main {
+  display: grid;
+  grid-template-columns: var(--space-4) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.task-step-main { flex: 1; height: auto; min-height: var(--control-xs); padding: 2px var(--space-1); font-size: var(--text-xs); }
+.task-step-main > svg,
+.task-step-plain > svg { color: var(--desk-text-muted); justify-self: center; }
+.task-step-main > .task-mark { justify-self: center; }
+.task-step-plain { display: grid; place-items: center; flex: none; width: var(--space-4); margin-left: var(--space-1); }
+.task-step-text {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  min-height: var(--control-xs);
+  padding: 2px var(--space-1);
+  font-size: var(--text-xs);
+}
+.task-step-name { font-weight: 600; white-space: nowrap; }
+.task-step-say { min-width: 0; overflow: hidden; color: var(--desk-text-muted); text-overflow: ellipsis; white-space: nowrap; }
+.task-step[data-state="failed"] .task-step-say { color: var(--desk-danger-text); white-space: normal; }
+.task-check-state { color: var(--desk-text-muted); }
+.task-check[data-state="missing"] .task-check-state { color: var(--desk-warning-text); }
+.task-loose { padding: var(--space-1) 0; }
+/* A handed task (ADR 0763): the program's mark by its name, the session it continues, and what it
+   unfolds to under it (why, the baton, Open session). */
+.task-handed { flex-wrap: wrap; }
+/* Its name takes at most 60% of the line and ends in an ellipsis: it never runs under the row's
+   buttons, and leaves room for how the task stands. */
+.task-handed .task-step-name { display: inline-flex; flex: none; align-items: center; gap: var(--space-1); max-width: 60%; min-width: 0; }
+.task-step-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Why it failed reads whole on a line of its own under its name, never a word a line beside it. */
+.task-handed[data-state="failed"] :is(.task-handed-head, .task-step-text) { flex-wrap: wrap; row-gap: 0; }
+.task-handed[data-state="failed"] .task-step-say { flex-basis: 100%; order: 1; overflow-wrap: anywhere; }
+.task-handed-head {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: auto;
+  min-height: var(--control-xs);
+  padding: 2px var(--space-1);
+  font-size: var(--text-xs);
+  text-align: start;
+}
+.task-handed-head .task-fold { height: auto; margin-left: auto; }
+.task-handed[data-follows] { padding-left: var(--space-4); }
+.task-handed-link { flex: none; color: var(--desk-text-muted); font-size: var(--text-2xs); white-space: nowrap; }
+.task-handed-session { flex: none; color: var(--desk-text-muted); font-size: var(--text-2xs); white-space: nowrap; }
+.task-handed-now { flex: none; color: var(--desk-info-text); font-size: var(--text-2xs); white-space: nowrap; }
+.task-handed-more {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--space-2);
+  padding: 0 var(--space-1) var(--space-2) calc(var(--space-4) + var(--space-3));
+}
+.task-handed-why { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: 0; font-size: var(--text-xs); overflow-wrap: anywhere; }
+.task-baton {
+  max-height: calc(var(--space-6) * 5);
+  margin: 0;
+  overflow: auto;
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+.task-handed-acts { display: flex; gap: var(--space-1); }
+.task-part { display: grid; gap: 2px; }
+.task-part-title { margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); font-weight: 600; }
+/* What two Erises said to each other (ADR 0963) reads whole, each line after who said it. */
+.task-passed .task-step-text { align-items: baseline; min-height: 0; }
+.task-passed .task-step-name { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
+.task-passed .task-step-say { overflow-wrap: anywhere; white-space: normal; }
+.task-told { padding-top: var(--space-1); }
+.task-reply {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.task-meta { margin: 0; color: var(--desk-text-muted); font-size: var(--text-2xs); }
+.task-acts { display: flex; gap: var(--space-1); padding: 0 0 var(--space-2) calc(var(--space-2) + var(--task-at) + var(--space-2) + var(--space-4) + var(--space-1)); }
+.task-acts:empty { display: none; }
+.task-empty {
+  margin: 0;
+  padding: var(--space-4) var(--space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--text-sm);
+}
+.task-panel-foot {
+  padding: var(--space-2) var(--space-3);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+
+@media (forced-colors: active) {
+  .task-dock-button.is-open { outline: 2px solid Highlight; outline-offset: -2px; }
+  .task-mark:is([data-state="working"], [data-state="needs"], [data-state="needs_input"]) { background: CanvasText; }
+  .task-status { border-color: CanvasText; }
+  .task-icon[data-tone]::after { background: CanvasText; }
+  .task-progress::-webkit-progress-value { background: Highlight; }
+}

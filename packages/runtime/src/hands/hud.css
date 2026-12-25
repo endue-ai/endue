@@ -1,0 +1,101 @@
+/* The hands' HUD (hands/hud.ts, ADR 0510): while the camera tracks the hands, a card at the bottom
+   right, 12 left of the canvas map and its strip, its foot on the strip's: the camera's picture of
+   the hands, 160 by 120 (4:3, as the camera's 640 by 480), the hand's shape and a sentence under
+   it. A gesture's toast stands over it, its right edge on the card's. Both float, so they have a
+   border and a shadow. Neither hears a press: the compositor draws them over the windows
+   (`desk.hands`), and the pointer passes through to what lies under them. */
+.hands-hud {
+  position: absolute;
+  right: calc(var(--map-right) + var(--map-width) + var(--space-3));
+  bottom: var(--map-strip-bottom);
+  z-index: var(--z-float);
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-card);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  pointer-events: none;
+}
+.hands-hud[hidden] { display: none; }
+
+/* With every way there, the run chips lie where its foot would: it stands over them. */
+.shell[data-edges="all"]:has(.bottom > .running > li) .hands-hud {
+  bottom: calc(var(--space-5) + var(--control-sm) + var(--space-2));
+}
+
+/* The picture is drawn on a sunken surface; the region that spans the screen is marked in it. */
+.hands-view {
+  display: block;
+  width: 160px;
+  height: 120px;
+  border-radius: var(--radius-md);
+  background: var(--desk-muted);
+}
+
+.hands-line {
+  display: grid;
+  gap: 2px;
+  width: 160px;
+  margin: 0;
+  padding: 0 var(--space-1) var(--space-1);
+}
+.hands-shape {
+  overflow: hidden;
+  color: var(--desk-text);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hands-status {
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+
+/* A gesture's toast: its name, then what it did. It comes in once per gesture; reduced motion
+   zeroes the time. */
+.hands-toast {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 320px;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--desk-toast-border);
+  border-radius: var(--desk-toast-radius);
+  background: var(--desk-toast-bg);
+  box-shadow: var(--desk-toast-shadow);
+  color: var(--desk-toast-fg);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  animation: hands-toast-in var(--motion-base) var(--ease-out-expo);
+}
+.hands-toast[hidden] { display: none; }
+.hands-toast-gesture {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.hands-toast-does {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+@keyframes hands-toast-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-1);
+  }
+}
+
+@media (forced-colors: active) {
+  .hands-hud,
+  .hands-toast { border-color: CanvasText; }
+}

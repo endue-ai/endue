@@ -1,0 +1,70 @@
+/* Eris's seat (ADR 0841, `Seat.ts`): one capsule at the top centre, level with the desktops, her orb
+   and one sentence on its centre line. The talk line's shape, since both are hers: a pill while
+   buttons have corners, square where the theme makes them square. The card's colour inside a 1px
+   border and no shadow at rest, as the bars and the desktops beside it; no fill of the primary
+   colour, which the desk keeps for one control. At rest the sentence is muted; while something
+   waits for the person the border and the sentence take the warning tone. A long sentence is cut
+   with an ellipsis, and the seat never reaches the desktops. `edges.css` shows it with `eris`. */
+.eris-seat {
+  position: absolute;
+  top: var(--space-6);
+  right: 0;
+  left: 0;
+  z-index: var(--z-system);
+  width: max-content;
+  max-width: min(420px, calc(100% - 560px));
+  margin: 0 auto;
+  border-radius: calc(var(--desk-button-radius) * 999);
+  background: var(--desk-card);
+  box-shadow: none;
+  transition: border-color var(--motion-base) var(--ease-out-expo);
+}
+/* The kit's quiet button inside it (kit.css `.btn`): the seat is the surface, so the button keeps
+   its words' weight and case and brings no border, fill or shadow of its own. */
+.eris-seat-button {
+  display: flex;
+  justify-content: flex-start;
+  width: 100%;
+  height: calc(var(--control-sm) - 2px);
+  padding: 0 var(--space-3) 0 var(--space-1);
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+}
+.eris-seat-button:hover:not(:disabled),
+.eris-seat.is-open .eris-seat-button { background: var(--desk-hover); }
+.eris-seat .talk-orb { width: var(--space-6); height: var(--space-6); }
+.eris-seat-line {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.eris-seat[data-ring="rest"] .eris-seat-line { color: var(--desk-text-muted); }
+.eris-seat-note {
+  flex: none;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+.eris-seat[data-ring="asking"] { border-color: var(--desk-warning-border); }
+.eris-seat[data-ring="asking"] .eris-seat-line { color: var(--desk-warning-text); font-weight: 600; }
+/* Her spoken turn (ADR 0871, `data-turn`): the seat grows to hold her line, still clear of the
+   desktops, and the line is what the person came to read, so it takes `text`. Its edge takes her
+   state's colour as the talk line's light does (ADR 0772): her gold while she listens or speaks,
+   the warning while she asks, the danger border when her turn failed; while she thinks or once she
+   is done it stays neutral, since the star elsewhere says she is at work. */
+.eris-seat[data-turn] { max-width: min(640px, calc(100% - 560px)); }
+.eris-seat[data-turn] .eris-seat-line { color: var(--desk-text); font-weight: 400; }
+.eris-seat:is([data-turn="listening"], [data-turn="speaking"]) { border-color: var(--desk-eris); }
+.eris-seat[data-turn="asking"] { border-color: var(--desk-warning-border); }
+.eris-seat[data-turn="asking"] .eris-seat-line { color: var(--desk-warning-text); font-weight: 600; }
+.eris-seat[data-turn="problem"] { border-color: var(--desk-danger-border); }
+.eris-seat[data-turn="problem"] .eris-seat-line { color: var(--desk-danger-text); }
+@media (forced-colors: active) {
+  .eris-seat:is([data-turn="listening"], [data-turn="speaking"], [data-turn="asking"], [data-turn="problem"]) {
+    border-color: Highlight;
+  }
+}

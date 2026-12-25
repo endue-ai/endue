@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person ends the work in the folder",
+  "instance": {
+    "id": 34,
+    "method": "work.clear",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

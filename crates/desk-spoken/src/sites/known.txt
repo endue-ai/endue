@@ -1,0 +1,189 @@
+# The sites people name aloud (sites.rs, ADR 0987): `its home | where it finds words | its names`, the
+# words searched for at `{}` and a `-` where the desk knows no address for that. Case, spaces and
+# punctuation in a name do not matter. After a language's code stand sites that go by the name only in
+# that language: "아마존" is amazon.com, "アマゾン" amazon.co.jp. Only addresses that are sure are here,
+# and no name that a line may mean something else by: "다음" is the next one, "스레드" a thread of the
+# desk's, "숲" a forest. No bank is here: a wrong address costs the most there.
+
+# Search
+https://www.google.com/ | https://www.google.com/search?q={} | Google, 구글, 구글 검색, Google Search, グーグル, 谷歌, 谷歌搜索
+https://www.naver.com/ | https://search.naver.com/search.naver?query={} | Naver, 네이버, ネイバー
+https://www.daum.net/ | https://search.daum.net/search?q={} | Daum
+https://www.bing.com/ | https://www.bing.com/search?q={} | Bing, 빙, ビング, 必应
+https://duckduckgo.com/ | https://duckduckgo.com/?q={} | DuckDuckGo, 덕덕고, ダックダックゴー
+https://www.yahoo.com/ | https://search.yahoo.com/search?p={} | Yahoo, 야후, 雅虎
+ja https://www.yahoo.co.jp/ | https://search.yahoo.co.jp/search?p={} | Yahoo, Yahoo! JAPAN, ヤフー
+https://www.baidu.com/ | https://www.baidu.com/s?wd={} | Baidu, 바이두, バイドゥ, 百度
+
+# Google's
+https://www.youtube.com/ | https://www.youtube.com/results?search_query={} | YouTube, 유튜브, 유투브, ユーチューブ, 油管
+https://music.youtube.com/ | https://music.youtube.com/search?q={} | YouTube Music, 유튜브 뮤직, ユーチューブミュージック
+https://studio.youtube.com/ | - | YouTube Studio, 유튜브 스튜디오
+https://mail.google.com/ | https://mail.google.com/mail/u/0/#search/{} | Gmail, Google Mail, 지메일, 쥐메일, 구글 메일, Gメール, ジーメール, 谷歌邮箱
+https://calendar.google.com/ | - | Google Calendar, 구글 캘린더, 구글 달력, グーグルカレンダー, 谷歌日历, Google Agenda, Google Kalender
+https://drive.google.com/ | https://drive.google.com/drive/search?q={} | Google Drive, 구글 드라이브, グーグルドライブ, 谷歌云端硬盘
+https://docs.google.com/document/ | - | Google Docs, 구글 독스, 구글 닥스, 구글 문서, グーグルドキュメント, 谷歌文档
+https://docs.google.com/spreadsheets/ | - | Google Sheets, 구글 시트, 구글 스프레드시트, グーグルスプレッドシート, 谷歌表格
+https://docs.google.com/presentation/ | - | Google Slides, 구글 슬라이드, グーグルスライド, 谷歌幻灯片
+https://www.google.com/maps | https://www.google.com/maps/search/?api=1&query={} | Google Maps, Google Map, 구글 지도, 구글 맵, 구글맵스, グーグルマップ, 谷歌地图
+https://translate.google.com/ | - | Google Translate, 구글 번역, 구글 번역기, グーグル翻訳, 谷歌翻译, Google Traduction, Google Übersetzer
+https://photos.google.com/ | - | Google Photos, 구글 포토, 구글 사진, グーグルフォト, 谷歌相册
+https://news.google.com/ | https://news.google.com/search?q={} | Google News, 구글 뉴스, グーグルニュース, 谷歌新闻, Google Actualités
+https://meet.google.com/ | - | Google Meet, 구글 미트, 구글밋, グーグルミート
+https://images.google.com/ | https://www.google.com/search?tbm=isch&q={} | Google Images, 구글 이미지, グーグル画像検索, 谷歌图片, Google Bilder
+https://scholar.google.com/ | https://scholar.google.com/scholar?q={} | Google Scholar, 구글 스칼라, 구글 학술 검색, グーグルスカラー, 谷歌学术
+https://analytics.google.com/ | - | Google Analytics, 구글 애널리틱스, グーグルアナリティクス
+https://search.google.com/search-console | - | Google Search Console, Search Console, 구글 서치 콘솔, 서치 콘솔
+https://console.cloud.google.com/ | - | Google Cloud, Google Cloud Console, 구글 클라우드, グーグルクラウド
+https://console.firebase.google.com/ | - | Firebase, 파이어베이스, ファイアベース
+https://colab.research.google.com/ | - | Google Colab, Colab, 코랩, 구글 코랩
+https://notebooklm.google.com/ | - | NotebookLM, 노트북LM, 노트북 엘엠
+
+# Naver's and Kakao's
+https://mail.naver.com/ | - | Naver Mail, 네이버 메일
+https://map.naver.com/ | https://map.naver.com/p/search/{} | Naver Map, Naver Maps, 네이버 지도, 네이버 맵
+https://news.naver.com/ | - | Naver News, 네이버 뉴스
+https://blog.naver.com/ | - | Naver Blog, 네이버 블로그
+https://cafe.naver.com/ | - | Naver Cafe, 네이버 카페
+https://comic.naver.com/ | - | Naver Webtoon, 네이버 웹툰
+https://shopping.naver.com/ | https://search.shopping.naver.com/search/all?query={} | Naver Shopping, 네이버 쇼핑
+https://dict.naver.com/ | - | Naver Dictionary, 네이버 사전
+https://papago.naver.com/ | - | Papago, 파파고, パパゴ
+https://chzzk.naver.com/ | - | CHZZK, 치지직
+https://map.kakao.com/ | https://map.kakao.com/link/search/{} | KakaoMap, 카카오맵, 카카오 지도, カカオマップ
+
+# To watch and to hear
+https://www.netflix.com/ | https://www.netflix.com/search?q={} | Netflix, 넷플릭스, 넷플, ネットフリックス, ネトフリ, 奈飞, 网飞
+https://www.disneyplus.com/ | - | Disney Plus, Disney+, 디즈니 플러스, 디즈니플, ディズニープラス
+https://www.primevideo.com/ | - | Prime Video, Amazon Prime Video, 프라임 비디오, プライムビデオ
+https://www.tving.com/ | - | TVING, 티빙
+https://www.wavve.com/ | - | Wavve, 웨이브
+https://watcha.com/ | - | WATCHA, 왓챠
+https://www.coupangplay.com/ | - | Coupang Play, 쿠팡플레이
+https://www.twitch.tv/ | https://www.twitch.tv/search?term={} | Twitch, 트위치, ツイッチ
+https://open.spotify.com/ | https://open.spotify.com/search/{} | Spotify, 스포티파이, スポティファイ, 声田
+https://soundcloud.com/ | https://soundcloud.com/search?q={} | SoundCloud, 사운드클라우드, サウンドクラウド
+https://www.melon.com/ | https://www.melon.com/search/total/index.htm?q={} | Melon, 멜론
+
+# People
+https://www.instagram.com/ | - | Instagram, 인스타그램, 인스타, インスタグラム, インスタ, 照片墙, Insta
+https://www.facebook.com/ | https://www.facebook.com/search/top/?q={} | Facebook, 페이스북, 페북, フェイスブック, 脸书
+https://x.com/ | https://x.com/search?q={} | X, Twitter, 트위터, ツイッター, 推特
+https://www.linkedin.com/ | https://www.linkedin.com/search/results/all/?keywords={} | LinkedIn, 링크드인, リンクトイン, 领英
+https://www.reddit.com/ | https://www.reddit.com/search/?q={} | Reddit, 레딧, レディット, 红迪
+https://www.tiktok.com/ | https://www.tiktok.com/search?q={} | TikTok, 틱톡, ティックトック
+https://www.pinterest.com/ | https://www.pinterest.com/search/pins/?q={} | Pinterest, 핀터레스트, ピンタレスト
+https://web.whatsapp.com/ | - | WhatsApp, WhatsApp Web, 왓츠앱, 와츠앱, ワッツアップ
+https://web.telegram.org/ | - | Telegram, Telegram Web, 텔레그램, テレグラム, 电报
+https://discord.com/app | - | Discord, 디스코드, 디코, ディスコード
+
+# To work
+https://app.notion.com/ | - | Notion, 노션, ノーション, notion.so
+https://app.slack.com/client | - | Slack, 슬랙, スラック
+https://teams.microsoft.com/ | - | Microsoft Teams, MS Teams, 마이크로소프트 팀즈, 팀즈, ティームズ
+https://www.figma.com/ | - | Figma, 피그마, フィグマ
+https://www.canva.com/ | - | Canva, 캔바, キャンバ
+https://trello.com/ | - | Trello, 트렐로
+https://linear.app/ | - | Linear, 리니어
+https://www.dropbox.com/ | - | Dropbox, 드롭박스, ドロップボックス
+https://www.icloud.com/ | - | iCloud, 아이클라우드, アイクラウド
+https://appstoreconnect.apple.com/ | - | App Store Connect, 앱스토어 커넥트
+https://dashboard.stripe.com/ | - | Stripe, 스트라이프
+
+# To build with
+https://github.com/ | https://github.com/search?q={} | GitHub, 깃허브, 깃헙, ギットハブ
+https://gitlab.com/ | https://gitlab.com/search?search={} | GitLab, 깃랩, ギットラボ
+https://stackoverflow.com/ | https://stackoverflow.com/search?q={} | Stack Overflow, 스택오버플로, 스택오버플로우, スタックオーバーフロー
+https://developer.mozilla.org/ | https://developer.mozilla.org/en-US/search?q={} | MDN, MDN Web Docs
+https://www.npmjs.com/ | https://www.npmjs.com/search?q={} | npm
+https://crates.io/ | https://crates.io/search?q={} | crates.io
+https://pypi.org/ | https://pypi.org/search/?q={} | PyPI
+https://hub.docker.com/ | https://hub.docker.com/search?q={} | Docker Hub, 도커 허브
+https://huggingface.co/ | https://huggingface.co/models?search={} | Hugging Face, 허깅페이스, ハギングフェイス
+https://vercel.com/ | - | Vercel, 버셀, 버쎌
+https://dash.cloudflare.com/ | - | Cloudflare, 클라우드플레어, クラウドフレア
+https://supabase.com/dashboard | - | Supabase, 수파베이스, 슈퍼베이스
+https://sentry.io/ | - | Sentry, 센트리
+https://console.aws.amazon.com/ | - | AWS, AWS Console, AWS 콘솔
+https://news.ycombinator.com/ | https://hn.algolia.com/?q={} | Hacker News, 해커뉴스, ハッカーニュース
+https://news.hada.io/ | - | GeekNews, 긱뉴스
+https://arxiv.org/ | https://arxiv.org/search/?searchtype=all&query={} | arXiv
+
+# To ask
+https://chatgpt.com/ | - | ChatGPT, 챗GPT, 챗지피티, 쳇지피티, 지피티, チャットGPT, チャットジーピーティー
+https://claude.ai/ | - | Claude, Claude AI, 클로드, クロード
+https://gemini.google.com/ | - | Gemini, Google Gemini, 제미나이, 구글 제미나이, ジェミニ
+https://www.perplexity.ai/ | https://www.perplexity.ai/search?q={} | Perplexity, 퍼플렉시티, パープレキシティ
+https://grok.com/ | - | Grok, 그록
+https://aistudio.google.com/ | - | Google AI Studio, AI Studio, 구글 AI 스튜디오
+https://openrouter.ai/ | - | OpenRouter, 오픈라우터
+https://endue.ai/ | - | endue.ai
+
+# To look up
+en https://en.wikipedia.org/ | https://en.wikipedia.org/w/index.php?search={} | Wikipedia
+ko https://ko.wikipedia.org/ | https://ko.wikipedia.org/w/index.php?search={} | Wikipedia, 위키백과, 위키피디아
+ja https://ja.wikipedia.org/ | https://ja.wikipedia.org/w/index.php?search={} | Wikipedia, ウィキペディア
+zh https://zh.wikipedia.org/ | https://zh.wikipedia.org/w/index.php?search={} | Wikipedia, 维基百科
+fr https://fr.wikipedia.org/ | https://fr.wikipedia.org/w/index.php?search={} | Wikipedia, Wikipédia
+de https://de.wikipedia.org/ | https://de.wikipedia.org/w/index.php?search={} | Wikipedia
+https://namu.wiki/ | https://namu.wiki/Go?q={} | Namuwiki, 나무위키
+
+# To buy and to go
+https://www.amazon.com/ | https://www.amazon.com/s?k={} | Amazon, 아마존, 亚马逊
+ja https://www.amazon.co.jp/ | https://www.amazon.co.jp/s?k={} | Amazon, アマゾン
+fr https://www.amazon.fr/ | https://www.amazon.fr/s?k={} | Amazon
+de https://www.amazon.de/ | https://www.amazon.de/s?k={} | Amazon
+https://www.ebay.com/ | https://www.ebay.com/sch/i.html?_nkw={} | eBay, 이베이, イーベイ
+fr https://www.ebay.fr/ | https://www.ebay.fr/sch/i.html?_nkw={} | eBay
+de https://www.ebay.de/ | https://www.ebay.de/sch/i.html?_nkw={} | eBay
+https://www.aliexpress.com/ | - | AliExpress, 알리익스프레스, 알리, アリエクスプレス, 速卖通
+https://www.temu.com/ | - | Temu, 테무, テム
+https://www.airbnb.com/ | https://www.airbnb.com/s/{}/homes | Airbnb, 에어비앤비, エアビー, 爱彼迎
+https://www.booking.com/ | https://www.booking.com/searchresults.html?ss={} | Booking.com, 부킹닷컴, ブッキングドットコム
+https://www.apple.com/ | - | Apple, 애플, アップル, 苹果官网
+
+# Korea's
+https://www.coupang.com/ | https://www.coupang.com/np/search?q={} | Coupang, 쿠팡
+https://www.11st.co.kr/ | - | 11번가, 십일번가
+https://www.gmarket.co.kr/ | - | Gmarket, 지마켓, G마켓
+https://www.musinsa.com/ | - | Musinsa, 무신사
+https://www.kurly.com/ | - | Kurly, 마켓컬리, 컬리
+https://ohou.se/ | - | 오늘의집
+https://www.daangn.com/ | - | 당근마켓, 당근
+https://m.bunjang.co.kr/ | - | 번개장터
+https://www.danawa.com/ | https://search.danawa.com/dsearch.php?query={} | Danawa, 다나와
+https://www.korail.com/ | - | Korail, 코레일
+https://www.gov.kr/ | - | 정부24, 정부 이십사
+https://www.hometax.go.kr/ | - | 홈택스
+https://velog.io/ | https://velog.io/search?q={} | velog, 벨로그
+https://www.tistory.com/ | - | Tistory, 티스토리
+
+# Japan's and China's
+https://www.rakuten.co.jp/ | https://search.rakuten.co.jp/search/mall/{}/ | Rakuten, 楽天, 楽天市場, 라쿠텐
+https://jp.mercari.com/ | https://jp.mercari.com/search?keyword={} | メルカリ
+https://www.nicovideo.jp/ | https://www.nicovideo.jp/search/{} | Niconico, ニコニコ動画, ニコ動
+https://kakaku.com/ | - | 価格.com, 価格ドットコム
+https://tabelog.com/ | - | 食べログ
+https://www.taobao.com/ | https://s.taobao.com/search?q={} | Taobao, 淘宝, 淘宝网, 타오바오
+https://www.jd.com/ | https://search.jd.com/Search?keyword={} | 京东
+https://www.tmall.com/ | - | 天猫
+https://weibo.com/ | https://s.weibo.com/weibo?q={} | Weibo, 微博, 웨이보
+https://www.zhihu.com/ | https://www.zhihu.com/search?type=content&q={} | 知乎
+https://www.bilibili.com/ | https://search.bilibili.com/all?keyword={} | Bilibili, 哔哩哔哩, B站, 빌리빌리, ビリビリ動画
+https://www.xiaohongshu.com/ | https://www.xiaohongshu.com/search_result?keyword={} | 小红书, 샤오홍슈
+https://www.douyin.com/ | https://www.douyin.com/search/{} | Douyin, 抖音
+https://www.douban.com/ | https://www.douban.com/search?q={} | 豆瓣
+
+# France's and Germany's
+fr https://www.leboncoin.fr/ | https://www.leboncoin.fr/recherche?text={} | Leboncoin
+fr https://www.lemonde.fr/ | - | Le Monde
+fr https://www.sncf-connect.com/ | - | SNCF Connect
+fr https://www.doctolib.fr/ | - | Doctolib
+fr https://www.cdiscount.com/ | - | Cdiscount
+de https://www.doctolib.de/ | - | Doctolib
+de https://www.bahn.de/ | - | Deutsche Bahn, bahn.de
+de https://www.kleinanzeigen.de/ | - | Kleinanzeigen, eBay Kleinanzeigen
+de https://www.zalando.de/ | - | Zalando
+de https://www.mediamarkt.de/ | - | MediaMarkt
+de https://www.tagesschau.de/ | - | Tagesschau
+de https://www.spiegel.de/ | - | Spiegel Online, Der Spiegel

@@ -1,0 +1,24 @@
+{
+  "target": "BridgeRequest",
+  "description": "numbers start at 1",
+  "instance": {
+    "id": 4,
+    "method": "computer.screenshot",
+    "params": {
+      "marks": [
+        {
+          "n": 0,
+          "frame": {
+            "x": 1,
+            "y": 1,
+            "width": 2,
+            "height": 2
+          }
+        }
+      ],
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

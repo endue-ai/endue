@@ -1,0 +1,22 @@
+# e2e fixture for the feed-question spec: init-no-first-run.yaml with the feed's calendar and mail on,
+# as a person's desk starts, so that Eris asks for both once the desk is clear (ADR 0625).
+version: 0
+
+profile: default
+
+apps:
+  disabled: [endue.onboarding]
+
+settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
+  # The specs press the rail, the bell and the profile chip: each thing in one place (ADR 0816).
+  # The default keeps five places and Eris holds the rest (ADR 0841).
+  desk.shell.edges: one
+  # The briefing asks for the same and the weather, by the time of day: off, so that the spec's
+  # questions are the feed's alone (ADR 0626).
+  desk.eris.briefing.morning: false
+  desk.eris.briefing.evening: false
+
+sync:
+  enabled: false

@@ -1,0 +1,33 @@
+[package]
+name = "desk-confine"
+description = "Confinement for the programs agents and MCP servers start: only the folders and hosts they were granted, enforced by the OS (ADR 0505)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+
+# A small program the tests start confined: it reads, writes, connects and starts a child as told.
+[[bin]]
+name = "desk-confine-fixture"
+path = "tests/fixture/probe.rs"
+test = false
+bench = false
+doc = false
+
+# Descriptors a started program must not inherit (`descriptors.rs`).
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

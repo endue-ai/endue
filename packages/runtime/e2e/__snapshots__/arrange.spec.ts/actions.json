@@ -1,0 +1,144 @@
+{
+ "tag": "div",
+ "class": "popover rail-popover is-arrange",
+ "role": "dialog",
+ "aria-label": "Arrange windows",
+ "data-popover": "arrange",
+ "box": [
+  1120,
+  387,
+  240,
+  190
+ ],
+ "style": {
+  "background": "rgb(42, 40, 36)",
+  "border": "solid rgb(50, 48, 43)",
+  "transform": "matrix(1, 0, 0, 1, 0, -189.797)"
+ },
+ "children": [
+  {
+   "tag": "div",
+   "class": "pop-title",
+   "style": {
+    "color": "rgb(179, 175, 165)"
+   },
+   "text": "Arrange windows"
+  },
+  {
+   "tag": "button",
+   "class": "menu-item arrange-item",
+   "children": [
+    {
+     "tag": "svg",
+     "icon": "arrange-tile"
+    },
+    {
+     "tag": "span",
+     "class": "pop-text",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     },
+     "text": "Tile windows"
+    },
+    {
+     "tag": "span",
+     "class": "pop-muted",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     },
+     "text": "⌥⌘G"
+    }
+   ]
+  },
+  {
+   "tag": "button",
+   "class": "menu-item arrange-item",
+   "children": [
+    {
+     "tag": "svg",
+     "icon": "arrange-cascade"
+    },
+    {
+     "tag": "span",
+     "class": "pop-text",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     },
+     "text": "Cascade windows"
+    },
+    {
+     "tag": "span",
+     "class": "pop-muted",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     },
+     "text": "⌥⌘C"
+    }
+   ]
+  },
+  {
+   "tag": "button",
+   "class": "menu-item arrange-item",
+   "children": [
+    {
+     "tag": "svg",
+     "icon": "arrange-spread"
+    },
+    {
+     "tag": "span",
+     "class": "pop-text",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     },
+     "text": "Spread windows out"
+    },
+    {
+     "tag": "span",
+     "class": "pop-muted",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     },
+     "text": "⌥⌘S"
+    }
+   ]
+  },
+  {
+   "tag": "div",
+   "class": "pop-divider",
+   "role": "separator",
+   "style": {
+    "background": "rgb(50, 48, 43)",
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "button",
+   "class": "menu-item arrange-item",
+   "style": {
+    "opacity": "0.5"
+   },
+   "children": [
+    {
+     "tag": "svg",
+     "icon": "arrange-restore"
+    },
+    {
+     "tag": "span",
+     "class": "pop-text",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     },
+     "text": "Restore previous layout"
+    },
+    {
+     "tag": "span",
+     "class": "pop-muted",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     },
+     "text": "⌥⌘Z"
+    }
+   ]
+  }
+ ]
+}

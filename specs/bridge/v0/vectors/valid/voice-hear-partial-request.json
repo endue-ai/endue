@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a line still being said",
+  "instance": {
+    "id": 2,
+    "method": "voice.hear",
+    "params": {
+      "text": "stop",
+      "final": false,
+      "lang": "en"
+    }
+  }
+}

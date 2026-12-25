@@ -1,0 +1,9 @@
+{
+  "erisCard.cmdCard": "Eris · 카드 보여 주기",
+  "erisCard.cmdUpdate": "Eris · 화면의 답 고치기",
+  "erisCard.cmdKeep": "Eris · 마지막 카드를 뷰로 남기기",
+  "erisCard.cmdRemove": "Eris · 남긴 카드의 뷰 지우기",
+  "erisCard.untitled": "Eris의 카드",
+  "erisCard.kept": "Eris가 카드를 뷰로 남겼어요: {where}",
+  "erisCard.undo": "실행 취소"
+}

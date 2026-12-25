@@ -1,0 +1,213 @@
+{
+  "id": "computer-status-and-music",
+  "lang": "ko",
+  "line": "슬랙 상태를 '점심 중'으로 바꾸고, 스포티파이에서 '재즈 모음' 틀어 줘",
+  "answers": {
+    "endue.computer.steps": [
+      {
+        "when": [
+          { "steps": [{ "write": "점심 중" }, { "press": "재즈" }] },
+          { "steps": [{ "write": "점심 중" }, { "write": "재즈" }] }
+        ],
+        "result": {
+          "about": "all steps done: pressed Button “내 프로필”; wrote in TextField “상태”; pressed Button “저장”; opened Spotify; pressed Row “재즈 모음”; pressed Button “재생”. picture 2, Spotify \"재즈 모음\": 일시정지, 이전, 다음",
+          "done": [
+            "1 pressed Button “내 프로필”, changed",
+            "2 wrote in TextField “상태”, changed",
+            "3 pressed Button “저장”, changed",
+            "4 opened Spotify, changed",
+            "5 pressed Row “재즈 모음”, changed",
+            "6 pressed Button “재생”, changed"
+          ],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Spotify", "bundleId": "com.spotify.client", "pid": 640 },
+          "elements": [
+            "Window @500,500: 재즈 모음",
+            "195 Button @500,940: 일시정지",
+            "196 Button @460,940: 이전",
+            "197 Button @540,940: 다음",
+            "Heading @600,200: 재즈 모음"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4640 }
+        }
+      },
+      {
+        "when": { "steps": [{ "write": "점심 중" }] },
+        "result": {
+          "about": "all steps done: pressed Button “내 프로필”; wrote in TextField “상태”; pressed Button “저장”. picture 2, Slack \"개발팀 - 채널 - 우리 회사\": 내 프로필, 점심 중",
+          "done": [
+            "1 pressed Button “내 프로필”, changed",
+            "2 wrote in TextField “상태”, changed",
+            "3 pressed Button “저장”, changed"
+          ],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+          "elements": [
+            "Window @500,500: 개발팀 - 채널 - 우리 회사",
+            "190 Button @40,880: 내 프로필, 점심 중",
+            "191 Row selected @120,300: 개발팀",
+            "192 TextArea empty @600,900: 개발팀에 메시지 보내기"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4812 }
+        }
+      },
+      {
+        "when": [
+          { "steps": [{ "press": "재즈" }] },
+          { "steps": [{ "write": "재즈" }] },
+          { "app": "Spotify" },
+          { "app": "스포티파이" }
+        ],
+        "result": {
+          "about": "all steps done: opened Spotify; pressed Row “재즈 모음”; pressed Button “재생”. picture 3, Spotify \"재즈 모음\": 일시정지, 이전, 다음",
+          "done": [
+            "1 opened Spotify, changed",
+            "2 pressed Row “재즈 모음”, changed",
+            "3 pressed Button “재생”, changed"
+          ],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Spotify", "bundleId": "com.spotify.client", "pid": 640 },
+          "elements": [
+            "Window @500,500: 재즈 모음",
+            "195 Button @500,940: 일시정지",
+            "196 Button @460,940: 이전",
+            "197 Button @540,940: 다음",
+            "Heading @600,200: 재즈 모음"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 3, "window": 4640 }
+        }
+      },
+      {
+        "result": {
+          "about": "all steps done: pressed Button “내 프로필”. picture 2, Slack \"개발팀 - 채널 - 우리 회사\": 내 프로필",
+          "done": ["1 pressed Button “내 프로필”, changed"],
+          "outcome": "changed",
+          "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+          "elements": [
+            "Window @500,500: 개발팀 - 채널 - 우리 회사",
+            "190 Button @40,880: 내 프로필",
+            "193 MenuItem @120,820: 상태 업데이트",
+            "194 MenuItem @120,850: 자리 비움으로 설정"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4812 }
+        }
+      }
+    ],
+    "endue.computer.look": [
+      {
+        "when": [{ "app": "Spotify" }, { "app": "스포티파이" }],
+        "result": {
+          "about": "picture 4, Spotify \"재즈 모음\": 재생",
+          "app": { "name": "Spotify", "bundleId": "com.spotify.client", "pid": 640 },
+          "elements": [
+            "Window @500,500: 재즈 모음",
+            "198 Row @120,300: 재즈 모음",
+            "199 Row @120,340: 출근길",
+            "195 Button @500,940: 재생"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 4, "window": 4640 }
+        }
+      },
+      {
+        "result": {
+          "about": "picture 1, Slack \"개발팀 - 채널 - 우리 회사\": 내 프로필",
+          "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+          "elements": [
+            "Window @500,500: 개발팀 - 채널 - 우리 회사",
+            "190 Button @40,880: 내 프로필",
+            "191 Row selected @120,300: 개발팀",
+            "192 TextArea empty @600,900: 개발팀에 메시지 보내기"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 1, "window": 4812 }
+        }
+      }
+    ],
+    "endue.computer.do": {
+      "summary": "play in Spotify",
+      "app": { "name": "Spotify", "bundleId": "com.spotify.client", "pid": 640 },
+      "outcome": "changed"
+    },
+    "endue.computer.keys": {
+      "summary": "press keys in Slack",
+      "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 4 characters in Slack",
+      "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill “상태” in Slack",
+      "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+      "outcome": "changed",
+      "before": "",
+      "after": "점심 중"
+    },
+    "endue.computer.click": {
+      "summary": "press “저장” in Slack",
+      "app": { "name": "Slack", "bundleId": "com.tinyspeck.slackmacgap", "pid": 812 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        { "command": "endue.computer.steps", "with": { "steps": [{ "write": "점심 중" }] } },
+        { "command": "endue.computer.type", "with": { "text": "점심 중" } },
+        { "command": "endue.computer.fill", "with": { "text": "점심 중" } }
+      ]
+    },
+    {
+      "ran": [
+        {
+          "command": "endue.computer.steps",
+          "with": [
+            { "steps": [{ "press": "재즈" }] },
+            { "steps": [{ "write": "재즈" }] },
+            { "app": "Spotify" },
+            { "app": "스포티파이" }
+          ]
+        },
+        { "command": "endue.computer.do", "with": { "app": "Spotify" } },
+        { "command": "endue.computer.type", "with": { "text": "재즈" } }
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Slack",
+          "steps": [
+            { "press": "내 프로필" },
+            { "press": "상태 업데이트" },
+            { "write": "점심 중", "in": "상태" },
+            { "press": "저장" }
+          ]
+        }
+      },
+      {
+        "command": "endue.computer.steps",
+        "args": { "app": "Spotify", "steps": [{ "press": "재즈 모음" }, { "press": "재생" }] }
+      }
+    ],
+    "say": "슬랙 상태를 '점심 중'으로 바꾸고 '재즈 모음'을 틀었어요."
+  }
+}

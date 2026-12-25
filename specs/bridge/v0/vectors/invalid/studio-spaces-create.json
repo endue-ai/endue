@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "Creation requires a Front Desk agent",
+  "instance": {
+    "id": 2,
+    "method": "studio.spaces.create",
+    "params": {
+      "name": "Launch",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

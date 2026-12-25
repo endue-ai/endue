@@ -1,0 +1,14 @@
+{
+  "target": "TurnEvent",
+  "description": "no part of a turn reads fewer tokens from a cache than none",
+  "instance": {
+    "type": "turn.completed",
+    "turnId": "t1",
+    "stopReason": "end_turn",
+    "usage": {
+      "input": 18204,
+      "output": 311,
+      "cached": -1
+    }
+  }
+}

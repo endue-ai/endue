@@ -1,0 +1,82 @@
+/* What the AI writes: the explanation card in the commit panel, its risk badge and the shimmer
+   while it is asked. The brand's primary colour marks everything the AI made. */
+
+.ai-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-primary-border);
+  border-radius: var(--desk-radius-lg);
+  background:
+    linear-gradient(135deg, var(--desk-primary-soft), transparent 70%),
+    var(--desk-card);
+}
+
+.ai-card p {
+  margin: 0;
+}
+
+.ai-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+  color: var(--desk-primary-text);
+}
+
+.ai-summary {
+  line-height: 1.5;
+}
+
+.ai-points {
+  margin: 0;
+  padding-left: var(--desk-space-5);
+  line-height: 1.5;
+  font-size: var(--desk-text-sm);
+}
+
+.ai-reason {
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.ai-risk {
+  padding: 1px 8px;
+  border-radius: var(--desk-radius-full);
+  letter-spacing: 0;
+  text-transform: none;
+  background: var(--desk-success-soft);
+  color: var(--desk-success-text);
+}
+
+.ai-risk.is-medium {
+  background: var(--desk-warning-soft);
+  color: var(--desk-warning-text);
+}
+
+.ai-risk.is-high {
+  background: var(--desk-danger-soft);
+  color: var(--desk-danger-text);
+}
+
+.ai-shimmer {
+  height: 12px;
+  border-radius: var(--desk-radius-sm);
+  /* A still placeholder while the answer is written: only the star moves on its own (C-08). */
+  background: var(--gs-softer);
+}
+
+.ai-shimmer.short {
+  width: 60%;
+}
+
+
+.dialog .desk-form textarea.desk-field {
+  /* type: dense */
+  min-height: 180px;
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+  line-height: 1.5;
+}

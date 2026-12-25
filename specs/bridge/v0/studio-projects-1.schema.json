@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-projects-1.schema.json",
+  "title": "The space project and ticket workspace",
+  "$defs": {
+    "StudioProjectsListParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId"],
+      "additionalProperties": false
+    },
+    "StudioProjectsListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsListResult": {
+      "$ref": "studio-project-project.schema.json#/$defs/StudioProjectCollection"
+    },
+    "StudioProjectsGetParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "code": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        }
+      },
+      "required": ["scope", "spaceId", "code"],
+      "additionalProperties": false
+    },
+    "StudioProjectsGetRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.get"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsGetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsGetResult": {
+      "$ref": "studio-project-project.schema.json#/$defs/StudioProjectRecord"
+    },
+    "StudioProjectsCreateParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "draft": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectCreateProject"
+        }
+      },
+      "required": ["scope", "spaceId", "draft"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCreateResult": {
+      "$ref": "studio-project-project.schema.json#/$defs/StudioProjectRecord"
+    },
+    "StudioProjectsUpdateParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "code": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "edit": {
+          "$ref": "studio-project-input.schema.json#/$defs/StudioProjectEditProject"
+        }
+      },
+      "required": ["scope", "spaceId", "code", "edit"],
+      "additionalProperties": false
+    },
+    "StudioProjectsUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsUpdateResult": {
+      "$ref": "studio-project-project.schema.json#/$defs/StudioProjectRecord"
+    },
+    "StudioProjectsCloseParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "code": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["scope", "spaceId", "code", "revision"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCloseRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.projects.close"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioProjectsCloseParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioProjectsCloseResult": {
+      "$ref": "studio-project-project.schema.json#/$defs/StudioProjectRecord"
+    }
+  }
+}

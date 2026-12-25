@@ -1,0 +1,675 @@
+{
+  "id": "endue.git-studio",
+  "name": "Git Studio",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "description": "A graphical Git client: the commit graph of every branch with the work in progress on top, staging by file, hunk or line, diffs side by side, branches, tags, stashes and worktrees, merge, rebase, cherry-pick, revert and reset from the graph, a merge conflict tool, file history and blame, and AI that writes commit messages and explains changes. Origin shows hosted reviews, CI jobs and releases through GitHub CLI or GitLab CLI.",
+  "icon": "merge",
+  "permissions": [
+    {
+      "permission": "proc:spawn",
+      "commands": ["git"]
+    },
+    {
+      "permission": "proc:spawn",
+      "commands": ["gh", "glab"]
+    },
+    {
+      "permission": "shell:open",
+      "schemes": ["https"]
+    },
+    {
+      "permission": "brain:ask"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.apps.open"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Git Studio",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 1240, "height": 760 } }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.git-studio.open",
+        "title": "Git Studio: open a repository",
+        "titleMessage": "command.open",
+        "keywords": [
+          "git",
+          "graph",
+          "repository",
+          "client",
+          "history",
+          "깃",
+          "깃 그래프",
+          "커밋 그래프",
+          "깃 클라이언트",
+          "브랜치 그래프",
+          "저장소"
+        ],
+        "description": "Open the repository a folder is in, in Git Studio (the last one when path is absent).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A folder inside the repository"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.state",
+        "title": "Git Studio: the repository as data",
+        "titleMessage": "command.state",
+        "keywords": ["git", "status", "branches"],
+        "description": "The repository open in Git Studio: root, branch, upstream, ahead and behind, an operation in progress, the 15 latest commits, staged, unstaged and conflicted files, stashes, and the first 30 branches (the current one first) and tags, with branchCount and tagCount for all of them. To find commits, by message, author, code or path, use endue.git-studio.log.",
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "result": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string" },
+            "branch": { "type": ["string", "null"] },
+            "head": { "type": ["string", "null"] },
+            "upstream": { "type": ["string", "null"] },
+            "ahead": { "type": "integer" },
+            "behind": { "type": "integer" },
+            "operation": { "type": ["string", "null"] },
+            "changes": { "type": "integer" },
+            "staged": { "type": "array" },
+            "unstaged": { "type": "array" },
+            "conflicts": { "type": "array" },
+            "recent": { "type": "array" },
+            "stashes": { "type": "array" },
+            "branchCount": { "type": "integer" },
+            "branches": { "type": "array" },
+            "tagCount": { "type": "integer" },
+            "tags": { "type": "array" }
+          }
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.log",
+        "title": "Git Studio: find commits as data",
+        "titleMessage": "command.log",
+        "keywords": ["git", "log", "commits", "search", "grep", "history"],
+        "description": "Commits of the open repository as data, newest first, from every branch, remote branch and tag: those whose message holds query (plain text, any case; mode text), whose changes add or remove it (mode code) or that touched a path holding it (mode path); the latest commits without a query. author narrows by name or email. Answers up to limit commits (50, at most 200), each with sha, subject, author and date in seconds, and more when there were more.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string", "maxLength": 200 },
+            "mode": { "type": "string", "enum": ["text", "code", "path"] },
+            "author": { "type": "string", "maxLength": 200 },
+            "limit": { "type": "integer", "minimum": 1, "maximum": 200 }
+          },
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "commits": { "type": "array" },
+            "more": { "type": "boolean" }
+          }
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.refresh",
+        "title": "Git Studio: refresh",
+        "titleMessage": "command.refresh",
+        "keywords": ["git", "reload"],
+        "description": "Read the open repository again: status, branches, the graph and stashes.",
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.fetch",
+        "title": "Git Studio: fetch",
+        "titleMessage": "command.fetch",
+        "keywords": ["git", "remote", "prune"],
+        "description": "Fetch every remote of the open repository and prune what is gone.",
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.pull",
+        "irreversible": true,
+        "risk": "local",
+        "title": "Git Studio: pull",
+        "titleMessage": "command.pull",
+        "keywords": ["git", "remote", "fast-forward", "rebase"],
+        "description": "Pull the current branch from its upstream. Agents pass a strategy or default to fast-forward only, without a dialog.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "strategy": { "type": "string", "enum": ["ff-only", "merge", "rebase"] }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.git-studio.push",
+        "title": "Git Studio: push",
+        "titleMessage": "command.push",
+        "keywords": ["git", "remote", "upstream"],
+        "description": "Push the current branch to its configured upstream or the named configured remote. An agent names the remote for a new branch. Rejected agent pushes return an error.",
+        "agent": true,
+        "irreversible": true,
+        "risk": "send",
+        "args": {
+          "type": "object",
+          "properties": { "remote": { "type": "string", "minLength": 1, "maxLength": 256 } },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.git-studio.stage",
+        "title": "Git Studio: stage",
+        "titleMessage": "command.stage",
+        "keywords": ["git", "add", "index"],
+        "description": "Stage files of the open repository, or every change when paths is absent.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "paths": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1 },
+              "description": "Paths relative to the repository's root"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.commit",
+        "irreversible": true,
+        "risk": "local",
+        "title": "Git Studio: commit",
+        "titleMessage": "command.commit",
+        "keywords": ["git", "amend", "sign-off", "message"],
+        "description": "Commit what is staged with message (without one, the composer takes the focus); all stages every change first, amend rewrites the last commit, signOff adds a Signed-off-by line.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "message": { "type": "string", "minLength": 1 },
+            "all": { "type": "boolean" },
+            "amend": { "type": "boolean" },
+            "signOff": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.branch",
+        "irreversible": true,
+        "risk": "local",
+        "title": "Git Studio: create a branch",
+        "titleMessage": "command.branch",
+        "keywords": ["git", "branch", "new"],
+        "description": "Create a branch named name at start (HEAD when absent) and switch to it unless checkout is false; without a name, a dialog asks.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "minLength": 1 },
+            "start": { "type": "string", "minLength": 1 },
+            "checkout": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.switch",
+        "irreversible": true,
+        "risk": "local",
+        "title": "Git Studio: switch branch",
+        "titleMessage": "command.switch",
+        "keywords": ["git", "checkout", "branch"],
+        "description": "Switch to the branch, remote branch or tag named ref; git refuses to overwrite uncommitted changes.",
+        "args": {
+          "type": "object",
+          "properties": { "ref": { "type": "string", "minLength": 1 } },
+          "required": ["ref"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.search",
+        "title": "Git Studio: search commits",
+        "titleMessage": "command.search",
+        "keywords": ["git", "find", "pickaxe", "grep"],
+        "description": "Search the graph: text in messages, authors and ids, code changes that add or remove the text (mode code), or commits that touched a path (mode path).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "query": { "type": "string" },
+            "mode": { "type": "string", "enum": ["text", "code", "path"] }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.history",
+        "title": "Git Studio: file history",
+        "titleMessage": "command.history",
+        "keywords": ["git", "log", "follow"],
+        "args": {
+          "type": "object",
+          "properties": { "path": { "type": "string", "minLength": 1 } },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "description": "Show the commits that changed a repository-relative file in Git Studio.",
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.blame",
+        "title": "Git Studio: blame a file",
+        "titleMessage": "command.blame",
+        "keywords": ["git", "annotate", "who"],
+        "args": {
+          "type": "object",
+          "properties": { "path": { "type": "string", "minLength": 1 } },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "description": "Show which commits changed each line of the named repository-relative file.",
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.graph",
+        "title": "Git Studio: show the graph",
+        "titleMessage": "command.graph",
+        "keywords": ["git", "log", "commits"],
+        "description": "Bring the commit graph back to the center of Git Studio.",
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.diff",
+        "title": "Git Studio: read diff",
+        "titleMessage": "command.diff",
+        "description": "Read a unified diff of a file or all tracked files in the working copy, the index with staged, or a commit with sha. Returns text and a truncation flag.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "path": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "staged": { "type": "boolean" },
+            "sha": { "type": "string", "minLength": 1, "maxLength": 256 }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.show",
+        "title": "Git Studio: read commit",
+        "titleMessage": "command.show",
+        "description": "Read a commit's metadata, message and changed files as data.",
+        "args": {
+          "type": "object",
+          "properties": { "sha": { "type": "string", "minLength": 1, "maxLength": 256 } },
+          "required": ["sha"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.blame-data",
+        "title": "Git Studio: read line history",
+        "titleMessage": "command.blameData",
+        "description": "Read the commits and first 200 lines of Git blame for the named file.",
+        "args": {
+          "type": "object",
+          "properties": { "path": { "type": "string", "minLength": 1, "maxLength": 4096 } },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.file-log",
+        "title": "Git Studio: read file history",
+        "titleMessage": "command.fileLog",
+        "description": "Read up to 50 commits that changed a file, following its renames.",
+        "args": {
+          "type": "object",
+          "properties": { "path": { "type": "string", "minLength": 1, "maxLength": 4096 } },
+          "required": ["path"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.git-studio.unstage",
+        "title": "Git Studio: unstage",
+        "titleMessage": "command.unstage",
+        "description": "Unstage the named files or every staged change when paths is absent.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "paths": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "minItems": 0,
+              "maxItems": 200,
+              "uniqueItems": true
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.stash",
+        "title": "Git Studio: stash changes",
+        "titleMessage": "command.stash",
+        "description": "Stash working changes with an optional message, with untracked files by default.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "message": { "type": "string", "maxLength": 2000 },
+            "untracked": { "type": "boolean" },
+            "keepIndex": { "type": "boolean" }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.stash-apply",
+        "title": "Git Studio: apply stash",
+        "titleMessage": "command.stashApply",
+        "description": "Apply the stash at index (0 by default) and keep it in the stash list.",
+        "args": {
+          "type": "object",
+          "properties": { "index": { "type": "integer", "minimum": 0, "maximum": 2147483647 } },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.stash-pop",
+        "title": "Git Studio: pop stash",
+        "titleMessage": "command.stashPop",
+        "description": "Apply the stash at index (0 by default) and remove it after success.",
+        "args": {
+          "type": "object",
+          "properties": { "index": { "type": "integer", "minimum": 0, "maximum": 2147483647 } },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.drop-stash",
+        "title": "Git Studio: drop stash",
+        "titleMessage": "command.dropStash",
+        "description": "Drop the stash in the named repository. Supply both index and sha from the state command.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "index": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+            "sha": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" }
+          },
+          "required": ["root", "index", "sha"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.git-studio.discard",
+        "title": "Git Studio: discard files",
+        "titleMessage": "command.discard",
+        "description": "Discard unstaged changes of specific files in the named repository. Untracked files are deleted.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "paths": {
+              "type": "array",
+              "items": { "type": "string", "minLength": 1, "maxLength": 4096 },
+              "minItems": 1,
+              "maxItems": 200,
+              "uniqueItems": true
+            }
+          },
+          "required": ["root", "paths"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.git-studio.merge",
+        "title": "Git Studio: merge",
+        "titleMessage": "command.merge",
+        "description": "Merge the named ref into the current branch. Git can stop on a conflict.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "ref": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "mode": { "type": "string", "enum": ["auto", "no-ff", "ff-only", "squash"] }
+          },
+          "required": ["ref"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.rebase",
+        "title": "Git Studio: rebase",
+        "titleMessage": "command.rebase",
+        "description": "Rebase the current branch onto the named commit or branch. Git can stop on a conflict.",
+        "args": {
+          "type": "object",
+          "properties": { "onto": { "type": "string", "minLength": 1, "maxLength": 256 } },
+          "required": ["onto"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.cherry-pick",
+        "title": "Git Studio: cherry-pick",
+        "titleMessage": "command.cherryPick",
+        "description": "Apply the named commit to the current branch. Select a parent of a merge by mainline.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "sha": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "mainline": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+          },
+          "required": ["sha"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.revert",
+        "title": "Git Studio: revert",
+        "titleMessage": "command.revert",
+        "description": "Create a commit reversing the named commit. Select a parent of a merge by mainline.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "sha": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "mainline": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+          },
+          "required": ["sha"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.tag",
+        "title": "Git Studio: create tag",
+        "titleMessage": "command.tag",
+        "description": "Create a tag at a commit. A message makes it an annotated tag.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "sha": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "message": { "type": "string", "maxLength": 2000 }
+          },
+          "required": ["name", "sha"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.rename-branch",
+        "title": "Git Studio: rename branch",
+        "titleMessage": "command.renameBranch",
+        "description": "Rename a local branch in this repository.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "from": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "to": { "type": "string", "minLength": 1, "maxLength": 256 }
+          },
+          "required": ["from", "to"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.set-upstream",
+        "title": "Git Studio: set branch upstream",
+        "titleMessage": "command.setUpstream",
+        "description": "Set a local branch to track the named remote-tracking branch.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "branch": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "upstream": { "type": "string", "minLength": 1, "maxLength": 256 }
+          },
+          "required": ["branch", "upstream"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.delete-branch",
+        "title": "Git Studio: delete branch",
+        "titleMessage": "command.deleteBranch",
+        "description": "Delete a local branch from the named repository. Force permits deleting an unmerged branch.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "name": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "force": { "type": "boolean" }
+          },
+          "required": ["root", "name"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.git-studio.reset",
+        "title": "Git Studio: reset history",
+        "titleMessage": "command.reset",
+        "description": "Move HEAD to a commit. A mixed reset keeps working files and a soft reset keeps the index too.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "sha": { "type": "string", "minLength": 1, "maxLength": 256 },
+            "mode": { "type": "string", "enum": ["mixed", "soft"] }
+          },
+          "required": ["sha"],
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.reset-hard",
+        "title": "Git Studio: hard reset",
+        "titleMessage": "command.resetHard",
+        "description": "Reset HEAD, the index and working files to the full commit SHA in the named repository.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "sha": { "type": "string", "pattern": "^[0-9a-f]{40}([0-9a-f]{24})?$" }
+          },
+          "required": ["root", "sha"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.git-studio.proceed",
+        "title": "Git Studio: continue, skip or abort",
+        "titleMessage": "command.proceed",
+        "description": "Continue, skip or abort the named operation in progress in this repository.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "root": { "type": "string", "minLength": 1, "maxLength": 4096 },
+            "operation": { "type": "string", "enum": ["merge", "rebase", "cherry-pick", "revert"] },
+            "how": { "type": "string", "enum": ["continue", "skip", "abort"] }
+          },
+          "required": ["root", "operation", "how"],
+          "additionalProperties": false
+        },
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.git-studio.undo",
+        "title": "Git Studio: undo history",
+        "titleMessage": "command.undo",
+        "description": "Undo the latest reflog move without overwriting conflicting worktree changes.",
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "agent": true
+      },
+      {
+        "id": "endue.git-studio.redo",
+        "title": "Git Studio: redo history",
+        "titleMessage": "command.redo",
+        "description": "Reapply the last Git Studio history Undo if HEAD has stayed at its target.",
+        "args": { "type": "object", "properties": {}, "additionalProperties": false },
+        "agent": true
+      }
+    ],
+    "keys": [
+      {
+        "key": "Mod+Alt+Shift+G",
+        "command": "endue.git-studio.open"
+      }
+    ]
+  }
+}

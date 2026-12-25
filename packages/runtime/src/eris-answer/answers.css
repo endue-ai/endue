@@ -1,0 +1,173 @@
+/* Her answers (ADR 0875, ADR 0894): her place drops from her seat at the top centre (`place.ts`), a
+   popover as wide as an answer reads well, its parts one family of the kit's tokens (`render.ts`,
+   `live.ts`). Folded, it is a small pill under the seat. Windows of their own are the same card,
+   where the person dropped them (`float.ts`). Round corners, room around, no rules of its own
+   between head, answer and pager: only these floating surfaces have an edge and a shadow.
+   A rule on what is the kit's too (a popover, a button) names both: in the app's bundle the kit's
+   sheets come after this one, and of two single classes the later would win. */
+.popover.eris-answers,
+.popover.ea-float {
+  display: flex;
+  flex-direction: column;
+  border-radius: calc(var(--desk-radius-xl) * 1.25);
+  box-shadow: var(--desk-shadow-lg);
+  color: var(--desk-text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  animation: ea-drop var(--motion-base) var(--ease-out-expo);
+}
+.popover.eris-answers {
+  position: absolute;
+  top: var(--seat-under, calc(var(--space-6) + var(--control-sm) + var(--space-2)));
+  right: 0;
+  left: 0;
+  z-index: var(--z-system);
+  gap: var(--space-3);
+  width: min(560px, calc(100% - 2 * var(--space-6)));
+  margin: 0 auto;
+  padding: var(--space-4) 0 var(--space-3);
+}
+.eris-answers[hidden] { display: none; }
+.eris-answers[data-single] { padding-bottom: var(--space-5); }
+@keyframes ea-drop {
+  from { translate: 0 calc(-1 * var(--space-3)); opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .popover.eris-answers,
+  .popover.ea-float { animation: none; }
+}
+
+/* The top edge: the grip to drag an answer out, its title, the fold. */
+.ea-head,
+.ea-float-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+.ea-head {
+  position: relative;
+  min-height: var(--control-xs);
+  padding: 0 var(--space-3) 0 var(--space-5);
+}
+.ea-grip {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  left: 50%;
+  width: var(--space-6);
+  height: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--desk-input);
+  translate: -50% 0;
+}
+.ea-grip:hover,
+.ea-grip:focus-visible { background: var(--desk-text-muted); }
+.ea-title,
+.ea-float-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ea-seen { display: inline-grid; flex: none; color: var(--desk-text-muted); }
+.ea-body {
+  max-height: min(600px, 62vh);
+  padding: 0 var(--space-5);
+  overflow-y: auto;
+}
+.eris-answers .icon-button,
+.ea-float .icon-button {
+  flex: none;
+  width: var(--control-xs);
+  height: var(--control-xs);
+}
+
+/* The row under it: older and newer beside a dot per answer, this one a longer mark. The dots keep
+   3:1 against the surface: the input's grey, the muted text once acted in, the text for this one.
+   Where this one stands is said to a reader. */
+.ea-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+}
+.ea-dots { display: flex; align-items: center; }
+.eris-answers .ea-dot {
+  width: auto;
+  height: var(--space-6);
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+}
+.ea-dot::before {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--desk-input);
+  content: "";
+  transition: background-color var(--motion-fast) ease, width var(--motion-base) var(--ease-out-expo);
+}
+.eris-answers .ea-dot:hover:not(:disabled) { background: transparent; }
+.ea-dot:hover::before,
+.ea-dot[data-touched]::before { background: var(--desk-text-muted); }
+.ea-dot[aria-current="true"]::before { width: var(--space-5); background: var(--desk-text); }
+.ea-pos {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.eris-answers[data-single] .ea-foot { display: none; }
+
+/* Folded: the pill alone, under the seat. */
+.eris-answers .ea-pill { display: none; }
+.eris-answers[data-state="folded"] {
+  width: max-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.eris-answers[data-state="folded"] > :not(.ea-pill) { display: none; }
+.eris-answers[data-state="folded"] .ea-pill {
+  display: inline-flex;
+  gap: var(--space-2);
+  height: var(--control-xs);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-full);
+  background: var(--desk-popover);
+  color: var(--desk-text-muted);
+  font-size: var(--text-xs);
+}
+.ea-pill-dots { display: inline-flex; gap: var(--space-1); }
+.ea-pill-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--desk-input);
+}
+.ea-pill-dot[data-on] { background: var(--desk-text); }
+
+/* Windows of their own. */
+.popover.ea-float {
+  position: absolute;
+  z-index: var(--z-float-top);
+  width: 360px;
+  max-height: 70%;
+}
+.ea-float-head { padding: var(--space-3) var(--space-3) var(--space-2) var(--space-5); }
+.ea-float-body { padding: 0 var(--space-5) var(--space-5); overflow-y: auto; }
+
+/* Her turn's card leaves her words to the place while the place shows that turn's answer. */
+.shell:has(.eris-answers[data-turn-shown]:not([hidden])) .turn-answer { display: none; }

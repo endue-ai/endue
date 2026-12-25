@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "Too short for an idempotency key",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.create",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "requestId": "a",
+      "goal": "Review the release",
+      "kind": "document"
+    }
+  }
+}

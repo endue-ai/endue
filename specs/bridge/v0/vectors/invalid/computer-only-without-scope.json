@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "a scope is always named",
+  "instance": {
+    "id": 4,
+    "method": "computer.only",
+    "params": {
+      "window": 7
+    }
+  }
+}

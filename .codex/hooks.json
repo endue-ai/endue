@@ -1,0 +1,29 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$(git rev-parse --show-toplevel)/scripts/git-identity/ensure.sh\"",
+            "timeout": 20,
+            "statusMessage": "Checking the commit identity (AGENTS.md, Boundaries)"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^Bash$|github",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$(git rev-parse --show-toplevel)/scripts/agent-hook.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking for private information and direct Playwright runs"
+          }
+        ]
+      }
+    ]
+  }
+}

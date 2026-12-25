@@ -1,0 +1,8 @@
+{
+  "target": "MarketSubmissionResult",
+  "description": "the market refuses it and says why",
+  "instance": {
+    "state": "refused",
+    "reasons": ["acme.todo is listed by another publisher"]
+  }
+}

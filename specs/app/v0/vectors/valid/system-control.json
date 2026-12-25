@@ -1,0 +1,8 @@
+{
+  "target": "Permission",
+  "description": "change sound and appearance only",
+  "instance": {
+    "permission": "system:control",
+    "groups": ["sound", "appearance"]
+  }
+}

@@ -1,0 +1,70 @@
+# A made-up person's memory in Japanese, and what they say later in other words (see ko.tsv).
+fact	allergy	ピーナッツアレルギーがある
+fact	spicy	辛いものは苦手
+fact	coffee-time	午後2時以降はコーヒーを飲まない
+fact	lactose	牛乳は合わないので豆乳にしている
+fact	running	週末に走っている。膝が悪いので5kmまで
+fact	back	椎間板ヘルニアで長く座れない
+fact	wife	妻の名前は美咲、誕生日は9月14日
+fact	daughter	娘の葵は小学2年生
+fact	mother	母は福岡に住んでいて花が好き
+fact	dog	犬の名前はモカ、プードル
+fact	vegetarian-friend	友人の健太はベジタリアン
+fact	son	保育園のお迎えは4時半
+fact	seat	飛行機はいつも通路側
+fact	lodging	旅行ではホテルよりAirbnbがいい
+fact	passport	パスポートの期限は2028年6月
+fact	recycling	資源ごみは火曜の夜に出す
+fact	report	報告書は表より先に1枚の要約がほしい
+fact	remote-day	金曜は在宅勤務
+fact	short-meetings	会議は30分以内にしたい
+fact	keynote	発表資料はKeynoteで作る
+fact	signature	メールの最後は「佐藤」と書く
+fact	legal	契約書はまず法務の田中さんに送る
+fact	pnpm	Prefers pnpm over npm
+fact	indent	インデントはスペース2つ
+fact	deploy-day	デプロイは木曜の午後だけ
+fact	screenshots	スクリーンショットはデスクトップではなく「ピクチャ」に保存
+fact	dark	画面はいつも暗くしておきたい
+fact	large-text	文字は大きいほうがいい
+fact	quiet-meetings	会議中は通知を切ってほしい
+fact	browser	ウェブはChromeではなくArcで見る
+fact	focus-music	集中するときは歌詞のないジャズ
+fact	passwords	パスワードは1Passwordに入れている
+fact	battery	ノートの充電は80%まで
+fact	night-quiet	夜11時以降は音を出さないでほしい
+fact	brief	答えは短く、結論から
+fact	baseball	阪神タイガースのファン
+fact	guitar	ギターを習っていて、G・C・Dまで弾ける
+fact	company-card	会社のカードは食事代だけ
+fact	shoe-size	靴のサイズは27cm
+fact	dentist	歯の検診は半年ごと、次は2月
+line	昼ごはんの店を選んで	allergy spicy
+line	依存関係をひとつ追加して	pnpm
+line	ラテを頼んで	lactose coffee-time
+line	4時だけどカフェインがほしい	coffee-time
+line	運動の計画を立てて	running back
+line	新しい椅子を買いたい	back
+line	妻へのプレゼントは何がいい?	wife
+line	お母さんに何を送ったら喜ぶかな	mother
+line	うちの子、何年生だっけ	daughter
+line	健太と夕食、焼肉で大丈夫?	vegetarian-friend
+line	今日は何時に迎えに行くんだっけ	son
+line	沖縄行きの航空券を取って	seat
+line	京都で泊まるところを探して	lodging
+line	スライドを新しく作って	keynote
+line	NDAは誰に見てもらう?	legal
+line	今日リリースしてもいい?	deploy-day
+line	さっき画面を撮ったのはどこ?	screenshots
+line	まぶしい	dark
+line	字がよく見えない	large-text
+line	今から通話する	quiet-meetings
+line	仕事中に聴けるものをかけて	focus-music
+line	ログイン情報はどこ?	passwords
+line	話が長すぎる	brief
+line	昨日の試合、どっちが勝った?	baseball
+line	歯が痛い、病院はいつだっけ	dentist
+line	新しいスニーカーを選んで	shoe-size running
+none	1ドルは何円?
+none	世界でいちばん高い山は?
+none	エンターキーを押して

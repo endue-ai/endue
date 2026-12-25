@@ -1,0 +1,347 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-messages.schema.json",
+  "title": "endue bridge v0: words found in an endue AI agent's conversation, its pinned messages and a rewind",
+  "description": "What an agent's window finds, pins and rewinds in a conversation, as endue.ai's find bar, pins and Rewind from here do (ADR 0750, ADR 0751): every match of some words in reading order (studio.messages.find), a message pinned or unpinned (studio.messages.pin), the conversation's pins (studio.messages.pins), and the conversation rewound from a message (studio.messages.rewind), and the agent's / palette of skill commands (studio.skills.commands, ADR 0752).",
+  "$defs": {
+    "StudioMessagesFindRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.find"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesFindParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesFindParams": {
+      "description": "Parameters of studio.messages.find: words (2 to 64 characters) to find in one conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "query": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "query", "scope"],
+      "additionalProperties": false
+    },
+    "StudioFoundSpan": {
+      "description": "Where the words fall in a snippet: the first character and the one after the last.",
+      "type": "object",
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["start", "end"],
+      "additionalProperties": false
+    },
+    "StudioFoundMessage": {
+      "description": "One match: its message, a snippet around it, and where the words fall in the snippet.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "snippet": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "spans": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioFoundSpan"
+          },
+          "maxItems": 32
+        }
+      },
+      "required": ["messageId", "snippet", "spans"],
+      "additionalProperties": false
+    },
+    "StudioMessagesFindResult": {
+      "description": "Result of studio.messages.find: every match in reading order, and whether endue AI cut the list (at 200).",
+      "type": "object",
+      "properties": {
+        "matches": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioFoundMessage"
+          },
+          "maxItems": 200
+        },
+        "truncated": {
+          "type": "boolean"
+        }
+      },
+      "required": ["matches", "truncated"],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.pin"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesPinParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinParams": {
+      "description": "Parameters of studio.messages.pin: pin or unpin one of the person's or the agent's messages.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pinned": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "messageId", "pinned", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinResult": {
+      "description": "Result of studio.messages.pin: when the message was pinned; absent once it is not.",
+      "type": "object",
+      "properties": {
+        "pinnedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.pins"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesPinsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinsParams": {
+      "description": "Parameters of studio.messages.pins: the conversation whose pins to read.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioPinnedMessage": {
+      "description": "A pinned message: who said it, its first words (none for one a rewind removed), when it was made and pinned, and whether a rewind removed it.",
+      "type": "object",
+      "properties": {
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "$ref": "studio-chat.schema.json#/$defs/StudioMessageRole"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pinnedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["messageId", "role", "text", "pinnedAt", "removed"],
+      "additionalProperties": false
+    },
+    "StudioMessagesPinsResult": {
+      "description": "Result of studio.messages.pins: the pins, the first pinned first.",
+      "type": "object",
+      "properties": {
+        "pins": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioPinnedMessage"
+          },
+          "maxItems": 500
+        }
+      },
+      "required": ["pins"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.rewind"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesRewindParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindParams": {
+      "description": "Parameters of studio.messages.rewind: the message a conversation is rewound from; it goes with every one after it.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "messageId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "messageId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMessagesRewindResult": {
+      "description": "Result of studio.messages.rewind: how many messages went.",
+      "type": "object",
+      "properties": {
+        "rewound": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["rewound"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.commands"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillsCommandsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsParams": {
+      "description": "Parameters of studio.skills.commands: the agent whose / palette to read.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillCommand": {
+      "description": "One entry of the / palette: what the person types, the tool the run calls (none for a skill of instructions alone), the skill's name, what it does, and whether it asks before it acts.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirms": {
+          "type": "boolean"
+        }
+      },
+      "required": ["label", "skill", "confirms"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsResult": {
+      "description": "Result of studio.skills.commands: the agent's skill commands, in the order endue AI advertises them.",
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioSkillCommand"
+          },
+          "maxItems": 500
+        }
+      },
+      "required": ["commands"],
+      "additionalProperties": false
+    }
+  }
+}

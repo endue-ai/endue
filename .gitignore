@@ -1,0 +1,24 @@
+# Rust
+/target/
+
+# Node
+node_modules/
+dist/
+coverage/
+.vite/
+*.tsbuildinfo
+
+# Test output
+test-results/
+playwright-report/
+
+# Local
+.DS_Store
+*.log
+.env
+.env.*
+.claude/worktrees/
+.claude/settings.local.json
+
+# The web frontend's build output (the CEF shell serves it)
+desktop/desk/dist/

@@ -1,0 +1,48 @@
+/* Her answers and agents' replies as prose (prose.ts), in any container that carries `eris-prose`:
+   lists, code, quotes, rules and tables keep their shape, in the container's own size and colour.
+   Its paragraphs keep the container's own spacing; the other blocks take the same. A part among her
+   words (ADR 0891) is no prose: these rules end where it begins, so its ticks, steps and tables
+   look as they do in her answer place. */
+@scope (.eris-prose) to (.desk-answer) {
+  :scope :is(ul, ol) { margin: 0 0 var(--space-2); padding-left: var(--space-5); }
+  /* As the reply nests them, whatever list the container sits in. */
+  :scope ul { list-style-type: disc; }
+  :scope ul ul { list-style-type: circle; }
+  :scope ol { list-style-type: decimal; }
+  :scope li + li { margin-top: var(--space-1); }
+  :scope li > :is(ul, ol) { margin: var(--space-1) 0 0; }
+  :scope code {
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-sm);
+    background: var(--desk-code-surface);
+    font-family: var(--desk-font-mono);
+  }
+  :scope pre { margin: 0 0 var(--space-2); }
+  :scope pre code { padding: 0; background: none; }
+  :scope blockquote {
+    margin: 0 0 var(--space-2);
+    padding-left: var(--space-3);
+    border-left: 2px solid var(--desk-border);
+  }
+  :scope hr { margin: var(--space-2) 0; border: 0; border-top: 1px solid var(--desk-border); }
+  /* A table scrolls on its own when it is wider than the card. */
+  :scope table {
+    display: block;
+    max-width: 100%;
+    margin: 0 0 var(--space-2);
+    overflow-x: auto;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+  :scope :is(th, td) {
+    padding: var(--space-1) var(--space-2);
+    border-bottom: 1px solid var(--desk-border);
+    text-align: start;
+    vertical-align: top;
+  }
+  :scope th { color: var(--desk-text-muted); font-weight: 500; }
+  :scope [data-align="center"] { text-align: center; }
+  :scope [data-align="end"] { text-align: end; }
+  :scope > :last-child,
+  :scope blockquote > :last-child { margin-bottom: 0; }
+}

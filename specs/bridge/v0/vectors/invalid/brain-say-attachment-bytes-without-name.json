@@ -1,0 +1,9 @@
+{
+  "target": "BrainSayParams",
+  "description": "pasted bytes carry a name",
+  "instance": {
+    "text": "look",
+    "attachments": [{ "mediaType": "image/png", "data": "iVBORw0KGgo=" }],
+    "scope": { "permission": "brain:converse" }
+  }
+}

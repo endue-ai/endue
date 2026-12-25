@@ -1,0 +1,167 @@
+{
+ "tag": "div",
+ "class": "soul",
+ "box": [
+  493,
+  637,
+  454,
+  32
+ ],
+ "children": [
+  {
+   "tag": "p",
+   "class": "soul-line soul-solemn",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "opacity": "0.73",
+    "letterSpacing": "0.9px"
+   },
+   "children": [
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "T"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "h"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "e"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "d"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "e"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "s"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "k"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "i"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "s"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "soul-word",
+     "children": [
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "y"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "o"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "u"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "r"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "s"
+      },
+      {
+       "tag": "span",
+       "class": "soul-glyph",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

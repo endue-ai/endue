@@ -1,0 +1,5 @@
+{
+  "target": "SystemAccessOpenResult",
+  "description": "a need never asked: the system's prompt was shown",
+  "instance": { "opened": true, "asked": true }
+}

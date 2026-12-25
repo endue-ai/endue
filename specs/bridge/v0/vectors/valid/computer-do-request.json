@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a verb in the app in front, with what it is about, for an agent's invocation",
+  "instance": {
+    "id": 5,
+    "method": "computer.do",
+    "params": {
+      "verb": "go",
+      "about": "https://endue.ai/docs",
+      "invocationId": "inv-1",
+      "scope": { "permission": "computer:control", "apps": ["com.apple.Safari"] }
+    }
+  }
+}

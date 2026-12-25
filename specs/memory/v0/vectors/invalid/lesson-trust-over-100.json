@@ -1,0 +1,18 @@
+{
+  "target": "MemoryLesson",
+  "description": "trust is 0 to 100",
+  "instance": {
+    "id": "les_01jc8x7p2q8r",
+    "what": "word",
+    "key": "스택",
+    "value": "Slack",
+    "lang": "ko",
+    "by": "eris",
+    "device": "dev_4k2m9x7p1qzt",
+    "at": "2026-12-05T06:00:00Z",
+    "updated": "2026-12-05T06:00:00Z",
+    "clock": 3,
+    "scope": "portable",
+    "trust": 101
+  }
+}

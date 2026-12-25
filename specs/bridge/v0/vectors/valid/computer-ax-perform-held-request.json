@@ -1,0 +1,26 @@
+{
+  "target": "BridgeRequest",
+  "description": "the button is held to the name and the place it was seen with",
+  "instance": {
+    "id": 4,
+    "method": "computer.ax.perform",
+    "params": {
+      "element": {
+        "pid": 412,
+        "path": [0, 3],
+        "role": "AXButton",
+        "title": "저장",
+        "frame": {
+          "x": 10.0,
+          "y": 60.0,
+          "width": 80.0,
+          "height": 24.0
+        }
+      },
+      "action": "press",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

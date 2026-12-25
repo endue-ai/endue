@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.go_back must name its app:manage scope",
+  "instance": {
+    "id": 75,
+    "method": "app.go_back",
+    "params": { "app": "market.week-ahead" }
+  }
+}

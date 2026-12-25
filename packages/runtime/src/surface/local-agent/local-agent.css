@@ -1,0 +1,67 @@
+/* A local agent's screen (ADR 0110): head, tabs and search, sessions beside the session picked,
+   the work handed over, and the work request. Theme tokens only. */
+
+.local-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  height: 100%;
+  min-height: 0;
+  padding: var(--space-3) var(--space-4);
+  font-size: var(--text-sm);
+}
+.local-head { display: flex; align-items: center; gap: var(--space-3); }
+.local-head .agent-who { flex: 1; min-width: 0; }
+.local-head .agent-meta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local-badge { flex: none; font-size: var(--text-xs); }
+.local-actions { display: flex; flex: none; gap: var(--space-1); }
+.local-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--desk-primary-soft);
+  color: var(--desk-text);
+  font-size: var(--text-xs);
+}
+.local-view > desk-agent-session {flex:1;min-width:0;min-height:0;height:auto}
+/* A segment is one line high, so a name never breaks; the side is narrow, so a wide gap closes up. */
+.local-tabs {display:flex;flex-wrap:wrap;gap:min(var(--desk-tabs-gap),var(--space-1));max-width:100%}
+.local-tabs .segment {flex:1;padding:var(--space-1);font-size:var(--text-xs);white-space:nowrap}
+.local-runs { flex: none; max-height: 34%; overflow: auto; }
+.local-runs:empty { display: none; }
+.local-runs .section-title { margin-top: 0; }
+.local-runs-list { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.local-run {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--radius-sm);
+}
+.local-run-head { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
+.local-run-prompt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.local-run-meta { flex: none; font-size: var(--text-xs); }
+.local-run-text { margin: 0; color: var(--desk-text-muted); white-space: pre-wrap; }
+.local-eris { border-color: var(--desk-accent); color: var(--desk-text); }
+
+.local-composer { display: grid; flex: none; gap: var(--space-1); }
+.local-prompt {
+  height: auto;
+  min-height: var(--control-md);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+  resize: vertical;
+  font-size: var(--text-sm);
+}
+.local-composer-row { display: flex; align-items: center; gap: var(--space-2); }
+.local-access { flex: none; padding: 0; }
+.local-access .segment { padding: 0 var(--space-2); white-space: nowrap; }
+.local-folder { flex: 1; min-width: 0; height: var(--control-sm); font-size: var(--text-sm); }
+.local-new { flex: none; }
+.local-send { flex: none; margin-left: auto; }
+.local-composer-hint { margin: 0; font-size: var(--text-xs); }
+
+.local-composer {padding:var(--space-2);border-top:1px solid var(--desk-border)}
+.local-composer-row {flex-wrap:wrap}
+.local-head {flex-wrap:wrap}
+.local-view {min-width:0}

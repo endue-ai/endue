@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "agents are kept to one window",
+  "instance": {
+    "id": 4,
+    "method": "computer.only",
+    "params": {
+      "window": 7,
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

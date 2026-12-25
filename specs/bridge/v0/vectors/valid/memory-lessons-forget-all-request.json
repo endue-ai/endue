@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "memory.lessons.forget every lesson",
+  "instance": {
+    "id": 45,
+    "method": "memory.lessons.forget",
+    "params": {
+      "all": true,
+      "scope": {
+        "permission": "memory:write"
+      }
+    }
+  }
+}

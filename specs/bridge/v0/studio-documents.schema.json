@@ -1,0 +1,388 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-documents.schema.json",
+  "title": "Native space document reads and edits by the signed-in Desk shell",
+  "$defs": {
+    "StudioDocumentsListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.list"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentsListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsListResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentPage"
+    },
+    "StudioDocumentsGetRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.get"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentItemParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsGetResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsCreateParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "icon": {
+          "type": "string"
+        },
+        "visibility": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentVisibility"
+        },
+        "post_policy": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentPolicy"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50
+        }
+      },
+      "required": ["scope", "spaceId", "title"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDocumentsCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsCreateResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsEditParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "documentId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "icon": {
+          "type": "string"
+        },
+        "clearIcon": {
+          "type": "boolean"
+        }
+      },
+      "required": ["scope", "spaceId", "documentId", "base_revision"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsEditRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.edit"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDocumentsEditParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsEditResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsSettingsParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "documentId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "visibility": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentVisibility"
+        },
+        "post_policy": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentPolicy"
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50
+        }
+      },
+      "required": ["scope", "spaceId", "documentId"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsSettingsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.settings"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDocumentsSettingsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsSettingsResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsHistoryRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.history"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentItemParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsHistoryResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentHistory"
+    },
+    "StudioDocumentsRevisionParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "documentId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["scope", "spaceId", "documentId", "revision"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRevisionRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.revision"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDocumentsRevisionParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRevisionResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentRevisionView"
+    },
+    "StudioDocumentsRestoreRevisionParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "documentId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "base_revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["scope", "spaceId", "documentId", "revision", "base_revision"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRestoreRevisionRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.restoreRevision"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioDocumentsRestoreRevisionParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRestoreRevisionResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsArchiveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.archive"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentItemParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsArchiveResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsRestoreRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.restore"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentItemParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRestoreResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentDetail"
+    },
+    "StudioDocumentsRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.remove"
+        },
+        "params": {
+          "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentItemParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsRemoveResult": {
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["removed"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsPeopleRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.documents.people"
+        },
+        "params": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioDocumentsPeopleResult": {
+      "$ref": "studio-document-types.schema.json#/$defs/StudioDocumentRoster"
+    }
+  }
+}

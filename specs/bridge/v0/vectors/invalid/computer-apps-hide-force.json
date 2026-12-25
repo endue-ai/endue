@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "force is for a quit, not a hide",
+  "instance": {
+    "id": 7,
+    "method": "computer.apps.hide",
+    "params": {
+      "pid": 812,
+      "force": true,
+      "scope": { "permission": "computer:control", "apps": ["com.google.Chrome"] }
+    }
+  }
+}

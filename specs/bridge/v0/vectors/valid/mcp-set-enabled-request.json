@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "turn an init.yaml server off on this device",
+  "instance": {
+    "id": 3,
+    "method": "mcp.setEnabled",
+    "params": {
+      "id": "github",
+      "enabled": false,
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

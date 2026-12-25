@@ -1,0 +1,46 @@
+{
+  "target": "FriendsStatusResult",
+  "description": "on, with a friend, one who waits and one asked",
+  "instance": {
+    "status": {
+      "state": "on",
+      "me": {
+        "handle": "eris-a",
+        "name": "하늘"
+      },
+      "friends": [
+        {
+          "id": "did:wba:endue.id:agents:eris-b",
+          "handle": "eris-b",
+          "name": "지민",
+          "since": "2026-12-24T03:02:00Z",
+          "freeTimes": true
+        }
+      ],
+      "waiting": [
+        {
+          "id": "did:wba:endue.id:agents:eris-c",
+          "handle": "eris-c",
+          "name": "서윤",
+          "at": "2026-12-24T03:02:00Z"
+        },
+        {
+          "id": "did:wba:endue.id:agents:eris-d",
+          "handle": "eris-d",
+          "at": "2026-12-24T03:03:00Z"
+        }
+      ],
+      "asked": [
+        {
+          "handle": "eris-e",
+          "at": "2026-12-24T03:04:00Z"
+        },
+        {
+          "handle": "eris-f",
+          "at": "2026-12-23T03:04:00Z",
+          "refused": true
+        }
+      ]
+    }
+  }
+}

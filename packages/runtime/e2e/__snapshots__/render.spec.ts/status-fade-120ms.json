@@ -1,0 +1,181 @@
+{
+  "tag": "div",
+  "id": "desk",
+  "class": "desk",
+  "box": [
+    0,
+    0,
+    1280,
+    800
+  ],
+  "style": {
+    "display": "grid",
+    "background-color": "rgb(20, 19, 17)",
+    "color": "rgb(243, 241, 236)",
+    "border-top-color": "rgb(243, 241, 236)",
+    "opacity": "1"
+  },
+  "children": [
+    {
+      "tag": "main",
+      "class": "desk-surfaces",
+      "box": [
+        0,
+        0,
+        1280,
+        772
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(243, 241, 236)",
+        "border-top-color": "rgb(243, 241, 236)",
+        "opacity": "1"
+      }
+    },
+    {
+      "tag": "footer",
+      "class": "desk-status",
+      "role": "status",
+      "aria-live": "polite",
+      "box": [
+        0,
+        772,
+        1280,
+        28
+      ],
+      "style": {
+        "display": "block",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(50, 48, 43)",
+        "opacity": "0.5"
+      }
+    },
+    {
+      "tag": "button",
+      "class": "btn btn-xs desk-notify-bell",
+      "title": "알림",
+      "box": [
+        1246,
+        774,
+        30,
+        24
+      ],
+      "style": {
+        "display": "flex",
+        "background-color": "rgba(0, 0, 0, 0)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(179, 175, 165)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "svg",
+          "box": [
+            1254,
+            779,
+            14,
+            14
+          ],
+          "style": {
+            "display": "block",
+            "background-color": "rgba(0, 0, 0, 0)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "path",
+              "box": [
+                1256,
+                780,
+                11,
+                12
+              ],
+              "style": {
+                "display": "inline",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "span",
+          "class": "desk-notify-count",
+          "box": [
+            0,
+            0,
+            0,
+            0
+          ],
+          "style": {
+            "display": "none",
+            "background-color": "rgb(35, 33, 30)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          }
+        }
+      ]
+    },
+    {
+      "tag": "button",
+      "class": "desk-settings-launcher",
+      "title": "설정 열기",
+      "box": [
+        1226,
+        726,
+        36,
+        36
+      ],
+      "style": {
+        "display": "grid",
+        "background-color": "rgb(29, 28, 25)",
+        "color": "rgb(179, 175, 165)",
+        "border-top-color": "rgb(50, 48, 43)",
+        "opacity": "1"
+      },
+      "children": [
+        {
+          "tag": "svg",
+          "box": [
+            1234,
+            734,
+            20,
+            20
+          ],
+          "style": {
+            "display": "block",
+            "background-color": "rgba(0, 0, 0, 0)",
+            "color": "rgb(179, 175, 165)",
+            "border-top-color": "rgb(179, 175, 165)",
+            "opacity": "1"
+          },
+          "children": [
+            {
+              "tag": "path",
+              "box": [
+                1237,
+                737,
+                15,
+                14
+              ],
+              "style": {
+                "display": "inline",
+                "background-color": "rgba(0, 0, 0, 0)",
+                "color": "rgb(179, 175, 165)",
+                "border-top-color": "rgb(179, 175, 165)",
+                "opacity": "1"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

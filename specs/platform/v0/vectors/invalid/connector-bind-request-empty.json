@@ -1,0 +1,5 @@
+{
+  "target": "AgentConnectorBindRequest",
+  "description": "a connection is named by its id",
+  "instance": { "connection_id": "" }
+}

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "what was seen says something",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 1.0,
+      "y": 2.0,
+      "seen": {},
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

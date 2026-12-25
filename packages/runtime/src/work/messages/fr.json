@@ -1,0 +1,120 @@
+{
+  "work.settings.group": "Eris dans un dossier",
+  "work.settings.rules": "Règles pour ses commandes",
+  "work.settings.rulesHint": "Une par ligne : allow (autoriser), ask (demander) ou deny (refuser), puis le début d’une commande. Une commande autorisée s’exécute sans question, même hors du dossier ; une commande refusée ne s’exécute jamais. Eris ne peut pas modifier ces règles.",
+  "work.settings.rulesWrong": {
+    "one": "La ligne {lines} n’est pas une règle. Commencez-la par allow, ask ou deny, puis une commande.",
+    "many": "Les lignes {lines} ne sont pas des règles. Commencez chacune par allow, ask ou deny, puis une commande.",
+    "other": "Les lignes {lines} ne sont pas des règles. Commencez chacune par allow, ask ou deny, puis une commande."
+  },
+  "work.settings.steps": "Étapes par demande",
+  "work.settings.stepsHint": "Au-delà, Eris s’arrête et dit ce qu’elle a fait et ce qu’il reste à faire.",
+  "work.settings.stepsOf": {
+    "one": "{count} étape",
+    "many": "{count} étapes",
+    "other": "{count} étapes"
+  },
+  "work.settings.minutes": "Durée par demande",
+  "work.settings.minutesHint": "Passé ce délai, Eris s’arrête et dit ce qu’elle a fait et ce qu’il reste à faire. L’attente de votre réponse ne compte pas.",
+  "work.settings.minutesOf": {
+    "one": "{count} minute",
+    "many": "{count} minutes",
+    "other": "{count} minutes"
+  },
+  "work.settings.tokens": "Jetons par demande",
+  "work.settings.tokensHint": "Au-delà de ce total de jetons lus et écrits, Eris s’arrête et dit ce qu’elle a fait et ce qu’il reste à faire. Chaque étape relit la conversation, ils s’accumulent donc vite.",
+  "work.settings.tokensNone": "Sans limite",
+  "work.settings.tokensOf": {
+    "one": "{tokens} jeton",
+    "many": "{tokens} de jetons",
+    "other": "{tokens} jetons"
+  },
+  "work.settings.hoursOf": {
+    "one": "{count} heure",
+    "many": "{count} heures",
+    "other": "{count} heures"
+  },
+  "work.command.open": "Eris : travailler dans un dossier",
+  "work.command.clear": "Eris : arrêter de travailler dans le dossier",
+  "work.chip.none": "Travailler dans un dossier",
+  "work.chip.label": "Eris travaille dans {folder}",
+  "work.access.label": "Ce qu’Eris peut faire",
+  "work.access.read": "Lecture seule",
+  "work.access.edit": "Lire et modifier",
+  "work.access.readMeans": "Elle lit les fichiers du dossier, y fait des recherches et ne modifie rien.",
+  "work.access.editMeans": "Elle modifie les fichiers du dossier, ce que vous pouvez annuler, et y exécute des commandes.",
+  "work.access.confined": "Ses commandes restent dans le dossier et hors du réseau tant que vous ne les laissez pas en sortir.",
+  "work.access.free": "Cet ordinateur ne peut pas garder une commande dans le dossier : chaque nouveau programme attend votre réponse.",
+  "work.asks.important": "Elle demande avant qu’une commande supprime, jette du travail, envoie quelque chose ou sorte du dossier.",
+  "work.asks.every": "Elle demande aussi avant chaque nouveau programme qu’elle exécute.",
+  "work.asks.never": "Dans un dossier, elle demande encore avant qu’une commande supprime, jette du travail, envoie quelque chose ou sorte du dossier.",
+  "work.panel.none": "Eris travaille sur les fichiers du dossier que vous choisissez.",
+  "work.panel.choose": "Choisir un dossier…",
+  "work.panel.another": "Choisir un autre dossier…",
+  "work.panel.recent": "Dossiers récents",
+  "work.panel.missing": "Ce dossier n’existe plus. Choisissez-en un autre.",
+  "work.panel.keep": "Réutiliser ce dossier sans demander",
+  "work.panel.brain": "Modèle",
+  "work.panel.change": "Changer",
+  "work.panel.runs": "En cours d’exécution",
+  "work.panel.stop": "Arrêter",
+  "work.panel.stopRun": "Arrêter {command}",
+  "work.panel.clear": "Arrêter de travailler ici",
+  "work.panel.settings": "Règles et limites",
+  "work.panel.tooWide": "Ce dossier est trop vaste pour y travailler. Choisissez celui d’un seul projet.",
+  "work.panel.failed": "Le dossier n’a pas pu être ouvert. Réessayez ou choisissez-en un autre.",
+  "work.log.label": "Travail dans le dossier",
+  "work.log.steps": {
+    "one": "{count} étape",
+    "many": "{count} étapes",
+    "other": "{count} étapes"
+  },
+  "work.log.earlier": {
+    "one": "{count} étape précédente",
+    "many": "{count} étapes précédentes",
+    "other": "{count} étapes précédentes"
+  },
+  "work.log.files": {
+    "one": "{count} fichier modifié",
+    "many": "{count} fichiers modifiés",
+    "other": "{count} fichiers modifiés"
+  },
+  "work.log.more": {
+    "one": "{count} autre fichier",
+    "many": "{count} autres fichiers",
+    "other": "{count} autres fichiers"
+  },
+  "work.log.running": "En cours",
+  "work.log.code": "Code de sortie {code}",
+  "work.log.stopped": "Arrêté",
+  "work.log.kept": "Accès bloqué : {what}",
+  "work.log.undo": "Annuler les modifications",
+  "work.log.redo": "Rétablir les modifications",
+  "work.log.undone": "annulé",
+  "work.log.undoFailed": "Les modifications n’ont pas été annulées.",
+  "work.log.redoFailed": "Les modifications n’ont pas été rétablies.",
+  "work.log.failed": "Échec",
+  "work.log.added": "nouveau",
+  "work.log.deleted": "supprimé",
+  "work.log.moved": "déplacé vers {to}",
+  "work.ask.run": "Puis-je exécuter « {command} » dans {folder} ?",
+  "work.ask.cut": "Ce n’est que le début ; la commande entière est à l’écran du bureau.",
+  "work.ask.why": "Raison : {why}",
+  "work.ask.elevates": "La commande s’exécute avec les droits d’administration.",
+  "work.ask.system": "La commande modifie cet ordinateur, pas seulement le dossier.",
+  "work.ask.deletes": "La commande supprime des fichiers ou des données.",
+  "work.ask.discards": "La commande jette des modifications que git n’a pas gardées.",
+  "work.ask.sends": "La commande envoie ou publie quelque chose.",
+  "work.ask.unconfined": "La commande s’exécute avec tous vos droits, sans être limitée au dossier.",
+  "work.ask.rule": "Votre propre règle dit de demander.",
+  "work.ask.hosts": "La commande se connecte à {hosts}.",
+  "work.ask.reads": "La commande lit {paths}.",
+  "work.ask.writes": "La commande modifie {paths}.",
+  "work.ask.others": {
+    "one": "{count} autre",
+    "many": "{count} autres",
+    "other": "{count} autres"
+  },
+  "work.ask.local": "les ports de cet ordinateur",
+  "work.ask.whole": "La commande entière"
+}

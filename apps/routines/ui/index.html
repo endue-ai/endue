@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="routines">
+      <header class="desk-header">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title sr-only" data-t="title"></h1>
+          <p class="desk-header-desc" data-t="intro"></p>
+        </div>
+        <div class="desk-header-actions">
+          <button type="button" class="desk-btn desk-btn-primary" id="new" data-t="new"></button>
+        </div>
+      </header>
+
+      <div id="error" role="alert" hidden></div>
+
+      <section class="desk-list" id="held" aria-labelledby="held-title" hidden>
+        <h2 class="desk-list-header" id="held-title" data-t="held.title"></h2>
+        <ul id="held-rows"></ul>
+      </section>
+
+      <form class="desk-card edit" id="edit" hidden>
+        <h2 id="edit-title" data-t="new"></h2>
+        <label class="desk-form-field"><span data-t="field.name"></span>
+          <input class="desk-field" name="name" required maxlength="100" data-example="field.name.example" /></label>
+        <label class="desk-form-field"><span data-t="field.line"></span>
+          <textarea class="desk-field" name="line" required maxlength="2000" rows="3"
+            data-example="field.line.example"></textarea>
+        </label>
+        <fieldset class="when">
+          <legend class="desk-label" data-t="field.when"></legend>
+          <label class="desk-choice"><input class="desk-check" type="radio" name="kind" value="at" checked /> <span data-t="field.at"></span></label>
+          <input class="desk-field" name="at" placeholder="09:00" required data-t-label="field.times" pattern=" *([01][0-9]|2[0-3]):[0-5][0-9]( *, *([01][0-9]|2[0-3]):[0-5][0-9])* *" />
+          <select class="desk-field" name="days" data-t-label="field.days">
+            <option value="weekdays" data-t="field.weekdays"></option>
+            <option value="every" data-t="field.daily"></option>
+          </select>
+          <span class="every">
+            <label class="desk-choice"><input class="desk-check" type="radio" name="kind" value="every" /> <span data-t="field.every"></span></label>
+            <input class="desk-field minutes" name="every" type="number" min="5" max="10080" value="60" required data-t-label="field.every.count" disabled /> <span data-t="field.minutes"></span>
+          </span>
+        </fieldset>
+        <label class="desk-form-field"><span data-t="field.allow"></span>
+          <input class="desk-field" name="allow" placeholder="endue.calendar.*, endue.mail.latest" />
+        </label>
+        <label class="desk-form-field"><span data-t="field.output"></span>
+          <select class="desk-field" name="output">
+            <option value="notice" data-t="output.notice"></option>
+            <option value="note" data-t="output.note"></option>
+            <option value="mail-draft" data-t="output.mail-draft"></option>
+          </select>
+        </label>
+        <label class="desk-choice"><input class="desk-check" type="checkbox" name="missed" checked />
+          <span data-t="field.missed"></span></label>
+        <div class="desk-form-actions">
+          <button type="button" class="desk-btn" id="cancel" data-t="cancel"></button>
+          <button type="submit" class="desk-btn desk-btn-primary" data-t="save"></button>
+        </div>
+      </form>
+
+      <section class="desk-list" id="routines" aria-labelledby="routines-title">
+        <h2 class="desk-list-header" id="routines-title" data-t="title"></h2>
+        <ul id="routine-rows"></ul>
+        <div class="desk-empty" id="empty" hidden>
+          <p class="desk-empty-title" data-t="empty.title"></p>
+          <p class="desk-muted" data-t="empty.body"></p>
+        </div>
+      </section>
+
+      <section class="desk-list" id="runs" aria-labelledby="runs-title">
+        <h2 class="desk-list-header" id="runs-title" data-t="runs.title"></h2>
+        <ul id="run-rows"></ul>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

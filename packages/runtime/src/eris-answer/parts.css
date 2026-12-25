@@ -1,0 +1,32 @@
+/* What is hers alone of an answer's parts; how they look is the kit's (`@endue-ai/ui`'s answer
+   sheets, ADR 0895). Paged to, or come out to a window, an answer settles in a little, and so does
+   a part that came after the others (her words still coming, a part added); one drawn again in its
+   place does not move. */
+.desk-answer,
+.desk-answer > [data-fresh] { animation: ea-in var(--motion-base) var(--ease-out-expo); }
+@keyframes ea-in {
+  from { translate: 0 var(--space-2); opacity: 0; }
+  to { translate: 0 0; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .desk-answer,
+  .desk-answer > [data-fresh] { animation: none; }
+}
+/* She answers on a popover; a conversation lies on the card (`--surface`, answer-figures.css). */
+.desk-answer { --surface: var(--desk-popover); }
+.thread-prose .desk-answer { --surface: var(--desk-card); }
+/* Her prose in it: room between lines, and between its paragraphs. */
+.desk-answer-text { line-height: 1.6; overflow-wrap: anywhere; user-select: text; }
+.desk-answer-text p { margin: 0 0 var(--space-2); }
+.desk-answer-text p:last-child { margin-bottom: 0; }
+/* In her turn's card and a conversation a part stands among her words, as wide as in her place
+   however short they are. They are drawn anew as they come, the part too: nothing in it comes in,
+   or it would again with every word. */
+.eris-prose:has(> .ea-said-parts) { width: 100%; }
+.desk-answer.ea-said-parts {
+  --desk-motion-base: 0ms;
+  --desk-motion-slow: 0ms;
+  max-width: 560px;
+  margin: var(--space-3) 0;
+  animation: none;
+}

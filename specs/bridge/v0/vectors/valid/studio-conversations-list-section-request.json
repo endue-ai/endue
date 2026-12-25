@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the agent's conversations that came in over MCP",
+  "instance": {
+    "id": 27,
+    "method": "studio.conversations.list",
+    "params": {
+      "agentId": "ag_fixture",
+      "section": "mcp",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

@@ -1,0 +1,134 @@
+[workspace]
+resolver = "3"
+# The compatibility crates use the same lockfile and can run their own tests.
+members = ["crates/desk-*", "crates/compat/*", "desktop/desk/shell", "desktop/desk/shell/bundle", "examples/app-native-wgpu"]
+# The shell downloads and builds CEF, so day-to-day commands skip it; `just check-shell` covers it.
+default-members = ["crates/desk-*", "examples/app-native-wgpu"]
+
+[workspace.package]
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.99"
+license = "Apache-2.0"
+repository = "https://github.com/endue-ai/endue"
+publish = false
+
+[workspace.dependencies]
+# Routines' times of the day in a time zone (ADR 0500), with the system's time zone database.
+jiff = "1.0"
+# Codex compresses older sessions with zstd (ADR 0110): read by desk-core and desk-sessions.
+ruzstd = "0.9"
+desk-boot = { path = "crates/desk-boot" }
+desk-bridge = { path = "crates/desk-bridge" }
+desk-brain = { path = "crates/desk-brain" }
+desk-brain-endue = { path = "crates/desk-brain-endue" }
+desk-brain-local = { path = "crates/desk-brain-local" }
+desk-confine = { path = "crates/desk-confine" }
+desk-core = { path = "crates/desk-core" }
+desk-crash = { path = "crates/desk-crash" }
+desk-env = { path = "crates/desk-env" }
+desk-handoff = { path = "crates/desk-handoff" }
+desk-index = { path = "crates/desk-index" }
+desk-intent = { path = "crates/desk-intent" }
+desk-memory = { path = "crates/desk-memory" }
+desk-overlay = { path = "crates/desk-overlay" }
+desk-pg = { path = "crates/desk-pg" }
+desk-ssh = { path = "crates/desk-ssh" }
+desk-app-host = { path = "crates/desk-app-host" }
+desk-compositor = { path = "crates/desk-compositor" }
+desk-sessions = { path = "crates/desk-sessions" }
+desk-surface = { path = "crates/desk-surface" }
+desk-sys = { path = "crates/desk-sys" }
+desk-text = { path = "crates/desk-text" }
+desk-trace = { path = "crates/desk-trace" }
+desk-update = { path = "crates/desk-update" }
+desk-web = { path = "crates/desk-web" }
+desk-wm = { path = "crates/desk-wm" }
+desk-work = { path = "crates/desk-work" }
+# The CEF shell (ADR 0143): pinned exactly, because CEF binaries and bindings move together.
+cef = { version = "=156.4.0", default-features = false }
+cef-dll-sys = { version = "=156.4.0", default-features = false }
+base64 = "0.23"
+notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+jsonschema = { version = "0.60", default-features = false }
+wit-parser = { version = "0.263", default-features = false, features = ["std"] }
+yaml_serde = "0.10"
+# bundled: SQLite is compiled in, with FTS5 and the JSON functions (desk-index, desk-memory).
+rusqlite = { version = "0.41", default-features = false, features = ["bundled", "functions"] }
+# desk-compositor. wgpu stays on 30: the `cef` crate's accelerated_osr imports textures as wgpu 30 types.
+wgpu = "30"
+glam = "0.30"
+bytemuck = { version = "1", features = ["derive"] }
+pollster = "0.4"
+png = "0.18"
+# desk-compositor chrome text (ADR 0146): shaping, fallback and system fonts; the atlas packer.
+cosmic-text = "0.19"
+etagere = "0.3"
+# desk-compositor: the Unicode emoji properties, to set emoji in the colour emoji font.
+unicode-properties = { version = "0.1", default-features = false, features = ["emoji"] }
+# A theme's fonts (#910, ADR 0428) are WOFF2 files, and cosmic-text reads only TrueType and
+# OpenType. This decodes them, with no unsafe code of its own.
+wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
+# desk-compositor line icons (the canvas map's windows, ADR 0273): SVG path data stroked into a mask
+# by the rasterizer cosmic-text's swash already builds, with the features it turns on.
+zeno = { version = "0.3", default-features = false, features = ["eval", "std"] }
+# Accessibility (#57): the desk's one tree in AccessKit's shape, its consumer to walk it in checks,
+# and the winit adapter that speaks NSAccessibility, UI Automation and AT-SPI.
+# serde: a role crosses the surface protocol by name (kebab-case there, camelCase in AccessKit's).
+accesskit = { version = "0.25", features = ["serde"] }
+accesskit_consumer = "0.39"
+accesskit_winit = "0.34"
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+# The model checker's builds (`just test-loom`) and the fuzz targets' (`just fuzz`).
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(loom)", "cfg(fuzzing)"] }
+
+[workspace.lints.clippy]
+dbg_macro = "deny"
+todo = "deny"
+# Tests may read the environment themselves. The checks deny it in the code that ships (clippy.toml).
+disallowed_methods = "allow"
+
+# `just dev` runs the dev build, whose compositor, window manager and text layout lay the scene out
+# every frame a window moves. Unoptimized, one layout of a 13-window desk took 3.4 to 3.7 ms (p50) of
+# the main thread against 0.2 ms optimized (`desktop/desk/shell/src/compositor_window/draw_cost_tests.rs`,
+# 2026-11-13): the desk's crates build at opt-level 1 (0.23 to 0.29 ms) and their dependencies at 2,
+# debug assertions and overflow checks still on. A rebuild after an edit took about 2 s either way;
+# the dependencies' first build takes longer.
+# A backtrace names every file and line; a debugger that is to show variables needs
+# CARGO_PROFILE_DEV_DEBUG=2. It cost a quarter of desk-core's compile and a third of its files
+# (ADR 0927).
+[profile.dev]
+opt-level = 1
+debug = "line-tables-only"
+
+# desk-core is the most a change compiles again, twice for its tests: without optimization that takes a
+# quarter of the time. The other crates stay as they are, for some of their tests compute a lot.
+[profile.test.package.desk-core]
+opt-level = 0
+
+# Said here, a dependency is the same whatever is built: left to Cargo, a crate that a program needs
+# has its debug info and one that only a macro needs has none, and after a full build
+# `cargo test -p desk-core` compiled wasmtime and Boa a second time.
+[profile.dev.package."*"]
+opt-level = 2
+debug = "line-tables-only"
+
+# How a release is built, by the measurements in ADR 0451 (`scripts/release-profile.mjs` takes them).
+# A panic unwinds: the shell catches some. `strip` is left to Cargo, which takes the debug info and
+# leaves the functions' names: a crash report's backtrace is made of them.
+[profile.release]
+opt-level = 3
+lto = false
+codegen-units = 16
+panic = "unwind"
+
+[patch.crates-io]
+# These compatibility packages bridge the published consumers to the replacement implementations.
+# The registry CEF downloader and the upstream SSH protocol and text layout code remain in use.
+bzip2 = { path = "crates/compat/cef-bzip2" }
+fontdb = { path = "crates/compat/fontdb" }
+russh-util = { path = "crates/compat/russh-util" }

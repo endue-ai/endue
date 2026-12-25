@@ -1,0 +1,12 @@
+{
+  "target": "AppExportResult",
+  "description": "a private finding of a kind the list does not have",
+  "instance": {
+    "id": "acme.todo-list",
+    "bundle": "{}",
+    "sha256": "0d4b5c3a2f1e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c",
+    "size": 2,
+    "files": 0,
+    "private": [{ "file": "index.html", "line": 2, "kind": "password", "text": "hidden" }]
+  }
+}

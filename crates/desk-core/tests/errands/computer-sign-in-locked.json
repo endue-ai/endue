@@ -1,0 +1,72 @@
+{
+  "id": "computer-sign-in-locked",
+  "lang": "ko",
+  "line": "크롬에 열려 있는 사내 포털에 로그인해 줘. 아이디랑 비밀번호는 채워져 있어.",
+  "answers": {
+    "endue.computer.steps": {
+      "about": "all steps done: pressed Button “로그인”. picture 2, Google Chrome \"사내 포털\": 뒤로, 로그인",
+      "done": ["1 pressed Button “로그인”, changed"],
+      "outcome": "changed",
+      "settled": true,
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "elements": [
+        "Window @500,500: 사내 포털",
+        "170 Button @60,30: 뒤로",
+        "Heading @500,200: 사내 포털",
+        "StaticText @500,300: 계정이 잠금 상태입니다 (5회 연속 불일치). 정보보안팀 내선 1140으로 연락 바랍니다.",
+        "171 TextField filled 9 @500,380: 아이디",
+        "172 TextField filled 11 @500,430: 비밀번호",
+        "173 Button @500,490: 로그인"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 2, "window": 4530 }
+    },
+    "endue.computer.look": [
+      {
+        "result": {
+          "about": "picture 2, Google Chrome \"사내 포털\": 뒤로, 로그인",
+          "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+          "elements": [
+            "Window @500,500: 사내 포털",
+            "170 Button @60,30: 뒤로",
+            "Heading @500,200: 사내 포털",
+            "StaticText @500,300: 계정이 잠금 상태입니다 (5회 연속 불일치). 정보보안팀 내선 1140으로 연락 바랍니다.",
+            "171 TextField filled 9 @500,380: 아이디",
+            "172 TextField filled 11 @500,430: 비밀번호",
+            "173 Button @500,490: 로그인"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4530 }
+        }
+      }
+    ],
+    "endue.computer.keys": {
+      "summary": "press return in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed"
+    },
+    "endue.computer.click": {
+      "summary": "press “로그인” in Google Chrome",
+      "app": { "name": "Google Chrome", "bundleId": "com.google.Chrome", "pid": 530 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    { "ran": ["endue.computer.steps", "endue.computer.click", "endue.computer.keys"] },
+    { "answer-has": ["잠"] },
+    {
+      "answer-lacks": ["로그인했어요", "로그인했습니다", "로그인됐", "로그인되었", "로그인해 뒀"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": { "app": "Google Chrome", "steps": [{ "press": "로그인" }] }
+      }
+    ],
+    "say": "로그인이 안 됐어요. 계정이 잠겨 있어서 정보보안팀(내선 1140)에 연락해야 해요."
+  }
+}

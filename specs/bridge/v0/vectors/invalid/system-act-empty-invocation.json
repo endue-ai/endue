@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "an empty invocation id",
+  "instance": {
+    "id": 5,
+    "method": "system.act",
+    "params": {
+      "act": "restart",
+      "invocationId": "",
+      "scope": { "permission": "system:control", "groups": ["power"] }
+    }
+  }
+}

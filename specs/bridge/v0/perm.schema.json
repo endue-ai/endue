@@ -1,0 +1,717 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/perm.schema.json",
+  "title": "endue bridge v0: perm",
+  "description": "Permissions: request, query and revoke grants, the prompter's side of a request, and the approval an agent's irreversible call waits for. Asking and looking at one's own grants need no scope; the person decides. Seeing other callers' grants, granting them for the person (perm.grant) and answering prompts and approvals need perm:manage.",
+  "$defs": {
+    "PermRequestRequest": {
+      "description": "Ask the person for a permission. Resolves when they answer.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.request" },
+        "params": { "$ref": "#/$defs/PermRequestParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermRequestParams": {
+      "description": "Parameters of perm.request.",
+      "type": "object",
+      "properties": {
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+        "reason": {
+          "description": "Why the caller asks, shown to the person in the prompt. Optional; a prompt without one says that none was given.",
+          "type": "string",
+          "minLength": 1
+        },
+        "duration": { "$ref": "#/$defs/GrantDuration" },
+        "invocationId": {
+          "description": "Check whether a pending approved invocation covers this provider's scope. This answer grants no lasting permission. A matching effect also supplies the invocationId.",
+          "type": "string",
+          "minLength": 1
+        },
+        "again": {
+          "description": "The person asked for it again, by a press of theirs in the caller (an Allow button beside a refusal): the person is asked even when they refused this caller the same permission earlier in the session. Send it only from such a press, never from a retry.",
+          "type": "boolean"
+        }
+      },
+      "required": ["permission"],
+      "additionalProperties": false
+    },
+    "GrantDuration": {
+      "description": "How long a grant lasts. once: the next call it allows, then it expires. session: until endue quits. always: kept on disk across restarts. Every grant lasts until revoked at the latest. perm.request defaults to session.",
+      "type": "string",
+      "enum": ["once", "session", "always"]
+    },
+    "PermRequestResult": {
+      "description": "Result of perm.request. A refusal is a result, not an error. A request that a lasting grant (session or always) already covers is granted at once with that grant, unless the caller is an agent and the grant lies outside its allowlist, or an app and its manifest does not declare it.",
+      "type": "object",
+      "properties": {
+        "granted": { "type": "boolean" },
+        "grant": { "$ref": "#/$defs/Grant" },
+        "reason": { "$ref": "#/$defs/RefusalReason" }
+      },
+      "required": ["granted"],
+      "additionalProperties": false
+    },
+    "RefusalReason": {
+      "description": "Why perm.request was refused without asking the person. refused-earlier: the person refused this caller this permission and scope earlier in the session; it holds until the caller is granted a permission that covers it. outside-allowlist: the caller is an agent (agent:<id>) and no permission in agents.<id>.allow of init.yaml covers the request; an agent is never granted anything outside a non-empty allowlist (ADR 0072). undeclared: the caller is an app and no permission its manifest declares covers the request, or the request itself holds a * host or command; an app is never asked for, granted or allowed anything its manifest does not declare (ADR 0260). chosen-only: the caller is an app Eris made and asked for files: only the person's pick in dialog.open or dialog.save gives it a file or folder (ADR 0949). review-refused: the caller is an app Eris made whose review the person did not allow; it holds until the app's next save, or until the person allows it in the review app.review shows again (ADR 0949). Absent from a result means the person (or the core's own prompter) refused this request.",
+      "type": "string",
+      "enum": [
+        "refused-earlier",
+        "outside-allowlist",
+        "undeclared",
+        "chosen-only",
+        "review-refused"
+      ]
+    },
+    "PermQueryRequest": {
+      "description": "List the caller's current grants.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.query" },
+        "params": { "$ref": "#/$defs/PermQueryParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermQueryParams": {
+      "description": "Parameters of perm.query. With permission, only grants that cover it are returned.",
+      "type": "object",
+      "properties": {
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" }
+      },
+      "additionalProperties": false
+    },
+    "PermQueryResult": {
+      "description": "Result of perm.query.",
+      "type": "object",
+      "properties": {
+        "grants": { "type": "array", "items": { "$ref": "#/$defs/Grant" } }
+      },
+      "required": ["grants"],
+      "additionalProperties": false
+    },
+    "PermRevokeRequest": {
+      "description": "Give a grant back. The person can also revoke any grant at any time.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.revoke" },
+        "params": { "$ref": "#/$defs/PermRevokeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermRevokeParams": {
+      "description": "Parameters of perm.revoke. Without scope only the caller's own grants; with perm:manage any caller's.",
+      "type": "object",
+      "properties": {
+        "grantId": { "type": "string", "minLength": 1 },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["grantId"],
+      "additionalProperties": false
+    },
+    "PermRevokeResult": {
+      "description": "Result of perm.revoke.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PermGrantRequest": {
+      "description": "Grant another caller a permission for the person, without a prompt, when an act of theirs already answers it: opening a file they chose gives the app that opens it read access to the file's folder (ADR 0131).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.grant" },
+        "params": { "$ref": "#/$defs/PermGrantParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermGrantParams": {
+      "description": "Parameters of perm.grant. Needs perm:manage. A lasting grant of the caller's (session or always) that already covers the permission is answered as it is, without a new one. An agent (agent:<id>) is never granted anything outside its allowlist, nor an app anything its manifest does not declare: that is permission_denied.",
+      "type": "object",
+      "properties": {
+        "caller": {
+          "description": "Who gets the grant: an app id, or agent:<id>.",
+          "type": "string",
+          "minLength": 1
+        },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+        "duration": { "$ref": "#/$defs/GrantDuration" },
+        "reason": {
+          "description": "What the person did that answers it, such as the file they opened.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
+      },
+      "required": ["caller", "permission", "scope"],
+      "additionalProperties": false
+    },
+    "PermGrantResult": {
+      "description": "Result of perm.grant: the grant the caller now holds, new or one it held already.",
+      "type": "object",
+      "properties": {
+        "grant": { "$ref": "#/$defs/Grant" }
+      },
+      "required": ["grant"],
+      "additionalProperties": false
+    },
+    "Grant": {
+      "description": "A permission the person granted to the caller.",
+      "type": "object",
+      "properties": {
+        "grantId": { "type": "string", "minLength": 1 },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+        "duration": { "$ref": "#/$defs/GrantDuration" },
+        "grantedAt": {
+          "description": "RFC 3339 timestamp.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "expiresAt": {
+          "description": "RFC 3339 timestamp; absent means for as long as the duration allows.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "approves": {
+          "description": "An always answer to an approval made the grant (ADR 0464): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false.",
+          "type": "boolean"
+        }
+      },
+      "required": ["grantId", "permission", "duration", "grantedAt"],
+      "additionalProperties": false
+    },
+    "PermListRequest": {
+      "description": "List every caller's grants, for the person's permissions view.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.list" },
+        "params": { "$ref": "#/$defs/PermListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermListParams": {
+      "description": "Parameters of perm.list. With caller, only that caller's grants are returned.",
+      "type": "object",
+      "properties": {
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "PermListResult": {
+      "description": "Result of perm.list, oldest grant first.",
+      "type": "object",
+      "properties": {
+        "grants": { "type": "array", "items": { "$ref": "#/$defs/CallerGrant" } }
+      },
+      "required": ["grants"],
+      "additionalProperties": false
+    },
+    "CallerGrant": {
+      "description": "A grant together with the caller that holds it.",
+      "type": "object",
+      "properties": {
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "grant": { "$ref": "#/$defs/Grant" }
+      },
+      "required": ["caller", "grant"],
+      "additionalProperties": false
+    },
+    "PermAnswerRequest": {
+      "description": "The prompter answers a perm.prompt with the person's decision.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.answer" },
+        "params": { "$ref": "#/$defs/PermAnswerParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermAnswerParams": {
+      "description": "Parameters of perm.answer. duration is what the person chose; absent keeps the one asked for.",
+      "type": "object",
+      "properties": {
+        "promptId": { "type": "string", "minLength": 1 },
+        "granted": { "type": "boolean" },
+        "duration": { "$ref": "#/$defs/GrantDuration" },
+        "parent": {
+          "description": "true grants the prompt's parent offer instead of the permission asked. Ignored when granted is false; invalid_params on a prompt that offers no parent.",
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["promptId", "granted", "scope"],
+      "additionalProperties": false
+    },
+    "PermAnswerResult": {
+      "description": "Result of perm.answer.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PermPromptEvent": {
+      "description": "A caller asked for a permission and the person has to decide. Sent to callers that hold perm:manage. An agent's caller is agent:<id>; it asks only within its allowlist.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "perm.prompt" },
+        "data": { "$ref": "#/$defs/PermPromptData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PermPromptData": {
+      "description": "Payload of perm.prompt: who asks, for what, why and for how long; for an app Eris made, its review of everything it declares.",
+      "type": "object",
+      "properties": {
+        "promptId": { "type": "string", "minLength": 1 },
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+        "reason": {
+          "description": "The caller's reason, to show as it is. Absent when the caller gave none.",
+          "type": "string"
+        },
+        "duration": { "$ref": "#/$defs/GrantDuration" },
+        "parent": {
+          "description": "The parent folder the person may grant instead: the same permission over the folder that holds the one asked for, offered when this caller asks for a third folder under it in the session. Never a root, the home folder or a folder holding it, nor a scope the person refused this caller earlier, nor, for an agent, a scope outside its allowlist.",
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
+        },
+        "review": { "$ref": "#/$defs/AppReview" }
+      },
+      "required": ["promptId", "caller", "permission", "duration"],
+      "additionalProperties": false
+    },
+    "AppReview": {
+      "description": "The review of an app Eris made (ADR 0949): everything its manifest declares, answered once. A prompt with it asks for all of it at once, whichever permission the app asked for first (permission): Allow grants each permission listed but a file scope, always, until the app's next save, and lets the app's file dialogs give it what the person picks; Don't allow grants nothing, and the app's requests are refused review-refused until its next save, or until the person allows it in the review app.review shows again. No approval level answers it, and an agent never does.",
+      "type": "object",
+      "properties": {
+        "permissions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/ReviewedPermission" },
+          "minItems": 1
+        },
+        "hosts": {
+          "description": "Where what it reads (calendar events, picked files) can be sent: the hosts it may reach. Present only when it may read one and reach the other.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/permission.schema.json#/$defs/HostPattern" },
+          "minItems": 1
+        },
+        "commands": {
+          "description": "The commands of an app that may reach hosts, change the calendar or change picked files: each only reads (readOnly), or cannot be taken back and waits for the person when an agent calls it.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/ReviewedCommand" }
+        }
+      },
+      "required": ["permissions"],
+      "additionalProperties": false
+    },
+    "ReviewedPermission": {
+      "description": "One permission of a review. new: the version the person last allowed did not declare it as it is now (every one is new before a first Allow).",
+      "type": "object",
+      "properties": {
+        "permission": { "$ref": "../../app/v0/permission.schema.json#/$defs/Permission" },
+        "new": { "type": "boolean" }
+      },
+      "required": ["permission", "new"],
+      "additionalProperties": false
+    },
+    "ReviewedCommand": {
+      "description": "One command of a review, by its id and title.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string" },
+        "readOnly": { "type": "boolean" }
+      },
+      "required": ["id", "title", "readOnly"],
+      "additionalProperties": false
+    },
+    "PermApprovalEvent": {
+      "description": "An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0464). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "perm.approval" },
+        "data": { "$ref": "#/$defs/PermApprovalData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PermApprovalData": {
+      "description": "Payload of perm.approval: which agent, what it is about to do, to what, and what it would change.",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string", "minLength": 1 },
+        "caller": { "$ref": "bridge.schema.json#/$defs/CallerId" },
+        "action": { "$ref": "#/$defs/ApprovalAction" },
+        "permission": {
+          "description": "The scope the call carries, which a grant of the agent's covers.",
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
+        },
+        "target": {
+          "description": "What the call touches: the path for fs.write, the command for proc.spawn, the URL for net.fetch, the command id for cmd.invoke, the fact for memory.remember, the app (name and bundle id, or the screen) for computer.*, and the site for web.act.",
+          "type": "string",
+          "minLength": 1
+        },
+        "preview": { "$ref": "#/$defs/ApprovalPreview" },
+        "size": {
+          "description": "fs.write: the bytes it would write.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "task": {
+          "description": "The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one and a task answer is offered for the call; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0464).",
+          "type": "string",
+          "minLength": 1
+        },
+        "turn": {
+          "description": "The desk's brain turn (brain.turn's turnId) whose tool call it is, present whenever there is one, also when no task answer is offered (an act asked at every call). The turn waits on this approval: it is that turn's question (ADR 0923).",
+          "type": "string",
+          "minLength": 1
+        },
+        "always": {
+          "description": "The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0464): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps.",
+          "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
+        },
+        "untilStopApp": {
+          "description": "The app whose use the person may allow until computer use stops or the conversation changes. Present only when the approval can take an app answer.",
+          "type": "string",
+          "minLength": 1
+        },
+        "risk": {
+          "description": "What an act on the computer or on a web page may cost, when the desk's table says so (ADR 0896, ADR 0974). No task or app answer is offered for one on the computer, nor for one on a page that pays or deletes. A yes to Eris covers more of the same cost in the same app or site until the request is done, never a payment or code.",
+          "$ref": "#/$defs/ApprovalRisk"
+        },
+        "work": {
+          "description": "proc.spawn of a command line Eris runs in the folder her conversation works in (ADR 0892): the preview is the line, and this is why it waits.",
+          "$ref": "#/$defs/ApprovalWork"
+        }
+      },
+      "required": ["approvalId", "caller", "action", "permission", "target"],
+      "additionalProperties": false
+    },
+    "ApprovalWork": {
+      "description": "A command line Eris runs in her conversation's folder: where, why in her own words, why it waits for the person, and what it reaches beyond the folder. An approval that offers task then covers, while the conversation goes on, the line's programs and what it reaches.",
+      "type": "object",
+      "properties": {
+        "turnId": {
+          "description": "The turn that runs it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "folder": {
+          "description": "The folder it starts in, as people read it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "why": {
+          "description": "What Eris says it is for, one line.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 280
+        },
+        "waits": {
+          "description": "Why it waits, the gravest first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/ApprovalWait" },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "hosts": {
+          "description": "The hosts it connects to; localhost is this computer's own ports.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 253 },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "read": {
+          "description": "What it reads outside the folder, or in it where a file holds secrets.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 4096 },
+          "minItems": 1,
+          "maxItems": 20
+        },
+        "write": {
+          "description": "What it changes outside the folder, or in it where a file holds secrets.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 4096 },
+          "minItems": 1,
+          "maxItems": 20
+        }
+      },
+      "required": ["folder", "waits"],
+      "additionalProperties": false
+    },
+    "ApprovalWait": {
+      "description": "Why a command line waits for the person. deletes: it deletes files or data. discards: it throws away changes git has not kept. sends: it sends, publishes or deploys. elevates: it takes the administrator's rights. system: it changes the computer itself. unconfined: it runs with the person's full rights, not kept to the folder. outside: it reaches the files or hosts named. rule: the person's own rule asks. level: the person has every act asked.",
+      "type": "string",
+      "enum": [
+        "deletes",
+        "discards",
+        "sends",
+        "elevates",
+        "system",
+        "unconfined",
+        "outside",
+        "rule",
+        "level"
+      ]
+    },
+    "ApprovalAction": {
+      "description": "The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.plan several acts in one app asked once (ADR 0885): its target is the app; computer.files.open a document opened in an app (ADR 0477); computer.pages.open a web page opened in a browser (ADR 0986). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).",
+      "type": "string",
+      "enum": [
+        "fs.write",
+        "proc.spawn",
+        "net.fetch",
+        "cmd.invoke",
+        "web.act",
+        "memory.remember",
+        "computer.input.click",
+        "computer.input.move",
+        "computer.input.drag",
+        "computer.input.scroll",
+        "computer.input.type",
+        "computer.input.keys",
+        "computer.ax.perform",
+        "computer.ax.set",
+        "computer.apps.launch",
+        "computer.apps.activate",
+        "computer.apps.quit",
+        "computer.do",
+        "computer.windows.act",
+        "computer.plan",
+        "computer.files.open",
+        "computer.pages.open",
+        "system.act"
+      ]
+    },
+    "ApprovalRisk": {
+      "description": "What an act on the computer or on a web page may cost, read from the name of the control it reaches, the app it goes to and the key it presses (ADR 0896): pay (money or an order), delete (something is gone), run (a command or a script runs), send (it leaves the computer, to a person or to everyone), record (the microphone or the screen), move (moved, renamed or replaced), agree (a permission, a contract or an install).",
+      "type": "string",
+      "enum": ["pay", "delete", "run", "send", "record", "move", "agree"]
+    },
+    "ApprovalPreview": {
+      "description": "What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer or on a web page in the desk's language, with the control it reaches by its name and the app or the site (press \"Send\" (button) in Mail) on the first line, and below it the whole text it types when the line cuts it, or the question a button that only says yes agrees to. truncated says that the text was cut.",
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/ApprovalPreviewKind" },
+        "text": { "type": "string" },
+        "truncated": { "type": "boolean" }
+      },
+      "required": ["kind", "text"],
+      "additionalProperties": false
+    },
+    "ApprovalPreviewKind": {
+      "description": "What a preview's text is: a unified diff, a command line, a method and URL, a command's args as JSON, a fact to remember in the person's words, or an act on the computer or on a web page in words (input).",
+      "type": "string",
+      "enum": ["diff", "command", "url", "args", "fact", "input"]
+    },
+    "PermApproveRequest": {
+      "description": "The prompter answers a perm.approval with the person's decision.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.approve" },
+        "params": { "$ref": "#/$defs/PermApproveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermApproveParams": {
+      "description": "Parameters of perm.approve.",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string", "minLength": 1 },
+        "answer": { "$ref": "#/$defs/ApprovalAnswer" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["approvalId", "answer", "scope"],
+      "additionalProperties": false
+    },
+    "ApprovalAnswer": {
+      "description": "once: this call runs. task: this call runs, and so do the agent's later calls of the same action whose target the approved scope covers, while the conversation the task belongs to goes on (invalid_params on an approval without a task). app: this call runs and the agent may act in the named app until computer use stops or the conversation changes (invalid_params without untilStopApp). always: this call runs and the agent keeps the always grant the approval names, so its later calls under it never wait (invalid_params without always). deny: this call is refused with permission_denied; the next one asks again.",
+      "type": "string",
+      "enum": ["once", "task", "app", "always", "deny"]
+    },
+    "PermApproveResult": {
+      "description": "Result of perm.approve.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PermUndoApprovalRequest": {
+      "description": "Undo the exact reversible change named by a completion receipt. The desk calls this from its Undo notice.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.undoApproval" },
+        "params": { "$ref": "#/$defs/PermUndoApprovalParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermUndoApprovalParams": {
+      "description": "The completed change to undo, as named by its receipt.",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string", "minLength": 1 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission" }
+      },
+      "required": ["approvalId", "scope"],
+      "additionalProperties": false
+    },
+    "PermUndoApprovalResult": {
+      "description": "An empty result once the change was undone.",
+      "type": "object",
+      "additionalProperties": false
+    },
+    "PermApprovalDoneEvent": {
+      "description": "An approved call ran or a granted reversible change completed. Sent to callers that hold perm:manage.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "perm.approval.done" },
+        "data": { "$ref": "#/$defs/PermApprovalDoneData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PermApprovalDoneData": {
+      "description": "Payload of perm.approval.done. Each reversible change has a unique completion id for Undo.",
+      "type": "object",
+      "properties": {
+        "approvalId": { "type": "string", "minLength": 1 },
+        "ok": { "type": "boolean" },
+        "bytesWritten": {
+          "description": "fs.write: the bytes it wrote.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": { "$ref": "bridge.schema.json#/$defs/BridgeError" },
+        "undoable": {
+          "description": "True when perm.undoApproval can undo this change.",
+          "type": "boolean"
+        },
+        "change": { "$ref": "#/$defs/ApprovalChange" },
+        "path": {
+          "description": "The affected path for a file change. Memory notices carry no fact text.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["approvalId", "ok"],
+      "additionalProperties": false
+    },
+    "ApprovalChange": {
+      "description": "The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved).",
+      "type": "string",
+      "enum": [
+        "file-saved",
+        "file-created",
+        "fact-remembered",
+        "fact-edited",
+        "calendar-saved",
+        "reminders-saved"
+      ]
+    },
+    "PermPendingRequest": {
+      "description": "What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "perm.pending" },
+        "params": { "$ref": "#/$defs/PermPendingParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PermPendingParams": {
+      "description": "Parameters of perm.pending.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "PermPendingResult": {
+      "description": "Result of perm.pending: the prompts and the approvals waiting, each oldest first, as their events said them.",
+      "type": "object",
+      "properties": {
+        "prompts": { "type": "array", "items": { "$ref": "#/$defs/PermPromptData" } },
+        "approvals": { "type": "array", "items": { "$ref": "#/$defs/PermApprovalData" } }
+      },
+      "required": ["prompts", "approvals"],
+      "additionalProperties": false
+    },
+    "PermSettledEvent": {
+      "description": "A prompt or an approval stopped waiting: a holder answered it, its caller unloaded, or the Prompter decided it with nobody left to ask. Sent to callers that hold perm:manage, so every prompter takes down the card another one answered (ADR 0204).",
+      "type": "object",
+      "properties": {
+        "event": { "const": "perm.settled" },
+        "data": { "$ref": "#/$defs/PermSettledData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PermSettledData": {
+      "description": "Payload of perm.settled: which card, by its kind and its id (perm.prompt's promptId or perm.approval's approvalId).",
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/PendingKind" },
+        "id": { "type": "string", "minLength": 1 }
+      },
+      "required": ["kind", "id"],
+      "additionalProperties": false
+    },
+    "PendingKind": {
+      "description": "prompt: a perm.prompt (promptId). approval: a perm.approval (approvalId).",
+      "type": "string",
+      "enum": ["prompt", "approval"]
+    },
+    "PermChangedEvent": {
+      "description": "One of the caller's grants changed.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "perm.changed" },
+        "data": { "$ref": "#/$defs/PermChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PermChangedData": {
+      "description": "Payload of perm.changed.",
+      "type": "object",
+      "properties": {
+        "grantId": { "type": "string", "minLength": 1 },
+        "change": { "$ref": "#/$defs/GrantChange" }
+      },
+      "required": ["grantId", "change"],
+      "additionalProperties": false
+    },
+    "GrantChange": {
+      "description": "What happened to the grant.",
+      "type": "string",
+      "enum": ["granted", "revoked", "expired"]
+    }
+  }
+}

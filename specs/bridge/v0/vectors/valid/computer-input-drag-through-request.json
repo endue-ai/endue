@@ -1,0 +1,32 @@
+{
+  "target": "BridgeRequest",
+  "description": "a drag past two points with Option held, which copies",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.drag",
+    "params": {
+      "from": {
+        "x": 10.0,
+        "y": 10.0
+      },
+      "to": {
+        "x": 300.0,
+        "y": 200.0
+      },
+      "through": [
+        {
+          "x": 80.0,
+          "y": 40.0
+        },
+        {
+          "x": 160.5,
+          "y": 90.0
+        }
+      ],
+      "modifiers": ["option"],
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

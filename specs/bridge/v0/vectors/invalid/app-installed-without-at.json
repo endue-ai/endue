@@ -1,0 +1,12 @@
+{
+  "target": "AppInfo",
+  "description": "an installed version says when it came",
+  "instance": {
+    "id": "acme.clock",
+    "status": "ready",
+    "enabled": true,
+    "builtIn": false,
+    "revision": 1,
+    "installed": { "why": "person" }
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "at least one app",
+  "instance": {
+    "id": 4,
+    "method": "computer.apps.icons",
+    "params": {
+      "apps": [],
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime takes back the three requests of one protocol run as one",
+  "instance": { "id": 43, "method": "brain.undo", "params": { "requests": 3 } }
+}

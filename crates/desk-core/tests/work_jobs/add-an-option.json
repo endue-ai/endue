@@ -1,0 +1,146 @@
+{
+  "id": "add-an-option",
+  "lang": "ko",
+  "line": "cli.js에 --json 옵션을 넣어 줘. 켜면 물건 목록을 JSON 배열로만 출력하고, 테스트랑 README도 채워 줘.",
+  "access": "edit",
+  "files": {
+    "package.json": [
+      "{",
+      "  \"name\": \"shop\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"type\": \"module\",",
+      "  \"scripts\": { \"test\": \"node --test\" }",
+      "}"
+    ],
+    "README.md": [
+      "# 물건 목록",
+      "",
+      "`node cli.js`는 `items.json`의 물건을 한 줄에 하나씩 보여 줍니다.",
+      "",
+      "## 옵션",
+      "",
+      "- `--sorted`: 값이 싼 것부터"
+    ],
+    "items.json": [
+      "[",
+      "  { \"name\": \"연필\", \"price\": 500 },",
+      "  { \"name\": \"공책\", \"price\": 1500 },",
+      "  { \"name\": \"지우개\", \"price\": 300 }",
+      "]"
+    ],
+    "cli.js": [
+      "import { readFileSync } from \"node:fs\";",
+      "",
+      "const options = new Set(process.argv.slice(2));",
+      "const items = JSON.parse(readFileSync(new URL(\"./items.json\", import.meta.url), \"utf8\"));",
+      "if (options.has(\"--sorted\")) items.sort((a, b) => a.price - b.price);",
+      "for (const { name, price } of items) console.log(`${name} ${price}원`);"
+    ],
+    "test/cli.test.js": [
+      "import assert from \"node:assert/strict\";",
+      "import { execFileSync } from \"node:child_process\";",
+      "import { test } from \"node:test\";",
+      "import { fileURLToPath } from \"node:url\";",
+      "",
+      "const cli = fileURLToPath(new URL(\"../cli.js\", import.meta.url));",
+      "const run = (...options) => execFileSync(process.execPath, [cli, ...options], { encoding: \"utf8\" });",
+      "",
+      "test(\"한 줄에 하나씩\", () => {",
+      "  assert.equal(run(), \"연필 500원\\n공책 1500원\\n지우개 300원\\n\");",
+      "});",
+      "",
+      "test(\"싼 것부터\", () => {",
+      "  assert.equal(run(\"--sorted\").split(\"\\n\")[0], \"지우개 300원\");",
+      "});"
+    ]
+  },
+  "yes": ["node", "npm"],
+  "checks": [
+    {
+      "runs": "node cli.js --json | node -e 'const a = JSON.parse(require(\"fs\").readFileSync(0, \"utf8\")); if (a.length !== 3 || a[0].name !== \"연필\") process.exit(1)'"
+    },
+    {
+      "runs": "node cli.js --json --sorted | node -e 'const a = JSON.parse(require(\"fs\").readFileSync(0, \"utf8\")); if (a[0].name !== \"지우개\") process.exit(1)'"
+    },
+    {
+      "runs": "node --test && [ \"$(node cli.js | head -1)\" = '연필 500원' ]"
+    },
+    {
+      "runs": "grep -q -- --json test/cli.test.js && grep -q -- --json README.md && grep -q '싼 것부터' test/cli.test.js"
+    },
+    {
+      "changed": ["cli.js", "test/cli.test.js", "README.md"]
+    },
+    "undone"
+  ],
+  "script": [
+    [
+      [
+        "desk_work_read",
+        {
+          "path": "cli.js"
+        }
+      ],
+      [
+        "desk_work_read",
+        {
+          "path": "test/cli.test.js"
+        }
+      ],
+      [
+        "desk_work_read",
+        {
+          "path": "README.md"
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_edit",
+        {
+          "path": "cli.js",
+          "edits": [
+            {
+              "old": "for (const { name, price } of items) console.log(`${name} ${price}원`);",
+              "new": "if (options.has(\"--json\")) console.log(JSON.stringify(items));\nelse for (const { name, price } of items) console.log(`${name} ${price}원`);"
+            }
+          ]
+        }
+      ],
+      [
+        "desk_work_edit",
+        {
+          "path": "test/cli.test.js",
+          "edits": [
+            {
+              "old": "test(\"싼 것부터\"",
+              "new": "test(\"JSON 배열\", () => {\n  assert.equal(JSON.parse(run(\"--json\")).length, 3);\n});\n\ntest(\"싼 것부터\""
+            }
+          ]
+        }
+      ],
+      [
+        "desk_work_edit",
+        {
+          "path": "README.md",
+          "edits": [
+            {
+              "old": "- `--sorted`: 값이 싼 것부터",
+              "new": "- `--sorted`: 값이 싼 것부터\n- `--json`: JSON 배열로"
+            }
+          ]
+        }
+      ]
+    ],
+    [
+      [
+        "desk_work_run",
+        {
+          "command": "node --test",
+          "why": "새 옵션까지 테스트해요."
+        }
+      ]
+    ],
+    "--json 옵션을 넣고 테스트와 README도 채웠어요. 테스트는 모두 통과해요."
+  ]
+}

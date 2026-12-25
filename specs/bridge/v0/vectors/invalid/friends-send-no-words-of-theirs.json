@@ -1,0 +1,24 @@
+{
+  "target": "BridgeRequest",
+  "description": "a message carries no sentence and no title",
+  "instance": {
+    "id": 51,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "meet.free",
+        "meet": "m-1",
+        "what": "dinner",
+        "minutes": 120,
+        "free": [
+          {
+            "start": "2026-12-30T10:00:00Z",
+            "end": "2026-12-30T12:00:00Z"
+          }
+        ],
+        "title": "치과"
+      }
+    }
+  }
+}

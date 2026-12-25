@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "Browse rooms",
+  "spaceInside.search": "Search rooms",
+  "spaceInside.empty": "No rooms",
+  "spaceInside.noMatch": "No matching rooms",
+  "spaceInside.last": "Last message",
+  "spaceInside.live": "Discussion in progress",
+  "spaceInside.messages": "Unread messages",
+  "spaceInside.active": "Active threads",
+  "spaceInside.needs": "Threads needing you",
+  "spaceInside.unread": "Unread threads",
+  "spaceInside.continue": "Continue conversation",
+  "spaceInside.back": "Back to space",
+  "spaceInside.reply": "Reply to Front Desk",
+  "spaceInside.loadFailed": "Could not read the conversation: {why}",
+  "spaceInside.awaiting": "Your response is needed.",
+  "spaceInside.backRooms": "Back to rooms"
+}

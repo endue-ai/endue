@@ -1,0 +1,7 @@
+{
+  "target": "ComputerChooseResult",
+  "description": "why is off, unsure or late",
+  "instance": {
+    "why": "tired"
+  }
+}

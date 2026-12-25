@@ -1,0 +1,140 @@
+/* Each thing in one place on the desk's edges (ADR 0816, `edges.ts`): with `data-edges="one"` on the
+   shell, the second ways to the same thing step aside. The work is the rail's work tile: the
+   work map's button on the agent bar (and the rule after it), Eris's task button over the rail and
+   the run chips at the bottom go. The notifications are the rail's tile: the status line's bell goes
+   while the rail shows that tile. Opening an app is the shortcut bar's: the launcher at the bottom
+   left goes. The desktops are the top right's: the map strip keeps its place but not the name. */
+.shell[data-edges="one"] .sidebar .bar-group[data-map],
+.shell[data-edges="one"] .sidebar .bar-group[data-map] + .bar-divider,
+.shell[data-edges="one"] .task-dock,
+.shell[data-edges="one"] .running,
+.shell[data-edges="one"] .account-bar .launcher-button {
+  display: none;
+}
+.shell[data-edges="one"]:has(.rail:not([hidden]) [data-rail="notify"]) .desk-notify-bell {
+  display: none;
+}
+.shell[data-edges="one"] .map-strip-name { visibility: hidden; }
+
+/* Five places stay and Eris holds the rest (ADR 0841): with `data-edges="eris"` the shortcuts and
+   the agents, the launcher and the person, the talk line, the canvas map with its strip and the
+   desktops keep their places as with `all`. The rail and its cards, her task button over it, the
+   run chips at the bottom, the profile chip at the top left and the status line's bell step aside:
+   her seat at the top centre says how the work stands (`Seat.ts`), and the person's menu holds the
+   notifications and the profiles (`system/account-menu.ts`). The seat shows with `eris` only. */
+.shell[data-edges="eris"] .rail,
+.shell[data-edges="eris"] .rail-popover-slot,
+.shell[data-edges="eris"] .task-dock,
+.shell[data-edges="eris"] .running,
+.shell[data-edges="eris"] .modes-row,
+.shell[data-edges="eris"] .desk-notify-bell,
+.shell:not([data-edges="eris"]) .eris-seat {
+  display: none;
+}
+/* What stands at the top centre stands under the seat, in one column (`under-seat.ts`, which says on
+   each how far down it stands): a proposal, her task panel, a sweep's bar, her answers, her
+   briefing, then a notice's line, which glides to its place as they come and go. */
+.shell[data-edges="eris"] {
+  --seat-under: calc(var(--space-6) + var(--control-sm) + var(--space-2));
+}
+.shell[data-edges="eris"] :is(.proposal, .task-panel, .sweep-bar, .eris-answers, .eris-briefing),
+.shell[data-edges="eris"] .layer-desk .desk-status {
+  top: calc(var(--seat-under) + var(--seat-drop, 0px));
+}
+/* A tall answer leaves room under it for a notice and for the talk line with what lies over it. */
+.shell[data-edges="eris"] .ea-body {
+  max-height: min(
+    600px,
+    62vh,
+    calc(100vh - var(--seat-under) - 4 * var(--space-16) - var(--space-3))
+  );
+}
+/* A notice lies over the shadow of what stands above it, which would dim its words. */
+.shell[data-edges="eris"] .layer-desk :is(.desk-status, .desk-status-picture) {
+  z-index: calc(var(--z-system) + 1);
+}
+.shell[data-edges="eris"] .layer-desk .desk-status {
+  transition: top var(--motion-base) var(--ease-out-expo);
+}
+/* Pointed at, a notice shows its whole text down to the talk line, never past the app's edge. */
+.shell[data-edges="eris"] .layer-desk .desk-status[data-level] {
+  max-height: max(
+    calc(var(--control-xs) + 2px),
+    min(
+      50%,
+      calc(100% - var(--seat-under) - var(--seat-drop, 0px) - var(--space-16) - var(--space-2))
+    )
+  );
+}
+/* A notice's picture hangs under it, clear of the talk line; where a tall answer or her tasks leave
+   it no room there, it stands beside the notice and beside them (her answers are 560 wide). */
+.shell[data-edges="eris"] .layer-desk .desk-status-picture {
+  right: 0;
+  bottom: calc(var(--space-16) + var(--space-2));
+  left: 0;
+  align-self: start;
+  justify-self: anchor-center;
+  translate: none;
+  position-try-fallbacks: --beside-the-notice;
+}
+@position-try --beside-the-notice {
+  top: auto;
+  right: auto;
+  bottom: anchor(bottom);
+  left: calc(max(anchor(right), 50% + 280px) + var(--space-2));
+  align-self: end;
+  justify-self: start;
+}
+/* The pending keys show under the notice, not over it, and in its place while there is none. */
+.shell[data-edges="eris"] .layer-desk .desk-keys-pending {
+  position-anchor: --desk-status;
+  top: calc(anchor(bottom) + var(--space-2));
+}
+.shell[data-edges="eris"] .layer-desk .desk-status:empty ~ .desk-keys-pending { top: anchor(top); }
+/* A sweep's bar has the row under the desktops to itself, so its tools keep to one line. */
+.shell[data-edges="eris"] .sweep-bar {
+  right: 0;
+  left: 0;
+  width: max-content;
+  max-width: calc(100% - 560px);
+  margin: 0 auto;
+  transform: none;
+}
+/* The panel of past notices is a popover over the column, which waits unseen behind it. */
+.shell[data-edges="eris"] .layer-desk .desk-notify-centre { top: var(--seat-under); }
+.shell[data-edges="eris"]:has(.desk-notify-centre)
+  :is(.sweep-bar, .eris-answers, .eris-briefing, .desk-status, .desk-status-picture) {
+  visibility: hidden;
+}
+/* Her task panel drops from the seat: as wide as it was, as tall as what it lists, clear of the
+   talk line below. It comes down a little and clears; reduced motion zeroes the time. */
+.shell[data-edges="eris"] .task-panel {
+  right: 0;
+  bottom: auto;
+  left: 0;
+  max-height: min(560px, calc(100% - var(--seat-under) - 3 * var(--space-16) - var(--space-6)));
+  margin: 0 auto;
+  translate: 0 calc(-1 * var(--space-3));
+  opacity: 0;
+  transition:
+    translate var(--motion-base) var(--ease-out-expo),
+    opacity var(--motion-base) var(--ease-out-expo);
+}
+.shell[data-edges="eris"] .task-panel.is-open {
+  translate: 0 0;
+  opacity: 1;
+}
+/* The cards of her work's islands out of sight stand at the right edge, where the rail was, and
+   stay there while her panel is open: it is not beside them now. */
+.shell[data-edges="eris"] .islands > .islands-edge { right: var(--bar-inset); }
+.shell[data-edges="eris"] .islands > .islands-edge[data-tasks="open"]:not(.is-out) { translate: none; }
+/* The profile menu opens from the person's menu, in its place beside the account bar. */
+.shell[data-edges="eris"] .layer-system .modes {
+  top: auto;
+  bottom: var(--bar-inset);
+  left: var(--bar-reach);
+}
+.shell[data-edges="eris"] .mode-menu {
+  top: auto;
+  bottom: 0;
+}

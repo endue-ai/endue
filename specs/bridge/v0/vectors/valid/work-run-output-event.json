@@ -1,0 +1,13 @@
+{
+  "target": "BridgeEvent",
+  "description": "what it printed since the last event",
+  "instance": {
+    "event": "work.run",
+    "data": {
+      "runId": "r-5",
+      "kind": "output",
+      "turnId": "t13",
+      "text": "running 12 tests\n"
+    }
+  }
+}

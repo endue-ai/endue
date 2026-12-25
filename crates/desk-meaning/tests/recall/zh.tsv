@@ -1,0 +1,70 @@
+# A made-up person's memory in Chinese, and what they say later in other words (see ko.tsv).
+fact	allergy	对花生过敏
+fact	spicy	不太能吃辣
+fact	coffee-time	下午两点以后不喝咖啡
+fact	lactose	乳糖不耐受,喝豆奶
+fact	running	周末跑步,膝盖不好,最多五公里
+fact	back	腰椎间盘突出,不能久坐
+fact	wife	妻子叫晓雯,生日是9月14日
+fact	daughter	女儿小雨上小学二年级
+fact	mother	妈妈住在青岛,喜欢花
+fact	dog	狗叫豆豆,是贵宾犬
+fact	vegetarian-friend	朋友志强吃素
+fact	son	幼儿园四点半放学
+fact	seat	坐飞机总是选靠过道的座位
+fact	lodging	旅行时更喜欢住民宿,不住酒店
+fact	passport	护照2028年6月到期
+fact	recycling	周二晚上扔可回收垃圾
+fact	report	报告先看一页摘要,再看表格
+fact	remote-day	周五在家办公
+fact	short-meetings	会议不超过30分钟
+fact	keynote	演示文稿用Keynote做
+fact	signature	邮件结尾写"此致,林"
+fact	legal	合同先发给法务的陈姐
+fact	pnpm	Prefers pnpm over npm
+fact	indent	缩进用两个空格
+fact	deploy-day	只在周四下午部署
+fact	screenshots	截图存到图片文件夹,不放桌面
+fact	dark	屏幕一直喜欢暗一点
+fact	large-text	喜欢大一点的字
+fact	quiet-meetings	开会时关掉通知
+fact	browser	上网用Arc,不用Chrome
+fact	focus-music	专心工作时想听没有歌词的爵士乐
+fact	passwords	密码都存在1Password里
+fact	battery	笔记本只充到80%
+fact	night-quiet	晚上十一点以后不要出声
+fact	brief	回答要简短,先说结论
+fact	baseball	是北京国安的球迷
+fact	guitar	正在学吉他,会G、C、D和弦
+fact	company-card	公司卡只能用来吃饭
+fact	shoe-size	鞋码是42
+fact	dentist	每半年看一次牙,下次是二月
+line	帮我选个吃午饭的地方	allergy spicy
+line	加一个依赖	pnpm
+line	帮我点一杯拿铁	lactose coffee-time
+line	四点了,想提提神	coffee-time
+line	帮我安排锻炼计划	running back
+line	想买把新椅子	back
+line	送老婆什么礼物好	wife
+line	给我妈寄点什么她会高兴	mother
+line	我们家孩子几年级了	daughter
+line	志强来吃晚饭,吃烤肉行吗	vegetarian-friend
+line	今天几点去接孩子	son
+line	订一张去三亚的机票	seat
+line	在大理找个住的地方	lodging
+line	做几张新的幻灯片	keynote
+line	保密协议给谁看	legal
+line	今天能上线吗	deploy-day
+line	刚才截的屏在哪儿	screenshots
+line	太刺眼了	dark
+line	看不清楚这些字	large-text
+line	我马上要通话	quiet-meetings
+line	工作的时候放点什么听	focus-music
+line	登录信息在哪儿	passwords
+line	你说得太啰嗦了	brief
+line	昨晚谁赢了	baseball
+line	牙疼,什么时候去看医生来着	dentist
+line	帮我挑双运动鞋	shoe-size running
+none	一美元是多少人民币
+none	世界上最高的山是哪座
+none	按一下回车

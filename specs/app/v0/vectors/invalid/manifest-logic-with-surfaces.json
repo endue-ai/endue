@@ -1,0 +1,16 @@
+{
+  "target": "AppManifest",
+  "description": "only UI apps declare surfaces",
+  "instance": {
+    "id": "example.hello-wasm",
+    "version": "0.1.0",
+    "kind": "logic",
+    "entry": "logic/app.wasm",
+    "surfaces": [
+      {
+        "id": "main",
+        "placement": "center"
+      }
+    ]
+  }
+}

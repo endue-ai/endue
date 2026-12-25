@@ -1,0 +1,5 @@
+{
+  "target": "KnowledgeTextRequest",
+  "description": "a text document",
+  "instance": { "title": "Office hours", "content": "We answer from 9 to 18, Monday to Friday." }
+}

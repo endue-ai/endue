@@ -1,0 +1,17 @@
+app: com.microsoft.Excel
+names: [Excel, Microsoft Excel, 엑셀, エクセル]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  save:
+    paths:
+      - keys: "cmd+s"
+  go:
+    paths:
+      - keys: "ctrl+g"
+        then: type-enter
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type

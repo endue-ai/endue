@@ -1,0 +1,298 @@
+/*
+ * @endue-ai/ui errors (ADR 0943): a failure a person can read. What happened, why, what to do, and the
+ * button that does it, in that order; the code, the log and the time are one press away and never come
+ * first. The words are in the text's colour, at the text's size: the icon, the edge and a light
+ * surface say that something failed, so a long sentence reads as easily as any other. The words to
+ * use and each part's markup: docs/design/errors.md. The build joins this sheet to base.css after
+ * data.css (sheets.ts).
+ */
+
+/* A failure in its place, over what still works. `data-tone="warning"` is for what may go wrong, and
+   `attention` for what waits on the person. A new one has role="alert". */
+.desk-error-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: var(--desk-space-3);
+  padding: var(--desk-space-4);
+  border: 1px solid var(--desk-danger-border);
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-danger-soft);
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  line-height: 1.5;
+}
+.desk-error-panel > * {
+  grid-column: 2;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.desk-error-panel > .desk-error-icon {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1 / span 5;
+  align-self: start;
+  place-items: center;
+  height: calc(var(--desk-text-sm) * 1.5);
+}
+.desk-error-icon {
+  flex: none;
+  color: var(--desk-danger-text);
+}
+.desk-error-title {
+  margin: 0;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+.desk-error-cause,
+.desk-error-fix,
+.desk-error-also {
+  margin: 0;
+  color: var(--desk-text);
+  user-select: text;
+}
+.desk-error-panel > :is(.desk-error-fix, .desk-error-also) {
+  margin-top: var(--desk-space-1);
+}
+.desk-error-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+.desk-error-panel > .desk-error-actions {
+  margin-top: var(--desk-space-3);
+}
+.desk-error-panel > .desk-error-details {
+  margin-top: var(--desk-space-2);
+}
+.desk-error-panel[data-tone="warning"] {
+  border-color: var(--desk-warning-border);
+  background: var(--desk-warning-soft);
+}
+.desk-error-panel[data-tone="attention"] {
+  border-color: color-mix(in srgb, var(--desk-status-attention) 45%, transparent);
+  background: var(--desk-status-attention-soft);
+}
+:is(.desk-error-panel, .desk-error-page)[data-tone="warning"] > .desk-error-icon {
+  color: var(--desk-warning-text);
+}
+:is(.desk-error-panel, .desk-error-page)[data-tone="attention"] > .desk-error-icon {
+  color: var(--desk-status-attention-text);
+}
+
+/* One text, for a row or a narrow place: what happened, with why and what to do after it when they are
+   known, and what to press at its end. */
+.desk-error-panel.is-compact {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-radius: var(--desk-radius-md);
+}
+.desk-error-panel.is-compact > .desk-error-icon {
+  position: relative;
+  top: 3px;
+  align-self: baseline;
+  height: auto;
+}
+/* The words keep this much beside a button, which goes under them where there is less; the icon stays
+   with them however narrow the place is. */
+.desk-error-panel.is-compact > .desk-error-title {
+  flex: 1 1 min(200px, 100% - 16px - var(--desk-space-2));
+  font-weight: 500;
+}
+.desk-error-title > .desk-error-cause {
+  font-weight: 400;
+}
+.desk-error-panel.is-compact > .desk-error-actions {
+  margin: 0 0 0 auto;
+}
+.desk-error-panel.is-compact > .desk-error-details {
+  flex: 1 0 100%;
+  margin: 0;
+  padding-inline-start: calc(16px + var(--desk-space-2));
+}
+
+/* Puts a failure away once it is read: at the end of its first line in either look. */
+.desk-error-panel:has(> .desk-error-close) {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.desk-error-panel > .desk-error-close {
+  grid-row: 1;
+  grid-column: 3;
+  align-self: start;
+  margin-block: calc((var(--desk-text-sm) * 1.5 - var(--desk-icon-button-size)) / 2);
+}
+.desk-error-panel.is-compact > .desk-error-close {
+  align-self: baseline;
+}
+
+/* What an engineer or a report needs (`<details>`), closed until it is asked for: the code, the time
+   and the app as facts, the log as it was, and what to do with them. */
+.desk-error-details {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.desk-error-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.desk-error-details > summary::-webkit-details-marker {
+  display: none;
+}
+.desk-error-details > summary:hover {
+  color: var(--desk-text);
+}
+.desk-error-details > summary > :is(svg, desk-icon) {
+  flex: none;
+  transition: rotate var(--desk-motion-fast) var(--desk-easing);
+}
+.desk-error-details[open] > summary > :is(svg, desk-icon) {
+  rotate: 90deg;
+}
+.desk-error-details-body {
+  margin-top: var(--desk-space-2);
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+}
+.desk-error-details-body > .desk-facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--desk-space-1) var(--desk-space-4);
+  margin: 0;
+  padding: var(--desk-space-3);
+}
+.desk-error-details-body .desk-fact {
+  display: contents;
+}
+.desk-error-details-body .desk-fact dd {
+  font-weight: 400;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.desk-error-details-body > pre {
+  max-height: 200px;
+  margin: 0;
+  padding: var(--desk-space-3);
+  overflow: auto;
+  background: var(--desk-code-surface);
+  color: var(--desk-text);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.desk-error-details-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-1);
+  border-top: 1px solid var(--desk-border);
+}
+
+/* A failure in place of everything: the app or its page could not open, or waits to be allowed. The
+   same parts and tones, centred on the page's own surface, since nothing is left around it to set it
+   apart from: the tone is the icon's alone. */
+.desk-error-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--desk-space-3);
+  min-height: 100%;
+  padding: var(--desk-space-8) var(--desk-space-4);
+  font-size: var(--desk-text-sm);
+  text-align: center;
+}
+.desk-error-page > * {
+  max-width: min(440px, 100%);
+}
+.desk-error-page > .desk-error-title {
+  font-size: var(--desk-text-lg);
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+.desk-error-page > :is(.desk-error-fix, .desk-error-also) {
+  color: var(--desk-text-muted);
+}
+.desk-error-page > .desk-error-actions {
+  justify-content: center;
+  margin-top: var(--desk-space-1);
+}
+.desk-error-page > .desk-error-details {
+  width: 100%;
+  text-align: center;
+}
+.desk-error-page .desk-error-details-body {
+  text-align: start;
+}
+
+/* The line at an app's foot that says how the last thing went (`role="status"`): a sentence, or one
+   failure as its compact panel. With nothing to say there is no line. */
+.desk-status-line {
+  flex: none;
+  margin: 0;
+  padding: var(--desk-space-1) var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.desk-status-line:empty {
+  display: none;
+}
+.desk-status-line:has(> .desk-error-panel) {
+  max-height: 50vh;
+  padding: var(--desk-space-2);
+  overflow-y: auto;
+}
+/* Beside other things in an app's own foot, which has the edge and the room around them. */
+.desk-status-line.is-inline {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0;
+  border-top: 0;
+}
+
+/* What is wrong with one field, under it: the field has aria-invalid="true" and names this line in
+   aria-describedby. It says what to write, not that the field is wrong. */
+.desk-field-error {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--desk-space-1);
+  margin: var(--desk-space-1) 0 0;
+  color: var(--desk-danger-text);
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.desk-field-error:empty {
+  display: none;
+}
+.desk-field-error > :is(svg, desk-icon) {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* The plain box: a sentence or two and a retry, where a page has not come to the panel yet. */
+.desk-error {
+  margin: var(--desk-space-3);
+  padding: var(--desk-space-4);
+  border: 1px solid var(--desk-danger-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-danger-soft);
+  color: var(--desk-text);
+}

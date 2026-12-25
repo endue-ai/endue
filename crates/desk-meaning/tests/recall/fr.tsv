@@ -1,0 +1,70 @@
+# A made-up person's memory in French, and what they say later in other words (see ko.tsv).
+fact	allergy	Allergique aux arachides
+fact	spicy	Supporte mal les plats épicés
+fact	coffee-time	Pas de café après 14 h
+fact	lactose	Intolérant au lactose, prend du lait d'avoine
+fact	running	Court le week-end, 5 km au plus à cause d'un genou fragile
+fact	back	A une hernie discale et ne doit pas rester assis longtemps
+fact	wife	Sa femme s'appelle Claire, son anniversaire est le 14 septembre
+fact	daughter	Leur fille Inès est en CE1
+fact	mother	Sa mère vit à Nantes et adore les fleurs
+fact	dog	Le chien est un caniche qui s'appelle Biscuit
+fact	vegetarian-friend	Son ami Karim est végétarien
+fact	son	La crèche ferme à 16 h 30
+fact	seat	Toujours côté couloir en avion
+fact	lodging	Préfère Airbnb aux hôtels
+fact	passport	Le passeport expire en juin 2028
+fact	recycling	Les poubelles se sortent le mardi soir
+fact	report	Veut un résumé d'une page avant les tableaux
+fact	remote-day	Télétravail le vendredi
+fact	short-meetings	Pas de réunion de plus de 30 minutes
+fact	keynote	Fait ses présentations dans Keynote
+fact	signature	Signe ses mails « Bien à vous, Paul »
+fact	legal	Les contrats vont d'abord à Sofia, au juridique
+fact	pnpm	Prefers pnpm over npm
+fact	indent	Deux espaces d'indentation
+fact	deploy-day	Déploie seulement le jeudi après-midi
+fact	screenshots	Les captures d'écran vont dans Images, pas sur le bureau
+fact	dark	Aime l'écran toujours sombre
+fact	large-text	Aime les gros caractères
+fact	quiet-meetings	Couper les notifications pendant les réunions
+fact	browser	Navigue avec Arc, pas Chrome
+fact	focus-music	Du jazz sans paroles pour se concentrer
+fact	passwords	Les mots de passe sont dans 1Password
+fact	battery	Ne charge le portable qu'à 80 %
+fact	night-quiet	Aucun son après 23 h
+fact	brief	Des réponses courtes, la conclusion d'abord
+fact	baseball	Supporter du FC Nantes
+fact	guitar	Apprend la guitare, connaît sol, do et ré
+fact	company-card	La carte de l'entreprise ne sert qu'aux repas
+fact	shoe-size	Chausse du 42
+fact	dentist	Dentiste tous les six mois, prochain rendez-vous en février
+line	trouve-moi un resto pour midi	allergy spicy
+line	ajoute une dépendance	pnpm
+line	commande-moi un latte	lactose coffee-time
+line	il est 16 h et j'ai besoin de caféine	coffee-time
+line	prépare-moi un programme de sport	running back
+line	quelle chaise acheter ?	back
+line	qu'est-ce que j'offre à ma femme ?	wife
+line	qu'est-ce qui ferait plaisir à maman ?	mother
+line	elle est en quelle classe, la petite ?	daughter
+line	Karim vient dîner, un steak ça va ?	vegetarian-friend
+line	à quelle heure je récupère le petit ?	son
+line	réserve un vol pour Rome	seat
+line	où dormir à Lisbonne ?	lodging
+line	fais-moi quelques diapos	keynote
+line	qui relit un accord de confidentialité ?	legal
+line	on peut livrer aujourd'hui ?	deploy-day
+line	où est passée ma copie d'écran ?	screenshots
+line	c'est trop lumineux	dark
+line	je n'arrive pas à lire	large-text
+line	je vais prendre un appel	quiet-meetings
+line	mets quelque chose pendant que je travaille	focus-music
+line	où sont mes identifiants ?	passwords
+line	tu parles trop	brief
+line	qui a gagné hier soir ?	baseball
+line	j'ai mal à une dent, c'est quand mon rendez-vous ?	dentist
+line	trouve-moi de nouvelles baskets	shoe-size running
+none	combien de grammes dans une livre ?
+none	quelle est la plus haute montagne ?
+none	appuie sur Entrée

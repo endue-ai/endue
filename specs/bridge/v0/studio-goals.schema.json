@@ -1,0 +1,496 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-goals.schema.json",
+  "title": "endue bridge v0: an endue AI agent drafted from a goal",
+  "description": "An agent drafted from a goal, as endue.ai's Create page drafts one (ADR 0749): whether endue AI offers goal drafts and the person's recent ones (studio.goals.jobs), a draft queued (studio.goals.draft), followed (studio.goals.job), canceled (studio.goals.cancel) or marked shown (studio.goals.ack), and the drafted agent read (studio.goals.definition) and approved, which makes it, or declined (studio.goals.decide).",
+  "$defs": {
+    "StudioGoalsJobsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.jobs"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalsJobsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalsJobsParams": {
+      "description": "Parameters of studio.goals.jobs: the person's recent goal drafts.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "StudioGoalsJobsResult": {
+      "description": "Result of studio.goals.jobs: whether endue AI offers goal drafts, and the person's recent drafts, the newest first (none while it does not).",
+      "type": "object",
+      "properties": {
+        "offered": {
+          "type": "boolean"
+        },
+        "jobs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioGoalJob"
+          },
+          "maxItems": 50
+        }
+      },
+      "required": ["offered", "jobs"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDraftRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.draft"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalsDraftParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalLanguage": {
+      "description": "The language a goal's draft is made in.",
+      "type": "string",
+      "enum": ["ko", "en"]
+    },
+    "StudioGoalsDraftParams": {
+      "description": "Parameters of studio.goals.draft: a goal to draft an agent for, the draft's language, and the failed draft it retries.",
+      "type": "object",
+      "properties": {
+        "goal": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "language": {
+          "$ref": "#/$defs/StudioGoalLanguage"
+        },
+        "retryOf": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["goal", "language", "scope"],
+      "additionalProperties": false
+    },
+    "StudioGoalRefusal": {
+      "description": "Why endue AI would not queue another draft now: three already wait or run (queue_full), or too many were asked for in a short time (rate_limited).",
+      "type": "string",
+      "enum": ["queue_full", "rate_limited"]
+    },
+    "StudioGoalsDraftResult": {
+      "description": "Result of studio.goals.draft: the draft queued (or the same goal's draft still waiting), or why none was.",
+      "type": "object",
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/StudioGoalJob"
+        },
+        "refused": {
+          "$ref": "#/$defs/StudioGoalRefusal"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "StudioGoalsJobRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.job"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalJobParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalsCancelRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.cancel"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalJobParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalsAckRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.ack"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalJobParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalJobParams": {
+      "description": "Parameters of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft.",
+      "type": "object",
+      "properties": {
+        "jobId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["jobId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioGoalJobResult": {
+      "description": "Result of studio.goals.job, studio.goals.cancel and studio.goals.ack: the draft as it now stands.",
+      "type": "object",
+      "properties": {
+        "job": {
+          "$ref": "#/$defs/StudioGoalJob"
+        }
+      },
+      "required": ["job"],
+      "additionalProperties": false
+    },
+    "StudioGoalsJobResult": {
+      "$ref": "#/$defs/StudioGoalJobResult"
+    },
+    "StudioGoalsCancelResult": {
+      "$ref": "#/$defs/StudioGoalJobResult"
+    },
+    "StudioGoalsAckResult": {
+      "$ref": "#/$defs/StudioGoalJobResult"
+    },
+    "StudioGoalJobStatus": {
+      "description": "How a draft stands.",
+      "type": "string",
+      "enum": ["queued", "working", "done", "failed", "canceled"]
+    },
+    "StudioGoalFailure": {
+      "description": "Why a draft failed: this week's limit (limit, with when it resets), endue AI could not make it (unavailable, invalid), or it was never kept (expired).",
+      "type": "string",
+      "enum": ["limit", "unavailable", "invalid", "expired"]
+    },
+    "StudioGoalJobError": {
+      "description": "Why a draft failed, and when a limit resets.",
+      "type": "object",
+      "properties": {
+        "code": {
+          "$ref": "#/$defs/StudioGoalFailure"
+        },
+        "resetsAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["code"],
+      "additionalProperties": false
+    },
+    "StudioGoalJob": {
+      "description": "One draft of an agent for a goal: its goal, how it stands, how many are ahead while it waits, its step (1 reads the goal, 2 picks role, tone and tools, 3 fills the draft) while Eris drafts, the definition once done and kept, why it failed, the draft it retried, when it was asked for, and whether its result was shown.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "$ref": "#/$defs/StudioGoalJobStatus"
+        },
+        "step": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "ahead": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "definitionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "error": {
+          "$ref": "#/$defs/StudioGoalJobError"
+        },
+        "retryOf": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "seen": {
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "goal", "status", "ahead", "seen"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDefinitionRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.definition"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalDefinitionParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalDefinitionParams": {
+      "description": "Parameters of studio.goals.definition: the drafted agent to review.",
+      "type": "object",
+      "properties": {
+        "definitionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["definitionId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDefinitionResult": {
+      "description": "Result of studio.goals.definition and studio.goals.decide: the drafted agent as it now stands.",
+      "type": "object",
+      "properties": {
+        "definition": {
+          "$ref": "#/$defs/StudioGoalDefinition"
+        }
+      },
+      "required": ["definition"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDecideRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.goals.decide"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioGoalsDecideParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDecideParams": {
+      "description": "Parameters of studio.goals.decide: approve the draft, which makes the agent, or decline it.",
+      "type": "object",
+      "properties": {
+        "definitionId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "approve": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["definitionId", "approve", "scope"],
+      "additionalProperties": false
+    },
+    "StudioGoalsDecideResult": {
+      "$ref": "#/$defs/StudioGoalsDefinitionResult"
+    },
+    "StudioGoalDefinitionStatus": {
+      "description": "Whether a drafted agent is still a draft, approved (the agent made) or declined.",
+      "type": "string",
+      "enum": ["draft", "approved", "declined"]
+    },
+    "StudioGoalSkill": {
+      "description": "A skill a drafted agent would use.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "version": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["name"],
+      "additionalProperties": false
+    },
+    "StudioGoalConnection": {
+      "description": "A connected service a drafted agent would use.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "StudioGoalAutonomy": {
+      "description": "How a drafted agent may work on its own once the person turns it on in Studio: what for, how many child tasks at most, and the fewest minutes between runs.",
+      "type": "object",
+      "properties": {
+        "objective": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "maxChildren": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "minimumIntervalMinutes": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["maxChildren", "minimumIntervalMinutes"],
+      "additionalProperties": false
+    },
+    "StudioGoalDefinition": {
+      "description": "An agent drafted for a goal: the goal, whether it is a draft, approved (with the agent made) or declined, when the draft expires, and the agent it proposes: name, description, role, instructions, language, built-in tool groups, skills, connected services and autonomy.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{1,64}$"
+        },
+        "goal": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "status": {
+          "$ref": "#/$defs/StudioGoalDefinitionStatus"
+        },
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "expiresAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "instructions": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "language": {
+          "$ref": "#/$defs/StudioGoalLanguage"
+        },
+        "toolGroups": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 32
+        },
+        "skills": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioGoalSkill"
+          },
+          "maxItems": 64
+        },
+        "connections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioGoalConnection"
+          },
+          "maxItems": 64
+        },
+        "autonomy": {
+          "$ref": "#/$defs/StudioGoalAutonomy"
+        }
+      },
+      "required": [
+        "id",
+        "goal",
+        "status",
+        "name",
+        "role",
+        "instructions",
+        "toolGroups",
+        "skills",
+        "connections"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

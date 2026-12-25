@@ -1,0 +1,13 @@
+{
+  "target": "ComputerAppsInstalledResult",
+  "description": "one app, not running",
+  "instance": {
+    "apps": [
+      {
+        "name": "메모",
+        "bundleId": "com.apple.Notes",
+        "running": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "pages count from 1",
+  "instance": {
+    "id": 76,
+    "method": "studio.outputs.list",
+    "params": { "agentId": "ag_fixture", "page": 0, "scope": { "permission": "studio:manage" } }
+  }
+}

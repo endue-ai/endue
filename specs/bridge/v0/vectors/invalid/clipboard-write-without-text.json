@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "clipboard.write needs its text",
+  "instance": {
+    "id": 4,
+    "method": "clipboard.write",
+    "params": {
+      "scope": { "permission": "clipboard:write" }
+    }
+  }
+}

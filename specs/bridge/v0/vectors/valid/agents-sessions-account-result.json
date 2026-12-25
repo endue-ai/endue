@@ -1,0 +1,24 @@
+{
+  "target": "AgentsSessionsResult",
+  "description": "a session names the account it ran under",
+  "instance": {
+    "sessions": [
+      {
+        "id": "aaaaaaa1-0000-4000-8000-000000000001",
+        "agent": "claude",
+        "title": "Fix the flaky upload test",
+        "cwd": "/work/app",
+        "branch": "main",
+        "startedAt": "2026-11-03T09:00:00Z",
+        "updatedAt": "2026-11-04T08:00:00Z",
+        "archived": false,
+        "imported": false,
+        "size": 5120,
+        "version": "2.4.1",
+        "model": "claude-opus-5-5",
+        "account": "1111111111111111"
+      }
+    ],
+    "total": 1
+  }
+}

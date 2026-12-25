@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person's bot, by a made-up token",
+  "instance": {
+    "id": 31,
+    "method": "messenger.connect",
+    "params": {
+      "token": "1234567:not-a-real-token-of-anyones"
+    }
+  }
+}

@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Notes</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./editor.css" />
+    <!-- The text's editor, on its way with the page (main.js). -->
+    <link rel="modulepreload" href="./editor-view.js" />
+    <link rel="modulepreload" href="./vendor/editor/editor-component.mjs" />
+  </head>
+  <body>
+    <nav id="shelf" data-label="shelf.label">
+      <div id="shelf-head">
+        <input
+          id="shelf-filter"
+          class="desk-field"
+          type="search"
+          data-label="shelf.filter"
+          data-example="shelf.filterExample"
+        />
+        <button id="shelf-new" class="desk-btn desk-btn-primary" type="button" data-t="shelf.new"></button>
+      </div>
+      <ul id="shelf-list" class="desk-list"></ul>
+      <p id="shelf-empty" class="desk-empty" hidden></p>
+      <div id="shelf-failed" hidden></div>
+    </nav>
+    <main aria-labelledby="note-name">
+      <header id="note-head" class="desk-header">
+        <div class="desk-header-text">
+          <h1 id="note-name" class="desk-header-title"></h1>
+          <p id="note-detail" class="desk-header-desc">
+            <span id="note-path"></span>
+            <span id="note-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
+            <span id="note-count"></span>
+          </p>
+        </div>
+        <div id="note-tools" class="desk-header-actions" role="toolbar" data-label="note.tools" hidden>
+          <button id="note-find" class="desk-btn desk-btn-quiet" type="button" data-t="note.find" hidden></button>
+          <button id="note-preview" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" data-t="note.preview"></button>
+          <button id="note-confirm" class="desk-btn desk-btn-danger" type="button" data-t="note.confirmDelete" hidden></button>
+          <button id="note-more" class="desk-icon-btn" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="note-menu" data-label="note.more" data-tip="note.more"><desk-icon name="more"></desk-icon></button>
+          <desk-menu id="note-menu" data-label="note.more">
+            <div data-action="rename" data-t="note.rename"></div>
+            <div data-action="delete" data-t="note.delete"></div>
+          </desk-menu>
+        </div>
+      </header>
+      <form id="note-naming" hidden>
+        <input id="note-new-name" class="desk-field" data-label="note.newName" data-example="note.newNameExample" />
+        <button class="desk-btn" type="submit" data-t="note.rename"></button>
+      </form>
+      <!-- ds: own (the note's own text, edited in place) -->
+      <textarea
+        id="note-text"
+        aria-labelledby="note-name"
+        aria-describedby="note-detail"
+        spellcheck="false"
+        hidden
+      ></textarea>
+      <div id="note-refused" class="desk-callout" role="status" hidden>
+        <desk-icon class="desk-callout-icon" name="image"></desk-icon>
+        <span id="note-refused-words" class="desk-callout-body"></span>
+        <button id="note-allow" class="desk-btn is-xs desk-callout-action" type="button" data-t="picture.allow"></button>
+      </div>
+      <desk-markdown id="note-rendered" hidden></desk-markdown>
+      <template id="find-bar">
+        <div class="find-bar" role="search" data-label="find.title">
+          <input name="search" class="desk-field" data-label="find.search" data-example="find.search" autocomplete="off" spellcheck="false" />
+          <input name="replace" class="desk-field" data-label="find.with" data-example="find.with" autocomplete="off" spellcheck="false" />
+          <div class="steps">
+            <button name="previous" class="desk-icon-btn" type="button" data-label="find.previous" data-tip="find.previous"><desk-icon name="chevron-up"></desk-icon></button>
+            <button name="next" class="desk-icon-btn" type="button" data-label="find.next" data-tip="find.next"><desk-icon name="chevron-down"></desk-icon></button>
+          </div>
+          <div class="how">
+            <span class="count" role="status"></span>
+            <label class="desk-choice"><input name="case" class="desk-check" type="checkbox" /> <span data-t="find.case"></span></label>
+            <label class="desk-choice"><input name="word" class="desk-check" type="checkbox" /> <span data-t="find.word"></span></label>
+          </div>
+          <div class="replacing">
+            <button name="one" class="desk-btn desk-btn-quiet" type="button" data-t="find.replace"></button>
+            <button name="all" class="desk-btn desk-btn-quiet" type="button" data-t="find.replaceAll"></button>
+          </div>
+          <button name="close" class="desk-icon-btn" type="button" data-label="find.close" data-tip="find.close"><desk-icon name="close"></desk-icon></button>
+        </div>
+      </template>
+    </main>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

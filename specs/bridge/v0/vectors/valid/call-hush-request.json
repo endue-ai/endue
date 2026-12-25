@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "the other side began to speak",
+  "instance": {
+    "id": 52,
+    "method": "call.hush",
+    "params": {
+      "call": "call-1"
+    }
+  }
+}

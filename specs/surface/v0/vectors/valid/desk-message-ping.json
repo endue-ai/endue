@@ -1,0 +1,12 @@
+{
+  "target": "CompositorMessage",
+  "description": "the desk pings a native app's surface as it pings a web app's frame",
+  "instance": {
+    "type": "desk.message",
+    "surface": "main.example-native--wgpu",
+    "message": {
+      "type": "desk:ping",
+      "n": 4
+    }
+  }
+}

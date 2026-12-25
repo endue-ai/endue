@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a limit of none",
+  "instance": {
+    "id": 7,
+    "method": "computer.apps.usage",
+    "params": { "limit": 0, "scope": { "permission": "computer:see" } }
+  }
+}

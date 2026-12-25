@@ -1,0 +1,25 @@
+{
+  "sweep.commandMode": "範囲選択: Cmd+ドラッグの動作を選ぶ",
+  "sweep.commandSelection": "範囲選択: 選択したウィンドウ",
+  "sweep.commandSelect": "範囲選択: ウィンドウを選択",
+  "sweep.commandClear": "範囲選択: 選択を解除",
+  "sweep.commandSnapshot": "範囲選択: スナップショットを Eris に渡す",
+  "sweep.bar": "範囲選択",
+  "sweep.modes": "範囲選択のモード",
+  "sweep.pan": "移動",
+  "sweep.arrange": "整列",
+  "sweep.ask": "Eris に聞く",
+  "sweep.select": "選択",
+  "sweep.selected": "{count} 個を選択",
+  "sweep.putAway": "引き出しにしまう",
+  "sweep.close": "閉じる",
+  "sweep.clear": "選択を解除",
+  "sweep.snapshot": "スナップショット",
+  "sweep.nothingThere": "この範囲に整列できるウィンドウはありません。",
+  "sweep.windows": {
+    "other": "ウィンドウ {count} 個"
+  },
+  "sweep.snapshotOf": {
+    "other": "スナップショット · ウィンドウ {count} 個"
+  }
+}

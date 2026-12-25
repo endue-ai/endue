@@ -1,0 +1,67 @@
+{
+  "user": "person",
+  "at": "2026-11-29T09:00:00Z",
+  "runs": [
+    {
+      "runId": "run-7",
+      "agent": "claude",
+      "sessionId": "s-run-7",
+      "pid": 601
+    },
+    {
+      "runId": "run-6",
+      "agent": "codex",
+      "sessionId": "s-run-6"
+    }
+  ],
+  "terminals": [
+    {
+      "session": "t-1",
+      "title": "zsh",
+      "pid": 620
+    },
+    {
+      "session": "t-2",
+      "title": "codex",
+      "pid": 630
+    },
+    {
+      "session": "t-3",
+      "title": "zsh"
+    }
+  ],
+  "containers": [
+    {
+      "name": "shop-web-1",
+      "image": "example/web:1.0",
+      "stack": "shop",
+      "ports": ["8080:80/tcp"]
+    },
+    {
+      "name": "shop-db-1",
+      "image": "example/db:2",
+      "stack": "shop",
+      "ports": []
+    }
+  ],
+  "sessions": [
+    {
+      "id": "s-claude-0",
+      "agent": "claude",
+      "cwd": "/Users/person/work/app",
+      "updatedAt": "2026-11-28T18:00:00Z"
+    },
+    {
+      "id": "s-claude-1",
+      "agent": "claude",
+      "cwd": "/Users/person/work/app",
+      "updatedAt": "2026-11-29T08:50:00Z"
+    },
+    {
+      "id": "s-codex-1",
+      "agent": "codex",
+      "cwd": "/Users/person/work/app-feature",
+      "updatedAt": "2026-11-29T08:40:00Z"
+    }
+  ]
+}

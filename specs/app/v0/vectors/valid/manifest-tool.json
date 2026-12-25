@@ -1,0 +1,16 @@
+{
+  "target": "AppManifest",
+  "description": "a tool app that runs a program",
+  "instance": {
+    "id": "example.hello-mcp",
+    "version": "0.0.1",
+    "kind": "tool",
+    "entry": "tool/server.js",
+    "permissions": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["node"]
+      }
+    ]
+  }
+}

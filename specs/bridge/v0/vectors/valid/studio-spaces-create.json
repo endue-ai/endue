@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "Create with a Front Desk and a participant",
+  "instance": {
+    "id": 2,
+    "method": "studio.spaces.create",
+    "params": {
+      "name": "Launch",
+      "frontAgentId": "ag_miso",
+      "participantAgentIds": ["ag_scout"],
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

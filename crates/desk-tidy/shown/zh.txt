@@ -1,0 +1,24 @@
+Line: 我喝不了牛奶，换一个别的饮料
+{"about":"asks for another drink, tells they cannot drink milk","facts":[{"copy":"我喝不了牛奶","fact":"喝不了牛奶","lasts":"yes"}]}
+Line: 后天上午帮我约牙医
+{"about":"asks for an appointment","facts":[]}
+Line: 车卖了，现在骑车上下班
+{"about":"tells they sold the car and cycle from now on","facts":[{"copy":"现在骑车上下班","fact":"骑车上下班","lasts":"yes"}]}
+Line: 日程提醒都提前十分钟响
+{"about":"tells how they want reminders every time","facts":[{"copy":"日程提醒都提前十分钟响","fact":"日程提醒要提前十分钟","lasts":"yes"}]}
+Line: 我和老婆的结婚纪念日是几号
+{"about":"asks for a date","facts":[]}
+Line: 我儿子叫小宇，在学大提琴
+{"about":"tells of their son","facts":[{"copy":"我儿子叫小宇","fact":"儿子叫小宇","lasts":"yes"},{"copy":"在学大提琴","fact":"儿子小宇在学大提琴","lasts":"yes"}]}
+Line: 我口渴了，找一家最近的便利店
+{"about":"asks for a shop, tells they are thirsty now","facts":[{"copy":"我口渴了","fact":"口渴","lasts":"no"}]}
+Line: 晚上十点以后别响通知
+{"about":"tells they want no alerts late at night","facts":[{"copy":"晚上十点以后别响通知","fact":"晚上十点以后不想听到通知","lasts":"yes"}]}
+Line: 把这句话翻成日文，我是护士
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: 如果我是素食者，午饭能吃什么
+{"about":"asks about an if","facts":[]}
+Line: 这封回信写短一点
+{"about":"asks for one short reply, this once","facts":[]}
+Line: 把声音调小，关掉这个窗口
+{"about":"asks to lower the sound and to close a window","facts":[]}

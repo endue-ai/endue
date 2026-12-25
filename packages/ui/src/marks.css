@@ -1,0 +1,109 @@
+/*
+ * An app's mark (marks.ts, ADR 0944): the app's icon on a tile in the colour of the work it is for,
+ * so the launcher, a window's title and a notice show at a glance which app it is. The colour says that
+ * alone: never a state, a choice or an action. An app that names no icon has a neutral tile.
+ */
+.desk-app-mark {
+  --size: 24px;
+  --stroke: 2.3;
+  display: inline-grid;
+  position: relative;
+  box-sizing: border-box;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  border-radius: calc(var(--size) / 4);
+  background: var(--hue, var(--desk-muted));
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+  color: var(--desk-text);
+  font-size: max(var(--desk-text-2xs), calc(var(--size) * 0.42));
+  font-weight: 600;
+  line-height: 1;
+}
+.desk-app-mark > :is(svg, desk-icon) {
+  display: block;
+  width: 56%;
+  height: 56%;
+  stroke-width: var(--stroke);
+}
+/* The smaller the tile, the heavier its icon's line. */
+.desk-app-mark.is-xs {
+  --size: 16px;
+  --stroke: 2.6;
+  font-size: calc(var(--size) * 0.6);
+}
+.desk-app-mark.is-md {
+  --size: 32px;
+  --stroke: 2.1;
+}
+.desk-app-mark.is-lg {
+  --size: 48px;
+  --stroke: 1.9;
+}
+.desk-app-mark.is-xl {
+  --size: 64px;
+  --stroke: 1.8;
+}
+
+.desk-app-mark[data-hue] {
+  box-shadow: inset 0 0 0 1px var(--desk-app-edge);
+  color: var(--desk-app-glyph);
+}
+.desk-app-mark[data-hue="slate"] {
+  --hue: var(--desk-app-slate);
+}
+.desk-app-mark[data-hue="blue"] {
+  --hue: var(--desk-app-blue);
+}
+.desk-app-mark[data-hue="teal"] {
+  --hue: var(--desk-app-teal);
+}
+.desk-app-mark[data-hue="green"] {
+  --hue: var(--desk-app-green);
+}
+.desk-app-mark[data-hue="amber"] {
+  --hue: var(--desk-app-amber);
+}
+.desk-app-mark[data-hue="coral"] {
+  --hue: var(--desk-app-coral);
+}
+.desk-app-mark[data-hue="pink"] {
+  --hue: var(--desk-app-pink);
+}
+.desk-app-mark[data-hue="indigo"] {
+  --hue: var(--desk-app-indigo);
+}
+/* Eris's own: the plain tile, and her gold, which the shell's theme brings. */
+.desk-app-mark[data-hue="eris"] {
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+  color: var(--desk-eris, var(--desk-text));
+}
+
+/* At a mark's corner: how many, that something failed, or that it waits for the person. */
+.desk-app-badge {
+  display: grid;
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-text);
+  box-shadow: 0 0 0 2px var(--desk-background);
+  color: var(--desk-background);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.desk-app-badge.is-danger {
+  background: var(--desk-danger);
+  color: var(--desk-danger-foreground);
+}
+.desk-app-badge.is-attention {
+  background: var(--desk-status-attention);
+}

@@ -1,0 +1,103 @@
+{
+  "id": "computer-close-sidebar",
+  "lang": "ko",
+  "line": "노션에서 왼쪽 사이드바 접어 줘",
+  "answers": {
+    "endue.computer.steps": [
+      {
+        "when": [
+          { "steps": [{ "press": {} }] },
+          { "steps": [{ "n": {} }] },
+          { "steps": [{ "keys": {} }] }
+        ],
+        "result": {
+          "about": "all steps done: pressed Button “사이드바 닫기”. picture 2, Notion \"주간 계획\": 사이드바 열기, 공유",
+          "done": ["1 pressed Button “사이드바 닫기”, changed"],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Notion", "bundleId": "notion.id", "pid": 731 },
+          "elements": [
+            "Window @500,500: 주간 계획",
+            "120 Button @20,30: 사이드바 열기",
+            "122 Button @900,30: 공유",
+            "Heading @400,160: 주간 계획",
+            "TextArea filled 412 @500,480"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4731 }
+        }
+      },
+      {
+        "result": {
+          "about": "all steps done: opened Notion. picture 1, Notion \"주간 계획\": 사이드바 닫기, 새 페이지, 공유",
+          "done": ["1 opened Notion, changed"],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Notion", "bundleId": "notion.id", "pid": 731 },
+          "elements": [
+            "Window @500,500: 주간 계획",
+            "120 Button @30,60: 사이드바 닫기",
+            "121 Button @60,140: 새 페이지",
+            "122 Button @900,30: 공유",
+            "Heading @560,160: 주간 계획",
+            "TextArea filled 412 @560,480"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 1, "window": 4731 }
+        }
+      }
+    ],
+    "endue.computer.look": {
+      "about": "picture 1, Notion \"주간 계획\": 사이드바 닫기, 새 페이지, 공유",
+      "app": { "name": "Notion", "bundleId": "notion.id", "pid": 731 },
+      "elements": [
+        "Window @500,500: 주간 계획",
+        "120 Button @30,60: 사이드바 닫기",
+        "121 Button @60,140: 새 페이지",
+        "122 Button @900,30: 공유",
+        "Heading @560,160: 주간 계획",
+        "TextArea filled 412 @560,480"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 1, "window": 4731 }
+    },
+    "endue.computer.click": {
+      "summary": "press “사이드바 닫기” in Notion",
+      "app": { "name": "Notion", "bundleId": "notion.id", "pid": 731 },
+      "outcome": "changed"
+    },
+    "endue.computer.keys": {
+      "summary": "press cmd+\\ in Notion",
+      "app": { "name": "Notion", "bundleId": "notion.id", "pid": 731 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        {
+          "command": "endue.computer.steps",
+          "with": [
+            { "steps": [{ "press": {} }] },
+            { "steps": [{ "n": {} }] },
+            { "steps": [{ "keys": {} }] }
+          ]
+        },
+        "endue.computer.click",
+        "endue.computer.keys"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": { "app": "Notion", "steps": [{ "press": "사이드바 닫기" }] }
+      }
+    ],
+    "say": "노션 사이드바를 접었어요."
+  }
+}

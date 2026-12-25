@@ -1,0 +1,29 @@
+{
+  "target": "MarketListResult",
+  "description": "a group id is lowercase letters, digits and hyphens: no space, no upper-case letter",
+  "instance": {
+    "entries": [
+      {
+        "market": "https://releases.example.test/desk/releases/0.6.0/release.json",
+        "entry": {
+          "id": "endue.terminal",
+          "kind": "app",
+          "name": "Terminal",
+          "version": "1.0.0",
+          "publisher": "endue",
+          "license": "Apache-2.0",
+          "url": "https://releases.example.test/desk/apps/terminal.desk-app",
+          "sha256": "8b1c6de7b93fdc3ec926fde3a23a30d079c496298346a4fa40f185f6f5ad0526",
+          "size": 2376,
+          "permissions": []
+        },
+        "verified": true,
+        "signer": "release",
+        "groups": ["dev tools", "Dev-tools"],
+        "state": "available",
+        "added": []
+      }
+    ],
+    "problems": []
+  }
+}

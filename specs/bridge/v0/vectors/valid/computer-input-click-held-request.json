@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "Command is held through a long press on the button the caller saw there",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 120.0,
+      "y": 340.0,
+      "modifiers": ["command", "shift"],
+      "hold": 0.8,
+      "seen": {
+        "role": "AXButton",
+        "title": "보내기"
+      },
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

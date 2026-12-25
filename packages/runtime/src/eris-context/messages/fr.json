@@ -1,0 +1,7 @@
+{
+  "erisContext.cmdClosed": "Fenêtres · Fermées récemment",
+  "erisContext.cmdReopen": "Fenêtres · Rouvrir une fenêtre fermée",
+  "erisContext.cmdCapabilities": "Que puis-je faire ici ?",
+  "erisContext.noneClosed": "Aucune fenêtre n’a été fermée récemment.",
+  "erisContext.notClosed": "{id} ne fait pas partie des fenêtres fermées récemment."
+}

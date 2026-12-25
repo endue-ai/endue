@@ -1,0 +1,424 @@
+{
+ "tag": "nav",
+ "class": "desktops",
+ "aria-label": "Desktop",
+ "children": [
+  {
+   "tag": "div",
+   "class": "desktops-pill",
+   "style": {
+    "background": "rgb(29, 28, 25)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "button",
+     "class": "desktop-button is-named",
+     "aria-label": "Desktop 1 · Mail · empty (⌃1)",
+     "aria-pressed": "false",
+     "data-desktop": "1",
+     "box": [
+      933,
+      27,
+      96,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "Mail"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "desktop-button is-active is-named",
+     "aria-label": "Desktop 2 · Plan (⌃2)",
+     "aria-pressed": "true",
+     "data-desktop": "2",
+     "box": [
+      1029,
+      27,
+      96,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "Plan"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(243, 241, 236)",
+          "border": "solid rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot is-on",
+         "style": {
+          "background": "rgb(243, 241, 236)",
+          "color": "rgb(243, 241, 236)",
+          "border": "solid rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(243, 241, 236)",
+          "border": "solid rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(243, 241, 236)",
+          "border": "solid rgb(243, 241, 236)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "desktop-button",
+     "aria-label": "Desktop 3 (⌃3)",
+     "aria-pressed": "false",
+     "data-desktop": "3",
+     "box": [
+      1125,
+      27,
+      32,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "3"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot is-on",
+         "style": {
+          "background": "rgb(179, 175, 165)",
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "desktop-button",
+     "aria-label": "Desktop 4 · empty (⌃4)",
+     "aria-pressed": "false",
+     "data-desktop": "4",
+     "box": [
+      1157,
+      27,
+      32,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "4"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "desktop-button is-named",
+     "aria-label": "Desktop 5 · Research (⌃5)",
+     "aria-pressed": "false",
+     "data-desktop": "5",
+     "box": [
+      1189,
+      27,
+      96,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "Research"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot is-on",
+         "style": {
+          "background": "rgb(179, 175, 165)",
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "desktop-button is-named",
+     "aria-label": "Desktop 6 · Write · empty (⌃6)",
+     "aria-pressed": "false",
+     "data-desktop": "6",
+     "box": [
+      1285,
+      27,
+      96,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "span",
+       "class": "desktop-number",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "Write"
+      },
+      {
+       "tag": "span",
+       "class": "mini-grid",
+       "children": [
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        },
+        {
+         "tag": "span",
+         "class": "mini-dot",
+         "style": {
+          "color": "rgb(179, 175, 165)",
+          "border": "solid rgb(179, 175, 165)"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "add-button desktop-add",
+     "aria-label": "Next empty desktop",
+     "box": [
+      1381,
+      27,
+      32,
+      26
+     ],
+     "style": {
+      "background": "rgb(29, 28, 25)"
+     },
+     "children": [
+      {
+       "tag": "svg",
+       "icon": "plus"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

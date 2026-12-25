@@ -1,0 +1,416 @@
+/*
+ * @endue-ai/ui answer controls (ADR 0895): what the person sets, ticks and steps through in an
+ * answer. Each is a native control the keys and a reader know, drawn over; in forced colours the
+ * native one shows. The build joins this sheet to base.css after answer-figures.css (sheets.ts).
+ */
+
+/* A control: a number the person changes, its name and where it stands on one line, in a well.
+   Those one after another share one. */
+.desk-control {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  min-width: 0;
+  padding: var(--desk-card-padding);
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-muted);
+}
+.desk-control:has(+ .desk-control) {
+  padding-bottom: 0;
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.desk-control + .desk-control {
+  margin-top: calc(-1 * var(--desk-space-5));
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+.desk-control-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+  min-height: var(--desk-control-xs);
+}
+.desk-control-label {
+  min-width: 0;
+  color: var(--desk-text-muted);
+  overflow-wrap: anywhere;
+}
+.desk-control-value {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: 2px;
+  color: var(--desk-text);
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+/* type: label: a slider's two ends, as an axis's */
+.desk-control-ends {
+  display: flex;
+  justify-content: space-between;
+  margin-top: calc(-1 * var(--desk-space-1));
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A slider (`<input type="range">`): a round track, ink as far as the handle, which stands clear of
+   it. `--at` is the share of the way it stands, 0 to 1; `fillRange` of @endue-ai/ui keeps it, and a
+   track without it has no ink, sooner than ink that ends elsewhere. */
+.desk-range {
+  --handle: var(--desk-space-5);
+  --track: calc(var(--desk-space-1) * 1.5);
+  --edge: calc(var(--handle) / 2 + var(--at, -1) * (100% - var(--handle)));
+  appearance: none;
+  width: 100%;
+  height: var(--desk-space-6);
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.desk-range::-webkit-slider-runnable-track {
+  height: var(--track);
+  border-radius: var(--desk-radius-full);
+  background: linear-gradient(
+    to right,
+    var(--desk-text) var(--edge),
+    color-mix(in srgb, var(--desk-text) 16%, var(--desk-muted)) var(--edge)
+  );
+}
+.desk-range::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--handle);
+  height: var(--handle);
+  margin-top: calc((var(--track) - var(--handle)) / 2);
+  border: 0;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-text);
+  box-shadow: 0 0 0 3px var(--desk-muted);
+  transition: scale var(--desk-motion-fast) var(--desk-easing);
+}
+.desk-range:active::-webkit-slider-thumb {
+  scale: 1.15;
+}
+.desk-control .desk-range.desk-range:focus-visible {
+  outline: none;
+}
+.desk-range:focus-visible::-webkit-slider-thumb {
+  outline: var(--desk-focus-width) solid var(--desk-ring);
+  outline-offset: 3px;
+}
+
+/* A stepper: its number between two icon buttons, on one raised surface. */
+.desk-stepper {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding: 2px;
+  border-radius: var(--desk-card-radius);
+  background: var(--desk-popover);
+}
+.desk-stepper button {
+  width: var(--desk-control-xs);
+  height: var(--desk-control-xs);
+}
+.desk-stepper .desk-control-value {
+  justify-content: center;
+  min-width: var(--desk-space-12);
+  font-size: var(--desk-text-base);
+}
+
+/* Ticks: a list to tick off. The kit's check hears the press and the keys, unseen; its box
+   (`.desk-tick`, a check icon in it) is drawn right after it, ink once it is ticked. */
+.desk-ticks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  padding: 0;
+  list-style: none;
+}
+.desk-tick-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+  margin: 0 calc(-1 * var(--desk-space-2));
+  padding: var(--desk-space-1) var(--desk-space-2);
+  border-radius: var(--desk-radius-md);
+  cursor: pointer;
+  transition: background-color var(--desk-motion-fast) ease;
+}
+.desk-tick-row:hover {
+  background: var(--desk-hover);
+}
+.desk-tick-row .desk-check {
+  position: absolute;
+  z-index: 1;
+  width: var(--desk-space-5);
+  height: var(--desk-space-5);
+  margin: 0;
+  opacity: 0;
+}
+.desk-tick {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--desk-space-5);
+  height: var(--desk-space-5);
+  border-radius: calc(var(--desk-radius-sm) * 1.5);
+  box-shadow: inset 0 0 0 1.5px var(--desk-input);
+  color: transparent;
+  transition: background-color var(--desk-motion-fast) ease, box-shadow var(--desk-motion-fast) ease;
+}
+.desk-tick > * {
+  scale: 0.4;
+  transition: scale var(--desk-motion-base) var(--desk-easing);
+}
+.desk-tick-row .desk-check:checked + .desk-tick {
+  background: var(--desk-check-accent);
+  box-shadow: none;
+  color: var(--desk-primary-foreground);
+}
+.desk-tick-row .desk-check:checked + .desk-tick > * {
+  scale: 1;
+}
+.desk-tick-row .desk-check:focus-visible + .desk-tick {
+  outline: var(--desk-focus-width) solid var(--desk-ring);
+  outline-offset: var(--desk-focus-offset);
+}
+.desk-tick-row .desk-check:checked ~ .desk-tick-text {
+  color: var(--desk-text-muted);
+  text-decoration: line-through;
+}
+
+/* Steps (`.desk-steps`) on one line down, an `<ol>` with where the person is and the way on under it:
+   the ones done checked (`data-done`), the one the person is on (`aria-current="step"`) open with
+   its text, a press on a name goes there. */
+.desk-steps-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.desk-step {
+  position: relative;
+  padding-bottom: var(--desk-space-1);
+}
+/* The line from a step's node to the next one's. */
+.desk-step:not(:last-child)::before {
+  position: absolute;
+  top: calc(var(--desk-space-8) - 2px);
+  bottom: calc(-1 * var(--desk-space-1) + 2px);
+  left: calc(var(--desk-space-6) / 2);
+  width: 1px;
+  background: var(--desk-border);
+  content: "";
+}
+.desk-step .desk-step-name {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  width: calc(100% + 2 * var(--desk-space-2));
+  height: auto;
+  margin: 0 calc(-1 * var(--desk-space-2));
+  padding: var(--desk-space-1) var(--desk-space-2);
+  border: 0;
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  text-align: start;
+  white-space: normal;
+  cursor: pointer;
+}
+.desk-step .desk-step-name:hover:not(:disabled) {
+  background: var(--desk-row-active-bg);
+}
+.desk-step-node {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--desk-space-6);
+  height: var(--desk-space-6);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  transition: background-color var(--desk-motion-fast) ease, color var(--desk-motion-fast) ease;
+}
+.desk-step[aria-current="step"] .desk-step-node {
+  background: var(--desk-text);
+  color: var(--desk-popover);
+}
+.desk-step-title {
+  min-width: 0;
+  color: var(--desk-text-muted);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  transition: color var(--desk-motion-fast) ease;
+}
+.desk-step-name:hover .desk-step-title {
+  color: var(--desk-text);
+}
+.desk-step[aria-current="step"] .desk-step-title {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+/* Its text opens in place; `inert` keeps a closed one from a reader and from Tab. */
+.desk-step-text {
+  display: grid;
+  grid-template-rows: 0fr;
+  padding-left: calc(var(--desk-space-6) + var(--desk-space-3));
+  opacity: 0;
+  transition: grid-template-rows var(--desk-motion-base) var(--desk-easing),
+    opacity var(--desk-motion-base) ease;
+}
+.desk-step[aria-current="step"] .desk-step-text {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+.desk-step-text p {
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.desk-steps-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+  margin-top: var(--desk-space-2);
+}
+.desk-steps-count {
+  margin-inline-end: auto;
+  padding-left: calc(var(--desk-space-6) + var(--desk-space-3));
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+.desk-steps-nav :is(.btn, .desk-btn) {
+  height: var(--desk-control-xs);
+  min-height: 0;
+  padding: 0 var(--desk-space-3);
+  font-weight: var(--desk-button-weight);
+  line-height: 1;
+}
+
+/* Replies: short lines to send with a press, or to pick one of (`aria-pressed`): chips on the well's
+   surface. */
+.desk-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+.desk-replies .desk-chip.desk-chip {
+  height: var(--desk-control-sm);
+  padding: 0 var(--desk-space-4);
+  background: var(--desk-muted);
+  box-shadow: none;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-weight: 400;
+  line-height: 1;
+}
+.desk-replies .desk-chip.desk-chip:has(> :last-child:not(:first-child)) {
+  padding-inline-end: var(--desk-space-3);
+}
+.desk-replies .desk-chip.desk-chip:hover:not(:disabled) {
+  background: var(--desk-hover);
+}
+.desk-replies .desk-chip.desk-chip[aria-pressed="true"] {
+  background: var(--desk-hover);
+  box-shadow: inset 0 0 0 1.5px var(--desk-text);
+  font-weight: 600;
+}
+/* One that is sent has an arrow after its words. */
+.desk-replies .desk-chip > :is(svg, desk-icon) {
+  rotate: 45deg;
+  color: var(--desk-text-muted);
+}
+[data-contrast="high"] .desk-replies .desk-chip.desk-chip:not([aria-pressed="true"]) {
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+}
+
+/* Tabs that each hold a few parts: words in a row, the chosen one on the hover surface, whatever
+   the design system makes of a page's tabs. */
+.desk-answer-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-4);
+}
+.desk-answer-tabs [role="tablist"] {
+  display: flex;
+  align-self: flex-start;
+  gap: 2px;
+  max-width: 100%;
+  padding: 0;
+  overflow-x: auto;
+  border-radius: 0;
+  background: transparent;
+}
+.desk-answer-tabs [role="tab"][role="tab"] {
+  flex: none;
+  height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-3);
+  border: 1px solid transparent;
+  border-radius: var(--desk-radius-full);
+  background: transparent;
+  box-shadow: none;
+  color: var(--desk-text-muted);
+  font-weight: 500;
+  cursor: pointer;
+}
+.desk-answer-tabs [role="tab"][role="tab"]:hover:not(:disabled) {
+  background: transparent;
+  color: var(--desk-text);
+}
+.desk-answer-tabs [role="tab"][aria-selected="true"][aria-selected="true"]:not(:disabled) {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+  font-weight: 600;
+}
+.desk-answer-tabs [role="tabpanel"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-5);
+}
+.desk-answer-tabs [role="tabpanel"] > * {
+  margin: 0;
+}
+
+/* Forced colours drop every surface: the native slider and check show in the person's colours, and a
+   chip and what is chosen have an edge. As in forced-colors.css the edge is a border, the outline
+   being the focus ring, and the padding gives up what it takes. */
+@media (forced-colors: active) {
+  .desk-range,
+  .desk-range::-webkit-slider-thumb {
+    appearance: auto;
+  }
+  .desk-tick-row .desk-check {
+    position: static;
+    flex: none;
+    opacity: 1;
+  }
+  .desk-tick {
+    display: none;
+  }
+  .desk-step[aria-current="step"] .desk-step-node {
+    outline: 2px solid Highlight;
+  }
+  .desk-replies .desk-chip.desk-chip {
+    padding: 0 calc(var(--desk-space-4) - 1px);
+    border: 1px solid ButtonBorder;
+  }
+  .desk-replies .desk-chip.desk-chip[aria-pressed="true"] {
+    padding: 0 calc(var(--desk-space-4) - 2px);
+    border: 2px solid Highlight;
+  }
+  .desk-answer-tabs [role="tab"][aria-selected="true"][aria-selected="true"] {
+    padding: 0 calc(var(--desk-space-3) - 1px);
+    border: 2px solid Highlight;
+  }
+}

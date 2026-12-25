@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./hud.css" />
+    <link rel="stylesheet" href="./hud-turn.css" />
+    <link rel="stylesheet" href="./hud-rest.css" />
+  </head>
+  <body>
+    <main id="hud" role="status" aria-live="polite" hidden>
+      <div id="hud-wing">
+        <button id="hud-open" class="desk-btn" type="button">
+          <span id="hud-orb" aria-hidden="true"></span>
+          <b id="hud-name" hidden></b>
+          <span id="hud-state" hidden></span>
+          <span id="hud-now" hidden></span>
+          <span id="hud-live" hidden
+            ><b id="hud-live-what"></b><span id="hud-live-since" aria-hidden="true"></span
+          ></span>
+        </button>
+        <div id="hud-side">
+          <span id="hud-busy" aria-hidden="true" hidden><i></i><i></i><i></i></span>
+          <span id="hud-ear" role="img" hidden><desk-icon name="mic" size="12"></desk-icon></span>
+          <span id="hud-agents" hidden></span>
+          <span id="hud-dots" aria-hidden="true"></span>
+          <span id="hud-answers" hidden></span>
+          <button id="hud-close" class="desk-btn" type="button" hidden>
+            <desk-icon name="close" size="12"></desk-icon>
+          </button>
+        </div>
+      </div>
+      <div id="hud-body" hidden>
+        <p id="hud-standing" hidden>
+          <span id="hud-standing-line"></span>
+          <span id="hud-detail" hidden></span>
+        </p>
+        <ol id="hud-work" hidden></ol>
+        <div id="hud-said" hidden>
+          <span id="hud-wave" aria-hidden="true" hidden
+            ><i></i><i></i><i></i><i></i><i></i><i></i><i></i
+          ></span>
+          <div class="words">
+            <p id="hud-heard" hidden></p>
+            <p id="hud-line" hidden></p>
+          </div>
+        </div>
+        <div id="hud-progress" hidden>
+          <span id="hud-progress-text"></span>
+          <progress id="hud-progress-bar" class="desk-progress" max="100" hidden></progress>
+        </div>
+        <div id="hud-behind" hidden>
+          <span id="hud-behind-text"></span>
+          <img id="hud-behind-picture" alt="" hidden />
+        </div>
+        <ol id="hud-subtitles" hidden></ol>
+        <ul id="hud-facts" hidden></ul>
+        <div id="hud-countdown" hidden>
+          <span class="label"></span>
+          <span class="bar" aria-hidden="true"><i></i></span>
+        </div>
+        <ol id="hud-choices" hidden></ol>
+        <div id="hud-reply" role="group" hidden>
+          <button id="hud-yes" class="desk-btn desk-btn-primary" type="button"></button>
+          <button id="hud-no" class="desk-btn" type="button"></button>
+        </div>
+        <ul id="hud-timers" hidden></ul>
+        <div id="hud-marks" hidden>
+          <span class="label"></span>
+          <button id="hud-unmark" class="desk-btn" type="button"></button>
+        </div>
+        <div id="hud-foot" hidden>
+          <p id="hud-ear-line" hidden></p>
+          <div id="hud-talk" hidden>
+            <input
+              id="hud-field"
+              class="desk-field"
+              type="text"
+              maxlength="4000"
+              autocomplete="off"
+              hidden
+            />
+            <button id="hud-write" class="desk-btn desk-btn-quiet is-xs" type="button">
+              <span id="hud-write-word"></span><kbd id="hud-keys" hidden></kbd>
+            </button>
+            <button id="hud-listen" class="desk-icon-btn" type="button">
+              <desk-icon name="mic" size="16"></desk-icon>
+            </button>
+          </div>
+        </div>
+      </div>
+    </main>
+    <script type="module">
+      import "/_desk/ui.js";
+      import { mountHud, nativeSend, wordsOf } from "./hud.js";
+      window.deskHud = mountHud(document, nativeSend(window), await wordsOf(window.location));
+    </script>
+  </body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "how the chat stands",
+  "instance": {
+    "id": 31,
+    "method": "messenger.status",
+    "params": {}
+  }
+}

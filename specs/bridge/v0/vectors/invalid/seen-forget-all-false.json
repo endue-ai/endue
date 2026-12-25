@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "all is only ever true",
+  "instance": { "id": 8, "method": "seen.forget", "params": { "all": false } }
+}

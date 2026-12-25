@@ -1,0 +1,23 @@
+{
+  "target": "BridgeRequest",
+  "description": "seven seconds of a part of the screen",
+  "instance": {
+    "id": 4,
+    "method": "system.act",
+    "params": {
+      "act": "record",
+      "seconds": 7,
+      "to": "~/Movies/a.mov",
+      "region": {
+        "x": 10.0,
+        "y": 20.0,
+        "width": 640.0,
+        "height": 360.0
+      },
+      "scope": {
+        "permission": "system:control",
+        "groups": ["display"]
+      }
+    }
+  }
+}

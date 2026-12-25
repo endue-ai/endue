@@ -1,0 +1,324 @@
+/* Layout and controls ported from docs/reference/eris-opening-prototype.html. The centre stays empty:
+   Eris speaks below the orb, controls arrive one at a time below that. */
+
+html,
+body {
+  margin: 0;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font-family: var(--desk-font-sans);
+}
+
+/* The stage fits the window (fit.js): it sets the padding above and below for what stands along the
+   bottom edge, and scales the orb. */
+#root {
+  position: relative;
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 16px 16px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#skip {
+  position: absolute;
+  z-index: 3;
+  top: 20px;
+  right: 24px;
+}
+
+#enable-narration {
+  position: absolute;
+  z-index: 3;
+  top: var(--desk-space-5);
+  left: var(--desk-space-6);
+}
+
+/* The stage only shows: presses go through it to the talk line and the choices behind it, and the
+   form under her takes its own (#formslot). */
+#stage {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 960px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+/* Scene 1: starlight, the count, the floor, the beam and the points of light. */
+#space {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  perspective: 640px;
+  perspective-origin: 50% 40%;
+}
+
+.star {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  width: 120px;
+  height: 2px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--eris-frost) 90%, transparent));
+}
+
+/* The desk's floor: a field of fine points that fades towards the horizon, lit under her. */
+.floor {
+  position: absolute;
+  left: -100%;
+  right: -100%;
+  top: 74%;
+  height: 160%;
+  transform-origin: 50% 0;
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--eris-frost) 55%, transparent) 1px, transparent 1.6px),
+    radial-gradient(ellipse 40% 30% at 50% 0%, color-mix(in srgb, var(--eris-gold) 14%, transparent), transparent 70%);
+  background-size: 40px 40px, 100% 100%;
+  /* A mask: only the alpha of its colours counts. Its near edge fades in, so no line marks the
+     horizon. */
+  mask-image:
+    linear-gradient(transparent, black 18%),
+    radial-gradient(ellipse 34% 44% at 50% 0%, black 8%, transparent 72%);
+  mask-composite: intersect;
+}
+
+/* Once the desk stands the floor sinks back to a trace (desk.js). */
+.floor.faded {
+  opacity: 0.18;
+}
+
+/* 3, 2, 1 where her core will be: a part of the sphere's drawing, a fifth of its width, not UI text. */
+.sphere .count {
+  position: absolute;
+  inset: 0;
+  container-type: size;
+  font-weight: 400;
+}
+
+.sphere .count .wrap {
+  font-size: 20cqw;
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sphere .beam {
+  position: absolute;
+  left: 178px;
+  top: -812px;
+  width: 4px;
+  height: 1000px;
+  transform-origin: 50% 0;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--eris-white) 90%, transparent));
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--eris-gold) 35%, transparent);
+}
+
+/* Points of light: they gather onto her outer shell as she arrives (arrival.js) and leave her for the
+   panels she builds (work.js). */
+.shard {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: var(--desk-radius-full);
+  background: var(--eris-white);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--eris-frost) 50%, transparent);
+  pointer-events: none;
+}
+
+.shard.gold {
+  background: var(--eris-gold-light);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--eris-gold) 55%, transparent);
+}
+
+.shard.loose {
+  z-index: 3;
+  background: var(--eris-gold-light);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--eris-gold) 55%, transparent);
+}
+
+.user-rise {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 168px;
+  text-align: center;
+  font-size: var(--desk-text-3xl);
+  font-weight: 400;
+  color: var(--desk-text);
+  pointer-events: none;
+}
+
+/* Its height is kept for a form, so a form that comes does not move Eris; the box lets presses through
+   to what lies beside the form. Eris's pose scales the stage, and the director scales this back. */
+#formslot {
+  min-height: 96px;
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  transform-origin: 50% 0;
+  pointer-events: none;
+}
+
+#formslot > * {
+  pointer-events: auto;
+}
+
+/* A short window: two lines of a smaller caption, no room kept for a form (the orb gives way). */
+@media (max-height: 700px) {
+  #cap {
+    height: 80px;
+    margin-top: 8px;
+    font-size: var(--desk-text-3xl);
+  }
+
+  #formslot {
+    min-height: 0;
+  }
+}
+
+/* Wrapped captions share a grid cell while one fades out. The taller line reserves its full height
+   above the next control. */
+@media (max-width: 640px) {
+  #cap {
+    display: grid;
+    align-items: start;
+    height: auto;
+    min-height: 2.4em;
+    font-size: var(--desk-text-2xl);
+  }
+
+  #cap > .wrap {
+    position: relative;
+    grid-area: 1 / 1;
+  }
+}
+
+/* What stands in the form's place is said in the kit's hint (a line under a control). */
+#formslot .desk-hint {
+  text-align: center;
+}
+
+/* Scene 5's entry and waiting card (account.js): the endue.ai web's entry, under Eris. */
+.entry {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 384px;
+  text-align: center;
+}
+
+/* endue ID: its "ID" is endue.ai's hand-written mark (@endue-ai/ui productName, ADR 0778), here and
+   in the buttons and words that name it. */
+.endue-id {
+  white-space: nowrap;
+}
+
+#formslot .entry-brand {
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  color: var(--desk-text);
+}
+
+/* A short window keeps the entry's choices whole: the mark stays in the Sign in button. */
+@media (max-height: 640px) {
+  #formslot .entry-brand {
+    display: none;
+  }
+}
+
+.entry p {
+  margin: 0;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+#formslot .entry-eyebrow {
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+  color: var(--desk-text-muted);
+}
+
+.entry-title {
+  margin: 0;
+  font-size: var(--desk-text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--desk-text);
+}
+
+.entry-accent {
+  display: block;
+  color: var(--desk-primary);
+}
+
+#formslot .entry-sub {
+  font-size: var(--desk-text-sm);
+}
+
+.entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#formslot .entry-code {
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-2xl);
+  letter-spacing: 0.12em;
+  color: var(--desk-text);
+  user-select: all;
+}
+
+#formslot .entry-notice {
+  color: var(--desk-text);
+}
+
+#formslot p.help {
+  color: var(--desk-text);
+}
+
+/* Where the first run is: the kit's stages along the top, from the first question on. The page
+   only places them; a stage ahead shows its number, drawn from the mark's own count. */
+#progress {
+  position: absolute;
+  z-index: 3;
+  top: var(--desk-space-4);
+  left: 50%;
+  translate: -50% 0;
+  width: min(480px, calc(100vw - 2 * var(--desk-space-6) - 240px));
+}
+
+#progress .desk-stage-mark:empty::before {
+  content: attr(data-n);
+}
+
+@media (max-width: 720px) {
+  #progress .label {
+    display: none;
+  }
+}
+
+/* Narrower than any desk's window the kit stands its stages one under another, which would cover
+   her: there the rail is left out. */
+@media (max-width: 480px) {
+  #progress {
+    display: none;
+  }
+}

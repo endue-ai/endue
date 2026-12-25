@@ -1,0 +1,16 @@
+{
+  "numStartups": 12,
+  "installMethod": "native",
+  "oauthAccount": {
+    "accountUuid": "7d0f3c1e-5a2b-4c8d-9e1f-2a3b4c5d6e7f",
+    "emailAddress": "person@example.com",
+    "organizationUuid": "1c2d3e4f-5a6b-4c7d-8e9f-0a1b2c3d4e5f",
+    "organizationName": "Example Studio",
+    "displayName": "Person"
+  },
+  "projects": {
+    "/work/app": {
+      "allowedTools": []
+    }
+  }
+}

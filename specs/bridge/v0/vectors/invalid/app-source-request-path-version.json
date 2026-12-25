@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.source takes a SemVer version, never a path",
+  "instance": {
+    "id": 74,
+    "method": "app.source",
+    "params": {
+      "app": "local.todo-list",
+      "version": "../local.other",
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

@@ -1,0 +1,10 @@
+/* The page's own layout: how wide an answer reads well, and the room around it. How its parts look
+   is the kit's. */
+body {
+  padding: var(--desk-space-5);
+}
+
+.desk-answer {
+  max-width: 560px;
+  margin: 0 auto;
+}

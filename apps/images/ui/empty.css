@@ -1,0 +1,14 @@
+/* The window with no file open. It shows after a beat: a file on its way does not flash it. */
+#empty {
+  flex: 1;
+  justify-content: safe center;
+  overflow: auto;
+  animation: desk-skeleton-in var(--desk-motion-fast) ease calc(var(--desk-motion-fast) * 2) both;
+}
+body:has(> desk-progress:not([hidden])) #empty {
+  display: none;
+}
+/* The toolbar's ring lies inside its buttons, where a primary button hides it. */
+#open-file:focus-visible {
+  outline-offset: var(--desk-focus-offset);
+}

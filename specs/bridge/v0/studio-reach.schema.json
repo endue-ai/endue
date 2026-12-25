@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-reach.schema.json",
+  "title": "endue bridge v0: how requests reach an endue AI agent, changed in its window's Studio",
+  "description": "What the window's Studio inspector changes of how requests reach an agent, as endue.ai's Channel and API panels change it (ADR 0747): a channel pairing turned on or off (studio.channels.update) or removed (studio.channels.remove), and a key of the agent's own made (studio.keys.create, its secret in that answer alone, the shell's alone) or revoked (studio.keys.revoke). Live and MCP go with studio.agents.update.",
+  "$defs": {
+    "StudioChannelsUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.channels.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChannelsUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChannelsUpdateParams": {
+      "description": "Parameters of studio.channels.update: turn a channel pairing on or off.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "pairingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "pairingId", "active", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChannelsUpdateResult": {
+      "description": "Result of studio.channels.update: the channel as it now stands.",
+      "type": "object",
+      "properties": {
+        "channel": {
+          "$ref": "studio.schema.json#/$defs/StudioChannel"
+        }
+      },
+      "required": ["channel"],
+      "additionalProperties": false
+    },
+    "StudioChannelsRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.channels.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChannelParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChannelParams": {
+      "description": "Parameters of studio.channels.remove: the pairing to remove; the agent no longer answers there.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "pairingId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "pairingId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChannelsRemoveResult": {
+      "description": "Result of studio.channels.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["removed"],
+      "additionalProperties": false
+    },
+    "StudioKeysCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.keys.create"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKeysCreateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioKeysCreateParams": {
+      "description": "Parameters of studio.keys.create: a key that may read and run this agent alone, by a name for people, for 30, 90 or 365 days or for good.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "pattern": "\\S"
+        },
+        "expiresInDays": {
+          "type": "integer",
+          "enum": [30, 90, 365]
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "name", "scope"],
+      "additionalProperties": false
+    },
+    "StudioKeysCreateResult": {
+      "description": "Result of studio.keys.create: the key, its secret (in this answer alone; show it once) and where the agent is called.",
+      "type": "object",
+      "properties": {
+        "key": {
+          "$ref": "studio.schema.json#/$defs/StudioApiKey"
+        },
+        "secret": {
+          "type": "string",
+          "pattern": "^sk_[A-Za-z0-9_]+$"
+        },
+        "endpoint": {
+          "type": "string",
+          "format": "uri"
+        }
+      },
+      "required": ["key", "secret", "endpoint"],
+      "additionalProperties": false
+    },
+    "StudioKeysRevokeRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.keys.revoke"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioKeysRevokeParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioKeysRevokeParams": {
+      "description": "Parameters of studio.keys.revoke: one of the agent's keys; calls with it stop within a minute.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "keyId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "keyId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioKeysRevokeResult": {
+      "description": "Result of studio.keys.revoke.",
+      "type": "object",
+      "properties": {
+        "revoked": {
+          "type": "boolean"
+        }
+      },
+      "required": ["revoked"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,450 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/account.schema.json",
+  "title": "endue bridge v0: account",
+  "description": "The person's endue ID on this desk (ADR 0089, ADR 0111). Signing in follows the OAuth 2.0 device authorization grant (RFC 8628) with PKCE (RFC 7636, S256) through the endue AI platform's auth endpoints: the desk asks for a code, opens the endue ID page at auth.endue.ai where the person signs in or creates an account and confirms the code, and waits for the session in the background. The core keeps the session, renews it and sends the access token to the brain as its bearer token; no token crosses the bridge. Every call needs account:manage. account.status, account.signIn and account.signOut answer the same AccountStatus, and changes arrive as account.changed. account.settings.get and account.settings.update read and change the signed-in account's own settings on endue, the ones endue.ai's Account and General settings show (ADR 0130): the name and the picture's address, the display language and the time zone, and which notifications reach the person in endue's inbox. Signed out they are signed_out; endue out of reach is offline.",
+  "$defs": {
+    "AccountState": {
+      "description": "signed-out: no endue ID on this desk. signing-in: a code waits for the person in the browser. signed-in: the desk holds a session and the brain gets its token.",
+      "type": "string",
+      "enum": ["signed-out", "signing-in", "signed-in"]
+    },
+    "AccountScreen": {
+      "description": "Which endue ID page the person starts on: sign-in, or sign-up to create an account. Either way they end signed in.",
+      "type": "string",
+      "enum": ["sign-in", "sign-up"]
+    },
+    "AccountProblem": {
+      "description": "Which kind of problem the last step ran into, for the runtime to word: offline (endue could not be reached), denied (turned down in the browser), expired (the code ran out), slow-down (too many attempts; endue asked the desk to wait), unavailable (endue answered with a server error), suspended (the account is suspended), pending-approval (the account waits for endue to approve its sign-up, as sign-ups from some email domains do), region-unavailable (endue is not offered where the person signs in from), rejected (endue refused to renew the session, which the desk keeps), session-expired (the session ended, so the desk signed out), failed (anything else).",
+      "type": "string",
+      "enum": [
+        "offline",
+        "denied",
+        "expired",
+        "slow-down",
+        "unavailable",
+        "suspended",
+        "pending-approval",
+        "region-unavailable",
+        "rejected",
+        "session-expired",
+        "failed"
+      ]
+    },
+    "AccountSignIn": {
+      "description": "Where and with which code the person finishes signing in, while the state is signing-in.",
+      "type": "object",
+      "properties": {
+        "userCode": {
+          "description": "The code the person confirms on the page, for example WDJB-MJHT.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "verificationUri": {
+          "description": "The page where the person enters the code: endue ID's device page.",
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "verificationUriComplete": {
+          "description": "The same page with the code already in it, and the sign-up hint when screen is sign-up: the page the desk opened, and opens again when asked.",
+          "type": "string",
+          "format": "uri",
+          "minLength": 1
+        },
+        "screen": { "$ref": "#/$defs/AccountScreen" },
+        "expiresAt": {
+          "description": "When the code stops working.",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userCode", "verificationUri", "verificationUriComplete", "expiresAt"],
+      "additionalProperties": false
+    },
+    "AccountProfile": {
+      "description": "Who is signed in, from the platform's GET /api/v1/users/me: what the account bar shows. A field the account does not have is left out.",
+      "type": "object",
+      "properties": {
+        "displayName": {
+          "description": "The name the person goes by on endue.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "email": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "avatarUrl": {
+          "description": "The person's picture as a data: URL the core fetched, so the webview needs no remote image source.",
+          "type": "string",
+          "format": "uri",
+          "minLength": 1,
+          "maxLength": 100000
+        }
+      },
+      "additionalProperties": false
+    },
+    "AccountStatus": {
+      "description": "The account as it is now. signIn is there while signing-in, profile while signed-in; problem says, for people, why the last step did not go through, and reason which kind of problem it was.",
+      "type": "object",
+      "properties": {
+        "state": { "$ref": "#/$defs/AccountState" },
+        "signIn": { "$ref": "#/$defs/AccountSignIn" },
+        "profile": { "$ref": "#/$defs/AccountProfile" },
+        "problem": { "type": "string", "minLength": 1, "maxLength": 500 },
+        "reason": { "$ref": "#/$defs/AccountProblem" }
+      },
+      "required": ["state"],
+      "additionalProperties": false
+    },
+    "AccountParams": {
+      "description": "Parameters of account.status, account.signOut and account.settings.get: the scope alone.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AccountSignInParams": {
+      "description": "Parameters of account.signIn: the scope, and the page to start on (sign-in when absent).",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
+        },
+        "screen": { "$ref": "#/$defs/AccountScreen" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AccountStatusRequest": {
+      "description": "The account as it is now.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.status" },
+        "params": { "$ref": "#/$defs/AccountParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountSignInRequest": {
+      "description": "Start signing in: the answer is signing-in with the code and the page the desk opened. A sign-in already under way answers as it is and opens its page again, with the screen asked for; one on a desk that is signed in starts over and keeps the old session until the new one is there.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.signIn" },
+        "params": { "$ref": "#/$defs/AccountSignInParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountSignOutRequest": {
+      "description": "End the session: the desk asks endue to revoke it, then forgets it on this desk and stops any sign-in under way. The brain gets no token after it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.signOut" },
+        "params": { "$ref": "#/$defs/AccountParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountStatusResult": {
+      "description": "Result of account.status.",
+      "$ref": "#/$defs/AccountStatus"
+    },
+    "AccountSignInResult": {
+      "description": "Result of account.signIn: signing-in with the code, or why it could not start (problem and reason).",
+      "$ref": "#/$defs/AccountStatus"
+    },
+    "AccountSignOutResult": {
+      "description": "Result of account.signOut: signed-out.",
+      "$ref": "#/$defs/AccountStatus"
+    },
+    "AccountUserStatus": {
+      "description": "The account's standing on endue: active, inactive, or suspended.",
+      "type": "string",
+      "enum": ["active", "inactive", "suspended"]
+    },
+    "AccountUser": {
+      "description": "Who the person is on endue, from GET /api/v1/users/me, as endue.ai's Account settings show it. displayName and avatarUrl are absent while never set. avatarUrl is the picture's address as endue keeps it, text to edit: the desk shows account.status's picture and never loads this address.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The user id people quote to endue's support.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "email": { "type": "string", "minLength": 1, "maxLength": 320 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "avatarUrl": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "status": { "$ref": "#/$defs/AccountUserStatus" },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "email", "status", "joinedAt"],
+      "additionalProperties": false
+    },
+    "AccountLanguage": {
+      "description": "A display language as an IETF BCP 47 tag: en-US, ja-JP, de-DE, fr-FR, ko-KR.",
+      "type": "string",
+      "pattern": "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$",
+      "maxLength": 35
+    },
+    "AccountTimeZone": {
+      "description": "An IANA time zone name: Asia/Seoul, America/New_York, UTC.",
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$",
+      "maxLength": 64
+    },
+    "AccountNotificationKind": {
+      "description": "The kinds of endue notification endue.ai's settings let the person turn off: conversation-reply (an agent finished answering while they were away), routine-completed, routine-failed and routine-skipped (a scheduled run finished, failed, or was skipped at a usage limit), agent-notice (an agent decided they need to know something during a scheduled run).",
+      "type": "string",
+      "enum": [
+        "conversation-reply",
+        "routine-completed",
+        "routine-failed",
+        "routine-skipped",
+        "agent-notice"
+      ]
+    },
+    "AccountNotification": {
+      "description": "Whether one kind of notification reaches the person in endue's inbox (in-app).",
+      "type": "object",
+      "properties": {
+        "kind": { "$ref": "#/$defs/AccountNotificationKind" },
+        "inApp": { "type": "boolean" }
+      },
+      "required": ["kind", "inApp"],
+      "additionalProperties": false
+    },
+    "AccountSettingsPart": {
+      "description": "A part of the account's settings endue keeps apart from the account itself: preferences (the language and the time zone) and notifications.",
+      "type": "string",
+      "enum": ["preferences", "notifications"]
+    },
+    "AccountSettingsProblem": {
+      "description": "A part endue did not answer for: the bridge error code it would have been, and a sentence for people.",
+      "type": "object",
+      "properties": {
+        "part": { "$ref": "#/$defs/AccountSettingsPart" },
+        "code": { "$ref": "bridge.schema.json#/$defs/ErrorCode" },
+        "message": { "type": "string", "maxLength": 2000 }
+      },
+      "required": ["part", "code", "message"],
+      "additionalProperties": false
+    },
+    "AccountSettings": {
+      "description": "The signed-in account's settings on endue, read at once. The account itself must answer; a part that does not is left out (language and timeZone) or empty (notifications) and named in problems. language is absent while the person never chose one, and so is a stored value that is not a BCP 47 tag; notifications lists the five kinds in endue.ai's order.",
+      "type": "object",
+      "properties": {
+        "user": { "$ref": "#/$defs/AccountUser" },
+        "language": { "$ref": "#/$defs/AccountLanguage" },
+        "timeZone": { "$ref": "#/$defs/AccountTimeZone" },
+        "notifications": {
+          "type": "array",
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/AccountNotification" }
+        },
+        "problems": {
+          "type": "array",
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/AccountSettingsProblem" }
+        }
+      },
+      "required": ["user", "notifications", "problems"],
+      "additionalProperties": false
+    },
+    "AccountSettingsUpdateParams": {
+      "description": "Parameters of account.settings.update: the scope and what to change, at least one of them. displayName is trimmed; an empty avatarUrl clears the picture.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "\\S"
+        },
+        "avatarUrl": {
+          "description": "An http or https address, or empty to clear the picture.",
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^(https?://\\S+)?$"
+        },
+        "language": { "$ref": "#/$defs/AccountLanguage" },
+        "timeZone": { "$ref": "#/$defs/AccountTimeZone" },
+        "notifications": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "items": { "$ref": "#/$defs/AccountNotification" }
+        }
+      },
+      "required": ["scope"],
+      "minProperties": 2,
+      "additionalProperties": false
+    },
+    "AccountSettingsGetRequest": {
+      "description": "The signed-in account's settings: the account, its language and time zone, and its notifications, read side by side.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.settings.get" },
+        "params": { "$ref": "#/$defs/AccountParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountSettingsUpdateRequest": {
+      "description": "Change some settings on endue, so endue.ai and the desk show the same: the name and the picture's address, then the language and the time zone, then the notifications, each only when given. A change endue refuses stops there with its error; what was saved before it stays saved. A changed name or picture reaches account.status's profile and goes out as account.changed.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.settings.update" },
+        "params": { "$ref": "#/$defs/AccountSettingsUpdateParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountSettingsGetResult": {
+      "description": "Result of account.settings.get.",
+      "$ref": "#/$defs/AccountSettings"
+    },
+    "AccountSettingsUpdateResult": {
+      "description": "Result of account.settings.update: the settings now.",
+      "$ref": "#/$defs/AccountSettings"
+    },
+    "AccountConnectorPower": {
+      "description": "What the desk's own key may do with the account's connectors: read (always), publish (send, and change what is there: mark a message read, move it) and delete. publish and delete are asked for the first time the person does such a thing.",
+      "type": "string",
+      "enum": ["read", "publish", "delete"]
+    },
+    "AccountConnectorState": {
+      "description": "active: the connector works. expired: it must be reconnected on endue.ai; the desk cannot reconnect it.",
+      "type": "string",
+      "enum": ["active", "expired"]
+    },
+    "AccountConnectorGrant": {
+      "description": "What account.connectors.enable may add to the desk's key: publish (send and change) or delete.",
+      "type": "string",
+      "enum": ["publish", "delete"]
+    },
+    "AccountConnector": {
+      "description": "One of the account's connectors as the desk's key sees it. expired ones must be reconnected on endue.ai: reconnectUrl is that page.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "type": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "maxLength": 200 },
+        "state": { "$ref": "#/$defs/AccountConnectorState" },
+        "tools": { "type": "integer", "minimum": 0 },
+        "reconnectUrl": { "type": "string", "pattern": "^https://\\S+$", "maxLength": 2048 }
+      },
+      "required": ["id", "type", "state", "tools"],
+      "additionalProperties": false
+    },
+    "AccountConnectors": {
+      "description": "Whether the desk uses the endue account's connectors, with what it may do, when its key was made (ms since the epoch), the connectors it can see and, for people, why the last step did not go through. No key is ever in it.",
+      "type": "object",
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "may": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 3,
+          "items": { "$ref": "#/$defs/AccountConnectorPower" }
+        },
+        "keyName": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "createdAt": { "type": "integer", "minimum": 0 },
+        "connectors": {
+          "type": "array",
+          "maxItems": 500,
+          "items": { "$ref": "#/$defs/AccountConnector" }
+        },
+        "problem": { "type": "string", "minLength": 1, "maxLength": 500 }
+      },
+      "required": ["enabled", "may", "connectors"],
+      "additionalProperties": false
+    },
+    "AccountConnectorsEnableParams": {
+      "description": "Parameters of account.connectors.enable: the scope and, optionally, what else the key may do. The desk makes a key for itself with the session when there is none, and replaces it with a wider one when allow asks for more.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/AccountManagePermission"
+        },
+        "allow": {
+          "type": "array",
+          "uniqueItems": true,
+          "maxItems": 2,
+          "items": { "$ref": "#/$defs/AccountConnectorGrant" }
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AccountConnectorsStatusRequest": {
+      "description": "Whether the desk uses the endue account's connectors, and the connectors it can see. Nothing is sent without the desk's own key.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.connectors.status" },
+        "params": { "$ref": "#/$defs/AccountParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountConnectorsEnableRequest": {
+      "description": "Turn on \"Use my endue connectors on this desk\", or let its key publish or delete too. The key is kept in the OS keychain only.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.connectors.enable" },
+        "params": { "$ref": "#/$defs/AccountConnectorsEnableParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountConnectorsDisableRequest": {
+      "description": "Turn it off: the desk revokes its key at endue AI and deletes it from the keychain. A revoke that cannot reach endue AI is said in problem and tried again at the next start.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "account.connectors.disable" },
+        "params": { "$ref": "#/$defs/AccountParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AccountConnectorsStatusResult": {
+      "description": "Result of account.connectors.status.",
+      "$ref": "#/$defs/AccountConnectors"
+    },
+    "AccountConnectorsEnableResult": {
+      "description": "Result of account.connectors.enable.",
+      "$ref": "#/$defs/AccountConnectors"
+    },
+    "AccountConnectorsDisableResult": {
+      "description": "Result of account.connectors.disable.",
+      "$ref": "#/$defs/AccountConnectors"
+    },
+    "AccountChangedEvent": {
+      "description": "The account changed: a sign-in began, finished or failed, the session was renewed with a problem or ended, the profile arrived or changed, or the desk signed out. Sent to holders of account:manage.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "account.changed" },
+        "data": { "$ref": "#/$defs/AccountStatus" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    }
+  }
+}

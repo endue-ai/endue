@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "a button with only an icon, which the agent says sends",
+  "instance": {
+    "id": 4,
+    "method": "computer.ax.perform",
+    "params": {
+      "element": {
+        "pid": 412,
+        "path": [0, 3],
+        "role": "AXButton"
+      },
+      "action": "press",
+      "costs": "send",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

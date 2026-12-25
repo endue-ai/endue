@@ -1,0 +1,27 @@
+# How people ask for the weather in English (weather.rs, ADR 1002); ko.txt says how the lines are read.
+# Not here, for it asks for more: "umbrella", "cold", "tonight", "yesterday", "next week", "every day".
+weather | weather, weather (forecast|report|update|conditions|outlook), forecast, temperature, temperatures, temp
+weather | how (hot|cold|warm|cool) (is it|it is|will it be) (outside|out there|out)
+degrees | how (hot|cold|warm|cool) (is it|it is|is it going to be|is it gonna be|will it be|it will be), how many degrees (is it|)
+today | today, now, right now, currently, current, at the moment, the rest of the day
+tomorrow | tomorrow
+after-tomorrow | (the|) day after tomorrow, in two days
+week | (this|the|the coming|the rest of the|the rest of this) week, (the|) week ahead, weekly, (the|) next (7|seven) days, (7|seven) day
+weekend | (this|the|this coming|the coming|) (weekend|saturday and sunday)
+monday | (this|this coming|the coming|) monday
+tuesday | (this|this coming|the coming|) tuesday
+wednesday | (this|this coming|the coming|) wednesday
+thursday | (this|this coming|the coming|) thursday
+friday | (this|this coming|the coming|) friday
+saturday | (this|this coming|the coming|) saturday
+sunday | (this|this coming|the coming|) sunday
+here | here, around here, near me, home, at home, at my place, where i am, (in|) my (area|town|city), my location
+ask | what, whats, what s, what is, what are, what will, what ll, how, hows, how s, how is, how are, how will, how ll
+ask | the, a, it, is, be, like, look, looks, looking, going to, gonna, supposed to, expected, to, will, outside, out there
+ask | tell, tell me, tell me about, show, show me, give, give me, get, get me, check, read, read me, look up, find out, let me know, say
+ask | i d like to know, i would like to know, i want to know, i need, i want, do you know, know, me, for me, please, again
+ask | about, quick, quickly, latest, local
+and | what about, how about, and, so, then, also, ok, okay, eris
+after | s
+ahead of a town | in, for, at, of, near, around, over in, down in, up in
+ahead of a day | for, on, of, over, during

@@ -1,0 +1,90 @@
+{
+ "tag": "div",
+ "class": "eris",
+ "role": "button",
+ "aria-label": "Eris: Good morning to you.",
+ "data-state": "idle",
+ "box": [
+  656,
+  690,
+  128,
+  138
+ ],
+ "children": [
+  {
+   "tag": "span",
+   "class": "eris-ring",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "border": "dashed rgb(133, 129, 119)",
+    "opacity": "0",
+    "transform": "matrix(1, 0, 0, 1, -74, -74)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "eris-anchor",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "transform": "matrix(1, 0, 0, 1, -52, -52)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "eris-body",
+   "style": {
+    "transform": "matrix(1, 0, 0, 1, 0, 0.41)"
+   },
+   "children": [
+    {
+     "tag": "span",
+     "class": "eris-halo",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "canvas",
+     "class": "eris-mesh",
+     "data-mesh": "dots=406 links=230 h=eed2e929",
+     "data-rings": "3.61 4.90 6.00 3.22 1.20 1.63 2.21 3.00 4.07",
+     "data-voice": "speaking",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "canvas",
+     "class": "eris-cloud",
+     "data-cloud": "92.00 55.56 0.00",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "eris-moon-box",
+     "style": {
+      "transform": "matrix(0.967411, -0.253213, 0.253213, 0.967411, -9, -9)"
+     },
+     "children": [
+      {
+       "tag": "canvas",
+       "class": "eris-moon",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "svg",
+     "class": "eris-mind",
+     "icon": null
+    }
+   ]
+  }
+ ]
+}

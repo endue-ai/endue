@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "Unknown room filter",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.list",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "page": 1,
+      "limit": 20,
+      "status": "all",
+      "rooms": "private"
+    }
+  }
+}

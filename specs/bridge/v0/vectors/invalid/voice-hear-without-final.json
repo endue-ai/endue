@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a heard line says whether it is final",
+  "instance": {
+    "id": 1,
+    "method": "voice.hear",
+    "params": {
+      "text": "슬랙 열어",
+      "lang": "ko"
+    }
+  }
+}

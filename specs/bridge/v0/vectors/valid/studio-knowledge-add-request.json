@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "add a text document",
+  "instance": {
+    "id": 61,
+    "method": "studio.knowledge.add",
+    "params": {
+      "agentId": "ag_fixture",
+      "title": "Office hours",
+      "content": "From 9 to 18.",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

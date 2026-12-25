@@ -1,0 +1,288 @@
+/* Modes, desktops, left bar, rail. */
+
+.modes {
+  position: absolute;
+  top: var(--space-6);
+  left: var(--space-6);
+  z-index: var(--z-float-top);
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+}
+/* One chip, the profile in force, with a chevron; its menu opens under it (issue 295). */
+.modes-row { display: flex; align-items: center; }
+
+.mode-chip {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-sm);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-button-radius);
+  background: var(--desk-card);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color var(--motion-fast) ease;
+}
+.mode-chip:hover { background: var(--desk-hover); }
+.mode-chip.is-current { border-color: var(--desk-accent); background: var(--desk-primary-soft); }
+/* A long name is cut short; the chip's title says it in full. */
+.mode-name { max-width: 16em; overflow: hidden; text-overflow: ellipsis; }
+.mode-copied {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs);
+  font-weight: 600;
+}
+.mode-chip > [data-icon="chevron-down"] {
+  margin-right: calc(var(--space-1) * -1);
+  color: var(--desk-text-muted);
+}
+.mode-dirty { position: absolute; top: -3px; right: -3px; width: 6px; height: 6px; }
+.mode-menu {
+  position: absolute;
+  top: 40px;
+  left: 0;
+  width: 240px;
+  max-height: min(60vh, 420px);
+  padding: var(--space-1);
+  overflow-y: auto;
+}
+.mode-menu .menu-item { gap: var(--space-2); }
+.mode-menu .menu-item > svg { flex: none; }
+.mode-menu-rule { height: 1px; margin: var(--space-1) 0; background: var(--desk-border); }
+
+.desktops {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-6);
+  z-index: var(--z-float-top);
+  display: flex;
+}
+.desktop-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 44px;
+  height: var(--control-sm);
+  padding: 0;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-button-radius);
+  background: transparent;
+  color: var(--desk-text-muted) !important;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--motion-fast) ease;
+}
+.desktop-button:hover { background: var(--desk-hover); }
+.desktop-button.is-active {
+  border-color: var(--desk-accent);
+  background: var(--desk-primary-soft);
+  color: var(--desk-text) !important;
+}
+/* The switcher and the desktops float over the windows: every chip is the opaque card under its
+   tint, so a window under it never shows through and the chip always reads. */
+.modes .mode-chip,
+.desktops .desktop-button,
+.desktops .add-button {
+  background-color: var(--desk-card);
+}
+.modes .mode-chip:hover,
+.desktops .desktop-button:hover,
+.desktops .add-button:hover:not(:disabled) {
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--desk-card);
+}
+.modes .mode-chip.is-current,
+.desktops .desktop-button.is-active {
+  background: linear-gradient(var(--desk-primary-soft), var(--desk-primary-soft)) var(--desk-card);
+}
+.mini-grid { display: grid; grid-template-columns: 4px 4px; gap: 2px; }
+.mini-dot { width: 4px; height: 4px; border-radius: 1px; border: 1px solid currentColor; }
+.mini-dot.is-on { background: currentColor; }
+
+/* Left bar: the agent bar. An avatar is a bar's button (kit.css, shell.css) with a face: it
+   stands in a button's place, a little smaller, so the ring around it has room. */
+
+.sidebar { left: var(--bar-inset); }
+.bar-group { display: grid; flex: none; justify-items: center; gap: var(--space-2); }
+
+.float-bar .avatar,
+.float-bar .space {
+  /* The face's colour, kept under the hover's tint. */
+  --face: var(--desk-secondary);
+  width: var(--bar-avatar);
+  height: var(--bar-avatar);
+  margin: calc((var(--bar-button) - var(--bar-avatar)) / 2);
+  border: 0;
+  background: var(--face);
+  color: var(--desk-secondary-foreground);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.float-bar button:is(.avatar, .space):hover:not(:disabled) {
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--face);
+}
+/* An agent is round; a space and an agent program on this computer have a button's corners. */
+.float-bar .avatar { border-radius: var(--radius-full); }
+.float-bar .space,
+.float-bar .local-avatar { border-radius: var(--bar-button-radius); }
+
+/* A face endue.ai shows (ADR 0232) fills its avatar; a program's mark is drawn in the text's colour. */
+.avatar-face { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.float-bar .avatar.local-avatar[data-presence] { color: var(--desk-text); }
+
+/* An agent's state is a ring of the avatar's own, with nothing laid over the avatar: a gap in the
+   bar's colour, then the state's (working, or waiting for an answer). At rest there is no ring
+   and the ink is muted. */
+.float-bar .avatar[data-presence] { color: var(--desk-text-muted); }
+.float-bar .avatar[data-presence="working"],
+.float-bar .avatar[data-presence="waiting"] { color: var(--desk-secondary-foreground); }
+.float-bar .avatar[data-presence="working"] {
+  box-shadow: 0 0 0 2px var(--desk-card), 0 0 0 3.5px var(--desk-info);
+}
+.float-bar .avatar[data-presence="waiting"] {
+  box-shadow: 0 0 0 2px var(--desk-card), 0 0 0 3.5px var(--desk-warning);
+}
+
+/* The selected agent or space: a 3 by 18 bar at the agent bar's inner left edge. A pseudo-element,
+   so the desk keeps its one primary fill. The selected space keeps its soft fill too. */
+.float-bar .avatar:is(.is-selected, .is-on-desk)::before,
+.float-bar .space.is-selected::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 9px);
+  left: calc((var(--bar-avatar) - var(--bar-width)) / 2 + 1px);
+  width: 3px;
+  height: 18px;
+  border-radius: 0 var(--radius-full) var(--radius-full) 0;
+  background: var(--desk-primary);
+}
+/* An agent called up on the desk, its profile floating there, is on (issue 1220): a 4 by 4 dot in
+   the same place and colour, like a dock's running dot, in the gap between the bar's border and the
+   avatar and clear of a working or waiting ring. Selected too, it keeps the selected one's bar. */
+.float-bar .avatar.is-on-desk:not(.is-selected)::before {
+  top: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
+}
+.float-bar .space.is-selected { --face: var(--desk-primary-soft); color: var(--desk-text); }
+/* An agent with an answer the person has not seen yet (agent-said-marks.ts, ADR 0796): the dot of
+   its bubble, on the avatar's top right, clear of the ring a working or waiting agent has. */
+.float-bar .avatar.has-unread::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  background: var(--desk-info);
+  box-shadow: 0 0 0 2px var(--desk-card);
+  pointer-events: none;
+}
+
+/* The agent bar's controls keep to its left edge, a button's inset from it. */
+.float-bar.sidebar {
+  align-items: flex-start;
+  padding-inline: calc((var(--bar-width) - var(--bar-button)) / 2 - 1px);
+}
+.sidebar .bar-divider { margin-inline: calc((var(--bar-button) - var(--bar-divider)) / 2); }
+/* The work map, first in the bar (bar-map.ts, ADR 0969): the hover surface while it is open. */
+.bar-map[aria-expanded="true"] { background: var(--desk-hover); }
+
+/* Rail: live tiles (ADR 0710) */
+
+.rail { right: var(--bar-inset); }
+/* A tile: one value over one word in a square 8 larger than a button (44 with the default theme),
+   room for four CJK characters under it. Five tiles and Arrange keep the rail as tall as its seven
+   icons were (318), which the canvas map under it counts on (draw_map.rs). Its border fills as far
+   as its amount (Rail.ts' ring). */
+.float-bar .rail-tile {
+  position: relative;
+  width: calc(var(--bar-button) + var(--space-2));
+  height: calc(var(--bar-button) + var(--space-2));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  color: var(--desk-text);
+  font-variant-numeric: tabular-nums;
+}
+.rail-value {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rail-value.is-glyph { display: flex; }
+.rail-word {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-2xs);
+  line-height: 1;
+  color: var(--desk-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rail-amount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.rail-amount rect { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.rail-amount-track { stroke: var(--desk-border); }
+.rail-amount-fill { stroke: var(--desk-text-muted); stroke-linecap: round; }
+/* Colour only where the tile needs the person: soon (warning), now (danger), Eris at it (star). */
+.rail-tile[data-tone="warning"] { background: var(--desk-warning-soft); }
+.rail-tile[data-tone="warning"] :is(.rail-value, .rail-word) { color: var(--desk-warning-text); }
+.rail-tile[data-tone="warning"] .rail-amount-fill { stroke: var(--desk-warning-text); }
+.rail-tile[data-tone="danger"] { background: var(--desk-danger-soft); }
+.rail-tile[data-tone="danger"] :is(.rail-value, .rail-word) { color: var(--desk-danger-text); }
+.rail-tile[data-tone="danger"] .rail-amount-fill { stroke: var(--desk-danger-text); }
+.rail-tile[data-tone="star"] .rail-value { color: var(--desk-star); }
+.rail-tile[data-tone="star"] .rail-amount-fill { stroke: var(--desk-star); }
+.rail-tile[data-tone]:hover:not(:disabled) {
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--tone-face, transparent);
+}
+.rail-tile[data-tone="warning"] { --tone-face: var(--desk-warning-soft); }
+.rail-tile[data-tone="danger"] { --tone-face: var(--desk-danger-soft); }
+/* A tile's card: its title, its rows, then its buttons in a row that wraps. */
+.rail-popover {
+  position: absolute;
+  right: var(--bar-reach);
+  width: 280px;
+  padding: var(--space-2);
+  display: grid;
+  gap: 2px;
+}
+.rail-popover .segment { white-space: nowrap; }
+.rail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+.rail-event-time {
+  flex: none;
+  min-width: calc(var(--space-10) + var(--space-1));
+  color: var(--desk-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rail-empty { padding: var(--space-1) var(--space-2); color: var(--desk-text-muted); }

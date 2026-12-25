@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "begin again with the handle there is",
+  "instance": {
+    "id": 51,
+    "method": "friends.turnOn",
+    "params": {
+      "name": "하늘"
+    }
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "target": "ConversationListEnvelope",
+  "description": "conversations that came in from a channel and over MCP",
+  "instance": {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "id": "cnv_slack",
+          "agent_id": "ag_1",
+          "status": "active",
+          "message_count": 4,
+          "title": "Question in #sales",
+          "created_at": "2026-12-13T08:00:00Z",
+          "updated_at": "2026-12-13T09:00:00Z",
+          "metadata": { "channel": { "provider": "slack", "name": "#sales", "pairing_id": "pr_1" } }
+        },
+        {
+          "id": "cnv_mcp",
+          "agent_id": "ag_1",
+          "status": "active",
+          "message_count": 2,
+          "created_at": "2026-12-13T08:00:00Z",
+          "updated_at": "2026-12-13T09:00:00Z",
+          "metadata": { "source": "api", "via": "mcp" }
+        }
+      ],
+      "total": 2
+    }
+  }
+}

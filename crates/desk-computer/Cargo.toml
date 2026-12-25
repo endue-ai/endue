@@ -1,0 +1,189 @@
+[package]
+name = "desk-computer"
+description = "Computer use: screenshots, the accessibility tree and its actions, synthesized mouse and keyboard input, apps, and the OS permissions they need. macOS (Accessibility, CGEvent, ScreenCaptureKit, NSWorkspace), Linux (AT-SPI, the desktop portal on Wayland, XTest on X11), `unsupported` elsewhere, and a fake."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Dependencies used only here are declared here; they move to [workspace.dependencies] when a second
+# crate needs them.
+
+[dependencies]
+# The person's home folder, read as the desk reads every variable (ADR 0694 application folders).
+desk-env.workspace = true
+# The primitives' error type and the bridge's codes; no desk-sys feature is turned on.
+desk-sys.workspace = true
+# Screenshots leave as PNG, encoded in Rust from the pixels the OS hands over.
+png = "0.18"
+# An app's file may have its name with each letter in its parts, as a Mac writes Hangul.
+unicode-normalization = "0.1"
+# Typed text is cut on grapheme boundaries, so a chunk never splits a syllable or an emoji.
+unicode-segmentation = "1.13"
+
+# Accessibility (AXUIElement, AXIsProcessTrustedWithOptions), CGEvent input, the window and display
+# lists and CGWindowListCreateImage (CoreGraphics), ScreenCaptureKit screenshots (macOS 14+), and
+# NSWorkspace for apps, their icons and System Settings.
+[target.'cfg(target_os = "macos")'.dependencies]
+block2 = "0.6"
+# The work areas come from NSScreen, which answers on the main thread only (ADR 0476).
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "block2"] }
+libc = "0.2"
+objc2 = "0.6.2"
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSBundle",
+  "NSData",
+  "NSEnumerator",
+  "NSError",
+  "NSDictionary",
+  "NSFileManager",
+  "NSGeometry",
+  "NSLocale",
+  "NSString",
+  "NSURL",
+  "NSValue",
+] }
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "block2",
+  "libc",
+  "objc2-core-graphics",
+  "NSGraphics",
+  "NSGraphicsContext",
+  "NSImage",
+  "NSImageRep",
+  "NSResponder",
+  "NSRunningApplication",
+  "NSScreen",
+  "NSWindow",
+  "NSWorkspace",
+] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "CFArray",
+  "CFCGTypes",
+  "CFData",
+  "CFDictionary",
+  "CFNumber",
+  "CFString",
+] }
+objc2-core-graphics = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "libc",
+  "CGBitmapContext",
+  "CGColorSpace",
+  "CGContext",
+  "CGDirectDisplay",
+  "CGDisplayConfiguration",
+  "CGError",
+  "CGEvent",
+  "CGEventSource",
+  "CGEventTypes",
+  "CGGeometry",
+  "CGImage",
+  "CGRemoteOperation",
+  "CGWindow",
+] }
+objc2-application-services = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "libc",
+  "AXError",
+  "AXUIElement",
+  "AXValue",
+  "HIServices",
+] }
+objc2-screen-capture-kit = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "block2",
+  "objc2-core-foundation",
+  "objc2-core-graphics",
+  "SCScreenshotManager",
+  "SCShareableContent",
+  "SCStream",
+] }
+# Text recognition on this computer (ADR 0898); the crate is already in the tree through desk-sys.
+objc2-vision = { version = "0.3.2", default-features = false, features = [
+  "std",
+  "objc2-core-foundation",
+  "VNObservation",
+  "VNRecognizeTextRequest",
+  "VNRequest",
+  "VNRequestHandler",
+  "VNRequestRevisionProviding",
+  "VNTypes",
+] }
+
+# AT-SPI and the desktop portals over D-Bus (zbus on a Tokio runtime of the driver's own, as
+# desk-sys's zbus), and X11's XTest, GetImage, RandR and EWMH (x11rb, pure Rust). ADR 0491.
+[target.'cfg(target_os = "linux")'.dependencies]
+serde.workspace = true
+futures-core = "0.3"
+tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "time", "sync"] }
+x11rb = { version = "0.13", default-features = false, features = ["randr", "screensaver", "shape", "xtest"] }
+zbus = { version = "6.2", default-features = false, features = ["tokio"] }
+
+# UI Automation for the interface tree and its actions, SendInput for input, GDI for screenshots, the
+# monitor and window lists, process tokens for integrity levels, and ShellExecuteEx for apps. The
+# crate is already in the tree through desk-sys.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Dwm",
+  "Win32_Graphics_Gdi",
+  "Win32_Security",
+  "Win32_Storage_Xps",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Registry",
+  "Win32_System_SystemInformation",
+  "Win32_System_Threading",
+  "Win32_System_Variant",
+  "Win32_UI_Accessibility",
+  "Win32_UI_HiDpi",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+# The practice window's lines (ADR 0900), and what it is made of on macOS.
+[dev-dependencies]
+serde.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+objc2-app-kit = { version = "0.3.2", default-features = false, features = [
+  "NSApplication",
+  "NSButton",
+  "NSColor",
+  "NSControl",
+  "NSEvent",
+  "NSPasteboard",
+  "NSResponder",
+  "NSTextField",
+  "NSView",
+  "NSWindow",
+  "objc2-core-foundation",
+] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = [
+  "NSDate",
+  "NSRunLoop",
+] }
+
+# The practice window and its checks have a main of their own: a window on a Mac runs on the main
+# thread, and the checks start this program once more to be that window.
+[[test]]
+name = "practice"
+harness = false
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

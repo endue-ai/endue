@@ -1,0 +1,7 @@
+{
+  "command.chat.send": "发送聊天消息",
+  "command.chat.react": "回应聊天消息",
+  "command.chat.read": "将会话标为已读",
+  "command.chat.edit": "编辑聊天消息",
+  "command.chat.delete": "删除聊天消息"
+}

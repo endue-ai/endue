@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a run holds at least one step",
+  "instance": {
+    "id": 5,
+    "method": "computer.steps.run",
+    "params": {
+      "steps": [],
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

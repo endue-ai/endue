@@ -1,0 +1,10 @@
+{
+  "target": "MarketSubmissionResult",
+  "description": "the market lists it now, as it read it from the bundle",
+  "instance": {
+    "state": "listed",
+    "id": "acme.todo",
+    "version": "0.1.0",
+    "sha256": "9ea5dc10933d98f8c43e5ab77da96e83f5baaed50c64c9abbf634f27407a5545"
+  }
+}

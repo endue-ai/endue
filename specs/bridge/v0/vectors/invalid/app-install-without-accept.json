@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.install must say what the person accepted",
+  "instance": {
+    "id": 74,
+    "method": "app.install",
+    "params": { "id": "acme.tracker", "scope": { "permission": "app:manage" } }
+  }
+}

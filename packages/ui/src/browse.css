@@ -1,0 +1,400 @@
+/*
+ * @endue-ai/ui browsing (ADR 0957): where a thing stands, what is under it, and one of many by its
+ * name. The way to a folder, a tree, a list by pages, and the box that finds. The places of an app
+ * itself are its sidebar's (nav.css). The build joins this sheet to base.css after overlays.css
+ * (sheets.ts). The guide is docs/design/browse.md.
+ */
+
+/* The way to where the person is, the top first: an `<ol>` in a `<nav>` with an aria-label. A step is
+   a button or a link (`.desk-crumb`); the last is the place itself, aria-current="page" and nothing to
+   press. A long way takes another line: every step stays in sight, the place above all. */
+.desk-crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  list-style: none;
+}
+.desk-crumbs > li {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+/* Between two steps a chevron, which is a corner on its side: no page has to draw one. */
+.desk-crumbs > li + li::before {
+  content: "";
+  flex: none;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  margin-inline: var(--desk-space-1) 6px;
+  border: solid currentcolor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(45deg);
+}
+.desk-crumb {
+  max-width: 28ch;
+  min-height: 24px;
+  overflow: hidden;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--desk-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 20px;
+  text-align: start;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(a, button).desk-crumb {
+  cursor: pointer;
+}
+:is(a, button).desk-crumb:hover {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+.desk-crumb[aria-current="page"] {
+  color: var(--desk-text);
+  font-weight: 600;
+}
+
+/* A long list a page at a time: a `<nav>` with an aria-label. Either which rows these are between two
+   icon buttons (`.desk-pages-at`), or, where the number of pages is known, the pages themselves: the
+   first, the last and those beside the one that shows (`pageNumbers`), a gap for the rest. */
+.desk-pages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1);
+  min-width: 0;
+}
+.desk-page {
+  min-width: var(--desk-control-sm);
+  height: var(--desk-control-sm);
+  padding: 0 var(--desk-space-2);
+  border: 0;
+  border-radius: var(--desk-button-radius);
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--desk-text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.desk-page:hover {
+  background: var(--desk-hover);
+}
+.desk-page[aria-current="page"] {
+  background: var(--desk-hover);
+  box-shadow: inset 0 0 0 1px var(--desk-input);
+  font-weight: 600;
+}
+.desk-pages-gap,
+.desk-pages-at {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.desk-pages-gap {
+  padding: 0 var(--desk-space-1);
+}
+.desk-pages-at {
+  padding: 0 var(--desk-space-2);
+  white-space: nowrap;
+}
+
+/* A tree (`role="tree"`), one row under another however deep they are: a page draws the rows that are
+   open, and only those in sight when there are thousands. A row (`role="treeitem"`, aria-level) says
+   how deep it is with --desk-depth, 0 at the top, and the sheet does the rest: the step in, a hairline
+   for each level over it, and a twisty that turns when aria-expanded says so. */
+.desk-tree {
+  --step: var(--desk-space-4);
+  --twisty: 14px;
+  margin: 0;
+  padding: 0;
+  font-size: var(--desk-text-sm);
+  list-style: none;
+}
+.desk-tree-row {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 0 var(--desk-space-2);
+  padding-inline-start: calc(var(--desk-space-2) + var(--desk-depth, 0) * var(--step));
+  border-radius: var(--desk-row-radius);
+  background: repeating-linear-gradient(
+      to right,
+      var(--desk-border) 0 1px,
+      transparent 1px var(--step)
+    )
+    calc(var(--desk-space-2) + var(--twisty) / 2) 0 / calc(var(--desk-depth, 0) * var(--step)) 100%
+    no-repeat;
+  color: var(--desk-text);
+  white-space: nowrap;
+  cursor: default;
+}
+.desk-tree-row:hover {
+  background-color: var(--desk-row-active-bg);
+}
+.desk-tree-row[aria-selected="true"] {
+  background-color: var(--desk-row-active-bg);
+  font-weight: 600;
+}
+.desk-tree-row:focus-visible {
+  outline-offset: -2px;
+}
+.desk-tree-row > :is(svg, desk-icon) {
+  flex: none;
+  color: var(--desk-text-muted);
+}
+/* What opens a row, as tall as the row so that a press finds it. A row with nothing under it keeps the
+   room, so the names of a level stand in one line. It works in a row of the page's own too: all it reads
+   is the aria-expanded of what holds it. */
+.desk-tree-twisty {
+  display: inline-grid;
+  flex: none;
+  align-self: stretch;
+  place-items: center;
+  width: var(--twisty, 14px);
+  color: var(--desk-text-muted);
+}
+[aria-expanded] > .desk-tree-twisty::before,
+[aria-expanded] > .desk-tree-cell > .desk-tree-twisty::before {
+  content: "";
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border: solid currentcolor;
+  border-width: 1.5px 1.5px 0 0;
+  transform: translateX(-1px) rotate(45deg);
+}
+[aria-expanded="true"] > .desk-tree-twisty::before,
+[aria-expanded="true"] > .desk-tree-cell > .desk-tree-twisty::before {
+  transform: translateY(-1px) rotate(135deg);
+}
+/* What is under it is being read. */
+[aria-expanded][aria-busy="true"] > .desk-tree-twisty::before {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--desk-border);
+  border-block-start-color: var(--desk-text-muted);
+  border-radius: var(--desk-radius-full);
+  transform: none;
+  animation: desk-spin calc(var(--desk-motion-slow) * 1.5) linear infinite;
+}
+.desk-tree-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* What is said of a row, at its end. The two share the room there is: neither is cut while the other has
+   some to spare, and a long name and a long word get half each. */
+.desk-tree-name:has(~ .desk-tree-meta),
+.desk-tree-meta {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+.desk-tree-meta {
+  min-width: 0;
+  overflow: hidden;
+  margin-inline-start: auto;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+/* A tree with columns: the row is a grid of the page's, and its first cell has the step in. */
+.desk-tree-row:has(> .desk-tree-cell) {
+  padding-inline-start: 0;
+}
+.desk-tree-cell {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  gap: 6px;
+  min-width: 0;
+  padding-inline-start: calc(var(--desk-space-2) + var(--desk-depth, 0) * var(--step));
+}
+.desk-tree-cell > .desk-tree-name {
+  flex: 0 1 auto;
+}
+/* Rows close together, for a tree that is read like a text: a document's values, a repository. The
+   chosen row keeps its weight, so no word moves as the arrows go through it. */
+:where(.desk-tree.is-dense) .desk-tree-row {
+  min-height: 22px;
+  border-radius: 0;
+}
+:where(.desk-tree.is-dense) .desk-tree-row[aria-selected="true"] {
+  font-weight: inherit;
+}
+
+/* One of many by its name: the command palette, a picker. A field that keeps the focus, what fits
+   under it, the first row always lit, and the keys at the foot. It opens and closes at once: a thing
+   that is opened with a key many times a day does not move. */
+.desk-finder {
+  display: flex;
+  flex-direction: column;
+  width: min(640px, 100%);
+  max-height: min(480px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--desk-dialog-border);
+  border-radius: var(--desk-dialog-radius);
+  background: var(--desk-dialog-bg);
+  box-shadow: var(--desk-dialog-shadow);
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+}
+/* As its page's own dialog it stands near the top, over the page dimmed, at once. */
+dialog.desk-finder {
+  width: min(640px, calc(100vw - 2 * var(--desk-space-4)));
+  max-width: none;
+  max-height: min(480px, 76vh);
+  margin: 12vh auto auto;
+  padding: 0;
+}
+dialog.desk-finder:not([open]) {
+  display: none;
+}
+dialog.desk-finder::backdrop {
+  background: var(--desk-dialog-scrim);
+  backdrop-filter: var(--desk-dialog-scrim-filter);
+}
+.desk-finder-field {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--desk-space-3);
+  min-height: var(--desk-control-lg);
+  padding: 0 var(--desk-space-4);
+  border-bottom: 1px solid var(--desk-border);
+}
+.desk-finder-field > :is(svg, desk-icon) {
+  flex: none;
+  color: var(--desk-text-muted);
+}
+.desk-finder-input {
+  flex: 1;
+  min-width: 0;
+  height: var(--desk-control-lg);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--desk-text-base);
+}
+.desk-finder-input::placeholder {
+  color: var(--desk-text-muted);
+}
+/* The box itself says where the typing goes: a ring inside its edge would be a second box. */
+.desk-finder-input:focus-visible {
+  outline: none;
+}
+.desk-finder-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: var(--desk-space-2);
+  overflow: auto;
+  scroll-padding-block: var(--desk-space-2);
+  list-style: none;
+}
+.desk-finder-group {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-row-padding-x) var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+.desk-finder-row {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  gap: var(--desk-space-3);
+  width: 100%;
+  min-height: var(--desk-control-md);
+  padding: var(--desk-space-1) var(--desk-row-padding-x);
+  border: 0;
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+/* The row that Enter takes is the lit one; the pointer's is quieter, so the two are told apart. */
+.desk-finder-row:hover {
+  background: var(--desk-muted);
+}
+.desk-finder-row[aria-selected="true"] {
+  background: var(--desk-row-active-bg);
+  color: var(--desk-row-active-fg);
+}
+/* What the row is: an app's mark or an icon, in a cell of one width, so the names stand in one line. */
+.desk-finder-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  color: var(--desk-text-muted);
+}
+.desk-finder-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-finder-note {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.desk-finder-keys {
+  display: inline-flex;
+  flex: none;
+  gap: var(--desk-space-1);
+  margin-inline-start: auto;
+}
+.desk-finder-none {
+  margin: 0;
+  padding: var(--desk-space-6) var(--desk-space-4);
+  color: var(--desk-text-muted);
+  text-align: center;
+}
+.desk-finder-foot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-4);
+  padding: var(--desk-space-2) var(--desk-space-4);
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.desk-finder-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* What leads on from the list: "Manage models". */
+.desk-finder-foot > .is-end {
+  margin-inline-start: auto;
+}

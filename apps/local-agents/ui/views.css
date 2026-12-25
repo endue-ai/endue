@@ -1,0 +1,304 @@
+/* The views' own layout, the Agents view's aside (agents.css): the chat and comparison, the
+   board's columns and cards, the activity list. Theme tokens only, as in style.css. */
+
+/* Chat and compare */
+/* The conversation gives way before the composer does: what is typed stays in sight. */
+#chat-log {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  gap: 10px;
+  overflow: auto;
+}
+
+.msg {
+  max-width: 88%;
+  padding: 6px 10px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+}
+
+.msg.user {
+  align-self: flex-end;
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-subtle);
+}
+
+.msg.agent {
+  align-self: flex-start;
+}
+
+.msg.failed,
+.pane.failed {
+  border-color: var(--desk-danger-border);
+}
+
+.msg header,
+.pane header,
+.card header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 2px;
+}
+
+.who {
+  font-weight: 600;
+}
+
+.said {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.tools {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.tool-name {
+  font-family: var(--desk-font-mono);
+}
+
+.composer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.composer textarea,
+.composer input,
+.composer select {
+  font: inherit;
+}
+
+.composer textarea {
+  flex: 1;
+  min-width: 160px;
+  resize: vertical;
+}
+
+/* A short window (the first size is 305 px) keeps two lines of each field, so the conversation
+   above the composer still shows. */
+@media (max-height: 360px) {
+  .composer textarea {
+    height: 3.6em;
+  }
+}
+
+#card-title {
+  flex: 1 1 10em;
+  max-width: 16em;
+}
+
+#compare-panes {
+  flex: 1;
+  min-height: 120px;
+  overflow: auto;
+}
+
+.asked {
+  margin: 0 0 8px;
+}
+
+.panes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 8px;
+}
+
+.pane {
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+}
+
+/* Board. The four columns always share the width, so none hides behind a scrollbar. The selected
+   card opens beside them, and each column scrolls its own cards. Narrower than 640 px the card opens
+   below them and below 520 px the columns go two by two; there the cards take the height they need
+   and the view scrolls. Activity's run opens the same way. */
+#view-board,
+#view-activity {
+  container-type: inline-size;
+}
+
+#board-body,
+#activity-body {
+  display: flex;
+  flex: 1;
+  min-height: 200px;
+  gap: 10px;
+}
+
+#board-columns {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.column {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+  gap: 6px;
+  padding: 6px;
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-muted);
+}
+
+.column.over {
+  outline: 2px dashed var(--desk-primary-border);
+}
+
+.column h2 {
+  display: flex;
+  justify-content: space-between;
+}
+
+.count {
+  color: var(--desk-text-muted);
+}
+
+.cards {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 40px;
+  overflow: auto;
+}
+
+.card {
+  flex: none;
+  padding: 6px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-card);
+  overflow-wrap: anywhere;
+  cursor: grab;
+}
+
+.card .actions {
+  gap: 4px;
+}
+
+.card[aria-current="true"] {
+  border-color: var(--desk-primary-border);
+}
+
+.card.running {
+  border-left: 3px solid var(--agents-busy);
+}
+
+.card .actions button {
+  padding: 0 6px;
+}
+
+.card .actions desk-icon {
+  display: flex;
+}
+
+#card-detail,
+#run-detail {
+  flex: 0 0 clamp(200px, 28%, 360px);
+  min-width: 0;
+  padding: 8px 10px;
+  border-left: 1px solid var(--desk-border);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+
+#card-detail[hidden],
+#run-detail[hidden] {
+  display: none;
+}
+
+@container (width < 640px) {
+  #board-body,
+  #activity-body {
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
+
+  #board-columns {
+    flex: 1 0 auto;
+    grid-template-rows: none;
+    grid-auto-rows: minmax(120px, auto);
+  }
+
+  #activity-list {
+    flex: none;
+    max-height: 14em;
+  }
+
+  .cards {
+    flex: none;
+    overflow: visible;
+  }
+
+  #card-detail,
+  #run-detail {
+    flex: none;
+    padding: 8px 0 0;
+    border-top: 1px solid var(--desk-border);
+    border-left: 0;
+    overflow: visible;
+  }
+}
+
+@container (width < 520px) {
+  #board-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Activity */
+#activity-list {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+}
+
+.run {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px;
+  border-radius: var(--desk-radius-sm);
+  cursor: pointer;
+}
+
+.run[aria-selected="true"] {
+  background: var(--desk-hover);
+}
+
+.run .prompt {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command {
+  color: var(--desk-text-muted);
+}
+
+#view-chat { min-height:0; height:100%; }
+#workspace { flex:1; min-height:0; }
+#chat-form { display:grid; padding:var(--desk-space-2); border-top:1px solid var(--desk-border); }
+#chat-form textarea { width:100%; min-width:0; }
+.send-row { display:flex; align-items:center; gap:var(--desk-space-2); justify-content:space-between; }
+#chat-bar { margin-top:var(--desk-space-1); flex-wrap:wrap; }

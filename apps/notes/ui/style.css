@@ -1,0 +1,191 @@
+/* endue.notes: layout only. Colours, type and spacing are the desk's tokens (/_desk/tokens.css) over
+   the base sheet (/_desk/base.css), so the theme in force restyles the page. The shelf of notes
+   sits beside the note, and above it on a narrow window. */
+body {
+  display: grid;
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+  grid-template-columns: calc(var(--desk-space-8) * 7) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0 var(--desk-space-3);
+  height: 100vh;
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  box-sizing: border-box;
+}
+
+#shelf {
+  display: flex;
+  grid-row: 1 / 3;
+  flex-direction: column;
+  min-height: 0;
+  padding-right: var(--desk-space-3);
+  border-right: 1px solid var(--desk-border);
+}
+
+#shelf-head,
+#note-naming {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+#shelf-head {
+  margin-bottom: var(--desk-space-2);
+}
+
+#shelf-filter {
+  flex: 1;
+  min-width: 0;
+}
+
+#shelf-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+/* A row is the kit's .desk-row (hover and the note on screen are its active surface), its words
+   the list pattern's: the title, then its file name under it. */
+.shelf-row {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.shelf-row .desk-list-title,
+.shelf-row .desk-list-desc {
+  display: block;
+}
+
+.shelf-row .desk-list-desc {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#shelf-empty {
+  margin: 0;
+  padding: var(--desk-space-6) var(--desk-space-2);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* The page header (.desk-header): the note's name and its line, then its quiet tools, or over them
+   where both do not fit side by side. */
+#note-head {
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin-bottom: var(--desk-space-2);
+}
+
+#note-head > .desk-header-text {
+  flex: 1 1 200px;
+}
+
+#note-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#note-tools {
+  flex: 0 1 auto;
+  gap: var(--desk-space-1);
+}
+
+#note-tools[hidden],
+#note-naming[hidden] {
+  display: none;
+}
+
+#note-naming {
+  margin-bottom: var(--desk-space-2);
+}
+
+p {
+  margin: 0 0 var(--desk-space-1);
+}
+
+#note-detail {
+  margin: 0;
+}
+
+#note-count {
+  margin-left: var(--desk-space-2);
+}
+
+textarea,
+.note-viewport,
+#note-rendered {
+  flex: 1;
+  min-height: 0;
+  padding: var(--desk-space-2);
+  border: 1px solid var(--desk-input);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+  color: var(--desk-text);
+}
+
+/* The note's own text: a document's body (text-base), in the theme's colours. */
+textarea {
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-base);
+  line-height: 1.6;
+  resize: none;
+}
+
+/* The component draws itself with an !important of its own. */
+#note-text[data-viewport],
+#note-text[hidden] ~ .note-viewport {
+  display: none !important;
+}
+
+#note-rendered {
+  overflow-y: auto;
+}
+
+/* Over the preview: the pictures notes may not read yet. */
+#note-refused {
+  align-items: center;
+  margin-bottom: var(--desk-space-2);
+}
+
+#note-rendered[hidden],
+#note-refused[hidden] {
+  display: none;
+}
+
+#status {
+  grid-column: 2;
+  margin: var(--desk-space-1) 0 0;
+}
+
+@media (max-width: 560px) {
+  body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  #shelf {
+    grid-row: auto;
+    max-height: 35vh;
+    padding: 0 0 var(--desk-space-2);
+    border-right: 0;
+    border-bottom: 1px solid var(--desk-border);
+  }
+  #status {
+    grid-column: 1;
+  }
+}

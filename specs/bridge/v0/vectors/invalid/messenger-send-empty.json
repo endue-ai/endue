@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "a message has words",
+  "instance": {
+    "id": 31,
+    "method": "messenger.send",
+    "params": {
+      "text": ""
+    }
+  }
+}

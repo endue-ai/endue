@@ -1,0 +1,8 @@
+{
+  "target": "BridgeEvent",
+  "description": "the desk is told the teaching marks went",
+  "instance": {
+    "event": "computer.point.clear",
+    "data": {}
+  }
+}

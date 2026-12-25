@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "an image wallpaper is made on endue.ai; the desk sets only the built-in ones",
+  "instance": {
+    "id": 75,
+    "method": "studio.agents.wallpaper",
+    "params": {
+      "agentId": "ag_fixture",
+      "wallpaper": "image",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sheets</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="book-name" class="desk-header-title"></h1>
+        <p id="book-detail" class="desk-header-desc"></p>
+        <desk-edit-tier hidden></desk-edit-tier>
+        <p id="book-mark" class="desk-header-desc" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></p>
+      </div>
+      <div class="history desk-header-actions" role="toolbar" data-label="history.label">
+        <button id="undo" class="desk-btn desk-btn-quiet" type="button" data-title="history.undoTitle" data-t="history.undo" disabled></button>
+        <button id="redo" class="desk-btn desk-btn-quiet" type="button" data-title="history.redoTitle" data-t="history.redo" disabled></button>
+      </div>
+    </header>
+    <desk-progress id="opening" hidden></desk-progress>
+    <div id="formula" class="formula" hidden>
+      <output id="cell-address" data-label="cell.address"></output>
+      <input id="cell-content" class="desk-field" data-label="cell.content" readonly spellcheck="false" />
+    </div>
+    <form id="find" class="find" role="search" data-label="find.form" hidden>
+      <input id="find-text" class="desk-field" type="search" data-label="find.text" data-example="find.text" autocomplete="off" />
+      <button id="find-previous" class="desk-icon-btn" type="button" data-label="find.previous"><desk-icon name="chevron-up"></desk-icon></button>
+      <button id="find-next" class="desk-icon-btn" type="button" data-label="find.next"><desk-icon name="chevron-down"></desk-icon></button>
+      <span id="find-count" role="status"></span>
+      <button id="find-close" class="desk-icon-btn" type="button" data-label="find.close"><desk-icon name="close"></desk-icon></button>
+    </form>
+    <main id="sheet" hidden>
+      <div id="grid" class="grid desk-paper" role="grid" tabindex="0" aria-multiselectable="true" aria-readonly="true">
+        <div id="grid-scroll" class="scroll" tabindex="-1"><div id="grid-size"></div></div>
+        <div id="grid-layer" class="layer"></div>
+      </div>
+      <div id="tabs" class="tabs" role="tablist" data-label="tabs.label"></div>
+    </main>
+    <section id="details" tabindex="-1" data-label="details.title" hidden>
+      <div id="details-reason"></div>
+      <dl>
+        <dt data-t="details.name"></dt>
+        <dd id="details-name"></dd>
+        <dt data-t="details.size"></dt>
+        <dd id="details-size"></dd>
+        <dt data-t="details.format"></dt>
+        <dd id="details-format"></dd>
+      </dl>
+    </section>
+    <section id="link" class="card" tabindex="-1" aria-labelledby="link-title" hidden>
+      <h2 id="link-title" data-t="link.title"></h2>
+      <p data-t="link.about"></p>
+      <p><span data-t="link.document"></span> <span id="link-url" class="selectable"></span></p>
+    </section>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
+    </div>
+    <footer>
+      <div id="status" class="desk-status-line is-inline" role="status"></div>
+      <output id="stats" data-label="selection.label"></output>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

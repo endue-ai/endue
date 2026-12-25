@@ -1,0 +1,42 @@
+{
+  "target": "TurnRequest",
+  "description": "a turn of a conversation that works in a folder",
+  "instance": {
+    "leaseId": "l1",
+    "message": {
+      "role": "user",
+      "content": [
+        {
+          "type": "text",
+          "text": "why does the build fail?"
+        }
+      ]
+    },
+    "context": {
+      "work": {
+        "folder": "~/Project/desk",
+        "access": "edit",
+        "confined": true,
+        "branch": "main",
+        "instructions": [
+          {
+            "path": "AGENTS.md",
+            "text": "Run `just check` before every push."
+          },
+          {
+            "path": "crates/AGENTS.md",
+            "text": "Files stay under 400 lines.",
+            "cut": true
+          }
+        ],
+        "programs": [
+          {
+            "id": "w-2",
+            "command": "pnpm dev",
+            "minutes": 12
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a screenshot to a file",
+  "instance": {
+    "id": 3,
+    "method": "system.act",
+    "params": {
+      "act": "screenshot",
+      "to": "~/Desktop/screen.png",
+      "scope": { "permission": "system:control", "groups": ["display"] }
+    }
+  }
+}

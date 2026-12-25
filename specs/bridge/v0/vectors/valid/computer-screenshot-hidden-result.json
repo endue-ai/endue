@@ -1,0 +1,18 @@
+{
+  "target": "ComputerScreenshotResult",
+  "description": "a picture with a password manager's window painted over",
+  "instance": {
+    "image": "iVBORw0KGgo=",
+    "mediaType": "image/png",
+    "width": 1440,
+    "height": 900,
+    "scale": 1.0,
+    "bounds": {
+      "x": 0.0,
+      "y": 0.0,
+      "width": 1440.0,
+      "height": 900.0
+    },
+    "hidden": ["1Password"]
+  }
+}

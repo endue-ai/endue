@@ -1,0 +1,37 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app to use together, with what it keeps",
+  "instance": {
+    "id": 61,
+    "method": "friends.send",
+    "params": {
+      "to": "did:wba:endue.id:agents:eris-b",
+      "message": {
+        "kind": "app.open",
+        "share": "s-1",
+        "name": "장보기 목록",
+        "icon": "tasks",
+        "width": 420,
+        "height": 520,
+        "files": [
+          {
+            "path": "index.html",
+            "text": "<!doctype html><title>장보기 목록</title>"
+          }
+        ],
+        "data": {
+          "items": [
+            {
+              "text": "우유",
+              "done": false
+            },
+            {
+              "text": "대파",
+              "done": true
+            }
+          ]
+        }
+      }
+    }
+  }
+}

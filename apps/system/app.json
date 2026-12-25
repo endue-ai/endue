@@ -1,0 +1,823 @@
+{
+  "id": "endue.system",
+  "name": "System",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "The computer itself (ADR 0470, ADR 0471, ADR 0660, ADR 0931): its volume, mute, sound output, microphone, what is playing, light or dark mode, input source, power, Wi-Fi, Bluetooth, brightness and do-not-disturb on one page, with the same controls Eris and other agents use, keeping it awake, and lock, sleep, restart and shut down.",
+  "icon": "cpu",
+  "permissions": [
+    {
+      "permission": "system:read"
+    },
+    {
+      "permission": "system:control",
+      "groups": ["sound", "appearance", "display", "session", "power", "radios", "focus"]
+    },
+    {
+      "permission": "ui:notify"
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.shortcuts.*"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "System",
+      "titleMessage": "title",
+      "placement": "center"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.system.open",
+        "title": "System: Show the computer's state",
+        "titleMessage": "command.open",
+        "keywords": [
+          "system",
+          "volume",
+          "sound",
+          "dark mode",
+          "lock",
+          "restart",
+          "시스템",
+          "볼륨",
+          "소리",
+          "다크 모드",
+          "잠금",
+          "재시작",
+          "output",
+          "play",
+          "pause",
+          "input source",
+          "출력",
+          "재생",
+          "입력 소스"
+        ],
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.system"
+          }
+        }
+      },
+      {
+        "id": "endue.system.state",
+        "title": "System: Read the computer's state",
+        "titleMessage": "command.state",
+        "description": "Read the computer's output volume (0 to 100), whether sound is muted, the sound output devices and the current one (outputs), the microphones and the current one (microphones) with how loud it hears (inputVolume, 0 to 100, absent when it has no level), the keyboard input sources and the current one (inputSources), the appearance (light or dark) and the power source with the battery's charge.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "readOnly": true,
+        "result": {
+          "type": "object",
+          "properties": {
+            "volume": {
+              "type": "integer"
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "appearance": {
+              "enum": ["light", "dark"]
+            },
+            "power": {
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "microphones": {
+              "type": "object"
+            },
+            "inputVolume": {
+              "type": "integer"
+            },
+            "inputSources": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      {
+        "id": "endue.system.volume",
+        "title": "System: Set the volume",
+        "titleMessage": "command.volume",
+        "description": "Set the computer's output volume: level is 0 to 100, or change adds to it (negative is quieter; -10 for 'turn it down'). Unmutes when it turns sound up. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "change": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.mute",
+        "title": "System: Mute or unmute",
+        "titleMessage": "command.mute",
+        "description": "Mute the computer's sound (muted true) or unmute it (muted false); the volume is kept. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "muted": {
+              "type": "boolean"
+            }
+          },
+          "required": ["muted"],
+          "additionalProperties": false
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.appearance",
+        "title": "System: Set light or dark mode",
+        "titleMessage": "command.appearance",
+        "description": "Set the whole computer's appearance (macOS light or dark mode), not only the desk's. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "appearance": {
+              "enum": ["light", "dark"]
+            }
+          },
+          "required": ["appearance"],
+          "additionalProperties": false
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.restore",
+        "title": "System: Put the sound or appearance back",
+        "titleMessage": "command.restore",
+        "description": "Put back the volume, mute and appearance a change of this app found ({ args, result } of that change, as the undo stack gives it).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "object"
+            },
+            "result": {
+              "type": "object"
+            }
+          },
+          "required": ["result"]
+        }
+      },
+      {
+        "id": "endue.system.sleep-display",
+        "title": "System: Turn the displays off",
+        "titleMessage": "command.sleepDisplay",
+        "description": "Turn the displays off now; the computer keeps running. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.lock",
+        "title": "System: Lock the screen",
+        "titleMessage": "command.lock",
+        "description": "Lock the login session now; the person signs in again to come back. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.sleep",
+        "title": "System: Put the computer to sleep",
+        "titleMessage": "command.sleep",
+        "description": "Put the computer to sleep now. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.screenshot",
+        "title": "System: Take a screenshot",
+        "titleMessage": "command.screenshot",
+        "description": "Take a screenshot: to the clipboard, or to a new PNG file at the absolute path in to (never over an existing file). The whole screen, or region: a part of it in screen points, as endue.computer.zoom answers it in screen.area for a part you looked at and endue.computer.windows gives a window's frame.",
+        "keywords": [
+          "screenshot",
+          "capture",
+          "region",
+          "clipboard",
+          "스크린샷",
+          "화면 캡처",
+          "영역 캡처",
+          "スクリーンショット",
+          "截图",
+          "capture d'écran",
+          "Bildschirmfoto"
+        ],
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "region": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 }
+              },
+              "required": ["x", "y", "width", "height"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.record",
+        "title": "System: Record the screen",
+        "titleMessage": "command.record",
+        "description": "Record the screen for a few seconds, without sound: seconds from 1 to 15, 5 when left out. The main display, or region: a part of the screen in screen points, as endue.computer.zoom answers it in screen.area and endue.computer.windows gives a window's frame. A new movie in the person's Movies folder, or at the absolute path in to (.mov, never over an existing file). Answers when it is over, with its file. Waits for the person's approval unless they asked for a recording.",
+        "keywords": [
+          "record",
+          "recording",
+          "screen recording",
+          "movie",
+          "녹화",
+          "화면 녹화",
+          "画面収録",
+          "录屏",
+          "enregistrer l'écran",
+          "Bildschirmaufnahme"
+        ],
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "seconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 15
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            },
+            "region": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 }
+              },
+              "required": ["x", "y", "width", "height"],
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "done": {
+              "const": true
+            },
+            "file": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      {
+        "id": "endue.system.restart",
+        "title": "System: Restart the computer",
+        "titleMessage": "command.restart",
+        "description": "Restart the computer as its own menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.system.shut-down",
+        "title": "System: Shut the computer down",
+        "titleMessage": "command.shutDown",
+        "description": "Shut the computer down as its own menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.system.log-out",
+        "title": "System: Log out",
+        "titleMessage": "command.logOut",
+        "description": "Log the person out as the system's menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.system.radios",
+        "title": "System: Read Wi-Fi and Bluetooth",
+        "titleMessage": "command.radios",
+        "description": "Read Wi-Fi (on or off, and the network's name when the system tells it) and Bluetooth (on or off, the paired devices and whether each is connected now).",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "readOnly": true
+      },
+      {
+        "id": "endue.system.wifi",
+        "title": "System: Turn Wi-Fi on or off",
+        "titleMessage": "command.wifi",
+        "description": "Turn Wi-Fi on (on true) or off. Runs at once when the person's line names Wi-Fi, else waits for their approval once per turn; with Wi-Fi off, a brain over the network stops answering. Joining a network stays the person's: open-settings with pane wifi. Answers { unsupported: true, pane } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.bluetooth",
+        "title": "System: Turn Bluetooth on or off",
+        "titleMessage": "command.bluetooth",
+        "description": "Turn Bluetooth on (on true) or off. Runs at once when the person's line names Bluetooth, else waits for their approval once per turn. Pairing or forgetting a device stays the person's: open-settings with pane bluetooth. Where the computer has no way (macOS), one of the person's shortcuts does it when they linked one: { ran, does, bluetooth }, with Bluetooth as it is after it. Else { unsupported: true, pane, link }: offer the person the Bluetooth pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.brightness",
+        "title": "System: Set the brightness",
+        "titleMessage": "command.brightness",
+        "description": "Set the built-in display's brightness, level 0 to 100. Answers { unsupported: true, pane } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "required": ["level"]
+        }
+      },
+      {
+        "id": "endue.system.focus",
+        "title": "System: Turn do-not-disturb on or off",
+        "titleMessage": "command.focus",
+        "description": "Turn do-not-disturb on (on true) or off. Where the computer has no way (macOS), one of the person's shortcuts does it when they linked one: { ran, does }. Else { unsupported: true, pane, link }: offer the person the Focus pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.keep-awake",
+        "title": "System: Keep the computer awake",
+        "titleMessage": "command.keepAwake",
+        "description": "Keep the computer from sleeping while long work runs: reason says why, in the person's words; run is the id of the run it lasts for (it ends when the run ends); minutes at most, 60 when absent, up to 720. A new hold replaces the one before; it ends when the desk quits.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          },
+          "additionalProperties": false,
+          "required": ["reason"]
+        }
+      },
+      {
+        "id": "endue.system.allow-sleep",
+        "title": "System: Let the computer sleep again",
+        "titleMessage": "command.allowSleep",
+        "description": "End the hold keep-awake made, so the computer sleeps as it is set to.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.open-settings",
+        "title": "System: Open a settings pane",
+        "titleMessage": "command.openSettings",
+        "description": "Open a pane of the system's settings for the person: wifi (join a network), bluetooth (pair or forget a device), displays (Night Shift, True Tone), focus, sound (outputs), keyboard (backlight, input sources) or battery (Low Power Mode). Use it when a command answered unsupported, or for what stays the person's.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "pane": {
+              "enum": ["wifi", "bluetooth", "displays", "focus", "sound", "keyboard", "battery"]
+            }
+          },
+          "additionalProperties": false,
+          "required": ["pane"]
+        }
+      },
+      {
+        "id": "endue.system.output",
+        "title": "System: Play sound on another output",
+        "titleMessage": "command.output",
+        "description": "Play the computer's sound on another output device: id is one of the outputs endue.system.state lists (speakers, headphones, a display). Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"sound\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id"]
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.microphone",
+        "title": "System: Listen through another microphone",
+        "titleMessage": "command.microphone",
+        "description": "Make another microphone the computer's: id is one of the microphones endue.system.state lists (built in, a headset, a webcam). Every app that listens through the computer's default microphone uses it, you included. Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"sound\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id"]
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.mic-volume",
+        "title": "System: Set the microphone's volume",
+        "titleMessage": "command.micVolume",
+        "description": "Set how loud the current microphone hears: level is 0 to 100, or change adds to it (negative is quieter). At 0 no app hears the person, you included. Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"sound\" } where the microphone has no level of its own.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "change": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.input-source",
+        "title": "System: Type in another input source",
+        "titleMessage": "command.inputSource",
+        "description": "Switch typing to another of the keyboard input sources the person enabled: id is one of the inputSources endue.system.state lists. Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"keyboard\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id"]
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.play-pause",
+        "title": "System: Play or pause what is playing",
+        "titleMessage": "command.playPause",
+        "description": "Play or pause whatever app is playing now, as the keyboard's play key does (not only Music or Spotify). Runs at once; when the person did not ask, a notice offers to press it again. Answers { unsupported: true, pane: \"sound\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.next",
+        "title": "System: Skip to the next track",
+        "titleMessage": "command.next",
+        "description": "Skip to the next track in whatever app is playing now, as the keyboard's media key does. Runs at once; a notice offers to go back.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.previous",
+        "title": "System: Go back to the previous track",
+        "titleMessage": "command.previous",
+        "description": "Go back to the previous track (or the start of this one) in whatever app is playing now, as the keyboard's media key does. Runs at once; a notice offers to skip forward again.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.keyboard-backlight",
+        "title": "System: Set the keyboard's backlight",
+        "titleMessage": "command.keyboardBacklight",
+        "description": "Set the keyboard's backlight, level 0 to 100. The system offers no supported way, so one of the person's shortcuts does it when they linked one: it answers { ran, does, output } (which shortcut ran; what it changed is not known here), and waits for their yes when they set it to. Else it answers { unsupported: true, pane: \"keyboard\", link }: offer the person the Keyboard pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "required": ["level"]
+        }
+      },
+      {
+        "id": "endue.system.night-shift",
+        "title": "System: Turn Night Shift on or off",
+        "titleMessage": "command.nightShift",
+        "description": "Turn Night Shift (warmer colours at night) on (on true) or off. The system offers no supported way, so one of the person's shortcuts does it when they linked one: it answers { ran, does, output } (which shortcut ran; what it changed is not known here), and waits for their yes when they set it to. Else it answers { unsupported: true, pane: \"displays\", link }: offer the person the Displays pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.true-tone",
+        "title": "System: Turn True Tone on or off",
+        "titleMessage": "command.trueTone",
+        "description": "Turn True Tone (colours matched to the room's light) on (on true) or off. The system offers no supported way, so one of the person's shortcuts does it when they linked one: it answers { ran, does, output } (which shortcut ran; what it changed is not known here), and waits for their yes when they set it to. Else it answers { unsupported: true, pane: \"displays\", link }: offer the person the Displays pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.low-power",
+        "title": "System: Turn Low Power Mode on or off",
+        "titleMessage": "command.lowPower",
+        "description": "Turn Low Power Mode on (on true) or off. The system offers no supported way without an administrator's password, so one of the person's shortcuts does it when they linked one: it answers { ran, does, output } (which shortcut ran; what it changed is not known here), and waits for their yes when they set it to. Else it answers { unsupported: true, pane: \"battery\", link }: offer the person the Battery pane, or to link a shortcut on the page the command in link opens.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      }
+    ]
+  }
+}

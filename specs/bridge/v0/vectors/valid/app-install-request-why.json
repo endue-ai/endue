@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.install that Eris's tool runs as the person's own words asked",
+  "instance": {
+    "id": 176,
+    "method": "app.install",
+    "params": {
+      "id": "acme.tracker",
+      "accept": [],
+      "why": "eris",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

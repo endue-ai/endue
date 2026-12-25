@@ -1,0 +1,10 @@
+{
+  "target": "MemoryCreateRequest",
+  "description": "a memory needs words",
+  "instance": {
+    "scope": "agent",
+    "category": "semantic",
+    "key": "language",
+    "value": { "text": "" }
+  }
+}

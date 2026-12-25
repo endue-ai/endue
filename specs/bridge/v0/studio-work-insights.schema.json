@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-insights.schema.json",
+  "title": "Native space work, results and insights",
+  "$defs": {
+    "StudioWorkTotals": {
+      "type": "object",
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runs_succeeded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "runs_failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "messages": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_people": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "active_agents": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "reactions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "median_first_reply_seconds": {
+          "type": "number"
+        },
+        "credits_spent": {
+          "type": "number"
+        }
+      },
+      "required": ["runs", "runs_succeeded", "runs_failed", "messages"],
+      "additionalProperties": false
+    },
+    "StudioWorkRange": {
+      "type": "object",
+      "properties": {
+        "days": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "from": {
+          "type": "string"
+        },
+        "to": {
+          "type": "string"
+        }
+      },
+      "required": ["days", "from", "to"],
+      "additionalProperties": false
+    },
+    "StudioWorkAnalytics": {
+      "type": "object",
+      "properties": {
+        "range": {
+          "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkRange"
+        },
+        "totals": {
+          "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkTotals"
+        },
+        "previous": {
+          "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkTotals"
+        },
+        "daily": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkDaily"
+          }
+        },
+        "agents": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkAgentMetric"
+          }
+        },
+        "rooms": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkRoomMetric"
+          }
+        },
+        "people": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkPersonMetric"
+          }
+        }
+      },
+      "required": ["range", "totals", "previous"],
+      "additionalProperties": false
+    },
+    "StudioWorkActor": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "StudioWorkAuditEntry": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "action": {
+          "type": "string"
+        },
+        "actor": {
+          "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkActor"
+        }
+      },
+      "required": ["id", "at", "action", "actor"],
+      "additionalProperties": false
+    },
+    "StudioWorkAudit": {
+      "type": "object",
+      "properties": {
+        "entries": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkAuditEntry"
+          }
+        },
+        "next_cursor": {
+          "type": "string"
+        }
+      },
+      "required": ["entries"],
+      "additionalProperties": false
+    },
+    "StudioWorkHistoryCost": {
+      "type": "object",
+      "properties": {
+        "state": {
+          "type": "string"
+        },
+        "settled_credits": {
+          "type": "number"
+        }
+      },
+      "required": ["state"],
+      "additionalProperties": false
+    },
+    "StudioWorkHistoryRow": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "work_item_id": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "sequence": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "cost": {
+          "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkHistoryCost"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "active_ms": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tokens": {
+          "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkTokensMetric"
+        },
+        "models": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["id", "work_item_id", "status", "sequence", "created_at", "cost"],
+      "additionalProperties": false
+    },
+    "StudioWorkHistory": {
+      "type": "object",
+      "properties": {
+        "cost_visible": {
+          "type": "boolean"
+        },
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkHistoryRow"
+          }
+        },
+        "truncated": {
+          "type": "boolean"
+        },
+        "summary": {
+          "$ref": "studio-work-metrics.schema.json#/$defs/StudioWorkHistorySummary"
+        }
+      },
+      "required": ["cost_visible", "runs", "truncated"],
+      "additionalProperties": false
+    }
+  }
+}

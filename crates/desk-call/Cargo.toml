@@ -1,0 +1,29 @@
+[package]
+name = "desk-call"
+description = "The telephone calls Eris makes for the person (ADR 0966): which numbers she never calls, one call at a time from dialling to hanging up, and her voice into it."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-bridge.workspace = true
+desk-computer = { path = "../desk-computer" }
+desk-core.workspace = true
+desk-sys = { workspace = true, features = ["audio-api"] }
+serde_json.workspace = true
+
+# Her voice as a microphone, and the virtual ones people install (`mac`).
+[target.'cfg(target_os = "macos")'.dependencies]
+desk-sys = { workspace = true, features = ["audio", "app-sound"] }
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

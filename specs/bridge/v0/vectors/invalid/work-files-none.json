@@ -1,0 +1,10 @@
+{
+  "target": "BridgeEvent",
+  "description": "work.files names a file at least",
+  "instance": {
+    "event": "work.files",
+    "data": {
+      "files": []
+    }
+  }
+}

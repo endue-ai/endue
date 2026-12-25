@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.conversations.export only writes Markdown or JSON",
+  "instance": {
+    "id": 34,
+    "method": "brain.conversations.export",
+    "params": {
+      "conversationId": "c-20261211-0915-a1b2",
+      "format": "pdf",
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "this friend is not told of free times",
+  "instance": {
+    "id": 51,
+    "method": "friends.update",
+    "params": {
+      "id": "did:wba:endue.id:agents:eris-b",
+      "freeTimes": false
+    }
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "choosing presses nothing: computer:see",
+  "instance": {
+    "id": 4,
+    "method": "computer.choose",
+    "params": {
+      "step": "보내기",
+      "controls": ["Button: 보내기"],
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

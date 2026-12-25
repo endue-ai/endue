@@ -1,0 +1,174 @@
+/* The page's frame at every size (QA 06 #6, #16): the header's one row (the title, its tags and the
+   actions that fit; view-actions.js puts the rest behind More; a second row for the actions only when
+   the title's side leaves them no room), what its dialogs hold, and the footer's one line. Every
+   colour, font, size and radius comes from the theme's --desk-* tokens. */
+
+header.desk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 12px 5px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#title {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+header .tag {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* The PostgreSQL session's state (PG-02): its words, then its status dot. */
+#session {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  white-space: nowrap;
+}
+
+#session[hidden] {
+  display: none;
+}
+
+/* The database a PostgreSQL console or table view is on (PG-13): a quiet button at the actions'
+   size that switches it, cut short before it pushes the actions out. */
+#database {
+  --desk-button-height: var(--desk-control-xs);
+  --desk-button-padding-x: var(--desk-space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 20%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The role and the search path a PostgreSQL connection's sessions start with (PG-12): muted words,
+   cut short before they push the actions out. */
+#session-options {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 25%;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The actions take the room the title leaves; the ones that do not fit are behind More, so the
+   row's width never depends on them. When the title's side leaves them less than room for More (a
+   narrow window with a session's state, its transaction and Reconnect, PG-105), they take a row of
+   their own under it instead of sliding out of the header. They are the design system's buttons at its smallest size. */
+#actions {
+  --desk-button-height: var(--desk-control-xs);
+  --desk-button-padding-x: var(--desk-space-2);
+  display: flex;
+  flex: 1 1 0;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: calc(var(--desk-control-xs) * 4);
+  overflow: hidden;
+}
+
+#actions > button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* What a dialog asks (modal.js puts it in the kit's): a field beside its name, line under line. */
+.dialog > .desk-dialog-body {
+  gap: var(--desk-space-2);
+}
+
+.dialog label:where(:not(.desk-choice)) {
+  display: grid;
+  grid-template-columns: 7em minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+/* A PostgreSQL connection's session options: folded under their summary, the same rows inside. */
+.dialog details > .options {
+  display: grid;
+  gap: var(--desk-space-1);
+  padding-top: var(--desk-space-1);
+}
+
+.dialog summary {
+  cursor: pointer;
+}
+
+.dialog textarea.desk-field {
+  height: auto;
+  resize: vertical;
+}
+
+.dialog p {
+  margin: 0;
+}
+
+.dialog .hint,
+.note {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* On a short page a dialog's controls are the design system's smaller ones, so more fields show. */
+@media (max-height: 400px) {
+  .dialog {
+    --desk-field-height: var(--desk-control-sm);
+    --desk-button-height: var(--desk-control-xs);
+  }
+
+  .dialog > .desk-dialog-body {
+    gap: var(--desk-space-1);
+  }
+}
+
+/* One line: the status first, then the run's summary, and the keys in what room is left. */
+body > footer {
+  display: flex;
+  gap: 16px;
+  padding: 3px 12px 4px;
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  white-space: nowrap;
+}
+
+body > footer p {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body > footer p:empty {
+  display: none;
+}
+
+#hints {
+  flex: 1 1 0;
+}
+
+#summary {
+  flex: 0 8 auto;
+}
+
+#status {
+  flex: 0 1 auto;
+  margin-left: auto;
+  color: var(--desk-text);
+}

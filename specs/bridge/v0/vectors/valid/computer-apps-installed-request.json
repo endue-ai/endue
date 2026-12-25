@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "the app a person calls 메모",
+  "instance": {
+    "id": 4,
+    "method": "computer.apps.installed",
+    "params": {
+      "name": "메모",
+      "limit": 3,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

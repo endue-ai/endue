@@ -1,0 +1,21 @@
+{
+  "target": "MarketAppDetail",
+  "description": "the part of the endue app market's detail of an app the desk reads, with one command's title in Korean (the market serves more fields, which the desk does not read)",
+  "instance": {
+    "id": "market.world-clock",
+    "commands_list": [
+      {
+        "id": "market.world-clock.time",
+        "title": "World clock: Time in a place",
+        "description": "Answer the current date and time in an IANA time zone such as Europe/Paris or Asia/Seoul.",
+        "titles": {
+          "ko": "세계 시계: 어느 곳의 시간"
+        }
+      },
+      {
+        "id": "market.world-clock.meeting",
+        "title": "World clock: Find a meeting hour"
+      }
+    ]
+  }
+}

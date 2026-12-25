@@ -1,0 +1,8 @@
+{
+  "target": "Permission",
+  "description": "fs:work names its folders",
+  "instance": {
+    "permission": "fs:work",
+    "access": "read"
+  }
+}

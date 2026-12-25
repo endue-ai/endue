@@ -1,0 +1,33 @@
+{
+  "title": "Launcher",
+  "command.open": "Launcher: alle Apps zeigen",
+  "command.close": "Launcher: schließen",
+  "find.label": "App suchen",
+  "find.example": "Name einer App (Deutsch oder Englisch)",
+  "failed.list": "Die Apps konnten nicht aufgelistet werden",
+  "recent": "Zuletzt benutzt",
+  "all": "Apps",
+  "none": "Keine App hat diesen Namen.",
+  "none.all": "Suche löschen",
+  "more": "Apps, die sich mit einer Datei öffnen oder die Eris benutzt, stehen hier nicht. Ein Name im Suchfeld findet sie.",
+  "hint": "Eingabe öffnet, die Pfeiltasten bewegen, Esc schließt.",
+  "tile.cannot": "Nicht geladen",
+  "status.cannot": "{name} lässt sich nicht öffnen.",
+  "status.cause": "In ihrer app.json stimmt etwas nicht.",
+  "status.fix": "Korrigieren Sie, was in den Details steht, oder zeigen Sie sie Eris.",
+  "notify.title": "{name} konnte nicht geöffnet werden",
+  "notify.get": "Einstellungen › Markt hat sich nicht geöffnet",
+  "part.daily": "Jeden Tag",
+  "part.other": "Weitere Apps",
+  "get": "Weitere Apps holen",
+  "get.browse": "Markt durchsuchen",
+  "get.label": "{name}, herunterladen",
+  "get.count": {
+    "one": "{count} App",
+    "other": "{count} Apps"
+  },
+  "get.group": {
+    "one": "{name}, {count} App, herunterladen",
+    "other": "{name}, {count} Apps, herunterladen"
+  }
+}

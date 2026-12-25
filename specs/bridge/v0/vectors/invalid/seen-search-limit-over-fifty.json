@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "a search answers at most 50 moments",
+  "instance": { "id": 6, "method": "seen.search", "params": { "words": "price", "limit": 500 } }
+}

@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a focus names at least one region",
+  "instance": {
+    "id": 17,
+    "method": "cmd.answer",
+    "params": {
+      "invocationId": "i-10",
+      "result": {},
+      "focus": { "surface": "main", "regions": [] }
+    }
+  }
+}

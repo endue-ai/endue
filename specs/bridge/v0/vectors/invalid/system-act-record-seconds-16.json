@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "fifteen seconds at most",
+  "instance": {
+    "id": 4,
+    "method": "system.act",
+    "params": {
+      "act": "record",
+      "seconds": 16,
+      "scope": {
+        "permission": "system:control",
+        "groups": ["display"]
+      }
+    }
+  }
+}

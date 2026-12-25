@@ -1,0 +1,23 @@
+{
+  "target": "MarketEntry",
+  "description": "needs names one field twice",
+  "instance": {
+    "id": "acme.tracker",
+    "kind": "app",
+    "name": "Tracker",
+    "version": "2.2.0",
+    "publisher": "Acme",
+    "license": "Apache-2.0",
+    "url": "https://market.acme.test/tracker-2.2.0.desk-app",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "size": 48211,
+    "permissions": [
+      {
+        "permission": "net:fetch",
+        "hosts": ["api.acme.test"]
+      }
+    ],
+    "needs": ["permissions", "permissions"],
+    "notes": "Asks for the tracker's API host."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "title": "앱",
+  "list.label": "설치된 앱",
+  "hold.init": "이번 시작에서는 꺼 둠: init.yaml의 apps.disabled에 있습니다",
+  "hold.safeMode": "이번 시작에서는 꺼 둠: 안전 모드",
+  "hold.quarantine": "이번 시작에서는 꺼 둠: 지난번 시작을 멈추게 했습니다",
+  "load.failed": "불러오지 못했습니다.",
+  "load.cause": "app.json에 맞지 않는 내용이 있습니다.",
+  "load.fix": "자세한 내용에 나온 부분을 고치거나 Eris에게 보여 주세요.",
+  "toggle.on": "{name} 앱을 켜지 못했습니다.",
+  "toggle.off": "{name} 앱을 끄지 못했습니다.",
+  "status": "{count}개 설치됨 · {key}: 설정 › 앱 열기"
+}

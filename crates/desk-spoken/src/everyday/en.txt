@@ -1,0 +1,141 @@
+# How people ask Eris for one small act in English (everyday.rs, ADR 0985), written as ko.txt says.
+# What may mean more than one act is not here: "close it", "scroll", "next page", "turn it off".
+before | eris, hey eris, ok eris, okay eris, hey, ok, okay, now, so, then
+after | now, again, here, right now, quickly, a bit, a little, a little bit, a bit more, a little more, some more
+drop | just, quickly
+
+computer.tab.new | (open|make|create|start|add|give me|) (a|one|another|) new ({}|browser|) tab
+computer.tab.new | (open|add) (a|another|one more) ({}|browser|) tab
+computer.tab.new | open up a new ({}|browser|) tab
+computer.tab.close | close (this|the|the current|current|my|) ({}|browser|) tab
+computer.tab.next | (go to|switch to|move to|open|show|show me|) (the|) next ({}|) tab
+computer.tab.previous | (go to|go back to|switch to|move to|show|show me|) (the|) (previous|last) ({}|) tab
+computer.back | (go|navigate) back (a page|one page|)
+computer.back | go to the previous page
+computer.forward | (go|navigate) forward (a page|one page|)
+computer.reload | (reload|refresh) (this|the|the current|) (page|tab|site|website|browser|window|{})
+computer.reload | (reload|refresh) (it|this|)
+
+computer.scroll.down | (scroll|page) (it|the page|this page|) down (the page|this page|)
+computer.scroll.up | (scroll|page) (it|the page|this page|) (up|back up) (the page|this page|)
+computer.scroll.bottom | (scroll|go|jump) (all the way|) (down|) to the (bottom|end) (of the page|of this page|of the document|)
+computer.scroll.bottom | scroll all the way down
+computer.scroll.top | (scroll|go|jump) (all the way|) (up|back up|back|) to the (top|start|beginning) (of the page|of this page|of the document|)
+computer.scroll.top | scroll all the way up
+
+computer.window.close | close (this|the|the current|current|my|) ({}|app|) window
+computer.window.close 1 | close {}
+computer.window.minimize | (minimize|minimise) (this|the|the current|my|) ({}|app|) window
+computer.window.minimize | (minimize|minimise) (it|this|{})
+computer.quit | (quit|exit) {}
+computer.quit | (quit|exit|close) (this|the current) (app|application|program)
+computer.place.left-half | (put|move|snap|send) ({}|this window|the window|this|it) (to|on|onto) the left (half|side|) (of the screen|)
+computer.place.right-half | (put|move|snap|send) ({}|this window|the window|this|it) (to|on|onto) the right (half|side|) (of the screen|)
+computer.place.fill | make ({}|this window|the window|this|it) (full screen|fullscreen|fill the screen|bigger)
+computer.place.fill | (maximize|maximise) ({}|this window|the window|this|it)
+computer.open | (switch|go|change|jump) (over|back|) to {}
+
+computer.copy | copy (the selection|the selected text|what i selected|what s selected|)
+computer.paste | paste (it|here|it here|)
+computer.paste | paste (it|that|) (into|to) {}
+computer.cut | cut (the selection|the selected text|what i selected|)
+computer.select-all | select (all|everything|it all|all of it|all the text)
+computer.save | save (this|the|my|) (document|file|)
+
+system.volume.up | (turn|bring) up the (volume|sound)
+system.volume.up | (turn|bring) the (volume|sound) up
+system.volume.up | (raise|increase) the volume
+system.volume.up | (make|) the (volume|sound) louder
+system.volume.up | volume up
+system.volume.down | (turn|bring) down the (volume|sound)
+system.volume.down | (turn|bring) the (volume|sound) down
+system.volume.down | (lower|decrease|reduce) the volume
+system.volume.down | (make|) the (volume|sound) quieter
+system.volume.down | volume down
+system.volume.set | (set|turn|put|bring|raise|lower|) (the|) (volume|sound) (up|down|) (to|at) {n}(%|percent|)
+system.volume.set | (volume|sound) {n}(%|percent|)
+system.volume.set 100 | (set|turn|put|) (the|) (volume|sound) (up|) (to|) (max|maximum|the max|the maximum|full|all the way up)
+system.mute | (mute|silence) (the|my|) (sound|volume|computer|mac|audio|)
+system.mute | turn (the sound|sound|the volume|the audio) off
+system.mute | turn off (the sound|sound|the volume|the audio)
+system.unmute | unmute (the|my|) (sound|volume|computer|mac|audio|)
+system.unmute | turn (the sound|sound|the audio) (back|) on
+system.unmute | turn (back|) on (the sound|sound|the audio)
+system.brightness | (set|turn|put|bring|raise|lower|) (the|) (screen|display|) brightness (up|down|) (to|at) {n}(%|percent|)
+system.dark | (switch|set|change|turn|put) (the|my) (whole|entire|) (mac|computer|system) (to|into|in) dark (mode|theme)
+system.dark | turn on dark mode (on|for) (the|my) (whole|entire|) (mac|computer|system)
+system.light | (switch|set|change|turn|put) (the|my) (whole|entire|) (mac|computer|system) (back|) (to|into|in) light (mode|theme)
+system.light | turn off dark mode (on|for) (the|my) (whole|entire|) (mac|computer|system)
+system.wifi on | (turn|switch) (the|my|) (wifi|wireless) (back|) on
+system.wifi on | (turn on|switch on|enable) (the|my|) (wifi|wireless)
+system.wifi off | (turn|switch) (the|my|) (wifi|wireless) off
+system.wifi off | (turn off|switch off|disable) (the|my|) (wifi|wireless)
+system.bluetooth on | (turn|switch) (the|my|) bluetooth (back|) on
+system.bluetooth on | (turn on|switch on|enable) (the|my|) bluetooth
+system.bluetooth off | (turn|switch) (the|my|) bluetooth off
+system.bluetooth off | (turn off|switch off|disable) (the|my|) bluetooth
+system.focus on | (turn on|switch on|enable|start) (do not disturb|focus mode)
+system.focus on | (turn|switch) (do not disturb|focus mode) on
+system.focus on | do not disturb
+system.focus off | (turn off|switch off|disable|end|stop) (do not disturb|focus mode)
+system.focus off | (turn|switch) (do not disturb|focus mode) off
+system.lock | lock (the|my|this|) (screen|computer|mac|macbook|laptop|pc)
+system.sleep-display | turn off (the|my|) (screen|display|monitor)
+system.sleep-display | turn (the|my|) (screen|display|monitor) off
+system.screenshot | (take|grab|make|get) (a|another|me a|) (screenshot|screen shot|screen capture) (of the screen|of my screen|of the whole screen|)
+system.screenshot | (screenshot|capture) (the|my|this|the whole|) screen
+system.play-pause | (pause|unpause) (the|this|) (music|song|video|track|playback|movie|podcast|)
+system.play-pause | (stop) (the|this|) (music|song|playback)
+system.play-pause | (resume|continue) (the|this|) (music|song|video|track|playback|movie|podcast)
+system.play-pause | turn off the music
+system.play-pause | turn the music off
+system.next | (play|skip to|go to|) (the|) next (song|track)
+system.next | skip (this|the|) (song|track|one|)
+system.previous | (play|go back to|go to|) (the|) (previous|last) (song|track)
+
+# The desk's own windows and its desktops (ADR 0999). "clean up my desktop" is about files, "close
+# everything" about more than windows, and neither is here.
+computer.window.new | (open|make|create|add|give me|) (a|one|another|) new window
+computer.window.new | (open|add) (another|one more) window
+computer.window.new | open up a new window
+computer.window.restore | (restore|unmaximize|unmaximise) (this window|the window|the {} window)
+computer.window.restore | (make|put|bring|set) ({}|this window|the window|this|it) back to (its|the) (normal|original|old|previous) size
+desk.windows.tile | (tile|grid) (the|my|all the|all my|all|these|) (open|) windows
+desk.windows.tile | (arrange|put|lay out|line up|organize|organise|show) (the|my|all the|all my|all|these|) (open|) windows (in a grid|side by side|as tiles|in tiles)
+desk.windows.tile | tile (them|them all|all of them)
+desk.windows.tile | (arrange|put|lay|line|organize|organise) (them|them all|all of them) (out|up|) (in a grid|side by side|as tiles|in tiles)
+desk.windows.cascade | cascade (the|my|all the|all my|all|these|) (open|) windows
+desk.windows.cascade | (arrange|put|lay out|organize|organise|show) (the|my|all the|all my|all|these|) (open|) windows in a cascade
+desk.windows.tidy | (tidy|tidy up|clean up|organize|organise|straighten up) (the|my|all the|all my|these|) (windows|screen|desk)
+desk.windows.tidy | (tidy|clean) (the|my|all the|all my|these) (windows|screen|desk) up
+desk.windows.as-before | (put|move) (the|my|all the|all my) windows back (where they were|as they were|the way they were|)
+desk.windows.as-before | (restore|bring back) the (previous|last|old) (window|) (arrangement|layout)
+desk.windows.as-before | restore the window (arrangement|layout)
+desk.windows.only | (show|show me|keep|leave) only (this window|{}|the {} window)
+desk.windows.only | only (show|show me|keep|leave) (this window|{}|the {} window)
+desk.windows.only | (hide|put away|clear away) (all the other|the other|all other|the rest of the) windows
+desk.windows.close-all | close (all|all the|all my|all of the|all of my|all open|all the open|all my open|the open|the|my) windows
+desk.windows.close-all | close every (open|) window
+desk.windows.close-others | close (all the other|the other|all other|the rest of the) windows
+desk.windows.close-others | close (every other|each other) window
+desk.windows.close-others | close (all windows|all the windows|every window|everything) (but|except|except for) (this window|this one|{}|the {} window)
+desk.windows.reopen | (reopen|open|bring back|restore) (the|) (last|) (closed window|window i closed|window i just closed)
+desk.windows.reopen | (reopen|bring back|restore) the last window
+desk.windows.reopen | (open|bring) the (closed window|window i closed|window i just closed|last closed window|last window i closed) (again|back)
+desk.desktop.next | (go to|switch to|move to|show|show me|) (the|) next desktop
+desk.desktop.previous | (go to|go back to|switch to|switch back to|move to|show|show me|) (the|) (previous|last) desktop
+desk.desktop.go | (go to|go back to|switch to|move to|show|show me|) desktop (number|) {n}
+desk.desktop.new | (make|create|add|open|give me|) (a|one|another|) new desktop
+desk.desktop.new | (make|create|add) (a|another|one more) desktop
+
+# The windows of every agent, or of so many (ADR 1001). "open my agents" may be the app of that name, and "show
+# me my agents" may want a list: neither is here.
+desk.windows.open-agents | (open|open up|bring up|pull up) (all|all the|all my|all of the|all of my) (agents|agents windows|agent windows)
+desk.windows.open-agents | (open|open up|bring up|pull up) every (agent|agent window|agent s window)
+desk.windows.open-agents | (open|open up|bring up|pull up) (the|my) (agents windows|agent windows)
+desk.windows.open-agents | (open|open up|bring up|pull up) {n} (more|other|) (agent|agents|agents windows|agent windows)
+desk.windows.open-agents | (open|open up|bring up|pull up) {n} (more|) of (my|the) agents
+desk.windows.open-agents 1 | (open|open up|bring up|pull up) another (agent|agent window)
+desk.windows.close-agents | close (all|all the|all my|all of the|all of my|all open|all the open) (agents|agents windows|agent windows)
+desk.windows.close-agents | close every (open|) (agent|agent window|agent s window)
+desk.windows.close-agents | close (the|my|the open) (agents windows|agent windows)

@@ -1,0 +1,496 @@
+{
+  "$comment": "The permissions each official app's manifest declared at the desk tag v0.8.1 (apps/<folder>/app.json there), by app id: what a desk of that version held for it. Copied from the tag; never edited.",
+  "permissions": {
+    "endue.android-emulator": [
+      {
+        "permission": "proc:spawn",
+        "commands": [
+          "adb",
+          "emulator",
+          "Library/Android/sdk/platform-tools/adb",
+          "Library/Android/sdk/emulator/emulator",
+          "Android/Sdk/platform-tools/adb",
+          "Android/Sdk/emulator/emulator",
+          "AppData/Local/Android/Sdk/platform-tools/adb",
+          "AppData/Local/Android/Sdk/emulator/emulator"
+        ]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      }
+    ],
+    "endue.api-studio": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["curl"]
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["http", "https"]
+      },
+      {
+        "permission": "proc:spawn",
+        "commands": ["*"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      }
+    ],
+    "endue.astronomy": [],
+    "endue.chat-digest": [],
+    "endue.database": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["mysql", "mariadb", "sqlite3", "pg_dump", "pg_restore"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/Downloads/**"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": [
+          "desk.palette.pick",
+          "desk.buffers.open",
+          "desk.buffers.update",
+          "desk.buffers.close",
+          "desk.files.reveal",
+          "desk.files.changed"
+        ]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "proc:spawn",
+        "commands": ["*"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/.endue/database/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/.endue/database/**"]
+      },
+      {
+        "permission": "db:connect",
+        "hosts": ["*"]
+      },
+      {
+        "permission": "brain:ask"
+      }
+    ],
+    "endue.docker": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["docker"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": [
+          "desk.palette.pick",
+          "desk.buffers.open",
+          "desk.buffers.update",
+          "desk.files.open",
+          "endue.terminal.run",
+          "desk.apps.open"
+        ]
+      },
+      {
+        "permission": "ui:notify"
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["http", "https"]
+      }
+    ],
+    "endue.docker-studio": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["docker"]
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["http", "https"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["endue.terminal.run", "desk.files.open", "desk.apps.open"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      }
+    ],
+    "endue.git-studio": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["git"]
+      },
+      {
+        "permission": "proc:spawn",
+        "commands": ["gh", "glab"]
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["https"]
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.apps.open"]
+      }
+    ],
+    "endue.image-studio": [
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      }
+    ],
+    "endue.knowledge": [
+      {
+        "permission": "data:read",
+        "kinds": ["record"],
+        "sources": ["desk.agent-sessions"]
+      },
+      {
+        "permission": "connector:manage"
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["~/.desk/knowledge/**"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.files.open"]
+      }
+    ],
+    "endue.local-models": [
+      {
+        "permission": "net:connect",
+        "hosts": ["localhost", "127.0.0.1"]
+      },
+      {
+        "permission": "net:fetch",
+        "hosts": ["huggingface.co"]
+      },
+      {
+        "permission": "proc:spawn",
+        "commands": ["llama-server", "curl", "git", "sysctl", "nvidia-smi"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/**"]
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["http", "https"]
+      },
+      {
+        "permission": "proc:spawn",
+        "commands": ["*"]
+      },
+      {
+        "permission": "net:connect",
+        "hosts": ["*"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": [
+          "desk.apps.open",
+          "desk.windows.list",
+          "desk.windows.float",
+          "desk.windows.pin",
+          "desk.windows.move",
+          "desk.windows.resize",
+          "desk.windows.close",
+          "endue.local-models.open",
+          "endue.local-models.eject"
+        ]
+      }
+    ],
+    "endue.mac-windows": [
+      {
+        "permission": "computer:see"
+      },
+      {
+        "permission": "computer:control"
+      },
+      {
+        "permission": "ui:notify"
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.apps.open", "desk.windows.body", "desk.windows.resize"]
+      }
+    ],
+    "endue.network": [
+      {
+        "permission": "proc:spawn",
+        "commands": [
+          "/usr/sbin/arp",
+          "/sbin/ping",
+          "/sbin/route",
+          "/sbin/ifconfig",
+          "/usr/bin/dig",
+          "/usr/sbin/system_profiler"
+        ]
+      },
+      {
+        "permission": "ui:notify"
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "net:connect",
+        "hosts": ["*"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["endue.network.devices"]
+      }
+    ],
+    "endue.ports": [
+      {
+        "permission": "proc:spawn",
+        "commands": [
+          "/bin/ps",
+          "/usr/sbin/lsof",
+          "/usr/bin/git",
+          "/usr/bin/xcode-select",
+          "/usr/bin/ps",
+          "/usr/bin/pwdx",
+          "/usr/bin/ss",
+          "/bin/kill"
+        ]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": [
+          "desk.agents.runs",
+          "endue.terminal.sessions",
+          "endue.docker-studio.containers",
+          "desk.agents.stop",
+          "endue.terminal.interrupt",
+          "endue.docker-studio.stop",
+          "endue.terminal.new",
+          "endue.terminal.send"
+        ]
+      },
+      {
+        "permission": "ui:notify"
+      }
+    ],
+    "endue.projects": [
+      {
+        "permission": "data:read",
+        "kinds": ["task"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["*.task.move", "*.task.update", "desk.palette.pick", "desk.connectors.open"]
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["https"]
+      },
+      {
+        "permission": "connector:manage"
+      }
+    ],
+    "endue.replay": [
+      {
+        "permission": "computer:see"
+      },
+      {
+        "permission": "ui:notify"
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.apps.open"]
+      }
+    ],
+    "endue.screens": [
+      {
+        "permission": "net:connect",
+        "hosts": ["*"]
+      }
+    ],
+    "endue.social-studio": [
+      {
+        "permission": "data:read",
+        "kinds": ["entry", "metric", "record"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.connectors.open", "*.post.publish", "*.post.reply", "*.post.delete"]
+      },
+      {
+        "permission": "shell:open",
+        "schemes": ["https"]
+      },
+      {
+        "permission": "connector:manage"
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/Documents/Social Studio/**", "/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/Documents/Social Studio/**"]
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "account:manage"
+      }
+    ],
+    "endue.system-map": [
+      {
+        "permission": "proc:spawn",
+        "commands": [
+          "/usr/sbin/system_profiler",
+          "/usr/bin/pmset",
+          "/usr/sbin/ioreg",
+          "/sbin/ifconfig",
+          "/usr/sbin/scutil",
+          "/usr/sbin/arp",
+          "/usr/sbin/ndp",
+          "/bin/ps",
+          "/usr/sbin/lsof"
+        ]
+      }
+    ],
+    "endue.traffic": [
+      {
+        "permission": "proc:spawn",
+        "commands": ["/usr/bin/nettop", "/bin/ps", "/usr/bin/ss", "/usr/sbin/ss", "/usr/bin/ps"]
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.agents.runs", "endue.terminal.sessions"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["${home}/.endue/traffic/**"]
+      },
+      {
+        "permission": "fs:write",
+        "paths": ["${home}/.endue/traffic/**"]
+      },
+      {
+        "permission": "net:fetch",
+        "hosts": ["download.db-ip.com"]
+      },
+      {
+        "permission": "fs:read",
+        "paths": ["/**"]
+      },
+      {
+        "permission": "brain:ask"
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["desk.apps.open"]
+      },
+      {
+        "permission": "ui:notify"
+      },
+      {
+        "permission": "cmd:invoke",
+        "ids": ["endue.ports.stop", "desk.agents.stop"]
+      }
+    ],
+    "endue.usage": [
+      {
+        "permission": "cmd:invoke",
+        "ids": [
+          "desk.agents.accounts",
+          "desk.agents.usage",
+          "desk.agents.limits",
+          "desk.agents.reporter",
+          "desk.agents.runs",
+          "desk.agents.list",
+          "desk.agents.reporter-install",
+          "desk.agents.reporter-remove",
+          "desk.apps.open",
+          "desk.windows.list",
+          "desk.windows.float",
+          "desk.windows.pin",
+          "desk.windows.resize",
+          "desk.windows.close"
+        ]
+      },
+      {
+        "permission": "events:subscribe",
+        "names": ["agents.usage.changed", "agents.limits.changed"]
+      },
+      {
+        "permission": "ui:notify"
+      }
+    ]
+  }
+}

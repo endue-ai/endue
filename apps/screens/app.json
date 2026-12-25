@@ -1,0 +1,168 @@
+{
+  "id": "endue.screens",
+  "name": "Screen Sharing",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "messages": "messages",
+  "permissions": [
+    {
+      "permission": "net:connect",
+      "hosts": ["*"]
+    }
+  ],
+  "autoload": true,
+  "description": "Another computer's screen in a desk window over VNC, the protocol macOS Screen Sharing speaks: see it, use its keyboard and pointer, or only watch. The connection is the core's (net.connect), asked for once per computer; passwords are asked each time and never kept.",
+  "icon": "cast",
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Screen Sharing",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 1200, "height": 760 } }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.screens.open",
+        "title": "Screen Sharing: Show the computers",
+        "titleMessage": "command.open",
+        "keywords": ["screen sharing", "vnc", "remote", "mac", "화면 공유"],
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.screens"
+          }
+        }
+      },
+      {
+        "id": "endue.screens.connect",
+        "title": "Screen Sharing: Connect to a computer",
+        "titleMessage": "command.connect",
+        "keywords": [
+          "screen sharing",
+          "vnc",
+          "remote",
+          "connect",
+          "화면 공유",
+          "remote desktop",
+          "other computer",
+          "mac",
+          "screen",
+          "원격",
+          "다른 컴퓨터",
+          "맥",
+          "화면",
+          "접속"
+        ],
+        "description": "Connect to a saved computer by id or exact host for an agent. From the desk, a host can be added or a form opened.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "host": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 260
+            },
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535
+            },
+            "name": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 80
+            },
+            "username": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A saved computer's id"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.screens.disconnect",
+        "title": "Screen Sharing: Disconnect",
+        "titleMessage": "command.disconnect",
+        "keywords": ["screen sharing", "vnc", "disconnect"],
+        "agent": true,
+        "description": "End the current Screen Sharing session.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.screens.computers",
+        "title": "Screen Sharing: Read the saved computers",
+        "titleMessage": "command.computers",
+        "description": "List saved computer ids, names and addresses.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.screens.state",
+        "title": "Screen Sharing: Read the current session",
+        "titleMessage": "command.state",
+        "description": "Read the current session phase, saved computer and display controls.",
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.screens.view-only",
+        "title": "Screen Sharing: Set view-only mode",
+        "keywords": ["view only", "without control", "watch", "보기만", "보기 전용"],
+        "titleMessage": "command.viewOnly",
+        "description": "Set view-only mode with on, or toggle it when omitted.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.screens.fit",
+        "title": "Screen Sharing: Fit the remote screen",
+        "titleMessage": "command.fit",
+        "description": "Set fit mode with on, or toggle it when omitted.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      }
+    ]
+  }
+}

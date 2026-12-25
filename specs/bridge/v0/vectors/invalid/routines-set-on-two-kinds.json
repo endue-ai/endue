@@ -1,0 +1,25 @@
+{
+  "target": "BridgeRequest",
+  "description": "an event start names exactly one kind of event",
+  "instance": {
+    "id": 5,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "both",
+        "name": "Both",
+        "when": {
+          "on": {
+            "path": { "path": "~/Downloads" },
+            "ended": { "command": "cargo" }
+          }
+        },
+        "line": "Say what happened.",
+        "allow": [],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true
+      }
+    }
+  }
+}

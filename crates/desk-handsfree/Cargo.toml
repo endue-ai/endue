@@ -1,0 +1,25 @@
+[package]
+name = "desk-handsfree"
+description = "Hands-free use (ADR 0444): a session that turns each heard line into acts on this computer through desk-spoken, desk-computer and what Eris learned, and says what to show."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-computer = { path = "../desk-computer" }
+desk-memory.workspace = true
+desk-spoken = { path = "../desk-spoken" }
+desk-sys = { workspace = true, features = ["system"] }
+getrandom = "0.4"
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

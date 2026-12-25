@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.source needs its app:manage scope",
+  "instance": {
+    "id": 75,
+    "method": "app.source",
+    "params": {
+      "app": "local.todo-list"
+    }
+  }
+}

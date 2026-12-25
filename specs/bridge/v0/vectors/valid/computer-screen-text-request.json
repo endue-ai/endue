@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "the text on one display",
+  "instance": {
+    "id": 4,
+    "method": "computer.screen.text",
+    "params": {
+      "target": {
+        "display": 1
+      },
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

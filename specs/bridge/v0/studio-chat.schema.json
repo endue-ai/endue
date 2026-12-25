@@ -1,0 +1,532 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-chat.schema.json",
+  "title": "endue bridge v0: Studio conversations",
+  "description": "The runtime sends one reviewed question to the selected endue AI agent or space Front Desk using the signed-in account (studio.chat.ask), and the shell keeps an agent's conversation going in its window: it reads the messages, sends the person's lines, follows the run as studio.chat.event, stops it, answers the question it stops on and marks it read (FT-03, ADR 0411, ADR 0729). Only what the thread shows crosses: text, times, the run's phase and counts, each tool group's label, provider and counts, and a question's card.",
+  "$defs": {
+    "StudioChatAskRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.chat.ask"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChatAskParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChatAskParams": {
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "viaEris": {
+          "type": "boolean",
+          "description": "Eris sends this question for the person: endue AI marks the message as sent through her from the desk, so the agent's conversation shows who asked."
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "question", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChatState": {
+      "type": "string",
+      "enum": ["done", "needsInput", "interrupted", "failed"]
+    },
+    "StudioChatAskResult": {
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "runId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "state": {
+          "$ref": "#/$defs/StudioChatState"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "message": {
+          "description": "Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput).",
+          "type": "string",
+          "maxLength": 500
+        }
+      },
+      "required": ["agentId", "conversationId", "state"],
+      "additionalProperties": false
+    },
+    "StudioMessageRole": {
+      "type": "string",
+      "enum": ["user", "assistant"]
+    },
+    "StudioWorkGroup": {
+      "description": "One group of a turn's tool calls: its label, the connector or app that provides it, how many calls and how many failed. No argument or result.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "provider": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "calls": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["label", "calls", "failed"],
+      "additionalProperties": false
+    },
+    "StudioWork": {
+      "description": "The work of one turn: its phase, when it started and ended, how many tool calls were attempted, succeeded and failed, and at most 50 groups.",
+      "type": "object",
+      "properties": {
+        "phase": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "attempted": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "succeeded": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "groups": {
+          "type": "array",
+          "maxItems": 50,
+          "items": {
+            "$ref": "#/$defs/StudioWorkGroup"
+          }
+        }
+      },
+      "required": ["phase", "attempted", "succeeded", "failed", "groups"],
+      "additionalProperties": false
+    },
+    "StudioMessage": {
+      "description": "One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty), and when the person pinned it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "role": {
+          "$ref": "#/$defs/StudioMessageRole"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "runId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "work": {
+          "$ref": "#/$defs/StudioWork"
+        },
+        "question": {
+          "$ref": "studio-question.schema.json#/$defs/StudioQuestion"
+        },
+        "attachments": {
+          "description": "How many files the person's line carried (ADR 0740).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "pinnedAt": {
+          "description": "When the person pinned it (ADR 0750); absent while it is not.",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "role", "text", "createdAt"],
+      "additionalProperties": false
+    },
+    "StudioMessagesListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.messages.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioMessagesListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioMessagesListParams": {
+      "description": "Parameters of studio.messages.list: a conversation's messages before the message `before` (the newest without it), at most `limit` (20 unless given).",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "before": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioMessagesListResult": {
+      "description": "Result of studio.messages.list: the messages, oldest first, and whether older ones are left.",
+      "type": "object",
+      "properties": {
+        "messages": {
+          "type": "array",
+          "maxItems": 100,
+          "items": {
+            "$ref": "#/$defs/StudioMessage"
+          }
+        },
+        "hasMore": {
+          "type": "boolean"
+        }
+      },
+      "required": ["messages", "hasMore"],
+      "additionalProperties": false
+    },
+    "StudioChatSendRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.chat.send"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChatSendParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChatSendParams": {
+      "description": "Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic. model, environment, deviceId and outputFormat are the line's conditions as endue.ai's composer sets them; approvalLevel is the level a new conversation starts with (ADR 0730).",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "topicId": {
+          "$ref": "studio.schema.json#/$defs/StudioTopicId"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "messageId": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9_-]{8,64}$"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "environment": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioEnvironment"
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "outputFormat": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioOutputFormat"
+        },
+        "approvalLevel": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioApprovalLevel"
+        },
+        "attachments": {
+          "description": "Files that go with the line (ADR 0740), as brain.say takes them: by path, which the core reads (at most 50 MiB), or as bytes (at most 5 MiB). The core uploads each to the person's endue AI media before the line leaves.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 10,
+          "items": {
+            "$ref": "brain.schema.json#/$defs/BrainAttachment"
+          }
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "invokedTool": {
+          "description": "The skill command the line names with the / palette (ADR 0752): the tool endue AI advertises for it, which the run then calls.",
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$"
+        }
+      },
+      "required": ["agentId", "text", "messageId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChatSendResult": {
+      "description": "Result of studio.chat.send: the conversation the line went into and the run it started; the run's events follow as studio.chat.event.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "runId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        }
+      },
+      "required": ["conversationId"],
+      "additionalProperties": false
+    },
+    "StudioChatAttachRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.chat.attach"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChatAttachParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChatAttachParams": {
+      "description": "Parameters of studio.chat.attach: follow the run in flight in a conversation; its events follow as studio.chat.event.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChatAttachResult": {
+      "description": "Result of studio.chat.attach: whether a run was in flight to follow.",
+      "type": "object",
+      "properties": {
+        "attached": {
+          "type": "boolean"
+        }
+      },
+      "required": ["attached"],
+      "additionalProperties": false
+    },
+    "StudioChatStopRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.chat.stop"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioChatStopParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioChatStopParams": {
+      "description": "Parameters of studio.chat.stop: cancel the run.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "runId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "runId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioChatStopResult": {
+      "description": "Result of studio.chat.stop.",
+      "type": "object",
+      "properties": {
+        "stopped": {
+          "type": "boolean"
+        }
+      },
+      "required": ["stopped"],
+      "additionalProperties": false
+    },
+    "StudioConversationsReadRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.conversations.read"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioConversationsReadParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioConversationsReadParams": {
+      "description": "Parameters of studio.conversations.read: the person has read the conversation.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioConversationsReadResult": {
+      "description": "Result of studio.conversations.read: when it was read before, where the new-messages line falls, and when the agent asks the person in it (none read is the default).",
+      "type": "object",
+      "properties": {
+        "previousReadAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "approvalLevel": {
+          "$ref": "studio-conditions.schema.json#/$defs/StudioApprovalLevel"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "StudioChatEventKind": {
+      "type": "string",
+      "enum": ["started", "delta", "work", "needsInput", "completed", "failed", "cancelled"]
+    },
+    "StudioChatEventData": {
+      "description": "One step of a run the shell follows: started (runId), delta (text is the new text), work (the turn's work so far), needsInput (message: what the run asks, when the desk can say it; question: its card, when the desk can show it), completed (text is the final answer), failed (message: what failed), cancelled.",
+      "type": "object",
+      "properties": {
+        "conversationId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "runId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "kind": {
+          "$ref": "#/$defs/StudioChatEventKind"
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "work": {
+          "$ref": "#/$defs/StudioWork"
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "question": {
+          "$ref": "studio-question.schema.json#/$defs/StudioQuestion"
+        }
+      },
+      "required": ["conversationId", "kind"],
+      "additionalProperties": false
+    },
+    "StudioChatEvent": {
+      "description": "A step of a run the shell sent or attached to, to that caller only.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "studio.chat.event"
+        },
+        "data": {
+          "$ref": "#/$defs/StudioChatEventData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a set must say the text the element takes",
+  "instance": {
+    "id": 12,
+    "method": "computer.ax.set",
+    "params": {
+      "element": { "pid": 518, "path": [0, 2, 0, 14] },
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

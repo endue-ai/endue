@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "one of a picture and a video",
+  "instance": {
+    "id": 31,
+    "method": "messenger.send",
+    "params": {
+      "text": "둘 다",
+      "picture": {
+        "image": "iVBORw0KGgo=",
+        "width": 1,
+        "height": 1
+      },
+      "film": {
+        "turnId": "turn-7"
+      }
+    }
+  }
+}

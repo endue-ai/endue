@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.conversations.delete",
+  "instance": {
+    "id": 32,
+    "method": "brain.conversations.delete",
+    "params": {
+      "conversationId": "c-20261211-0915-a1b2",
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

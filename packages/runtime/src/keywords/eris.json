@@ -1,0 +1,518 @@
+{
+  "desk.eris.model": {
+    "en": ["change model", "switch brain", "use model"],
+    "ko": ["모델 바꾸기", "모델 변경", "다른 모델"],
+    "ja": ["モデルを変更", "モデル切り替え"],
+    "zh": ["切换模型", "更换模型"],
+    "fr": ["changer de modèle", "modèle"],
+    "de": ["Modell wechseln", "Modell"]
+  },
+  "desk.eris.models": {
+    "en": ["which model", "current model"],
+    "ko": ["어떤 모델", "지금 모델", "모델 목록"],
+    "ja": ["どのモデル", "使っているモデル"],
+    "zh": ["哪个模型", "当前模型"],
+    "fr": ["quel modèle", "modèle actuel"],
+    "de": ["welches Modell", "aktuelles Modell"]
+  },
+  "desk.eris.skills.run": {
+    "en": ["run the skill", "do the skill", "use my skill"],
+    "ko": ["스킬 실행", "스킬 해 줘", "배운 거 해 줘"],
+    "ja": ["スキルを実行", "覚えた作業をして"],
+    "zh": ["运行技能", "执行学会的任务"],
+    "fr": ["lance le savoir-faire", "fais la tâche apprise"],
+    "de": ["Fertigkeit ausführen", "gelernte Aufgabe machen"]
+  },
+  "desk.eris.after": {
+    "en": ["when that is done", "after task", "wait for it", "then"],
+    "ko": ["끝나면", "끝나고", "그거 하고 나서", "기다렸다가"],
+    "ja": ["終わったら", "終わってから", "待ってから"],
+    "zh": ["做完后", "完成之后", "等它结束"],
+    "fr": ["quand c'est fini", "après la tâche", "attends la fin"],
+    "de": ["wenn das fertig ist", "danach", "warte darauf"]
+  },
+  "desk.eris.card": {
+    "en": ["show a chart", "show me a table", "compare", "show it as a card"],
+    "ko": ["차트로 보여 줘", "표로 보여 줘", "비교해 줘", "카드로 보여 줘"],
+    "ja": ["グラフで見せて", "表で見せて", "比べて", "カードで見せて"],
+    "zh": ["用图表显示", "用表格显示", "比较一下", "用卡片显示"],
+    "fr": ["montre un graphique", "montre un tableau", "compare", "montre-le en carte"],
+    "de": ["zeig ein Diagramm", "zeig eine Tabelle", "vergleiche", "als Karte zeigen"]
+  },
+  "desk.eris.card.update": {
+    "en": ["change that answer", "fix that card", "add it to the card", "make that a table"],
+    "ko": ["그 답 고쳐 줘", "카드 수정해 줘", "답에 추가해 줘", "그걸 표로 바꿔 줘"],
+    "ja": ["その答えを直して", "カードを修正して", "答えに追加して"],
+    "zh": ["修改那个回答", "更正卡片", "加到回答里"],
+    "fr": ["modifie cette réponse", "corrige la carte", "ajoute-le à la réponse"],
+    "de": ["ändere die Antwort", "korrigiere die Karte", "füge es der Antwort hinzu"]
+  },
+  "desk.eris.card.keep": {
+    "en": ["keep it", "save that card", "keep this as a view"],
+    "ko": ["남겨 줘", "이거 저장해", "카드 저장", "뷰로 남겨"],
+    "ja": ["残して", "このカードを保存", "ビューとして残す"],
+    "zh": ["保留它", "保存这张卡片", "存成视图"],
+    "fr": ["garde-la", "enregistre cette carte", "garde-la comme vue"],
+    "de": ["behalte sie", "Karte speichern", "als Ansicht behalten"]
+  },
+  "desk.eris.answers.show": {
+    "en": ["show that answer again", "previous answer", "show your answers"],
+    "ko": ["아까 그 답 다시 보여 줘", "이전 답 보여 줘", "답 다시 보기"],
+    "ja": ["さっきの答えをもう一度", "前の答えを見せて"],
+    "zh": ["再显示刚才的回答", "上一个回答"],
+    "fr": ["remontre cette réponse", "réponse précédente"],
+    "de": ["zeig die Antwort noch einmal", "vorherige Antwort"]
+  },
+  "desk.eris.call": {
+    "en": [
+      "call the restaurant",
+      "book a table",
+      "phone them for me",
+      "make a call",
+      "reserve by phone"
+    ],
+    "ko": ["예약해 줘", "전화해 줘", "전화로 물어봐", "대신 전화", "자리 있는지 물어봐"],
+    "ja": ["予約して", "電話して", "代わりに電話", "電話で聞いて"],
+    "zh": ["打电话预订", "帮我打电话", "订位", "打电话问"],
+    "fr": ["appelle le restaurant", "réserve une table", "téléphone pour moi"],
+    "de": ["ruf im Restaurant an", "reservier einen Tisch", "ruf für mich an"]
+  },
+  "desk.eris.call.end": {
+    "en": ["hang up", "end the call"],
+    "ko": ["전화 끊어", "통화 끊어"],
+    "ja": ["電話を切って", "通話を終了"],
+    "zh": ["挂电话", "挂断"],
+    "fr": ["raccroche", "termine l’appel"],
+    "de": ["leg auf", "Anruf beenden"]
+  },
+  "desk.eris.friend.meet": {
+    "en": ["set up dinner with", "find a time with", "meet a friend", "when are we both free"],
+    "ko": ["저녁 약속 잡아 줘", "약속 잡아", "친구랑 만나", "시간 맞춰 줘", "일정 맞춰"],
+    "ja": ["食事の約束をして", "友達と会う", "予定を合わせて", "日程を合わせて"],
+    "zh": ["约个晚饭", "和朋友约时间", "约个时间见面", "对一下时间"],
+    "fr": ["organise un dîner avec", "prends rendez-vous avec", "trouve un moment avec"],
+    "de": ["verabrede ein Abendessen mit", "mach ein Treffen aus", "finde einen Termin mit"]
+  },
+  "desk.eris.app.share": {
+    "en": ["use this app together with", "share this app with", "so we can both use it"],
+    "ko": ["같이 쓰게 해 줘", "이 앱 같이 쓰자", "함께 쓰게", "앱 보내 줘", "앱 공유해"],
+    "ja": ["いっしょに使えるように", "このアプリを共有して", "アプリを送って"],
+    "zh": ["一起用这个应用", "把应用分享给", "让我们一起用"],
+    "fr": ["utiliser cette appli avec", "partage cette appli avec", "envoie l'appli à"],
+    "de": ["diese App zusammen nutzen", "teile diese App mit", "schick die App an"]
+  },
+  "desk.eris.app.unshare": {
+    "en": ["stop sharing", "stop sharing the app", "end the shared app"],
+    "ko": ["공유 멈춰", "공유 멈추기", "공유 그만", "그만 같이 써", "앱 공유 끝내"],
+    "ja": ["共有を止めて", "共有をやめて", "共有を終了"],
+    "zh": ["停止共享", "不要再共享", "结束共享"],
+    "fr": ["arrête le partage", "arrêter de partager", "termine le partage"],
+    "de": ["Teilen beenden", "hör auf zu teilen", "beende das Teilen"]
+  },
+  "desk.eris.app.make": {
+    "en": ["make me an app", "build an app", "make a tracker", "an app to keep"],
+    "ko": ["앱 만들어 줘", "앱 하나 만들어", "관리하는 앱", "기록하는 앱", "세는 앱"],
+    "ja": ["アプリを作って", "アプリを作成", "記録するアプリ", "管理アプリ"],
+    "zh": ["做一个应用", "帮我做个应用", "记录的应用", "管理应用"],
+    "fr": ["fais-moi une appli", "crée une application", "une appli pour suivre"],
+    "de": ["bau mir eine App", "erstelle eine App", "eine App zum Erfassen"]
+  },
+  "desk.eris.app.build": {
+    "en": [
+      "have Codex build an app",
+      "ask Claude Code to build the app",
+      "a bigger app",
+      "build it with a coding agent"
+    ],
+    "ko": [
+      "코덱스로 앱 만들어 줘",
+      "클로드 코드한테 앱 만들게 해",
+      "큰 앱 만들어 줘",
+      "코딩 에이전트로 만들어"
+    ],
+    "ja": ["Codex でアプリを作って", "Claude Code にアプリを作らせて", "大きなアプリを作って"],
+    "zh": ["让 Codex 做个应用", "让 Claude Code 构建应用", "做一个大一点的应用"],
+    "fr": [
+      "fais construire l'appli par Codex",
+      "demande à Claude Code de créer l'appli",
+      "une appli plus grande"
+    ],
+    "de": ["lass Codex eine App bauen", "lass Claude Code die App bauen", "eine größere App"]
+  },
+  "desk.eris.app.remove": {
+    "en": ["delete the app you made", "remove that app"],
+    "ko": ["만든 앱 지워 줘", "그 앱 삭제해", "앱 지워"],
+    "ja": ["作ったアプリを消して", "そのアプリを削除"],
+    "zh": ["删掉你做的应用", "删除那个应用"],
+    "fr": ["supprime l'appli que tu as faite", "enlève cette appli"],
+    "de": ["lösch die App, die du gemacht hast", "entferne diese App"]
+  },
+  "desk.eris.app.read": {
+    "en": ["show the app's code", "read the app you made", "which versions"],
+    "ko": ["만든 앱 코드 보여 줘", "앱 소스 읽어", "어떤 버전 있어"],
+    "ja": ["作ったアプリのコードを見せて", "アプリのソースを読んで", "どのバージョンがある"],
+    "zh": ["看看你做的应用的代码", "读取应用源码", "有哪些版本"],
+    "fr": ["montre le code de l'app", "lis l'app que tu as faite", "quelles versions"],
+    "de": ["zeig den Code der App", "lies die App, die du gemacht hast", "welche Versionen"]
+  },
+  "desk.eris.app.edit": {
+    "en": ["change part of the app", "fix the app you made", "go back to the earlier version"],
+    "ko": ["만든 앱 고쳐 줘", "앱 일부만 바꿔", "이전 버전으로 되돌려"],
+    "ja": ["作ったアプリを直して", "アプリの一部を変えて", "前のバージョンに戻して"],
+    "zh": ["改一下你做的应用", "只改应用的一部分", "回到之前的版本"],
+    "fr": [
+      "corrige l'app que tu as faite",
+      "change une partie de l'app",
+      "reviens à la version d'avant"
+    ],
+    "de": [
+      "korrigier die App, die du gemacht hast",
+      "ändere einen Teil der App",
+      "zurück zur vorigen Version"
+    ]
+  },
+  "desk.eris.sketch": {
+    "en": ["draw it", "visualize", "show me a diagram", "draw a chart"],
+    "ko": ["그려서 보여 줘", "시각화해 줘", "다이어그램으로", "도표로 그려"],
+    "ja": ["描いて見せて", "可視化して", "図にして"],
+    "zh": ["画出来给我看", "可视化一下", "画个图"],
+    "fr": ["dessine-le", "visualise", "montre un schéma"],
+    "de": ["zeichne es", "visualisiere", "zeig ein Schaubild"]
+  },
+  "desk.eris.sketch.keep": {
+    "en": ["keep that as an app", "save the sketch", "keep the drawing"],
+    "ko": ["앱으로 남겨 줘", "그림 남겨", "스케치 저장"],
+    "ja": ["アプリとして残して", "スケッチを保存"],
+    "zh": ["存成应用", "保存这张草图"],
+    "fr": ["garde-la comme appli", "enregistre le croquis"],
+    "de": ["als App behalten", "Skizze speichern"]
+  },
+  "desk.brain.list": {
+    "en": ["my brains", "connections", "which brain"],
+    "ko": ["두뇌 목록", "연결 목록", "어떤 두뇌"],
+    "ja": ["頭脳の一覧", "接続の一覧"],
+    "zh": ["大脑列表", "连接列表"],
+    "fr": ["mes cerveaux", "connexions"],
+    "de": ["meine Gehirne", "Verbindungen"]
+  },
+  "desk.brain.role": {
+    "en": ["work brain", "talk brain", "use for tools"],
+    "ko": ["작업 두뇌", "대화 두뇌", "도구 작업"],
+    "ja": ["作業の頭脳", "会話の頭脳"],
+    "zh": ["工作大脑", "对话大脑"],
+    "fr": ["cerveau de travail", "cerveau de conversation"],
+    "de": ["Arbeitsgehirn", "Gesprächsgehirn"]
+  },
+  "desk.brain.local-only": {
+    "en": ["only on this computer", "local only", "keep it local"],
+    "ko": ["이 컴퓨터에서만", "로컬만"],
+    "ja": ["このコンピュータだけ", "ローカルのみ"],
+    "zh": ["只在这台电脑", "仅本地"],
+    "fr": ["seulement sur cet ordinateur", "local uniquement"],
+    "de": ["nur auf diesem Computer", "nur lokal"]
+  },
+  "desk.brain.back": {
+    "en": ["previous brain", "undo brain change", "put the model back"],
+    "ko": ["이전 두뇌", "두뇌 되돌리기", "모델 되돌리기"],
+    "ja": ["前の頭脳", "頭脳を戻す"],
+    "zh": ["上一个大脑", "恢复大脑"],
+    "fr": ["cerveau précédent", "remettre le modèle"],
+    "de": ["vorheriges Gehirn", "Modell zurück"]
+  },
+  "desk.eris.run-again": {
+    "en": ["run again", "retry task", "try again"],
+    "ko": ["다시 실행", "다시 시도", "다시 맡기기"],
+    "ja": ["もう一度実行", "再試行"],
+    "zh": ["重新运行", "重试"],
+    "fr": ["relancer", "réessayer"],
+    "de": ["erneut ausführen", "nochmal versuchen"]
+  },
+  "desk.eris.delegate": {
+    "en": ["delegate", "in the background", "hand off", "assign to an agent"],
+    "ko": ["백그라운드로 맡기기", "맡겨 줘", "위임", "에이전트에게 맡기기"],
+    "ja": ["バックグラウンドで任せる", "任せて", "委任"],
+    "zh": ["后台处理", "交给代理", "委派"],
+    "fr": ["déléguer", "en arrière-plan", "confier"],
+    "de": ["delegieren", "im Hintergrund", "übergeben"]
+  },
+  "desk.eris.helpers": {
+    "en": ["delegated tasks", "helpers"],
+    "ko": ["맡긴 일", "작업 진행"],
+    "ja": ["任せた作業", "作業状況"],
+    "zh": ["委派的任务", "任务进度"],
+    "fr": ["tâches déléguées", "avancement"],
+    "de": ["delegierte Aufgaben", "Fortschritt"]
+  },
+  "desk.eris.stop-task": {
+    "en": ["stop task", "cancel delegated task"],
+    "ko": ["작업 중지", "맡긴 일 취소"],
+    "ja": ["作業を止める", "タスクを中止"],
+    "zh": ["停止任务", "取消任务"],
+    "fr": ["arrêter la tâche", "annuler la tâche"],
+    "de": ["Aufgabe stoppen", "Aufgabe abbrechen"]
+  },
+  "desk.eris.baton": {
+    "en": ["add to the baton", "hand-off note"],
+    "ko": ["바통에 추가", "넘길 때 전할 말"],
+    "ja": ["バトンに追加", "引き継ぎメモ"],
+    "zh": ["加到接力棒", "交接说明"],
+    "fr": ["ajouter au relais", "note de passation"],
+    "de": ["zum Staffelstab hinzufügen", "Übergabenotiz"]
+  },
+  "desk.eris.add-to-task": {
+    "en": ["also do", "add to the task", "follow-up"],
+    "ko": ["이것도 해", "작업에 추가", "이어서 시키기"],
+    "ja": ["これもやって", "タスクに追加", "追加の指示"],
+    "zh": ["这个也做", "追加到任务", "后续指示"],
+    "fr": ["fais aussi", "ajouter à la tâche", "suite"],
+    "de": ["mach auch", "zur Aufgabe hinzufügen", "Nachtrag"]
+  },
+  "desk.eris.hand-over": {
+    "en": ["hand over", "move to codex", "move to claude"],
+    "ko": ["넘겨", "코덱스로 넘겨", "클로드로 넘겨"],
+    "ja": ["引き渡す", "Codexに渡す", "Claudeに渡す"],
+    "zh": ["转交", "交给 Codex", "交给 Claude"],
+    "fr": ["passer la main", "donner à Codex", "donner à Claude"],
+    "de": ["übergeben", "an Codex geben", "an Claude geben"]
+  },
+  "desk.routines.list": {
+    "en": ["routines", "scheduled", "automations"],
+    "ko": ["루틴", "루틴 목록", "예약된 일"],
+    "ja": ["ルーティン", "定期実行", "自動化"],
+    "zh": ["例行任务", "定时任务", "自动化"],
+    "fr": ["routines", "tâches planifiées", "automatisations"],
+    "de": ["Routinen", "geplante Aufgaben", "Automatisierungen"]
+  },
+  "desk.routines.add": {
+    "en": ["add routine", "every morning", "schedule", "automate"],
+    "ko": ["루틴 추가", "매일 아침", "정기적으로", "자동으로"],
+    "ja": ["ルーティンを追加", "毎朝", "定期的に"],
+    "zh": ["添加例行任务", "每天早上", "定期"],
+    "fr": ["ajouter une routine", "chaque matin", "planifier"],
+    "de": ["Routine hinzufügen", "jeden Morgen", "planen"]
+  },
+  "desk.routines.change": {
+    "en": ["change routine", "edit routine"],
+    "ko": ["루틴 바꾸기", "루틴 수정"],
+    "ja": ["ルーティンを変更"],
+    "zh": ["修改例行任务"],
+    "fr": ["modifier la routine"],
+    "de": ["Routine ändern"]
+  },
+  "desk.routines.pause": {
+    "en": ["pause routine", "resume routine"],
+    "ko": ["루틴 일시 정지", "루틴 다시 시작"],
+    "ja": ["ルーティンを一時停止", "再開"],
+    "zh": ["暂停例行任务", "恢复例行任务"],
+    "fr": ["mettre en pause", "reprendre"],
+    "de": ["Routine pausieren", "fortsetzen"]
+  },
+  "desk.routines.remove": {
+    "en": ["remove routine", "delete routine"],
+    "ko": ["루틴 삭제", "루틴 지우기"],
+    "ja": ["ルーティンを削除"],
+    "zh": ["删除例行任务"],
+    "fr": ["supprimer la routine"],
+    "de": ["Routine löschen"]
+  },
+  "desk.routines.runs": {
+    "en": ["routine runs", "what routines did"],
+    "ko": ["루틴 실행 기록", "루틴이 한 일"],
+    "ja": ["ルーティンの実行履歴"],
+    "zh": ["例行任务记录"],
+    "fr": ["exécutions des routines", "historique des routines"],
+    "de": ["Routine-Läufe", "Routinenverlauf"]
+  },
+  "desk.sweep.mode": {
+    "en": ["cmd drag"],
+    "ko": ["스윕 모드", "드래그 동작"],
+    "ja": ["スイープ", "ドラッグ操作"],
+    "zh": ["框选模式", "拖动方式"],
+    "fr": ["balayage", "glisser"],
+    "de": ["Aufziehen", "Ziehen"]
+  },
+  "desk.sweep.selection": {
+    "en": ["selected windows", "these windows"],
+    "ko": ["선택한 창", "이 창들"],
+    "ja": ["選択したウィンドウ", "これらのウィンドウ"],
+    "zh": ["选中的窗口", "这些窗口"],
+    "fr": ["fenêtres sélectionnées", "ces fenêtres"],
+    "de": ["ausgewählte Fenster", "diese Fenster"]
+  },
+  "desk.sweep.select": {
+    "en": ["select windows", "pick windows"],
+    "ko": ["창 선택", "창 고르기"],
+    "ja": ["ウィンドウを選択"],
+    "zh": ["选择窗口"],
+    "fr": ["sélectionner des fenêtres"],
+    "de": ["Fenster auswählen"]
+  },
+  "desk.sweep.clear": {
+    "en": ["clear selection"],
+    "ko": ["선택 해제", "선택 지우기"],
+    "ja": ["選択を解除"],
+    "zh": ["取消选择", "清除选择"],
+    "fr": ["désélectionner", "effacer la sélection"],
+    "de": ["Auswahl aufheben"]
+  },
+  "desk.sweep.snapshot": {
+    "en": ["capture the desk"],
+    "ko": ["화면 캡처", "스크린샷"],
+    "ja": ["スナップショット", "スクリーンショット", "画面キャプチャ"],
+    "zh": ["快照", "截图", "截屏"],
+    "fr": ["instantané", "capture du bureau"],
+    "de": ["Bildschirmfoto", "Schnappschuss"]
+  },
+  "desk.briefing.show": {
+    "en": ["morning briefing", "daily summary"],
+    "ko": ["아침 브리핑", "하루 정리", "오늘 일정"],
+    "ja": ["ブリーフィング", "今日のまとめ", "朝の報告"],
+    "zh": ["简报", "今日概要", "每日总结"],
+    "fr": ["briefing du matin", "résumé du jour", "bilan"],
+    "de": ["Briefing", "Tageszusammenfassung", "Tagesrückblick"]
+  },
+  "desk.weather": {
+    "en": ["weather", "forecast", "is it raining", "temperature"],
+    "ko": ["날씨", "오늘 날씨", "내일 날씨", "비 와", "기온"],
+    "ja": ["天気", "今日の天気", "明日の天気", "気温"],
+    "zh": ["天气", "今天天气", "明天天气", "气温"],
+    "fr": ["météo", "temps qu'il fait", "prévisions", "température"],
+    "de": ["Wetter", "Wettervorhersage", "Regen", "Temperatur"]
+  },
+  "desk.eris.voice.endings": {
+    "en": ["why did you stop", "you stopped talking", "voice cut off", "how did your answer end"],
+    "ko": ["왜 말을 멈췄어", "말하다 멈춤", "목소리 끊김", "왜 말 안 해"],
+    "ja": ["なぜ話すのをやめた", "話が途切れた", "声が途切れた"],
+    "zh": ["你为什么停下了", "说话中断", "声音断了"],
+    "fr": ["pourquoi tu t'es arrêtée", "tu as arrêté de parler", "voix coupée"],
+    "de": ["warum hast du aufgehört", "du hast aufgehört zu reden", "Stimme abgebrochen"]
+  },
+  "desk.place.here": {
+    "en": ["where am I", "my location", "current location"],
+    "ko": ["여기 어디", "내 위치", "현재 위치", "지금 있는 곳"],
+    "ja": ["ここはどこ", "現在地", "今いる場所"],
+    "zh": ["我在哪里", "我的位置", "当前位置"],
+    "fr": ["où suis-je", "ma position", "position actuelle"],
+    "de": ["wo bin ich", "mein Standort", "aktueller Standort"]
+  },
+  "desk.feed.list": {
+    "en": ["what matters now", "anything new", "what did I miss"],
+    "ko": ["놓친 거", "새 소식", "챙길 일"],
+    "ja": ["見逃したこと", "新着", "気にすべきこと"],
+    "zh": ["错过的", "新消息", "需要关注"],
+    "fr": ["quoi de neuf", "à ne pas manquer", "nouveautés"],
+    "de": ["was gibt es Neues", "verpasst", "Neuigkeiten"]
+  },
+  "desk.feed.counts": {
+    "en": ["how often Eris spoke first", "feed counts", "dismissed"],
+    "ko": ["먼저 말한 횟수", "넘긴 알림", "알림 통계"],
+    "ja": ["先に話した回数", "閉じた通知", "通知の集計"],
+    "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
+    "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
+    "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
+  },
+  "desk.eris.metrics.read": {
+    "en": ["how are you doing", "quality", "how well", "missed calls"],
+    "ko": ["품질 지표", "얼마나 잘했어", "오늘 어땠어", "놓친 호출"],
+    "ja": ["品質", "調子はどう", "どれだけうまく"],
+    "zh": ["表现", "质量", "做得怎么样"],
+    "fr": ["qualité", "comment ça va", "appels manqués"],
+    "de": ["Qualität", "wie läuft es", "verpasste Rufe"]
+  },
+  "desk.eris.keeps.read": {
+    "en": ["what do you know about me", "what you keep", "my data", "privacy"],
+    "ko": ["나에 대해 뭘 알아", "기억하는 것", "내 정보", "개인정보"],
+    "ja": ["私について何を知ってる", "覚えていること", "個人情報"],
+    "zh": ["你知道我什么", "记住的内容", "个人信息"],
+    "fr": ["que sais-tu de moi", "ce que tu gardes", "vie privée"],
+    "de": ["was weißt du über mich", "was du behältst", "Datenschutz"]
+  },
+  "desk.promise.add": {
+    "en": ["remind me", "set a timer", "tell me when"],
+    "ko": ["알려 줘", "타이머 맞춰 줘", "끝나면 말해 줘"],
+    "ja": ["教えて", "タイマーをセット", "終わったら知らせて"],
+    "zh": ["提醒我", "设个计时器", "到时候告诉我"],
+    "fr": ["rappelle-moi", "mets un minuteur", "préviens-moi quand"],
+    "de": ["erinnere mich", "Timer stellen", "sag mir wenn"]
+  },
+  "desk.promise.list": {
+    "en": ["my reminders", "timers running", "what you will tell me"],
+    "ko": ["알림 목록", "타이머 뭐 있어", "약속 목록"],
+    "ja": ["リマインダー一覧", "タイマーの一覧", "約束の一覧"],
+    "zh": ["提醒列表", "有哪些计时器", "我的提醒"],
+    "fr": ["mes rappels", "minuteurs en cours", "liste des rappels"],
+    "de": ["meine Erinnerungen", "laufende Timer", "Erinnerungsliste"]
+  },
+  "desk.promise.cancel": {
+    "en": ["cancel the reminder", "stop the timer", "never mind the reminder"],
+    "ko": ["알림 취소", "타이머 꺼 줘", "약속 취소"],
+    "ja": ["リマインダーを取り消す", "タイマーを止めて", "約束を取り消す"],
+    "zh": ["取消提醒", "停止计时器", "不用提醒了"],
+    "fr": ["annule le rappel", "arrête le minuteur", "oublie le rappel"],
+    "de": ["Erinnerung löschen", "Timer stoppen", "Erinnerung abbrechen"]
+  },
+  "desk.promise.postpone": {
+    "en": ["snooze", "remind me later", "push the reminder back"],
+    "ko": ["나중에 다시 알려 줘", "알림 미뤄 줘", "조금 있다가"],
+    "ja": ["あとで知らせて", "リマインダーを延ばす", "スヌーズ"],
+    "zh": ["稍后提醒", "推迟提醒", "过会儿再说"],
+    "fr": ["rappelle-moi plus tard", "repousse le rappel", "plus tard"],
+    "de": ["später erinnern", "Erinnerung verschieben", "schlummern"]
+  },
+  "desk.eris.seen.find": {
+    "en": ["what was on screen", "where did I see", "that price I saw", "find what I saw"],
+    "ko": ["아까 본 거", "어디서 봤지", "그 가격 어디", "화면에서 본 거 찾아"],
+    "ja": ["さっき見た", "どこで見た", "見た値段"],
+    "zh": ["刚才看到的", "在哪里看到", "看到的价格"],
+    "fr": ["ce que j'ai vu", "où ai-je vu", "le prix que j'ai vu"],
+    "de": ["was ich gesehen habe", "wo habe ich das gesehen", "der Preis, den ich sah"]
+  },
+  "desk.eris.seen.go": {
+    "en": ["take me there", "go back to it", "open that page"],
+    "ko": ["거기로 가 줘", "그 창 열어 줘", "그 페이지 열어"],
+    "ja": ["そこに連れて行って", "そのページを開いて", "その画面に戻して"],
+    "zh": ["带我过去", "打开那个页面", "回到那里"],
+    "fr": ["emmène-moi là", "ouvre cette page", "retourne là-bas"],
+    "de": ["bring mich hin", "öffne die Seite", "zurück dorthin"]
+  },
+  "desk.eris.seen.forget": {
+    "en": ["forget the last ten minutes", "forget what was on screen", "erase screen memory"],
+    "ko": ["최근 10분 잊어", "화면 기억 지워", "본 거 잊어"],
+    "ja": ["直近10分を忘れて", "画面の記憶を消して"],
+    "zh": ["忘掉最近十分钟", "删除屏幕记忆"],
+    "fr": ["oublie les dix dernières minutes", "oublie ce qui était à l'écran"],
+    "de": ["vergiss die letzten zehn Minuten", "Bildschirmgedächtnis löschen"]
+  },
+  "desk.eris.seen.stop": {
+    "en": ["stop remembering", "stop remembering the screen", "turn off screen memory"],
+    "ko": ["기억 그만", "화면 기억 꺼", "화면 기억하지 마"],
+    "ja": ["覚えるのをやめて", "画面を覚えないで"],
+    "zh": ["别再记了", "停止记住屏幕"],
+    "fr": ["arrête de mémoriser", "ne mémorise plus l'écran"],
+    "de": ["hör auf, dir den Bildschirm zu merken", "Bildschirm nicht mehr merken"]
+  },
+  "desk.eris.seen.status": {
+    "en": ["what do you remember of my screen", "screen memory status"],
+    "ko": ["화면 기억 상태", "화면 뭐 기억해"],
+    "ja": ["画面の記憶の状態", "画面をどれだけ覚えてる"],
+    "zh": ["屏幕记忆状态", "记住了多少屏幕"],
+    "fr": ["état de la mémoire de l'écran", "que retiens-tu de l'écran"],
+    "de": ["Status Bildschirm merken", "was merkst du dir vom Bildschirm"]
+  },
+  "desk.eris.seen.settings": {
+    "en": ["screen memory settings", "remember the screen settings", "turn on screen memory"],
+    "ko": ["화면 기억 설정", "화면 기억 켜기"],
+    "ja": ["画面の記憶の設定", "画面を覚えるをオン"],
+    "zh": ["屏幕记忆设置", "打开记住屏幕"],
+    "fr": ["réglages de la mémoire de l'écran", "activer la mémoire de l'écran"],
+    "de": ["Einstellungen Bildschirm merken", "Bildschirm merken einschalten"]
+  },
+  "desk.eris.subtitles": {
+    "en": ["subtitles", "live subtitles", "translate the call", "translate this meeting"],
+    "ko": ["자막", "실시간 자막", "통역", "회의 통역", "번역 자막"],
+    "ja": ["字幕", "リアルタイム字幕", "通訳", "会議を翻訳"],
+    "zh": ["字幕", "实时字幕", "同传", "翻译会议"],
+    "fr": ["sous-titres", "sous-titres en direct", "traduire l'appel"],
+    "de": ["Untertitel", "Live-Untertitel", "Anruf übersetzen"]
+  }
+}

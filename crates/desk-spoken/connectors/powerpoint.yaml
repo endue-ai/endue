@@ -1,0 +1,27 @@
+app: com.microsoft.Powerpoint
+names: [PowerPoint, Microsoft PowerPoint, 파워포인트, パワーポイント]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  save:
+    paths:
+      - keys: "cmd+s"
+  find:
+    paths:
+      - keys: "cmd+f"
+        then: type
+  slide.new:
+    tier: now
+    paths:
+      - keys: "cmd+shift+n"
+  present:
+    tier: now
+    paths:
+      - keys: "cmd+shift+enter"
+  next:
+    paths:
+      - keys: "pagedown"
+  previous:
+    paths:
+      - keys: "pageup"

@@ -1,0 +1,9 @@
+{
+  "iphone.command": "Eris: iPhone 주문 지켜보기",
+  "iphone.ordered": "주문됐어요.",
+  "iphone.orderedBefore": "주문됐어요. 도착하기 {length} 전에 알려 드릴게요.",
+  "iphone.orderedSoon": "주문됐어요. {length} 뒤에 도착해요.",
+  "iphone.arrives": "{about} 도착",
+  "iphone.near": "{about} 도착까지 {length} 남았어요.",
+  "iphone.here": "{about} 도착할 시간이에요."
+}

@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "friends see a name",
+  "instance": {
+    "id": 51,
+    "method": "friends.turnOn",
+    "params": {
+      "name": "",
+      "handle": "eris-a"
+    }
+  }
+}

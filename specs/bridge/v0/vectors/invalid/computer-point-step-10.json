@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "a mark's step is 1 to 9",
+  "instance": {
+    "id": 26,
+    "method": "computer.point",
+    "params": {
+      "frame": { "x": 0, "y": 0, "width": 10, "height": 10 },
+      "stay": true,
+      "step": 10,
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "target": "BridgeEvent",
+  "description": "Eris asks for the folder a conversation is to work in",
+  "instance": {
+    "event": "perm.prompt",
+    "data": {
+      "promptId": "p-7",
+      "caller": "agent:eris",
+      "permission": {
+        "permission": "fs:work",
+        "folders": ["~/Project/desk"],
+        "access": "edit"
+      },
+      "reason": "To find why the build fails and fix it",
+      "duration": "session"
+    }
+  }
+}

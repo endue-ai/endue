@@ -1,0 +1,441 @@
+{
+  "id": "desk.shell",
+  "name": "Shell",
+  "version": "0.1.0",
+  "kind": "policy",
+  "description": "The desk shell's own policy: a profile's named desktops and what it lays out on each, the keys that switch desktops and move windows between them, Eris's mesh and soul text, the shell's colours on top of desk.theme, and the sample profiles.",
+  "contributes": {
+    "keys": [
+      { "key": "Mod+1", "mac": "Control+1", "command": "desk.shell.desktop-1" },
+      { "key": "Mod+2", "mac": "Control+2", "command": "desk.shell.desktop-2" },
+      { "key": "Mod+3", "mac": "Control+3", "command": "desk.shell.desktop-3" },
+      { "key": "Mod+4", "mac": "Control+4", "command": "desk.shell.desktop-4" },
+      { "key": "Mod+5", "mac": "Control+5", "command": "desk.shell.desktop-5" },
+      { "key": "Mod+6", "mac": "Control+6", "command": "desk.shell.desktop-6" },
+      { "key": "Mod+7", "mac": "Control+7", "command": "desk.shell.desktop-7" },
+      { "key": "Mod+8", "mac": "Control+8", "command": "desk.shell.desktop-8" },
+      { "key": "Mod+9", "mac": "Control+9", "command": "desk.shell.desktop-9" },
+      {
+        "key": "Mod+Shift+1",
+        "mac": "Control+Shift+1",
+        "command": "desk.shell.move-to-desktop-1"
+      },
+      {
+        "key": "Mod+Shift+2",
+        "mac": "Control+Shift+2",
+        "command": "desk.shell.move-to-desktop-2"
+      },
+      {
+        "key": "Mod+Shift+3",
+        "mac": "Control+Shift+3",
+        "command": "desk.shell.move-to-desktop-3"
+      },
+      {
+        "key": "Mod+Shift+4",
+        "mac": "Control+Shift+4",
+        "command": "desk.shell.move-to-desktop-4"
+      },
+      {
+        "key": "Mod+Shift+5",
+        "mac": "Control+Shift+5",
+        "command": "desk.shell.move-to-desktop-5"
+      },
+      {
+        "key": "Mod+Shift+6",
+        "mac": "Control+Shift+6",
+        "command": "desk.shell.move-to-desktop-6"
+      },
+      {
+        "key": "Mod+Shift+7",
+        "mac": "Control+Shift+7",
+        "command": "desk.shell.move-to-desktop-7"
+      },
+      {
+        "key": "Mod+Shift+8",
+        "mac": "Control+Shift+8",
+        "command": "desk.shell.move-to-desktop-8"
+      },
+      {
+        "key": "Mod+Shift+9",
+        "mac": "Control+Shift+9",
+        "command": "desk.shell.move-to-desktop-9"
+      },
+      {
+        "key": "Mod+Shift+]",
+        "mac": "Control+Meta+ArrowRight",
+        "command": "desk.shell.desktop-next"
+      },
+      {
+        "key": "Mod+Shift+[",
+        "mac": "Control+Meta+ArrowLeft",
+        "command": "desk.shell.desktop-previous"
+      },
+      { "key": "Mod+Shift+\\", "command": "desk.shell.desktops-overview" }
+    ],
+    "settings": {
+      "desk.roles": {
+        "kind": "object",
+        "default": {},
+        "description": "Who fills each role (ADR 0104), role to app id: role:rail, role:agents and role:dock are the shell's edges, role:palette the palette, role:settings-ui the settings window. A role left out keeps its default; a provider named here that is off leaves its role empty."
+      },
+      "desk.shell.mode": {
+        "kind": "object",
+        "default": {
+          "icon": "sparkle",
+          "author": "endue",
+          "version": "1.0.0",
+          "eris": {
+            "scope": {
+              "folders": ["~/Documents"],
+              "calendar": true,
+              "mail": false,
+              "mic": "wake-word"
+            },
+            "manner": {
+              "interrupt": "attention-only",
+              "voice": true,
+              "greeting": ""
+            }
+          }
+        },
+        "description": "What a profile lays out: its icon, author and version, the layout every desktop starts from, its desktops as a list (each with an id, a name and its own layout; four named 1 to 4 when it names none), Eris's scope and manner (ADR 0502), and its roles. A profile's value layers over this one."
+      },
+      "desk.shell.layouts": {
+        "kind": "object",
+        "default": {},
+        "description": "Desktops changed since the profile was saved: the list of desktops, each with its id and name and, when moved, its layout. Saving the profile keeps them; reverting drops them."
+      },
+      "desk.shell.density": {
+        "kind": "string",
+        "default": "balanced",
+        "choices": ["airy", "balanced", "dense"],
+        "description": "How fine Eris's mesh is."
+      },
+      "desk.shell.soul": {
+        "kind": "string",
+        "default": "wisp",
+        "choices": ["wisp", "solemn"],
+        "description": "How Eris's soul text moves."
+      },
+      "desk.shell.talk-place": {
+        "kind": "object",
+        "default": {},
+        "description": "Where the talk line sits once the person moved it: its bottom centre as shares of the app's width and height ({ x, y }, 0 to 1). Empty: centred on the bottom edge."
+      },
+      "desk.shell.talk-link": {
+        "kind": "string",
+        "default": "hover",
+        "choices": ["always", "hover", "off"],
+        "description": "The dashed links from an agent at work (Eris or a floating agent) to the windows it looks at: shown while it works (always or hover), or never (off)."
+      },
+      "desk.shell.edges": {
+        "kind": "string",
+        "default": "eris",
+        "choices": ["eris", "one", "all"],
+        "description": "What the desk's edges show (ADR 0816, ADR 0841): five places with Eris holding the rest (eris), each thing in one place with the rail (one), or every way there (all)."
+      },
+      "desk.shell.names": {
+        "kind": "string",
+        "default": "week",
+        "choices": ["week", "always", "off"],
+        "description": "Words under the buttons on the desk's edges (ADR 0817): for a new desk's first seven days (week), always, or never (off)."
+      },
+      "desk.shell.shortcuts": {
+        "kind": "array",
+        "default": [{ "command": "desk.palette.open" }],
+        "description": "The shortcut bar above the agent bar (ADR 0274), top to bottom: { app } opens an app, { command } runs a command. Twelve at most."
+      }
+    },
+    "themes": [
+      {
+        "id": "desk.shell.dark",
+        "name": "endue shell, dark",
+        "scheme": "dark",
+        "tokens": {
+          "secondary": "#2a2824",
+          "secondaryForeground": "#f3f1ec",
+          "statusActive": "#5fd0be",
+          "successFill": "#4caf50",
+          "infoFill": "#5b9bf5",
+          "warningFill": "#ff9800",
+          "dotOutline": "transparent",
+          "glow": "rgba(243, 241, 236, 0.04)",
+          "glowEnd": "rgba(243, 241, 236, 0)",
+          "eris": "#e8c98a",
+          "erisFrost": "#e9edf4",
+          "erisShade": "#a7b1c3",
+          "erisGoldLight": "#f5e2b4",
+          "erisGoldDeep": "#d4a85f",
+          "erisGoldDimLight": "#d9c79f",
+          "erisGoldDimDeep": "#a88a58",
+          "erisMoonDark": "#2c2836",
+          "erisMoonLit": "#8f87a8",
+          "erisWhite": "#ffffff",
+          "erisGlow": "rgba(233, 237, 244, 0.35)"
+        }
+      },
+      {
+        "id": "desk.shell.light",
+        "name": "endue shell, light",
+        "scheme": "light",
+        "tokens": {
+          "secondary": "#eeebea",
+          "secondaryForeground": "#18171a",
+          "statusActive": "#3ba290",
+          "successFill": "oklch(0.595 0.17 163)",
+          "infoFill": "oklch(0.65 0.15 245)",
+          "warningFill": "oklch(0.75 0.17 70)",
+          "dotOutline": "#878385",
+          "glow": "rgba(24, 23, 26, 0.03)",
+          "glowEnd": "rgba(24, 23, 26, 0)",
+          "eris": "#9a6b12",
+          "erisFrost": "#4a5d7e",
+          "erisShade": "#6e7890",
+          "erisGoldLight": "#d4a85f",
+          "erisGoldDeep": "#8f6414",
+          "erisGoldDimLight": "#c2ad84",
+          "erisGoldDimDeep": "#85704a",
+          "erisMoonDark": "#2c2836",
+          "erisMoonLit": "#8f87a8",
+          "erisWhite": "#ffffff",
+          "erisGlow": "rgba(74, 93, 126, 0.2)"
+        }
+      }
+    ],
+    "profiles": [
+      {
+        "id": "morning",
+        "name": "Morning",
+        "apps": {
+          "disabled": ["endue.sidebar", "endue.toolbar"]
+        },
+        "settings": {
+          "desk.shell.mode": {
+            "icon": "sunrise",
+            "author": "me",
+            "desktops": {
+              "2": {
+                "surfaces": [
+                  {
+                    "id": "calendar",
+                    "app": "endue.calendar",
+                    "x": 120,
+                    "y": 240,
+                    "w": 560,
+                    "h": 400,
+                    "pinned": false
+                  },
+                  {
+                    "id": "tomorrow",
+                    "app": "endue.eris",
+                    "x": 1000,
+                    "y": 220,
+                    "w": 320,
+                    "h": 360,
+                    "pinned": false
+                  }
+                ]
+              },
+              "3": {
+                "surfaces": [
+                  {
+                    "id": "notes",
+                    "app": "endue.notes",
+                    "x": 140,
+                    "y": 260,
+                    "w": 380,
+                    "h": 300,
+                    "pinned": false
+                  }
+                ]
+              }
+            },
+            "roles": [
+              {
+                "role": "scheduler",
+                "agent": "mira"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "deep-work",
+        "name": "Deep work",
+        "apps": {
+          "disabled": ["endue.sidebar", "endue.toolbar"]
+        },
+        "settings": {
+          "desk.shell.mode": {
+            "icon": "target",
+            "author": "me",
+            "desktops": {
+              "1": {
+                "surfaces": [
+                  {
+                    "id": "notes",
+                    "app": "endue.notes",
+                    "x": 140,
+                    "y": 220,
+                    "w": 420,
+                    "h": 420,
+                    "pinned": false
+                  }
+                ],
+                "eris": {
+                  "x": 1180,
+                  "y": 96
+                }
+              }
+            },
+            "roles": [
+              {
+                "role": "scheduler",
+                "agent": "mira"
+              }
+            ],
+            "eris": {
+              "scope": {
+                "folders": ["~/Projects"],
+                "calendar": false,
+                "mail": false,
+                "mic": "off"
+              },
+              "manner": {
+                "interrupt": "none",
+                "voice": false,
+                "greeting": "Focus time."
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "review",
+        "name": "Review",
+        "apps": {
+          "disabled": ["endue.sidebar", "endue.toolbar"]
+        },
+        "settings": {
+          "desk.shell.mode": {
+            "icon": "review",
+            "author": "me",
+            "desktops": {
+              "1": {
+                "surfaces": [
+                  {
+                    "id": "calendar",
+                    "app": "endue.calendar",
+                    "x": 120,
+                    "y": 260,
+                    "w": 520,
+                    "h": 380,
+                    "pinned": false
+                  },
+                  {
+                    "id": "tomorrow",
+                    "app": "endue.eris",
+                    "x": 980,
+                    "y": 240,
+                    "w": 320,
+                    "h": 360,
+                    "pinned": false
+                  }
+                ]
+              }
+            },
+            "roles": [
+              {
+                "role": "reviewer",
+                "agent": "theo"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "id": "studio",
+        "name": "Studio",
+        "apps": {
+          "disabled": ["endue.sidebar", "endue.toolbar"]
+        },
+        "settings": {
+          "desk.shell.mode": {
+            "icon": "palette",
+            "author": "me",
+            "copiedFrom": {
+              "author": "jin",
+              "id": "studio",
+              "version": "2.1.0"
+            },
+            "desktops": {
+              "1": {
+                "surfaces": [
+                  {
+                    "id": "notes",
+                    "app": "endue.notes",
+                    "x": 1000,
+                    "y": 240,
+                    "w": 340,
+                    "h": 320,
+                    "pinned": false
+                  }
+                ]
+              }
+            },
+            "roles": [
+              {
+                "role": "scheduler",
+                "agent": null
+              }
+            ],
+            "eris": {
+              "scope": {
+                "folders": ["~/Documents"],
+                "calendar": true,
+                "mail": false,
+                "mic": "wake-word"
+              },
+              "manner": {
+                "interrupt": "all",
+                "voice": true,
+                "greeting": "Studio is open."
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "night",
+        "name": "Night",
+        "apps": {
+          "disabled": ["endue.sidebar", "endue.toolbar"]
+        },
+        "settings": {
+          "desk.shell.mode": {
+            "icon": "moon",
+            "author": "me",
+            "desktop": {
+              "rail": {
+                "visible": false
+              }
+            },
+            "eris": {
+              "scope": {
+                "folders": [],
+                "calendar": false,
+                "mail": false,
+                "mic": "off"
+              },
+              "manner": {
+                "interrupt": "none",
+                "voice": false,
+                "greeting": "Good night."
+              }
+            }
+          }
+        }
+      }
+    ]
+  }
+}

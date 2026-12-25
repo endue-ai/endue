@@ -1,0 +1,25 @@
+{
+  "target": "UniversalView",
+  "description": "an action's when is item conditions: has is not one of their ops",
+  "instance": {
+    "id": "example.runs",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "actions": [
+      {
+        "command": "example.runs.review",
+        "when": [
+          {
+            "field": "approval",
+            "op": "has"
+          }
+        ]
+      }
+    ]
+  }
+}

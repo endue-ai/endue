@@ -1,0 +1,12 @@
+{
+  "target": "AppSubmitResult",
+  "description": "the market listed it",
+  "instance": {
+    "id": "acme.todo",
+    "sha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+    "size": 1834,
+    "posted": "http://127.0.0.1:8790/submissions",
+    "state": "listed",
+    "version": "0.1.0"
+  }
+}

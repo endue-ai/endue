@@ -1,0 +1,25 @@
+# How people ask for the weather in French (weather.rs, ADR 1002); ko.txt says how the lines are read.
+# Not here, for it asks for more: "parapluie", "froid", "ce soir", "hier", "la semaine prochaine".
+weather | météo, (bulletin|prévisions|prévision|infos) (météo|météorologiques|), température, températures
+weather | quelle température (fait il|il fait|fera t il|il fera|va t il faire|il va faire)
+degrees | combien (fait il|il fait|fera t il|il fera), il (fait|fera|va faire) combien (de degrés|), combien de degrés (fait il|il fait|fera t il|il fera|)
+weather | quel temps, quel temps (fait il|il fait|fera t il|il fera|va t il faire|il va faire|fera), (il fait|il fera|il va faire) quel temps, le temps qu il (fait|fera|va faire)
+today | aujourd hui, maintenant, en ce moment, actuellement, actuelle, actuel, du jour
+tomorrow | demain
+after-tomorrow | après demain
+week | (cette|la) semaine, les (7|sept) prochains jours, (7|sept) jours
+weekend | (ce|le|) week end, (ce|le|) weekend, samedi et dimanche
+monday | (ce|) lundi
+tuesday | (ce|) mardi
+wednesday | (ce|) mercredi
+thursday | (ce|) jeudi
+friday | (ce|) vendredi
+saturday | (ce|) samedi
+sunday | (ce|) dimanche
+here | ici, par ici, près d ici, chez moi, chez nous, dans le coin, (là|) où je suis, ma position, dans ma (ville|région)
+ask | quelle, quel, quelle est, quelle sera, quels sont, quelles sont, comment, comment est, comment sera, comment va être, c est quoi, est, sera, qu en est il, qu est ce que dit, que dit
+ask | la, le, les, me, donner, dire, montrer, annoncer, donne, donne moi, donnez moi, dis, dis moi, dites moi, montre, montre moi, montrez moi, affiche, affiche moi, lis, lis moi, vérifie, regarde, annonce
+ask | je veux, je voudrais, j aimerais, savoir, connaître, voir, avoir, encore, dehors, moi
+and | et, et pour, alors, puis, stp, svp, s il te plaît, s il vous plaît, eris
+ahead of a town | à, au, aux, en, dans, sur, de, d, du, pour, vers, près de, du côté de
+ahead of a day | pour, dans, de, du, d, le, sur, pendant, la journée de

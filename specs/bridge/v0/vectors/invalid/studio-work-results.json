@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "Paging starts at one",
+  "instance": {
+    "id": 1,
+    "method": "studio.work.results",
+    "params": {
+      "scope": {
+        "permission": "studio:manage"
+      },
+      "spaceId": "sp_one",
+      "page": 0,
+      "limit": 20
+    }
+  }
+}

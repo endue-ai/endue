@@ -1,0 +1,9 @@
+{
+  "iphone.command": "Eris: iPhoneの注文を見守る",
+  "iphone.ordered": "注文できました。",
+  "iphone.orderedBefore": "注文できました。到着の{length}前にお知らせします。",
+  "iphone.orderedSoon": "注文できました。{length}後に届きます。",
+  "iphone.arrives": "{about} 到着",
+  "iphone.near": "{about}の到着まであと{length}です。",
+  "iphone.here": "{about}が届く時間です。"
+}

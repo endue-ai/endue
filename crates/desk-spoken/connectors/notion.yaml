@@ -1,0 +1,19 @@
+app: notion.id
+names: [Notion, 노션, ノーション]
+verbs:
+  back:
+    paths:
+      - keys: "cmd+["
+  forward:
+    paths:
+      - keys: "cmd+]"
+  new:
+    paths:
+      - keys: "cmd+n"
+  tab.new:
+    paths:
+      - keys: "cmd+t"
+  find:
+    paths:
+      - keys: "cmd+p"
+        then: type

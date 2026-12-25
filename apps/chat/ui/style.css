@@ -1,0 +1,351 @@
+/* Colours, type, spacing, radii and motion are the desk's tokens: /_desk/tokens.css holds their
+   defaults and the SDK sets the theme in force over them. A service or a person wears one of the
+   theme's eight chart colours (`hue-1` to `hue-8`), never a colour of its own. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr) 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "bar bar bar"
+    "nav main thread"
+    "status status status";
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.45 var(--desk-font-sans);
+  overflow: hidden;
+}
+
+body[data-layout="conversation"][data-thread="open"] {
+  grid-template-columns: 248px minmax(0, 1fr) minmax(280px, 360px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+.hue-1 { --hue: var(--desk-chart-1); }
+.hue-2 { --hue: var(--desk-chart-2); }
+.hue-3 { --hue: var(--desk-chart-3); }
+.hue-4 { --hue: var(--desk-chart-4); }
+.hue-5 { --hue: var(--desk-chart-5); }
+.hue-6 { --hue: var(--desk-chart-6); }
+.hue-7 { --hue: var(--desk-chart-7); }
+.hue-8 { --hue: var(--desk-chart-8); }
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: var(--desk-text-base);
+  font-weight: 600;
+}
+
+h3 {
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: var(--desk-text);
+}
+
+button {
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  border: var(--desk-border-width) solid transparent;
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  cursor: pointer;
+  transition: background var(--desk-motion-fast) var(--desk-easing);
+}
+
+button:hover:not(:disabled) {
+  background: var(--desk-hover);
+}
+
+button:disabled {
+  color: var(--desk-text-muted);
+  cursor: default;
+  opacity: 0.6;
+}
+
+input[type="search"] {
+  min-width: 0;
+}
+
+.muted {
+  color: var(--desk-text-muted);
+}
+
+.badge {
+  min-width: 18px;
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.badge.loud {
+  background: var(--desk-danger);
+  color: var(--desk-danger-foreground);
+}
+
+/* A service's mark: its letters on its chart colour, a label as a badge is (type: label). */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--desk-radius-sm);
+  background: color-mix(in srgb, var(--hue) 26%, var(--desk-card));
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xs);
+  font-weight: 700;
+}
+
+/* The page header: Chat and its sentence, then the layouts, the search and the quiet tools. */
+#bar {
+  grid-area: bar;
+  flex-wrap: wrap;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+}
+
+#bar .desk-header-actions {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+#layouts {
+  flex: none;
+  padding: 2px;
+}
+
+#search {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.bar-tools {
+  display: flex;
+  gap: var(--desk-space-1);
+}
+
+/* The navigation */
+#nav {
+  grid-area: nav;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  min-height: 0;
+  padding: var(--desk-space-2);
+  border-right: var(--desk-border-width) solid var(--desk-border);
+  background: var(--desk-background);
+}
+
+#platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+}
+
+/* A service's filter chip, as the kit's `.desk-chip`: secondary words until it is chosen. */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: 0 var(--desk-space-2) 0 2px;
+  border-color: var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.chip .mark {
+  width: 20px;
+  height: 20px;
+  border-radius: var(--desk-radius-full);
+}
+
+/* The chosen chip is the hover surface, never the service's colour. */
+.chip[aria-pressed="true"] {
+  border-color: var(--desk-input);
+  background: var(--desk-hover);
+  color: var(--desk-text);
+  font-weight: 600;
+}
+
+.chip .count {
+  color: var(--desk-text-muted);
+}
+
+#filters {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0 0 var(--desk-space-2);
+  border-bottom: var(--desk-border-width) solid var(--desk-border);
+  list-style: none;
+}
+
+#filters button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  text-align: left;
+}
+
+/* The chosen filter and conversation are the hover surface. */
+#filters button[aria-pressed="true"],
+.conv[aria-selected="true"] {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+  font-weight: 600;
+}
+
+#groups {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+}
+
+/* A workspace's section title, as a list's header. */
+.group-title {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-3) 0 var(--desk-space-1);
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.group-title .mark {
+  width: 18px;
+  height: 18px;
+}
+
+.conv {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-height: var(--desk-control-xs);
+  padding: 0 var(--desk-space-2);
+  border-radius: var(--desk-radius-md);
+  color: var(--desk-text);
+  cursor: pointer;
+  user-select: none;
+}
+
+.conv:hover {
+  background: var(--desk-hover);
+}
+
+.conv.has-unread {
+  font-weight: 600;
+}
+
+.conv .glyph {
+  display: inline-grid;
+  width: 16px;
+  place-items: center;
+  color: var(--desk-text-muted);
+}
+
+.conv .name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conv .pin {
+  display: inline-grid;
+  color: var(--desk-text-muted);
+}
+
+#status {
+  grid-area: status;
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: -2px;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 760px) {
+  #bar .desk-header-actions {
+    flex-wrap: wrap;
+  }
+
+  #bar .desk-header-desc {
+    display: none;
+  }
+
+  body,
+  body[data-layout="conversation"][data-thread="open"] {
+    /* minmax(0, …): the bar's controls never lay the page out wider than its window. */
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "bar"
+      "nav"
+      "main"
+      "status";
+  }
+
+  #nav {
+    max-height: 30vh;
+    border-right: 0;
+    border-bottom: var(--desk-border-width) solid var(--desk-border);
+  }
+
+  #thread:not([hidden]) {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+  }
+
+  #bar .bar-tools #read-all {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
+}

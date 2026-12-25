@@ -1,0 +1,358 @@
+/* The detail pane beside the list (its bar, tabs and panels), the logs and the keys panel.
+   Tokens only, as style.css; the app's own colours are declared there. */
+
+/* The pane: beside the list, or over it when the surface is narrow. */
+.pane {
+  display: flex;
+  flex: 1 1 44%;
+  min-width: 320px;
+  flex-direction: column;
+  border-left: 1px solid var(--desk-border);
+  background: var(--desk-card);
+}
+
+.pane[hidden] {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .split.with-pane .list-pane {
+    display: none;
+  }
+
+  .pane {
+    min-width: 0;
+    border-left: 0;
+  }
+}
+
+.pane-bar {
+  gap: var(--desk-space-2);
+}
+
+.pane-sub {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pane-actions {
+  display: flex;
+  flex: none;
+  gap: var(--desk-space-1);
+}
+
+.pane-tabs {
+  flex: none;
+  padding: var(--desk-space-1) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+/* type: dense: what docker inspect says, as JSON. */
+.pane-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  outline: none;
+  font-size: var(--desk-text-xs);
+}
+
+.pane-body[hidden] {
+  display: none;
+}
+
+.row.field .label {
+  flex: none;
+  width: 16ch;
+}
+
+.row.field .value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.row.masked .value {
+  letter-spacing: 0.1em;
+}
+
+.row.chart {
+  display: block;
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+
+.chart-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+}
+
+.chart-head .value {
+  font-size: var(--desk-text-base);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.row.chart .spark {
+  width: 100%;
+  height: 64px;
+}
+
+.json {
+  font-family: var(--desk-font-mono);
+}
+
+.json.key {
+  color: var(--desk-code-property);
+}
+
+.json.string {
+  color: var(--desk-code-string);
+}
+
+.json.number,
+.json.boolean,
+.json.null {
+  color: var(--desk-code-number);
+}
+
+/* The way to the folder, and what the keys do in it. */
+.way {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--desk-space-3);
+  padding: var(--desk-space-1) var(--desk-space-3) var(--desk-space-1) 6px;
+  border-bottom: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.row.entry {
+  display: grid;
+  grid-template-columns: 2ch minmax(12ch, 1fr) 9ch 14ch 11ch;
+  align-items: center;
+  font-family: var(--desk-font-mono);
+}
+
+.row.entry > desk-icon {
+  color: var(--desk-text-muted);
+}
+
+.row.entry .target {
+  display: none;
+}
+
+/* The way up has no size, time or mode: what it is takes their room. */
+.row.entry.up > .desk-muted {
+  grid-column: 3 / -1;
+}
+
+.row.entry.dir .name {
+  color: var(--docker-link);
+}
+
+.row.layer {
+  display: grid;
+  grid-template-columns: 15ch minmax(0, 1fr) 17ch;
+}
+
+.row.layer .created-by {
+  font-family: var(--desk-font-mono);
+}
+
+.row.empty-layer .created-by {
+  color: var(--desk-text-muted);
+}
+
+.op-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-2) var(--desk-space-3);
+}
+
+.op-head .desk-progress {
+  width: 100%;
+}
+
+.op-status {
+  margin: 0;
+}
+
+.op-head.state-failed .op-status {
+  color: var(--docker-failed);
+}
+
+.op-lines,
+.log-lines {
+  /* type: dense: a program's output, as the terminal shows it. */
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: auto;
+  outline: none;
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.op-lines:focus-visible,
+.log-lines:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--desk-ring);
+}
+
+/* The logs: their bar, the lines (stderr leans danger), what the search matched. */
+.logs {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.logs[hidden] {
+  display: none;
+}
+
+.logs-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-1) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.logs-bar .desk-field {
+  flex: 1 1 160px;
+}
+
+.logs-bar [aria-pressed="true"] {
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-soft);
+}
+
+.logs-head {
+  flex: 1 1 100%;
+  margin: 0;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.logs-head[data-state="following"]::after {
+  content: " · following";
+  color: var(--docker-running);
+}
+
+.log-lines {
+  flex: 1;
+}
+
+.log-lines.nowrap {
+  white-space: pre;
+  overflow-wrap: normal;
+}
+
+.logs-end {
+  margin: 0;
+  padding: var(--desk-space-1) var(--desk-space-3);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.line .time,
+.line .source {
+  margin-right: 1ch;
+  color: var(--desk-text-muted);
+}
+
+.line .source {
+  color: var(--docker-link);
+}
+
+.line.stderr {
+  color: var(--docker-stderr);
+}
+
+.line mark {
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-warning-soft);
+  color: inherit;
+}
+
+/* The keys panel ? opens, over the key line: what acts on the row, what opens, the list's own. */
+.keys {
+  position: fixed;
+  right: var(--desk-space-3);
+  bottom: calc(var(--desk-control-xs) + var(--desk-space-4));
+  z-index: 2;
+  max-width: 340px;
+  max-height: 70vh;
+  overflow: auto;
+  box-shadow: var(--desk-shadow-md);
+  font-size: var(--desk-text-sm);
+}
+
+.keys h2 {
+  margin: 0 0 var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+}
+
+.keys h3 {
+  margin: var(--desk-space-3) 0 var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.keys p {
+  margin: var(--desk-space-3) 0 0;
+}
+
+/* One width for the keycaps in every group, the longest ("PgUp PgDn") included, so the words line
+   up down the whole card. */
+.keys dl {
+  display: grid;
+  grid-template-columns: 10ch 1fr;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+}
+
+.keys dd {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+/* A window wide enough takes the groups in two columns, a group never split, so the card stays
+   short: above the key line and clear of the toolbar. */
+.keys-group {
+  break-inside: avoid;
+}
+
+/* A column drops the margin of the heading it starts with: the first one does too, so the two
+   columns' headings line up. */
+.keys-group:first-child > h3 {
+  margin-top: 0;
+}
+
+@media (min-width: 720px) {
+  .keys {
+    max-width: 640px;
+  }
+
+  .keys-groups {
+    columns: 2;
+    column-gap: var(--desk-space-6);
+  }
+}
+
+kbd {
+  font-family: var(--desk-font-mono);
+}

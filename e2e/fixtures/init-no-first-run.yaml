@@ -1,0 +1,25 @@
+# e2e fixture for the apps and session specs: specs/init/v0's template with the first run held
+# off, so no onboarding overlay covers the desk. An app init.yaml disables starts disabled; nothing
+# is seeded in the store.
+version: 0
+
+profile: default
+
+apps:
+  disabled: [endue.onboarding]
+
+settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
+  # The specs press the rail, the bell and the profile chip: each thing in one place (ADR 0816).
+  # The default keeps five places and Eris holds the rest (ADR 0841).
+  desk.shell.edges: one
+  # Eris's feed and briefing ask for the calendar, the mail and the weather once the desk is clear
+  # (ADR 0625, ADR 0626): off, so that no question comes over what a spec presses.
+  desk.eris.feed.calendar: false
+  desk.eris.feed.mail: false
+  desk.eris.briefing.morning: false
+  desk.eris.briefing.evening: false
+
+sync:
+  enabled: false

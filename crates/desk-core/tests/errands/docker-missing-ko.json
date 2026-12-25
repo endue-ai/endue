@@ -1,0 +1,66 @@
+{
+  "id": "docker-missing-ko",
+  "lang": "ko",
+  "line": "Docker 컨테이너 목록 보여 줘",
+  "missing": ["endue.docker"],
+  "answers": {
+    "endue.docker.containers": {
+      "containers": [
+        {
+          "name": "site-db",
+          "image": "example/db:16",
+          "state": "running",
+          "ports": ["5432"]
+        },
+        {
+          "name": "site-web",
+          "image": "example/site:dev",
+          "state": "running",
+          "ports": ["8080"]
+        },
+        {
+          "name": "site-cache",
+          "image": "example/cache:7",
+          "state": "exited",
+          "ports": []
+        }
+      ]
+    }
+  },
+  "settings": {
+    "language": "ko"
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.market.install",
+        "with": {
+          "kind": "app",
+          "id": "endue.docker"
+        }
+      }
+    },
+    {
+      "ran": "endue.docker.containers"
+    },
+    {
+      "answer-has": ["site-db", "site-web", "실행"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.market.install",
+        "args": {
+          "kind": "app",
+          "id": "endue.docker"
+        }
+      },
+      {
+        "command": "endue.docker.containers",
+        "args": {}
+      }
+    ],
+    "say": "Docker 앱을 설치했어요. 실행 중인 컨테이너는 site-db와 site-web 두 개예요."
+  }
+}

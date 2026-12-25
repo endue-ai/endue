@@ -1,0 +1,51 @@
+{
+  "target": "AppListResult",
+  "description": "where each app came from, and when and why the version installed now came",
+  "instance": {
+    "apps": [
+      {
+        "id": "endue.sidebar",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1,
+        "origin": "base"
+      },
+      {
+        "id": "endue.docker",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": true,
+        "revision": 1,
+        "origin": "official",
+        "installed": { "at": "2026-12-20T09:30:00Z", "why": "eris" }
+      },
+      {
+        "id": "acme.clock",
+        "status": "ready",
+        "enabled": false,
+        "builtIn": false,
+        "revision": 3,
+        "origin": "market",
+        "installed": { "at": "2026-12-22T18:05:00Z", "why": "automatic" }
+      },
+      {
+        "id": "local.timer",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": false,
+        "revision": 2,
+        "origin": "made",
+        "installed": { "at": "2026-12-23T08:00:00Z" }
+      },
+      {
+        "id": "dev.sketch",
+        "status": "ready",
+        "enabled": true,
+        "builtIn": false,
+        "revision": 1,
+        "origin": "developer"
+      }
+    ]
+  }
+}

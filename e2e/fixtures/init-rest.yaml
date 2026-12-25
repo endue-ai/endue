@@ -1,0 +1,18 @@
+# e2e fixture for the rest measurement: the desk a person first sees, first run and default edges, but
+# with nothing asked once it is clear. A question waits with its ring turning (ADR 0942), and a desk
+# that asks is not at rest.
+version: 0
+
+profile: default
+
+settings:
+  # The walk through the first run reads English, whatever the machine's language.
+  desk.language: en
+  # Eris's feed and briefing ask for the calendar, the mail and the weather (ADR 0625, ADR 0626).
+  desk.eris.feed.calendar: false
+  desk.eris.feed.mail: false
+  desk.eris.briefing.morning: false
+  desk.eris.briefing.evening: false
+
+sync:
+  enabled: false

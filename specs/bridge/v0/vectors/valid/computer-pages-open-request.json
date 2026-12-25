@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a web page opened in the browser named, for an agent's invocation",
+  "instance": {
+    "id": 7,
+    "method": "computer.pages.open",
+    "params": {
+      "url": "https://search.example.com/search?query=%EB%82%A0%EC%94%A8",
+      "app": "com.google.Chrome",
+      "invocationId": "inv-8",
+      "scope": { "permission": "computer:control", "apps": ["com.google.Chrome"] }
+    }
+  }
+}

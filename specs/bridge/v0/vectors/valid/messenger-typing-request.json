@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "she writes",
+  "instance": {
+    "id": 31,
+    "method": "messenger.typing",
+    "params": {}
+  }
+}

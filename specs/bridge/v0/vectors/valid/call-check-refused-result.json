@@ -1,0 +1,8 @@
+{
+  "target": "CallCheckResult",
+  "description": "an emergency number, and nothing carries her voice",
+  "instance": {
+    "needs": ["voice"],
+    "refused": "emergency"
+  }
+}

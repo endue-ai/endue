@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "preview the MCP servers Claude Desktop lists",
+  "instance": {
+    "id": 7,
+    "method": "mcp.previewImport",
+    "params": {
+      "source": "claude-desktop",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

@@ -1,0 +1,34 @@
+[package]
+name = "desk-friends"
+description = "The Erises of the person's friends (ADR 0963): who they are, and the messages between them and this one over endue AI's local agents, read by long polling from this computer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-bridge.workspace = true
+desk-core.workspace = true
+# Its unguessable names and its times as text.
+desk-phone = { path = "../desk-phone" }
+desk-platform = { path = "../desk-platform" }
+desk-text.workspace = true
+jiff.workspace = true
+serde = { workspace = true }
+serde_json.workspace = true
+
+[dev-dependencies]
+# Two desks write to each other over its fake relay.
+desk-platform = { path = "../desk-platform", features = ["fake"] }
+desk-sys.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

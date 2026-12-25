@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "whether a call can be made at all",
+  "instance": {
+    "id": 52,
+    "method": "call.check",
+    "params": {}
+  }
+}

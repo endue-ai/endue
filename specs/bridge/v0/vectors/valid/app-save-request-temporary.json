@@ -1,0 +1,42 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.save keeps a sketch as a temporary local UI app",
+  "instance": {
+    "id": 71,
+    "method": "app.save",
+    "params": {
+      "manifest": {
+        "id": "local.sketch-commits",
+        "name": "Commits this week",
+        "version": "0.1.0",
+        "kind": "ui",
+        "entry": "index.html",
+        "description": "Things to do, checked off one by one.",
+        "surfaces": [
+          {
+            "id": "main",
+            "title": "Todo list",
+            "placement": "center",
+            "window": {
+              "size": {
+                "width": 420,
+                "height": 520
+              },
+              "opens": "canvas"
+            }
+          }
+        ]
+      },
+      "files": [
+        {
+          "path": "index.html",
+          "text": "<!doctype html><html><head><meta charset=\"utf-8\"><link rel=\"stylesheet\" href=\"/_desk/tokens.css\"></head><body><ul id=\"list\"></ul><script type=\"module\" src=\"./app.js\"></script></body></html>"
+        }
+      ],
+      "scope": {
+        "permission": "app:manage"
+      },
+      "temporary": true
+    }
+  }
+}

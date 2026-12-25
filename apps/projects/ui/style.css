@@ -1,0 +1,215 @@
+/* The page: the toolbar, the body, the details and the status line. Colours, type and radii are the
+   desk's tokens: /_desk/tokens.css holds their defaults and the SDK sets the theme in force over
+   them. Every control is the design system's (base.css: .desk-field, .desk-check, .desk-tab,
+   .desk-btn, .desk-icon-btn). Each view's own rules are in views.css, the small sizes' in small.css. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  /* The controls at this page's density, the theme's smallest control size; their colours,
+     borders, radii and focus rings stay the design system's. */
+  --desk-field-height: var(--desk-control-xs);
+  --desk-field-padding-x: var(--desk-space-2);
+  --desk-button-height: var(--desk-control-xs);
+  --desk-button-padding-x: var(--desk-space-2);
+  --desk-icon-button-size: var(--desk-control-xs);
+  --desk-tab-height: var(--desk-control-xs);
+  --desk-tab-padding-x: var(--desk-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "bar"
+    "page"
+    "status";
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+/* The toolbar: the page's header (its name, one sentence and refresh), then the controls (the
+   views' tabs, the filters, the period) wrapping onto more rows as the window narrows. */
+#bar {
+  grid-area: bar;
+  display: grid;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+  /* A drag across the toolbar selects none of its words. */
+  user-select: none;
+}
+
+#controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+h2,
+h3 {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+[tabindex]:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 1px;
+}
+
+.desk-field:disabled {
+  color: var(--desk-text-muted);
+  opacity: 0.7;
+}
+
+/* The views' tabs scroll sideways when the toolbar is narrower than they are (strip.js). */
+#views {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+#views .desk-tab {
+  flex: none;
+}
+
+#views .desk-tab:focus-visible {
+  outline-offset: -2px;
+}
+
+/* An end that hides tabs fades out: the mask's colour is only its opacity. */
+#views[data-more="end"] {
+  mask-image: linear-gradient(to left, transparent, currentColor var(--desk-space-6));
+}
+
+#views[data-more="start"] {
+  mask-image: linear-gradient(to right, transparent, currentColor var(--desk-space-6));
+}
+
+#views[data-more="both"] {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    currentColor var(--desk-space-6),
+    currentColor calc(100% - var(--desk-space-6)),
+    transparent
+  );
+}
+
+/* The filters wrap one by one among the controls; small.css makes them a row of their own. */
+#filters {
+  display: contents;
+}
+
+#search {
+  width: 180px;
+  user-select: text;
+}
+
+.control {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--desk-text-muted);
+}
+
+.tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+#period-title {
+  min-width: 120px;
+  overflow: hidden;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#page {
+  grid-area: page;
+}
+
+#body {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 10px;
+}
+
+#body:focus {
+  outline: none;
+}
+
+/* The details: the kit's sheet, with the work's text as its source has it. */
+#detail dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  margin: 0;
+}
+
+#detail dt {
+  color: var(--desk-text-muted);
+}
+
+#detail dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#detail .body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  padding: 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+}
+
+#status {
+  grid-area: status;
+}
+
+.empty {
+  margin: 0;
+}
+
+.empty p {
+  margin: 0;
+}
+
+.placeholder,
+.notes {
+  margin: 8px 0;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+.count {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 400;
+}
+
+.ref {
+  color: var(--desk-text-muted);
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+
+.system {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}

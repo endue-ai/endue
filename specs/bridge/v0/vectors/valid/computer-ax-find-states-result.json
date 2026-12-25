@@ -1,0 +1,38 @@
+{
+  "target": "ComputerAxFindResult",
+  "description": "a checkbox that is on, a closed list and an empty field that says what goes in it",
+  "instance": {
+    "pid": 412,
+    "elements": [
+      {
+        "path": [0, 1],
+        "role": "AXCheckBox",
+        "title": "알림 받기",
+        "checked": "on",
+        "enabled": true,
+        "focused": false,
+        "actions": ["AXPress"]
+      },
+      {
+        "path": [0, 2],
+        "role": "AXPopUpButton",
+        "title": "언어",
+        "value": "한국어",
+        "expanded": false,
+        "enabled": true,
+        "focused": false,
+        "actions": ["AXPress"]
+      },
+      {
+        "path": [0, 3],
+        "role": "AXTextField",
+        "placeholder": "이름",
+        "help": "Your full name",
+        "identifier": "name",
+        "enabled": true,
+        "focused": true,
+        "actions": []
+      }
+    ]
+  }
+}

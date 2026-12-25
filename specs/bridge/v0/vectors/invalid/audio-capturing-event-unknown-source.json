@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "a capture hears the microphone or an app, nothing else",
+  "instance": {
+    "event": "audio.capturing",
+    "data": {
+      "captures": [
+        {
+          "captureId": "a-3",
+          "caller": "desk",
+          "source": "screen"
+        }
+      ]
+    }
+  }
+}

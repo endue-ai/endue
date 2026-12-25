@@ -1,0 +1,35 @@
+# How people ask Eris for a web page in German (visits.rs, ADR 0987), written as ko.txt says.
+go | (geh|gehe|gehen|navigiere|navigier) (auf|zu|zur|zum|nach) {}
+go | (bring|bringe) mich (auf|zu|zur|zum|nach) {}
+go | (ruf|rufe) {} auf
+go | mach {} auf
+go | (besuch|besuche|lade) {}
+go | {} (aufrufen|besuchen|laden)
+go | (auf|zu) {} gehen
+
+search | (öffne|geh auf|gehe auf|geh zu|gehe zu) {} und (such nach|suche nach|such|suche) {w}
+search | (such|suche|suchen) (auf|bei|in|mit|über) {} nach {w}
+search | (such|suche|suchen) nach {w} (auf|bei|in|mit|über) {}
+search | (such|suche|suchen) (auf|bei|in|mit|über) {} {w}
+search | (such|suche|suchen) {w} (auf|bei|in|mit|über) {}
+search | (auf|bei|in|mit|über) {} (nach|) {w} suchen
+search | (nach|) {w} (auf|bei|in|mit|über) {} suchen
+google | (google nach|googel nach|googele nach|google|googel|googele) {w}
+google | {w} googeln
+words | (such|suche|suchen) (in|mit|über) {} nach {w}
+words | (such nach|suche nach|suchen nach|such|suche|suchen) {w}
+words | nach {w} suchen
+
+browser | (öffne|starte) {} und
+browser | (in|im|mit|über) {} (browser|)
+tab | in einem (neuen|anderen) tab (in|im|von) {}
+tab | in einem neuen {} tab
+tab | in einem (neuen|anderen) tab
+tab | öffne einen neuen tab und
+
+page | seite, webseite, website, homepage, startseite, internetseite, im browser, in meinem browser
+before | die, den, das, der, mir, von
+noun | ist, hat, war, kann, und, oder, auf
+alone | es, ihn, sie, ihm, ihr, das, dies, dieses, diesen, etwas, wieder, nochmal
+first | nach, mal, bitte
+leave | ausgewählten, kopierten, und sag, und zeig, und öffne, und spiel, und lies, und finde, und gib, und schick, und schreib, und fass, dann, außer, statt, sortiert nach, später

@@ -1,0 +1,17 @@
+{
+  "title": "Apps",
+  "list.label": "Apps installées",
+  "hold.init": "Désactivée pour ce démarrage : init.yaml la liste dans apps.disabled",
+  "hold.safeMode": "Désactivée pour ce démarrage : mode sans échec",
+  "hold.quarantine": "Désactivée pour ce démarrage : elle a interrompu un démarrage précédent",
+  "load.failed": "Non chargée.",
+  "load.cause": "Quelque chose ne va pas dans son app.json.",
+  "load.fix": "Corrigez ce que les détails indiquent, ou montrez-les à Eris.",
+  "toggle.on": "Impossible d’activer {name}.",
+  "toggle.off": "Impossible de désactiver {name}.",
+  "status": {
+    "one": "{count} installée · {key} ouvre Réglages › Apps",
+    "many": "{count} d’installées · {key} ouvre Réglages › Apps",
+    "other": "{count} installées · {key} ouvre Réglages › Apps"
+  }
+}

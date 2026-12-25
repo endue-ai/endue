@@ -1,0 +1,5 @@
+{
+  "target": "BridgeEvent",
+  "description": "how likely the line is finished is at most 1",
+  "instance": { "event": "brain.foreseen", "data": { "text": "mute", "finished": 1.2 } }
+}

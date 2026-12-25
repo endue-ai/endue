@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "pause or play whatever is playing",
+  "instance": {
+    "id": 8,
+    "method": "system.act",
+    "params": {
+      "act": "play-pause",
+      "scope": { "permission": "system:control", "groups": ["sound"] }
+    }
+  }
+}

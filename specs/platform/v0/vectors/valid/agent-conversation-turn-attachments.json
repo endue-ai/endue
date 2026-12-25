@@ -1,0 +1,11 @@
+{
+  "target": "AgentConversationTurn",
+  "description": "a line with two files",
+  "instance": {
+    "agent_id": "ag_1",
+    "content": "Sum these quotes",
+    "attachments": ["med_1", "med_2"],
+    "client_message_id": "desk_0123456789",
+    "stream": true
+  }
+}

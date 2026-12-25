@@ -1,0 +1,24 @@
+Line: Je ne bois pas de lait, propose-moi autre chose qu'un latte
+{"about":"asks for another drink, tells they do not drink milk","facts":[{"copy":"Je ne bois pas de lait","fact":"Ne boit pas de lait","lasts":"yes"}]}
+Line: Prends-moi un rendez-vous chez le dentiste pour vendredi
+{"about":"asks for an appointment","facts":[]}
+Line: On a vendu la voiture, je fais tout à vélo maintenant
+{"about":"tells they sold the car and cycle from now on","facts":[{"copy":"je fais tout à vélo maintenant","fact":"Fait tout à vélo","lasts":"yes"}]}
+Line: Les rappels, c'est toujours dix minutes avant
+{"about":"tells how they want reminders every time","facts":[{"copy":"Les rappels, c'est toujours dix minutes avant","fact":"Veut les rappels dix minutes avant","lasts":"yes"}]}
+Line: C'est quel jour, la fête de ma mère ?
+{"about":"asks for a date","facts":[]}
+Line: J'ai pris un chat, il s'appelle Filou, trouve-moi un véto
+{"about":"asks for a vet, tells they have a cat named Filou","facts":[{"copy":"J'ai pris un chat, il s'appelle Filou","fact":"A un chat qui s'appelle Filou","lasts":"yes"}]}
+Line: J'ai soif, il y a une supérette dans le coin ?
+{"about":"asks for a shop, tells they are thirsty now","facts":[{"copy":"J'ai soif","fact":"A soif","lasts":"no"}]}
+Line: Pas de notifications après dix heures du soir, ne sonne pas
+{"about":"tells they want no alerts late at night","facts":[{"copy":"Pas de notifications après dix heures du soir","fact":"Ne veut pas de notifications après dix heures du soir","lasts":"yes"}]}
+Line: Mets cette phrase en italien : je suis infirmière
+{"about":"asks for a translation, the sentence is not about them","facts":[]}
+Line: Si j'avais un chien, il mangerait quoi, pour toi ?
+{"about":"asks about an if","facts":[]}
+Line: Pas de formule de politesse pour ce mail
+{"about":"asks for one mail without a greeting, this once","facts":[]}
+Line: Baisse la lumière et ouvre mes mails
+{"about":"asks to lower the light and to open the mail","facts":[]}

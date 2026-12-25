@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.undo takes at least one request",
+  "instance": { "id": 44, "method": "brain.undo", "params": { "requests": 0 } }
+}

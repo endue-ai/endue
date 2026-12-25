@@ -1,0 +1,347 @@
+/* Every colour, font, size, radius and duration comes from the theme's --desk-* tokens (index.html
+   loads their defaults; the runtime sets the theme in force). The environments are categories
+   (chart-5, chart-3, chart-2), leaning toward the body text as far as it takes them to 4.5:1 as
+   text on every surface in both schemes (tests/contrast.test.ts); errors are danger. */
+:root {
+  --db-production: color-mix(in srgb, var(--desk-chart-5) 70%, var(--desk-text));
+  --db-staging: color-mix(in srgb, var(--desk-chart-3) 55%, var(--desk-text));
+  --db-development: color-mix(in srgb, var(--desk-chart-2) 65%, var(--desk-text));
+  --db-error: var(--desk-danger-text);
+  --db-row: 24px;
+}
+
+/* The page never scrolls as a whole: the header and the footer keep one row each (frame.css), and
+   what is between them (the tree, the editor, the rows, a dialog's fields) scrolls in its own box. */
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-sans);
+}
+
+/* Korean breaks a line between words. */
+body:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* A production connection draws a band at the top, so a write there is never a surprise. */
+body[data-tag="production"] {
+  box-shadow: inset 0 3px 0 var(--db-production);
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  padding: 2px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+button:hover,
+button:focus-visible {
+  border-color: var(--desk-ring);
+}
+
+body[data-running="false"] .cancel {
+  opacity: 0.5;
+}
+
+input,
+select {
+  padding: 2px 6px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-background);
+}
+
+.tag {
+  /* type: label */
+  padding: 0 6px;
+  border-radius: var(--desk-radius-md);
+  border: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+
+.tag-production {
+  --tag: var(--db-production);
+}
+
+.tag-staging {
+  --tag: var(--db-staging);
+}
+
+.tag-development {
+  --tag: var(--db-development);
+}
+
+.tag[class*="tag-"] {
+  border-color: var(--tag);
+  color: var(--tag);
+}
+
+main {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(180px, 26%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+#side {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--desk-border);
+}
+
+.side-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+}
+
+.side-head span {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.side-head h2 {
+  flex: 1 0 auto;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#tree {
+  flex: 1;
+  padding: var(--desk-space-1);
+  overflow: auto;
+  outline: none;
+}
+
+.desk-tree-row.info {
+  color: var(--desk-text-muted);
+}
+
+/* Why a list could not be read is there in full. */
+.desk-tree-row.error > .desk-tree-name {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.line.error,
+.error {
+  color: var(--db-error);
+}
+
+#work,
+#results {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* A feature's panel (features/README.md) fills the work area and scrolls inside it. */
+#panel-box {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+/* With nothing open the work pane is the desk's empty state (#empty is a `.desk-empty`). */
+.empty {
+  padding: 12px;
+  color: var(--desk-text-muted);
+}
+
+#editor-box {
+  position: relative;
+  flex: 0 0 38%;
+  min-height: 80px;
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-background);
+  resize: vertical;
+  overflow: hidden;
+}
+
+/* On a short page the editor keeps two lines, so the rows under it can be seen. */
+@media (max-height: 360px) {
+  #editor-box {
+    flex-basis: 28%;
+    min-height: 56px;
+  }
+}
+
+/* The filter and the order share the row's room; the pager (which rows, and Count) is one piece. */
+#table-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#table-bar label {
+  display: flex;
+  flex: 1 1 12em;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+#table-bar input {
+  flex: 1 1 auto;
+  width: 0;
+  min-width: 6em;
+  font-family: var(--desk-font-mono);
+}
+
+#tabs {
+  display: flex;
+  min-width: 0;
+  gap: 2px;
+  padding: 4px 8px 0;
+  overflow-x: auto;
+}
+
+#tabs [role="tab"] {
+  border-radius: var(--desk-radius-md) var(--desk-radius-md) 0 0;
+  border-bottom: 0;
+}
+
+#tabs [aria-selected="true"] {
+  border-color: var(--desk-primary-text);
+  background: var(--desk-background);
+}
+
+#result {
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--desk-border);
+}
+
+.scroller {
+  height: 100%;
+  overflow: auto;
+}
+
+.grid {
+  /* type: dense */
+  position: relative;
+  min-width: max-content;
+  outline: none;
+  font: var(--desk-text-xs)/var(--db-row) var(--desk-font-mono);
+}
+
+.grid-row {
+  display: grid;
+  height: var(--db-row);
+}
+
+.head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--desk-card);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+.header {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.spacer {
+  position: relative;
+}
+
+.body .grid-row {
+  position: absolute;
+}
+
+.cell {
+  overflow: hidden;
+  padding: 0 8px;
+  border-right: 1px solid var(--desk-border);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.cell.number {
+  text-align: right;
+}
+
+.cell.null {
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+
+/* Selection is the hover surface (the design system's rule 4): the page's background is the card's
+   white in light, so a chosen cell on it would not show. */
+.cell.chosen {
+  background: var(--desk-hover);
+}
+
+.cell.cursor {
+  box-shadow: inset 0 0 0 1px var(--desk-ring);
+}
+
+.messages {
+  /* type: dense */
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  overflow: auto;
+  max-height: 100%;
+  box-sizing: border-box;
+  font: var(--desk-text-xs)/1.6 var(--desk-font-mono);
+  white-space: pre-wrap;
+}
+
+.line.notice,
+.line.skipped {
+  color: var(--desk-text-muted);
+}
+
+.offscreen {
+  position: fixed;
+  left: -9999px;
+}
+[hidden] {
+  display: none !important;
+}

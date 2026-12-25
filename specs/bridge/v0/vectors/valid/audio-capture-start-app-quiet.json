@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "the other side of a call shows as words alone",
+  "instance": {
+    "id": 52,
+    "method": "audio.capture.start",
+    "params": {
+      "scope": {
+        "permission": "audio:capture"
+      },
+      "app": {
+        "pid": 501,
+        "quiet": true
+      },
+      "transcribe": {
+        "lang": "ko",
+        "lines": true
+      }
+    }
+  }
+}

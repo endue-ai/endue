@@ -1,0 +1,11 @@
+{
+  "target": "CreateSessionRequest",
+  "description": "a client creates a session",
+  "instance": {
+    "title": "First chat",
+    "client": {
+      "name": "endue",
+      "version": "0.1.0"
+    }
+  }
+}

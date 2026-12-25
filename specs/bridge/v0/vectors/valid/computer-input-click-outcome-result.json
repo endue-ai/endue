@@ -1,0 +1,19 @@
+{
+  "target": "ComputerInputClickResult",
+  "description": "the agent is told what its click changed",
+  "instance": {
+    "summary": "click \"Notifications\" (checkbox) at (120, 340) in Safari",
+    "events": 3,
+    "app": {
+      "pid": 412,
+      "name": "Safari",
+      "bundleId": "com.apple.Safari",
+      "active": true,
+      "hidden": false,
+      "regular": true
+    },
+    "outcome": "changed",
+    "note": "it is on",
+    "runId": "run-3"
+  }
+}

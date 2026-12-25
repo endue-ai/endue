@@ -1,0 +1,13 @@
+{
+  "target": "AppExportResult",
+  "description": "the bundle's text, its sha256 and size, one mail address to look at and the trial's picture",
+  "instance": {
+    "id": "acme.todo-list",
+    "bundle": "{\"format\":\"desk-app/1\",\"manifest\":{},\"files\":{}}",
+    "sha256": "0d4b5c3a2f1e9d8c7b6a5f4e3d2c1b0a9f8e7d6c5b4a3f2e1d0c9b8a7f6e5d4c",
+    "size": 44,
+    "files": 1,
+    "private": [{ "file": "index.html", "line": 2, "kind": "mail", "text": "ana@example.org" }],
+    "picture": "/data/builds/.pictures/local.todo-list.png"
+  }
+}

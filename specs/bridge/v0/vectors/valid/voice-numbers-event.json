@@ -1,0 +1,25 @@
+{
+  "target": "BridgeEvent",
+  "description": "two numbers to draw",
+  "instance": {
+    "event": "voice.numbers",
+    "data": {
+      "tags": [
+        {
+          "number": 1,
+          "x": 10.5,
+          "y": 10.5,
+          "width": 60.5,
+          "height": 20.5
+        },
+        {
+          "number": 2,
+          "x": 80.5,
+          "y": 10.5,
+          "width": 60.5,
+          "height": 20.5
+        }
+      ]
+    }
+  }
+}

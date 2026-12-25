@@ -1,0 +1,103 @@
+# Two notes about a person, the old one and a new one, and how they go together (ADR 1008). `same`: they
+# say the same. `changed`: it is now as the new one says. `both`: both stay.
+
+ko same 땅콩 알레르기가 있음 | 땅콩을 먹으면 알레르기가 남
+ko same 오전에는 회의를 피함 | 회의를 오전에 잡지 않기를 원함
+ko same 강아지 이름은 콩 | 콩이라는 강아지를 키움
+ko same 토스에서 일함 | 다니는 직장은 토스
+ko changed 서울에 삼 | 부산으로 이사해서 부산에 삼
+ko changed 커피를 하루 세 잔 마심 | 커피를 끊음
+ko changed 네이버에서 일함 | 토스로 회사를 옮김
+ko changed 필라테스는 화요일 저녁 | 필라테스가 목요일 저녁으로 바뀜
+ko changed 메일은 반말로 쓰기를 원함 | 메일은 존댓말로 쓰기를 원함
+ko both 딸 생일은 3월 14일 | 아들 생일은 7월 9일
+ko both 커피를 좋아함 | 녹차도 좋아함
+ko both 여동생은 베를린에 삼 | 부산에 삼
+ko both 땅콩 알레르기가 있음 | 고수를 못 먹음
+ko both 토스에서 일함 | 화요일 저녁마다 필라테스를 함
+ko both 거래처 한빛테크 담당자는 최유진 | 거래처 누리소프트 담당자는 박민호
+ko both 코드는 스페이스 두 칸으로 씀 | 메일은 짧게 쓰기를 원함
+ko both 아들이 우유 알레르기가 있음 | 우유 알레르기가 있음
+ko same 매운 음식을 잘 못 먹음 | 매운맛을 피함
+ko same 파일 이름은 날짜로 시작하기를 원함 | 파일 이름 맨 앞에 날짜를 붙이기를 원함
+ko same 아내가 간호사로 일함 | 아내의 직업은 간호사
+ko changed 아침 9시 전에는 알림을 원하지 않음 | 아침 7시부터 알림을 받기를 원함
+ko changed 주치의는 박선우 선생님 | 주치의가 이서진 선생님으로 바뀜
+ko changed 스크린샷은 바탕화면에 저장하기를 원함 | 스크린샷은 다운로드 폴더에 저장하기를 원함
+ko both 누나가 수원에서 빵집을 함 | 형이 대전에서 카페를 함
+ko both 술을 마시지 않음 | 탄산음료를 마시지 않음
+ko both 아들은 축구를 함 | 딸은 발레를 함
+ko both 어머니 기일은 음력 9월 2일 | 아버지 생신은 5월 8일
+ko both 아내가 밤에 일함 | 밤에 일함
+
+en same Prefers pnpm over npm | Uses pnpm instead of npm
+en same Is allergic to cats | Has a cat allergy
+en same Wants temperatures in Celsius | Temperatures should be shown in Celsius
+en changed Lives in Boston | Moved to Portland
+en changed Takes the train to work | Now drives to work
+en changed Manager is Priya | Has a new manager, Tom
+en both Son Leo is eight | Daughter Mia is five
+en both Likes tea | Does not like sweet drinks
+en both Lives in Portland | Parents live in Boston
+en both Wants short answers | Wants answers in English
+en both Wife is vegetarian | Is vegetarian
+en same Avoids stairs because of bad knees | Has bad knees and needs routes without stairs
+en same Daughter Mia plays the cello | The daughter Mia is a cello player
+en changed Vet is Dr Olsen | Has a new vet, Dr Hayes
+en changed Eats no sugar | Eats sugar again
+en both Son Theo swims | Daughter Mia plays the cello
+en both Works nights | Does not drink alcohol
+en both Brother runs a bakery | Runs a bakery
+en both Wants the total first in invoice summaries | Wants invoices saved as PDF
+
+ja same えびアレルギーがある | えびを食べるとアレルギーが出る
+ja same 猫の名前はモカ | モカという猫を飼っている
+ja changed 東京に住んでいる | 大阪に引っ越した
+ja changed 英会話は水曜の夜 | 英会話は金曜の夜に変わった
+ja both 娘の誕生日は4月3日 | 息子の誕生日は9月12日
+ja both コーヒーが好き | 紅茶も好き
+ja both 父は左利き | 左利き
+ja same 左利き | 利き手は左
+ja changed ファイル名の最後に日付を付けてほしい | ファイル名は日付で始めてほしい
+ja both 父が糖尿病 | 母が高血圧
+ja both 夜勤で働いている | 左利き
+ja both 父が糖尿病 | 糖尿病がある
+
+zh same 对花生过敏 | 吃花生会过敏
+zh same 女儿叫小雨 | 有个女儿，名字是小雨
+zh changed 住在上海 | 搬到了杭州
+zh changed 开车上班 | 现在改坐地铁上班
+zh both 女儿的生日是六月一日 | 儿子的生日是十月八日
+zh both 住在杭州 | 父母住在成都
+zh both 对海鲜过敏 | 妈妈对海鲜过敏
+zh same 不喝酒 | 从不饮酒
+zh changed 截图要存到桌面 | 截图要存到资料文件夹
+zh both 弟弟在深圳开咖啡店 | 妹妹在广州当老师
+zh both 膝盖不好 | 不喝酒
+zh both 弟弟住在深圳 | 住在深圳
+
+fr same Est allergique aux noix | A une allergie aux noix
+fr same Travaille chez Decathlon | Son employeur est Decathlon
+fr changed Habite à Nantes | A déménagé à Lyon
+fr changed Le cours de violon d'Inès est le jeudi | Le cours de violon d'Inès est maintenant le mardi
+fr both Sa sœur habite à Lille | Habite à Lyon
+fr both N'aime pas la coriandre | Aime la cuisine épicée
+fr both Sa femme est végétarienne | Est végétarien
+fr same Ne boit pas d'alcool | Ne boit jamais d'alcool
+fr changed Le vétérinaire est le Dr Morel | A un nouveau vétérinaire, le Dr Petit
+fr both Son frère tient une boulangerie | Sa sœur est infirmière
+fr both Travaille de nuit | Ne boit pas d'alcool
+fr both Sa fille a un chien | A un chien
+
+de same Verträgt keine Laktose | Ist laktoseintolerant
+de same Der Hund heißt Bruno | Hat einen Hund namens Bruno
+de changed Wohnt in Köln | Ist nach Leipzig gezogen
+de changed Fährt mit dem Auto zur Arbeit | Fährt jetzt mit dem Rad zur Arbeit
+de both Der Bruder hat am 5. Mai Geburtstag | Die Mutter hat am 2. Juni Geburtstag
+de both Trinkt gern Kaffee | Mag keinen Zucker im Kaffee
+de both Die Tochter spielt Klavier | Spielt Klavier
+de same Trinkt keinen Alkohol | Trinkt nie Alkohol
+de changed Bildschirmfotos auf dem Schreibtisch ablegen | Bildschirmfotos im Ordner Arbeit ablegen
+de both Bruder hat eine Bäckerei in Erfurt | Schwester ist Krankenpflegerin in Jena
+de both Arbeitet nachts | Trinkt keinen Alkohol
+de both Der Sohn spielt Geige | Spielt Geige

@@ -1,0 +1,33 @@
+{
+  "target": "BridgeEvent",
+  "description": "files an edit and a program changed",
+  "instance": {
+    "event": "work.files",
+    "data": {
+      "turnId": "t13",
+      "files": [
+        {
+          "path": "src/lib.rs",
+          "change": "changed",
+          "added": 4,
+          "removed": 1
+        },
+        {
+          "path": "src/old.rs",
+          "change": "moved",
+          "to": "src/new.rs"
+        },
+        {
+          "path": "notes.md",
+          "change": "added",
+          "added": 12
+        },
+        {
+          "path": "tmp.txt",
+          "change": "deleted"
+        }
+      ],
+      "more": 3
+    }
+  }
+}

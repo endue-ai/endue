@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.set_updates keeps a market app at its version",
+  "instance": {
+    "id": 161,
+    "method": "app.set_updates",
+    "params": {
+      "app": "market.week-ahead",
+      "updates": "pinned",
+      "scope": { "permission": "app:manage" }
+    }
+  }
+}

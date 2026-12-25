@@ -1,0 +1,35 @@
+{
+  "title": "Lanceur",
+  "command.open": "Lanceur : afficher toutes les apps",
+  "command.close": "Lanceur : fermer",
+  "find.label": "Rechercher une app",
+  "find.example": "Nom d’une app (en français ou en anglais)",
+  "failed.list": "Impossible de lister les apps",
+  "recent": "Récentes",
+  "all": "Apps",
+  "none": "Aucune app ne porte ce nom.",
+  "none.all": "Effacer la recherche",
+  "more": "Les apps qui s’ouvrent avec un fichier ou dont Eris se sert ne figurent pas ici. Saisissez un nom pour en trouver une.",
+  "hint": "Enter ouvre, les flèches déplacent, Esc ferme.",
+  "tile.cannot": "Non chargée",
+  "status.cannot": "{name} ne peut pas s’ouvrir.",
+  "status.cause": "Quelque chose ne va pas dans son app.json.",
+  "status.fix": "Corrigez ce que les détails indiquent, ou montrez-les à Eris.",
+  "notify.title": "{name} ne s’est pas ouverte",
+  "notify.get": "Réglages › Catalogue ne s’est pas ouvert",
+  "part.daily": "Tous les jours",
+  "part.other": "Autres apps",
+  "get": "Obtenir d’autres apps",
+  "get.browse": "Parcourir le catalogue",
+  "get.label": "{name}, à obtenir",
+  "get.count": {
+    "one": "{count} app",
+    "many": "{count} d’apps",
+    "other": "{count} apps"
+  },
+  "get.group": {
+    "one": "{name}, {count} app à obtenir",
+    "many": "{name}, {count} d’apps à obtenir",
+    "other": "{name}, {count} apps à obtenir"
+  }
+}

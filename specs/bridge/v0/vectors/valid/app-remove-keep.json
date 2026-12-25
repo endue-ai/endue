@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "remove a market app and keep it for seven days so it can be put back",
+  "instance": {
+    "id": 171,
+    "method": "app.remove",
+    "params": { "app": "market.clock", "keep": true, "scope": { "permission": "app:manage" } }
+  }
+}

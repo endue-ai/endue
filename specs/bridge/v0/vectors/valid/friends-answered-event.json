@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "what the friend said",
+  "instance": {
+    "event": "friends.answered",
+    "data": {
+      "task": "q8Yp0sXkQ1eN",
+      "message": {
+        "kind": "meet.said",
+        "meet": "m-1",
+        "yes": true
+      }
+    }
+  }
+}

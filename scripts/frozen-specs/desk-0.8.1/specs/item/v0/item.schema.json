@@ -1,0 +1,471 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/item/v0/item.schema.json",
+  "title": "endue item v0",
+  "description": "The one shape every connector brings data in as, the index keeps and every view shows: an envelope all kinds share, plus the fields of eight kinds and record (ADR 0032). query.schema.json carries items in queries, pages and changes.",
+  "$defs": {
+    "ItemKind": {
+      "description": "What an item is. run is one piece of an agent's work (ADR 0100). record is any other shape, described by the JSON Schema it names.",
+      "type": "string",
+      "enum": [
+        "event",
+        "message",
+        "task",
+        "note",
+        "file",
+        "person",
+        "entry",
+        "metric",
+        "run",
+        "record"
+      ]
+    },
+    "Item": {
+      "description": "One item: the shared envelope (id, source, kind, title, updatedAt; createdAt, deepLink, body and raw when there are) plus the fields of its kind.",
+      "oneOf": [
+        { "$ref": "#/$defs/EventItem" },
+        { "$ref": "#/$defs/MessageItem" },
+        { "$ref": "#/$defs/TaskItem" },
+        { "$ref": "#/$defs/NoteItem" },
+        { "$ref": "#/$defs/FileItem" },
+        { "$ref": "#/$defs/PersonItem" },
+        { "$ref": "#/$defs/EntryItem" },
+        { "$ref": "#/$defs/MetricItem" },
+        { "$ref": "#/$defs/RunItem" },
+        { "$ref": "#/$defs/RecordItem" }
+      ]
+    },
+    "ItemId": {
+      "description": "The item's id, unique within its source and kept as the source gives it. An index keys items by source.connector, source.instance and id; there is no global id format.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 512
+    },
+    "ItemSource": {
+      "description": "Where the item came from: the connector app and its instance.",
+      "type": "object",
+      "properties": {
+        "connector": { "$ref": "../../app/v0/app.schema.json#/$defs/AppId" },
+        "instance": { "$ref": "#/$defs/InstanceId" }
+      },
+      "required": ["connector", "instance"],
+      "additionalProperties": false
+    },
+    "InstanceId": {
+      "description": "One connection of a connector, unique within it: default, work, personal.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,63}$"
+    },
+    "Timestamp": {
+      "description": "An RFC 3339 time with an offset (Z or +09:00); a time without one is refused.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "ItemTitle": {
+      "description": "One line that names the item in a list.",
+      "type": "string",
+      "maxLength": 1000
+    },
+    "ItemBody": {
+      "description": "The item's text (a note's content, a message's body), as Markdown or plain text.",
+      "type": "string"
+    },
+    "DeepLink": {
+      "description": "A URL that opens the item in its own app: https:, or the app's scheme (message:, x-apple-reminder:). It is the way back to the original.",
+      "type": "string",
+      "maxLength": 4096,
+      "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:[^\\s]+$"
+    },
+    "ItemRaw": {
+      "description": "Everything else the source said about the item, as it said it. Views may read it (raw.labels); nothing else depends on its shape.",
+      "type": "object"
+    },
+    "PersonRef": {
+      "description": "A person an item names, by name, email or both.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "email": { "type": "string", "pattern": "^[^@\\s]+@[^@\\s]+$" }
+      },
+      "minProperties": 1,
+      "additionalProperties": false
+    },
+    "EventItem": {
+      "description": "A calendar event.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "event" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "start": { "$ref": "#/$defs/Timestamp" },
+        "end": { "$ref": "#/$defs/Timestamp" },
+        "allDay": {
+          "description": "A whole-day event; start and end are midnights.",
+          "type": "boolean"
+        },
+        "location": { "type": "string" },
+        "attendees": { "type": "array", "items": { "$ref": "#/$defs/PersonRef" } },
+        "recurrence": {
+          "description": "The RFC 5545 RRULE as the source wrote it (FREQ=WEEKLY;BYDAY=MO), kept so the rule is never lost.",
+          "type": "string",
+          "minLength": 1
+        },
+        "calendar": { "description": "The calendar it belongs to, by name.", "type": "string" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "start", "end"],
+      "additionalProperties": false
+    },
+    "MessageItem": {
+      "description": "A mail, chat or notification message.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "message" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "from": { "$ref": "#/$defs/PersonRef" },
+        "to": { "type": "array", "items": { "$ref": "#/$defs/PersonRef" } },
+        "receivedAt": { "$ref": "#/$defs/Timestamp" },
+        "unread": { "type": "boolean" },
+        "snippet": { "description": "The first words, for a list.", "type": "string" },
+        "thread": {
+          "description": "The thread or channel it belongs to, by the source's id.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "from", "receivedAt", "unread"],
+      "additionalProperties": false
+    },
+    "TaskStatus": {
+      "description": "Where a task stands.",
+      "type": "string",
+      "enum": ["open", "done", "cancelled"]
+    },
+    "TaskItem": {
+      "description": "A to-do, reminder, ticket or issue.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "task" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "status": { "$ref": "#/$defs/TaskStatus" },
+        "due": { "$ref": "#/$defs/Timestamp" },
+        "completedAt": { "$ref": "#/$defs/Timestamp" },
+        "priority": {
+          "description": "1 is the most urgent, 4 the least; absent is none.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "project": {
+          "description": "The list, project or board it belongs to, by name.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "status"],
+      "additionalProperties": false
+    },
+    "NoteItem": {
+      "description": "A note; its text is body.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "note" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "path": {
+          "description": "Where the note lives in its source, as a path.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt"],
+      "additionalProperties": false
+    },
+    "FileItem": {
+      "description": "A file, on the device or in a store.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "file" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "path": {
+          "description": "The file's path in its source.",
+          "type": "string",
+          "minLength": 1
+        },
+        "size": { "description": "Bytes.", "type": "integer", "minimum": 0 },
+        "mime": { "type": "string", "minLength": 1 },
+        "modifiedAt": { "$ref": "#/$defs/Timestamp" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "path", "size", "modifiedAt"],
+      "additionalProperties": false
+    },
+    "PersonItem": {
+      "description": "A contact.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "person" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "emails": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "phones": { "type": "array", "items": { "type": "string", "minLength": 1 } },
+        "org": { "type": "string" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt"],
+      "additionalProperties": false
+    },
+    "EntryItem": {
+      "description": "An entry of a feed (RSS, Atom, a changelog).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "entry" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "url": { "$ref": "#/$defs/DeepLink" },
+        "feed": {
+          "description": "The feed it came from, by its title.",
+          "type": "string",
+          "minLength": 1
+        },
+        "publishedAt": { "$ref": "#/$defs/Timestamp" },
+        "summary": { "type": "string" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "url", "feed", "publishedAt"],
+      "additionalProperties": false
+    },
+    "MetricPoint": {
+      "description": "One point of a time series: when, and the value.",
+      "type": "object",
+      "properties": {
+        "t": { "$ref": "#/$defs/Timestamp" },
+        "v": { "type": "number" }
+      },
+      "required": ["t", "v"],
+      "additionalProperties": false
+    },
+    "MetricItem": {
+      "description": "A time series: steps, build times, a balance.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "metric" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "series": {
+          "description": "The series' name within its source.",
+          "type": "string",
+          "minLength": 1
+        },
+        "unit": { "description": "What v counts: steps, ms, EUR.", "type": "string" },
+        "points": {
+          "description": "Oldest first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/MetricPoint" }
+        }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "series", "points"],
+      "additionalProperties": false
+    },
+    "RunState": {
+      "description": "Where a run stands: running, waiting for the person (an approval or an answer, see waitingFor), or ended done, failed or cancelled.",
+      "type": "string",
+      "enum": ["running", "waiting", "done", "failed", "cancelled"]
+    },
+    "RunAccess": {
+      "description": "What a local agent's run may do: read-only, or agent (it may change files in its folder).",
+      "type": "string",
+      "enum": ["read-only", "agent"]
+    },
+    "RunWaitingFor": {
+      "description": "Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).",
+      "type": "string",
+      "enum": ["approval", "answer", "limit"]
+    },
+    "RunOpen": {
+      "description": "Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk.",
+      "type": "object",
+      "properties": {
+        "app": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "process": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["app", "process"],
+      "additionalProperties": false
+    },
+    "RunItem": {
+      "description": "One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "run" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "agent": {
+          "description": "Whose run it is: an AgentId of specs/agent/v0 (eris, an agent id, or <app>/<id>).",
+          "type": "string",
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,159}$"
+        },
+        "state": { "$ref": "#/$defs/RunState" },
+        "startedAt": { "$ref": "#/$defs/Timestamp" },
+        "endedAt": { "$ref": "#/$defs/Timestamp" },
+        "result": {
+          "description": "What it answered or why it failed, short; the whole answer stays with whoever ran it.",
+          "type": "string",
+          "maxLength": 500
+        },
+        "command": {
+          "description": "The command the run is, when it is one.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId"
+        },
+        "approval": {
+          "description": "The approval it waits for (perm.approval's approvalId), while waiting.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "awake": {
+          "description": "Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "cwd": {
+          "description": "The folder the run works in, an absolute path.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "project": {
+          "description": "The name of the work tree cwd is in: its folder's name, or its main repository's for a linked work tree.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "branch": {
+          "description": "The branch the work tree's HEAD names; absent when HEAD is detached.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "session": {
+          "description": "The id of the agent session the run belongs to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "access": { "$ref": "#/$defs/RunAccess" },
+        "waitingFor": { "$ref": "#/$defs/RunWaitingFor" },
+        "resumesAt": {
+          "description": "With waitingFor limit: when the account's limit resets.",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "activeAt": {
+          "description": "When the run last produced a step (text, a tool, a change of state).",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "question": {
+          "description": "With waitingFor answer: what the agent asked the person.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "shares": {
+          "description": "The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/ItemId" },
+          "uniqueItems": true
+        },
+        "open": { "$ref": "#/$defs/RunOpen" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "agent", "state", "startedAt"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "waitingFor": { "const": "approval" },
+              "source": {
+                "type": "object",
+                "properties": { "connector": { "not": { "const": "desk.agents.observed" } } }
+              }
+            },
+            "required": ["waitingFor"]
+          },
+          "then": { "properties": { "approval": true }, "required": ["approval"] }
+        }
+      ]
+    },
+    "RecordItem": {
+      "description": "Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/ItemId" },
+        "source": { "$ref": "#/$defs/ItemSource" },
+        "kind": { "const": "record" },
+        "title": { "$ref": "#/$defs/ItemTitle" },
+        "updatedAt": { "$ref": "#/$defs/Timestamp" },
+        "createdAt": { "$ref": "#/$defs/Timestamp" },
+        "deepLink": { "$ref": "#/$defs/DeepLink" },
+        "body": { "$ref": "#/$defs/ItemBody" },
+        "raw": { "$ref": "#/$defs/ItemRaw" },
+        "schema": {
+          "description": "The URI of the JSON Schema the fields follow, named by its vendor (https://schemas.example.com/deploy.json).",
+          "$ref": "#/$defs/DeepLink"
+        },
+        "fields": { "description": "The record itself.", "type": "object" }
+      },
+      "required": ["id", "source", "kind", "title", "updatedAt", "schema", "fields"],
+      "additionalProperties": false
+    }
+  }
+}

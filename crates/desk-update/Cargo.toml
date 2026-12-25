@@ -1,0 +1,78 @@
+[package]
+name = "desk-update"
+description = "The updater's decisions (ADR 0054): channel index and release manifests, minisign verification, the choice of the next build, staging, the schedule and the state machine. Knows nothing of Tauri."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+base64.workspace = true
+desk-env.workspace = true
+getrandom = "0.4"
+# The verifier the Tauri updater uses, so both read the same signatures.
+minisign-verify = "0.3"
+semver = "1"
+serde.workspace = true
+serde_json.workspace = true
+sha2 = "0.11"
+# The release origin over HTTPS (`https`): the client desk-sys's `net` already uses.
+ureq = { version = "3.1", optional = true, default-features = false, features = ["rustls", "platform-verifier"] }
+# Installing a build without Tauri (`install`): the .app.tar.gz and the app's Info.plist, as
+# the Tauri updater reads them.
+flate2 = { version = "1", optional = true }
+plist = { version = "1", optional = true }
+tar = { version = "0.4", optional = true }
+
+# The atomic swap of two app bundles (renamex_np), and the quarantine mark taken off a checked update.
+[target.'cfg(target_os = "macos")'.dependencies]
+libc = { version = "0.2", optional = true }
+xattr = { version = "1", optional = true }
+
+[features]
+https = ["dep:ureq"]
+install = ["dep:flate2", "dep:plist", "dep:tar", "dep:libc", "dep:xattr"]
+
+[[test]]
+name = "https"
+required-features = ["https"]
+
+[[test]]
+name = "installer"
+required-features = ["install"]
+
+[[test]]
+name = "install_packages"
+required-features = ["install"]
+
+[[test]]
+name = "kinds"
+required-features = ["https", "install"]
+
+[[test]]
+name = "read_only"
+required-features = ["install"]
+
+[[test]]
+name = "admin_swap"
+required-features = ["install"]
+
+[dev-dependencies]
+# Judges the specs/update/v0 vectors by their schemas (tests/vectors.rs).
+jsonschema.workspace = true
+# Signs test data with keys made at test time; nothing key-like is committed.
+minisign = "0.10"
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+required-features = ["https", "install"]
+
+[lints]
+workspace = true

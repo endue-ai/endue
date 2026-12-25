@@ -1,0 +1,5 @@
+{
+  "target": "AppsLock",
+  "description": "a desk with no apps",
+  "instance": { "version": 0, "apps": [] }
+}

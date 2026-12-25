@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "a place read off the picture of window 7 alone",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.click",
+    "params": {
+      "x": 120.0,
+      "y": 340.0,
+      "seen": {
+        "window": 7
+      },
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

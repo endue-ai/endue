@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "system:control names at least one group",
+  "instance": {
+    "id": 5,
+    "method": "system.act",
+    "params": {
+      "act": "lock",
+      "scope": { "permission": "system:control", "groups": [] }
+    }
+  }
+}

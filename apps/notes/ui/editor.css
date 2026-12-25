@@ -1,0 +1,172 @@
+/* endue.notes: the editor component's text (ADR 0282, ADR 0990), how Markdown looks in it, and the find
+   bar over it. The component draws its parts in fixed colours of its own; here they take the theme's
+   tokens. The box around it all is style.css's, one for the text and its preview. */
+.note-viewport {
+  min-width: 0;
+  padding: 0;
+}
+
+.note-viewport.cm-focused {
+  outline: var(--desk-focus-width) solid var(--desk-ring);
+  outline-offset: var(--desk-focus-offset);
+}
+
+/* One ring, the box's: the text inside is the element with the focus, and would draw the page's
+   ring a second time just within it, two lines around everything written. */
+.note-viewport .cm-content:focus-visible {
+  outline: none;
+}
+
+.note-viewport .cm-scroller {
+  overflow: auto;
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-base);
+  line-height: 1.6;
+}
+
+.note-viewport .cm-content {
+  caret-color: var(--desk-text);
+  padding: var(--desk-space-2);
+}
+
+/* A line breaks where the rest of the page's do: between Korean words, not inside one. */
+.note-viewport .cm-lineWrapping {
+  word-break: inherit;
+}
+
+.note-viewport .cm-line {
+  padding: 0;
+}
+
+/* A Markdown note: the words as what they are, at the size of the rest, and their marks muted. */
+.md-mark,
+.md-address {
+  color: var(--desk-text-muted);
+}
+
+.md-heading,
+.md-strong {
+  font-weight: 700;
+}
+
+.md-em {
+  font-style: italic;
+}
+
+.md-strike {
+  text-decoration: line-through;
+}
+
+.md-code {
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-code-surface);
+}
+
+.md-link {
+  color: var(--desk-primary-text);
+  text-decoration: underline;
+}
+
+.note-viewport .md-fenced {
+  background: var(--desk-code-surface);
+}
+
+/* Where the words looked for stand; the one the person is at is the strongest. */
+.note-viewport .cm-searchMatch {
+  outline: 1px solid var(--desk-warning);
+  background: color-mix(in srgb, var(--desk-warning) 26%, transparent);
+}
+
+.note-viewport .cm-searchMatch-selected {
+  background: color-mix(in srgb, var(--desk-warning) 55%, transparent);
+}
+
+.note-viewport .cm-panels {
+  z-index: 1;
+  border-bottom: 1px solid var(--desk-border);
+  border-radius: calc(var(--desk-radius-md) - 1px) calc(var(--desk-radius-md) - 1px) 0 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  container-type: inline-size;
+}
+
+/* The find bar, on the design system's smallest controls: a row to find and one to replace, each its
+   field and then what is done with it. Tab goes from one field to the other before the rest. */
+.find-bar {
+  --desk-button-height: var(--desk-control-xs);
+  --desk-button-padding-x: var(--desk-space-2);
+  --desk-field-height: var(--desk-control-xs);
+  --desk-icon-button-size: var(--desk-control-xs);
+  display: grid;
+  grid-template:
+    "search steps how close" auto
+    "replace replacing replacing replacing" auto / minmax(0, 280px) auto minmax(0, 1fr) auto;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  padding: var(--desk-space-1) var(--desk-space-2);
+  font-family: var(--desk-font-sans);
+  font-size: var(--desk-text-sm);
+}
+
+.find-bar .desk-field {
+  width: 100%;
+  min-width: 0;
+}
+
+.find-bar > [name="search"] {
+  grid-area: search;
+}
+
+.find-bar > [name="replace"] {
+  grid-area: replace;
+}
+
+.find-bar .steps {
+  grid-area: steps;
+}
+
+.find-bar .how {
+  grid-area: how;
+}
+
+.find-bar .replacing {
+  grid-area: replacing;
+}
+
+.find-bar > [name="close"] {
+  grid-area: close;
+  justify-self: end;
+}
+
+.find-bar :is(.steps, .how, .replacing) {
+  display: flex;
+  align-items: center;
+  gap: 0 var(--desk-space-1);
+}
+
+.find-bar .how {
+  flex-wrap: wrap;
+  gap: 0 var(--desk-space-3);
+  min-height: var(--desk-control-xs);
+}
+
+.find-bar .count {
+  min-width: 72px;
+  color: var(--desk-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* In a narrow note, how to find goes on a line of its own. */
+@container (width < 620px) {
+  .find-bar {
+    grid-template:
+      "search steps close" auto
+      "replace replacing replacing" auto
+      "how how how" auto / minmax(0, 1fr) auto auto;
+  }
+}
+
+@media (forced-colors: active) {
+  .note-viewport .cm-searchMatch-selected {
+    outline: 2px solid Highlight;
+  }
+}

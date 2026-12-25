@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Agents</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js", "@endue-ai/ui/elements": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./views.css" />
+    <link rel="stylesheet" href="./studio.css" />
+  </head>
+  <body>
+    <header class="desk-header" id="bar">
+      <div class="bar-lead">
+        <button id="back" class="desk-btn desk-btn-quiet" type="button" hidden>
+          <desk-icon name="arrow-left" size="16"></desk-icon><span data-t="bar.back">Home</span>
+        </button>
+        <div class="desk-header-text">
+          <h1 class="desk-header-title sr-only" id="title">Agents</h1>
+          <p id="counts" class="desk-header-desc"></p>
+        </div>
+      </div>
+      <div class="desk-header-actions">
+        <button id="open-pair" class="desk-btn desk-btn-quiet" type="button" data-t="pair.open">Open Local agents</button>
+        <button id="refresh" class="desk-btn desk-btn-quiet" type="button" data-t="bar.refresh">Refresh</button>
+        <button id="new-agent" class="desk-btn desk-btn-primary" type="button" data-t="page.create">New agent</button>
+      </div>
+    </header>
+    <main>
+      <section id="page-home" class="page" aria-labelledby="title">
+        <div id="home-tabs" class="desk-tabs home-tabs" role="tablist" aria-label="Home" data-label="tabs.label">
+          <button id="tab-agents" class="desk-tab" type="button" role="tab" data-tab="agents" aria-controls="panel-agents" data-t="tab.agents">Agents</button>
+          <button id="tab-activity" class="desk-tab" type="button" role="tab" data-tab="activity" aria-controls="panel-activity" data-t="tab.activity">Activity</button>
+        </div>
+        <div id="notes" class="notes"></div>
+        <div id="panel-agents" role="tabpanel" aria-labelledby="tab-agents">
+          <div class="filters">
+            <input id="search" class="desk-field" type="search" placeholder="Search agents  /" aria-label="Search agents" autocomplete="off" data-example="search.example" data-label="search.label" />
+            <div id="source-chips" class="desk-tabs chips" role="group" aria-label="Source" data-label="filter.source"></div>
+            <div id="status-chips" class="desk-tabs chips" role="group" aria-label="Status" data-label="filter.status"></div>
+          </div>
+          <ul id="grid" class="grid" aria-label="Agents" data-label="title"></ul>
+          <div id="grid-empty" class="desk-empty" hidden><p></p></div>
+        </div>
+        <div id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" hidden>
+          <div id="agent-chips" class="desk-tabs chips" role="group" aria-label="Agents on the board" data-label="board.agents"></div>
+          <div id="board" class="board"></div>
+          <div id="board-empty" class="desk-empty" hidden>
+            <p data-t="board.empty">No conversations yet. Talk to one of your agents and it shows here.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="page-studio" class="page" aria-labelledby="title" hidden>
+        <div class="studio">
+          <div id="studio-card" class="studio-column"></div>
+          <aside id="inspector" class="inspector" aria-labelledby="inspector-title" hidden></aside>
+          <section id="chat" class="chat" aria-label="Conversation" data-label="chat.label" hidden>
+            <desk-agent-session id="studio-reader">
+            <div id="chat-trouble" slot="trouble" hidden></div>
+            <button id="chat-new" slot="actions" class="desk-btn desk-btn-quiet" type="button" data-t="session.new" hidden>New session</button>
+            <div class="composer" slot="composer" role="group" aria-label="New message" data-label="composer.label">
+              <textarea id="chat-input" class="desk-field" rows="3" aria-label="Message" data-label="composer.message"></textarea>
+              <div class="composer-row">
+                <div id="chat-access" class="desk-tabs" role="radiogroup" aria-label="What it may do" data-label="access.label">
+                  <button class="desk-tab" type="button" role="radio" data-access="read-only" data-t="access.read">Read only</button>
+                  <button class="desk-tab" type="button" role="radio" data-access="agent" data-t="access.write">May change files</button>
+                </div>
+                <span id="chat-hint" class="desk-muted hint"></span>
+                <button id="chat-stop" class="desk-btn desk-btn-danger" type="button" data-t="action.stop" hidden>Stop</button>
+                <button id="chat-send" class="desk-btn desk-btn-primary" type="button" data-t="chat.send">Send</button>
+              </div>
+            </div>
+            </desk-agent-session>
+          </section>
+        </div>
+      </section>
+
+      <section id="page-create" class="page create" aria-labelledby="create-title" hidden>
+        <header class="page-head">
+          <h2 id="create-title" data-t="create.title">Create a new agent</h2>
+          <p class="desk-muted" data-t="create.lead">Start from an agent in the catalog, or build one from scratch.</p>
+          <div id="create-modes" class="desk-tabs" role="tablist" aria-label="How to start" data-label="create.modes">
+            <button id="mode-find" class="desk-tab" type="button" role="tab" data-mode="find" aria-controls="create-find" data-t="create.find">Find an agent for me</button>
+            <button id="mode-build" class="desk-tab" type="button" role="tab" data-mode="build" aria-controls="create-build" data-t="create.build">Build from scratch</button>
+            <button id="mode-goal" class="desk-tab" type="button" role="tab" data-mode="goal" aria-controls="create-goal" data-t="goal.mode" hidden>Start with a goal</button>
+          </div>
+        </header>
+        <div id="create-signin" class="desk-empty" hidden>
+          <p></p>
+          <button id="create-signin-btn" class="desk-btn desk-btn-primary" type="button" data-t="account.signIn">Sign in</button>
+        </div>
+        <div id="create-find" role="tabpanel" aria-labelledby="mode-find">
+          <div class="find" role="search">
+            <label class="desk-label" for="find-query" data-t="find.label">What should your agent help you with?</label>
+            <textarea id="find-query" class="desk-field" rows="2" maxlength="500" placeholder="For example: help me answer customer mail" data-example="find.example"></textarea>
+            <button id="find-go" class="desk-btn desk-btn-primary" type="button" data-t="find.go">Find</button>
+          </div>
+          <div class="find-heading">
+            <h3 id="find-heading" data-t="find.heading">Pick one from the catalog</h3>
+            <button id="find-clear" class="desk-btn desk-btn-quiet" type="button" data-t="find.clear" hidden>Show the whole catalog</button>
+          </div>
+          <p id="find-note" class="desk-muted" hidden></p>
+          <desk-progress id="find-progress" label="Looking through the catalog" data-progress="find.progress" hidden></desk-progress>
+          <div id="find-error" role="alert" hidden></div>
+          <div id="find-none" class="note desk-empty" role="status" hidden>
+            <p data-t="find.none">No catalog agent fits that yet.</p>
+            <button id="find-browse" class="desk-btn" type="button" data-t="find.browse">Browse the whole catalog</button>
+            <button id="find-build" class="desk-btn" type="button" data-t="create.build">Build from scratch</button>
+          </div>
+          <div class="find-body">
+            <ul id="catalog" class="catalog" aria-label="Catalog agents" data-label="find.catalog"></ul>
+            <aside id="preview" class="preview desk-card" aria-label="The catalog agent" data-label="find.preview" hidden></aside>
+          </div>
+        </div>
+        <div id="create-build" class="build desk-form" role="tabpanel" aria-labelledby="mode-build" hidden>
+          <div class="desk-form-field">
+            <label for="build-name" data-t="build.name">Name</label>
+            <input id="build-name" class="desk-field" type="text" placeholder="For example: Miso" data-example="build.nameExample" autocomplete="off" aria-describedby="build-name-hint build-name-error" />
+            <small id="build-name-hint" class="desk-hint" data-t="build.nameHint">What people call it: chats, mentions and lists show it as it is.</small>
+            <p id="build-name-error" class="desk-field-error" hidden></p>
+          </div>
+          <div class="desk-form-field">
+            <label for="build-role" data-t="build.role">Role</label>
+            <input id="build-role" class="desk-field" type="text" placeholder="For example: keeping my calendar and sorting mail" data-example="build.roleExample" autocomplete="off" aria-describedby="build-role-hint build-role-error" />
+            <small id="build-role-hint" class="desk-hint" data-t="build.roleHint">The work it takes on by default.</small>
+            <p id="build-role-error" class="desk-field-error" hidden></p>
+          </div>
+          <div id="build-error" role="alert" hidden></div>
+          <button id="build-go" class="desk-btn desk-btn-primary" type="button" disabled data-t="build.go">Create agent</button>
+        </div>
+        <div id="create-goal" class="goal" role="tabpanel" aria-labelledby="mode-goal" hidden>
+          <p class="desk-muted" data-t="goal.subtitle">Give one goal. Review the proposed role and tools, then approve to create your agent.</p>
+          <div id="goal-ask" class="goal-ask">
+            <div class="desk-form-field">
+              <label for="goal-text" data-t="goal.label">Your goal</label>
+              <textarea id="goal-text" class="desk-field" rows="4" maxlength="2000" aria-describedby="goal-hint"></textarea>
+              <small id="goal-hint" class="desk-hint" data-t="goal.hint">Describe the result you want. For example: collect public technology news each week with sources.</small>
+            </div>
+            <button id="goal-go" class="desk-btn desk-btn-primary" type="button" disabled data-t="goal.propose">Draft my agent</button>
+          </div>
+          <div id="goal-status" class="goal-status" role="status" hidden></div>
+          <section id="goal-review" class="goal-review desk-card" aria-live="polite" hidden></section>
+        </div>
+      </section>
+    </main>
+    <footer>
+      <div id="status" class="desk-status-line" role="status"></div>
+    </footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

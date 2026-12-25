@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a chord the agent says deletes in this app",
+  "instance": {
+    "id": 4,
+    "method": "computer.input.keys",
+    "params": {
+      "keys": ["cmd+shift+k"],
+      "costs": "delete",
+      "scope": {
+        "permission": "computer:control"
+      }
+    }
+  }
+}

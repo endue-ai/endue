@@ -1,0 +1,9 @@
+{
+  "target": "WorkGetResult",
+  "description": "a conversation without a folder, on a computer that confines nothing",
+  "instance": {
+    "recent": [],
+    "confined": false,
+    "runs": []
+  }
+}

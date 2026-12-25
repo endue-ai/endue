@@ -1,0 +1,266 @@
+/* Scene 6's source cards (sources.js) and the icon a chosen one sends to the rail. */
+
+#edge .sources-title {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--desk-text-muted);
+}
+
+/* As wide as the window allows up to 992 px, so what each card would show reads in two lines. */
+.sources {
+  width: 100%;
+  max-width: 992px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--desk-space-3);
+}
+
+/* A design system button (.desk-btn), laid out as a card; the theme's button colours stay. */
+.desk-btn.source {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+  min-height: 84px;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  box-sizing: border-box;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  height: auto;
+  box-shadow: none;
+  font: inherit;
+  white-space: normal;
+  line-height: 1.3;
+  text-transform: none;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--desk-motion-fast) ease,
+    background-color var(--desk-motion-fast) ease;
+}
+
+/* A chosen card is the hover surface with a firmer edge, as a chosen row or chip is: selection is
+   a surface, never a fill or a colour (docs/design-system.md, principle 4). */
+.desk-btn.source:hover:not(:disabled),
+.desk-btn.source[aria-pressed="true"] {
+  background: var(--desk-hover);
+}
+
+.desk-btn.source[aria-pressed="true"] {
+  border-color: var(--desk-input);
+}
+
+.source-face {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-muted);
+  color: var(--desk-text);
+  transition:
+    background-color var(--desk-motion-fast) ease,
+    color var(--desk-motion-fast) ease;
+}
+
+.source[aria-pressed="true"] .source-face {
+  background: var(--desk-card);
+}
+
+.source-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 64px;
+}
+
+.source-name {
+  font-size: var(--desk-text-base);
+  font-weight: 600;
+}
+
+.source-about {
+  font-size: var(--desk-text-xs);
+  line-height: 1.4;
+  color: var(--desk-text-muted);
+}
+
+/* Its state is the kit's badge, at the card's corner; the check shows once it is connected. */
+.source-state {
+  position: absolute;
+  top: var(--desk-space-3);
+  right: var(--desk-space-3);
+  gap: var(--desk-space-1);
+}
+
+.source-state .icon {
+  display: none;
+}
+
+:is(.source, .found-item)[aria-pressed="true"] .source-state {
+  color: var(--desk-text);
+}
+
+:is(.source, .found-item)[aria-pressed="true"] .source-state .icon {
+  display: block;
+}
+
+.sources-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--desk-space-4);
+}
+
+/* Under the cards, lined up with them: more files and folders found on this computer (find.js).
+   The results open over the cards, above the field, so the stage keeps its fit when they come. */
+.find {
+  position: relative;
+  width: 100%;
+  max-width: 992px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+.find-input.desk-field {
+  --desk-field-padding-x: var(--desk-space-3);
+  --desk-field-radius: var(--desk-radius-full);
+  box-sizing: border-box;
+  width: 100%;
+}
+
+/* The kit's popover, opened upward and as wide as the field. */
+.found.desk-popover {
+  inset-block-start: auto;
+  inset-block-end: calc(100% + var(--desk-space-1));
+  inset-inline: 0;
+  max-width: none;
+  max-height: min(40vh, 260px);
+  padding: var(--desk-space-1);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+/* A found file is the kit's row: its name whole, its folder after it giving way first. */
+.desk-row.found-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  width: 100%;
+  border: 0;
+  background: none;
+  color: var(--desk-text);
+  font: inherit;
+  font-size: var(--desk-text-sm);
+  text-align: start;
+  cursor: pointer;
+}
+
+.desk-row.found-item:hover,
+.desk-row.found-item[aria-pressed="true"] {
+  background: var(--desk-hover);
+}
+
+.found-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--desk-text-muted);
+}
+
+.found-name {
+  flex: 0 1 auto;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* The folder is cut at its start, where the home and the disks are: its end says where the file is. */
+.found-place {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: rtl;
+  text-align: left;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.found-item .source-state {
+  position: static;
+  flex: none;
+}
+
+/* Below 860 px the search under the cards needs the title's room, and each card says what it would
+   show in two lines at most. */
+@media (max-height: 860px) {
+  #edge .sources-title {
+    display: none;
+  }
+
+  .desk-btn.source {
+    min-height: 0;
+    padding: var(--desk-space-2) var(--desk-space-4);
+  }
+
+  .source-about {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
+/* A short window: the cards keep their names and states, and leave out what each would show. */
+@media (max-height: 700px) {
+  #edge .sources-title,
+  .source-about {
+    display: none;
+  }
+
+  .desk-btn.source {
+    min-height: 0;
+    align-items: center;
+    padding: var(--desk-space-2) var(--desk-space-3);
+  }
+
+  .source-face {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* A chosen source's icon on its way to the rail. */
+.ghost {
+  position: absolute;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--desk-radius-md);
+  background: color-mix(in srgb, var(--eris-gold) 22%, var(--desk-card));
+  color: var(--eris-gold);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--eris-gold) 40%, transparent);
+  pointer-events: none;
+}
+

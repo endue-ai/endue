@@ -1,0 +1,64 @@
+name: rollback
+
+# Take one build off one channel's index (ADR 0054), by hand only. Its files stay on R2. Desks that
+# staged it drop it at their next check and never apply it; desks already on it wait for a fixed,
+# newer build (roll forward), since no desk ever moves down. Stable needs the stable environment. To
+# stop a stable build reaching more desks without taking it off, set its rollout to 0 (rollout.yml).
+on:
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: The channel to take the build off
+        required: true
+        type: choice
+        options: [stable, beta, canary]
+      version:
+        description: The version to take off, without a leading v
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rollback:
+    permissions:
+      contents: write
+    name: rollback
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.channel == 'stable' && 'stable' || 'signing' }}
+    # The canary index is canary.yml's; beta and stable share one writer at a time (ADR 0092).
+    concurrency:
+      group: ${{ inputs.channel == 'canary' && 'canary' || 'release-index' }}
+      cancel-in-progress: false
+    env:
+      CHANNEL: ${{ inputs.channel }}
+      VERSION: ${{ inputs.version }}
+      BUCKET: ${{ vars.R2_BUCKET || 'endue-desk-releases' }}
+      AWS_DEFAULT_REGION: auto
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Take ${{ inputs.version }} off ${{ inputs.channel }}
+        env:
+          BASE: ${{ vars.DESK_RELEASES_URL || 'https://releases.endue.ai/desk' }}
+          GH_TOKEN: ${{ github.token }}
+          ENDPOINT: https://${{ secrets.R2_ACCOUNT_ID }}.r2.cloudflarestorage.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.ENDUE_UPDATER_PRIVATE_KEY_PASSWORD }}
+        run: |
+          aws s3api get-object --bucket "$BUCKET" --key "desk/channels/$CHANNEL/index.json" current.json \
+            --endpoint-url "$ENDPOINT" > /dev/null
+          node scripts/release-manifest.mjs unlist current.json --version "$VERSION" > index.json
+          pnpm --filter @endue-ai/desk-app exec tauri signer sign "$PWD/index.json"
+          bash scripts/publish-upgrade-path.sh index index.json "$CHANNEL" "$VERSION"
+          node scripts/release-publish.mjs index index.json --channel "$CHANNEL" --bucket "$BUCKET" --endpoint "$ENDPOINT"
+          echo "::notice::$VERSION is off the $CHANNEL index; its files stay in releases/$VERSION/"

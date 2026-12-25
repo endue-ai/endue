@@ -1,0 +1,30 @@
+# HELP llamacpp:prompt_tokens_total Prompt tokens processed.
+# TYPE llamacpp:prompt_tokens_total counter
+llamacpp:prompt_tokens_total 5210
+# HELP llamacpp:prompt_seconds_total Time spent on prompts.
+# TYPE llamacpp:prompt_seconds_total counter
+llamacpp:prompt_seconds_total 6.512
+# HELP llamacpp:tokens_predicted_total Tokens generated.
+# TYPE llamacpp:tokens_predicted_total counter
+llamacpp:tokens_predicted_total 1840
+# HELP llamacpp:tokens_predicted_seconds_total Time spent generating.
+# TYPE llamacpp:tokens_predicted_seconds_total counter
+llamacpp:tokens_predicted_seconds_total 46.25
+# HELP llamacpp:n_tokens_max The most tokens a context has held.
+# TYPE llamacpp:n_tokens_max counter
+llamacpp:n_tokens_max 4096
+# HELP llamacpp:spec_decode_num_accepted_tokens_per_pos_total Draft tokens accepted, by position.
+# TYPE llamacpp:spec_decode_num_accepted_tokens_per_pos_total counter
+llamacpp:spec_decode_num_accepted_tokens_per_pos_total{position="0"} 12
+# HELP llamacpp:prompt_tokens_seconds Average prompt speed.
+# TYPE llamacpp:prompt_tokens_seconds gauge
+llamacpp:prompt_tokens_seconds 812.4
+# HELP llamacpp:predicted_tokens_seconds Average generation speed.
+# TYPE llamacpp:predicted_tokens_seconds gauge
+llamacpp:predicted_tokens_seconds 39.6
+# HELP llamacpp:requests_processing Requests being answered.
+# TYPE llamacpp:requests_processing gauge
+llamacpp:requests_processing 1
+# HELP llamacpp:requests_deferred Requests waiting for a slot.
+# TYPE llamacpp:requests_deferred gauge
+llamacpp:requests_deferred 2

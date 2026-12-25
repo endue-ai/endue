@@ -1,0 +1,250 @@
+/* Every colour, font, size and radius is a --desk-* token: /_desk/tokens.css declares the defaults and
+   the desk applies the theme in force over them. xterm draws the terminal itself from theme.js. */
+/* The page never scrolls: a scroll bar of its own would take room from the panes, the terminal would
+   refit to the smaller box, the bar would go and the terminal refit back, over and over. */
+html,
+body {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.4 var(--desk-font-sans);
+}
+
+#tabs {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding: 4px 6px 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-card);
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  border-radius: calc(var(--desk-radius-md) - 2px) calc(var(--desk-radius-md) - 2px) 0 0;
+  color: var(--desk-text-muted);
+}
+
+.tab [role="tab"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  max-width: 28ch;
+}
+
+.tab-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Unread notices of a tab out of sight; a tab whose program ended reads dimmer. */
+.tab .unread {
+  flex: none;
+  min-height: 16px;
+  padding: 0 var(--desk-space-1);
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-soft);
+  color: var(--desk-primary-text);
+}
+
+.tab.is-ended .tab-title {
+  color: var(--desk-text-muted);
+  font-style: italic;
+}
+
+.tab-rename {
+  width: 20ch;
+  min-height: 0;
+  font: inherit;
+}
+
+.tab .close {
+  line-height: 1;
+}
+
+.tab button:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: -2px;
+}
+
+#search {
+  gap: var(--desk-space-1);
+  border-bottom: 1px solid var(--desk-border);
+  background: var(--desk-card);
+}
+
+.search-query {
+  flex: 1;
+  min-width: 12ch;
+  max-width: 40ch;
+}
+
+/* The bar has a close button of its own: the field's own clear button beside it is one too many. */
+.desk-field.search-query::-webkit-search-cancel-button {
+  display: none;
+}
+
+.search-count {
+  min-width: 10ch;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+#search [aria-pressed="true"] {
+  background: var(--desk-hover);
+  color: var(--desk-text);
+}
+
+#panes {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A tab's panel holds its panes, each placed in percent from the tab's split layout (split-view.js). */
+.tab-panel {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.pane {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* The pane in use, when its tab is split: a thin edge in the primary colour. */
+.tab-panel.is-split .pane.is-active {
+  box-shadow: inset 0 0 0 1px var(--desk-primary-border);
+}
+
+/* A divider between two panes: a line the pointer drags, wider than it looks. */
+.pane-divider {
+  position: absolute;
+  z-index: 5;
+  background: var(--desk-border);
+  touch-action: none;
+}
+
+.pane-divider[aria-orientation="vertical"] {
+  width: 1px;
+  margin-left: -0.5px;
+  cursor: col-resize;
+}
+
+.pane-divider[aria-orientation="horizontal"] {
+  height: 1px;
+  margin-top: -0.5px;
+  cursor: row-resize;
+}
+
+.pane-divider::before {
+  position: absolute;
+  inset: -3px;
+  content: "";
+}
+
+.pane-divider:hover,
+.pane-divider.is-dragging {
+  background: var(--desk-primary);
+}
+
+/* The gap sits on xterm's own element, which the fit addon subtracts; on the pane it counted as room
+   for cells, and the last column and row hung over the edge. */
+.pane .xterm {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 4px 0 0 6px;
+}
+
+/* xterm.css paints the viewport black, which showed as a frame around the text and under the rows
+   left over after a resize; the terminal's own background is the desk's (theme.js). */
+.pane .xterm .xterm-viewport {
+  background-color: var(--desk-background);
+}
+
+/* The visual bell: the pane's edge lights for a moment (no motion, so reduced motion keeps it). */
+.pane.is-bell {
+  box-shadow: inset 0 0 0 2px var(--desk-accent);
+}
+
+/* A dragged tab goes before this one: a line at its start, not the kit's edge around where a drag
+   would land. */
+.tab[data-desk-drop][data-desk-drop] {
+  background: none;
+  box-shadow: inset 2px 0 0 var(--desk-ring);
+}
+
+/* A question (a paste of several lines) or a state (the program ended) over the bottom of a pane. */
+.pane-note {
+  position: absolute;
+  right: var(--desk-space-3);
+  bottom: var(--desk-space-3);
+  left: var(--desk-space-3);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  color: var(--desk-text);
+}
+
+.pane-note > span {
+  flex: 1;
+  min-width: 16ch;
+}
+
+.terminal-menu {
+  position: fixed;
+  z-index: var(--desk-z-float);
+  display: grid;
+  min-width: 22ch;
+}
+
+.terminal-menu .menu-item {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--desk-space-4);
+  border: 0;
+  background: transparent;
+  color: var(--desk-text);
+  font: inherit;
+  text-align: left;
+}
+
+.terminal-menu .menu-item:disabled {
+  color: var(--desk-text-muted);
+  cursor: default;
+}
+
+.terminal-menu .menu-item:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: -2px;
+}
+
+.terminal-menu kbd {
+  color: var(--desk-text-muted);
+  font: inherit;
+}
+
+[hidden] {
+  display: none !important;
+}

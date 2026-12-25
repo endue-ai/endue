@@ -1,0 +1,20 @@
+app: com.microsoft.Outlook
+names: [Outlook, Microsoft Outlook, 아웃룩, アウトルック]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  reply:
+    paths:
+      - keys: "cmd+r"
+  reply.all:
+    tier: now
+    paths:
+      - keys: "cmd+shift+r"
+  send:
+    paths:
+      - keys: "cmd+enter"
+  find:
+    paths:
+      - keys: "cmd+alt+f"
+        then: type

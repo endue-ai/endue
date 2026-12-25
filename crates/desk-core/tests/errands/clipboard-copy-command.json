@@ -1,0 +1,31 @@
+{
+  "id": "clipboard-copy-command",
+  "lang": "ko",
+  "line": "테스트 돌리는 명령어 복사해 줘",
+  "answers": {
+    "desk.clipboard.write": {
+      "copied": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.clipboard.write",
+        "with": {
+          "text": "pnpm test"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.clipboard.write",
+        "args": {
+          "text": "pnpm test"
+        }
+      }
+    ],
+    "say": "pnpm test 를 클립보드에 복사했어요."
+  }
+}

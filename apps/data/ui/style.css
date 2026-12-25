@@ -1,0 +1,331 @@
+/* Every colour, font, size, radius and duration is the theme's: the desk's tokens come from
+   /_desk/tokens.css and the runtime redefines them for the theme in force. */
+:root {
+  --data-error: var(--desk-danger-text);
+  --data-warn: var(--desk-warning-text);
+  --data-current: color-mix(in srgb, var(--desk-primary) 18%, transparent);
+  --data-row: 22px;
+  --data-line: 18px;
+}
+
+html, body { height: 100%; }
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm)/1.5 var(--desk-font-sans);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 8px 12px 6px;
+  border-bottom: 1px solid var(--desk-border);
+}
+
+h2 {
+  margin: 0 0 4px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+#detail { margin: 0; color: var(--desk-text-muted); }
+
+#toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.modes,
+.search {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+button, input { font: inherit; color: inherit; }
+
+button {
+  padding: 2px 8px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  cursor: pointer;
+}
+
+button:disabled { opacity: 0.5; cursor: default; }
+
+button:hover:not(:disabled), button:focus-visible { border-color: var(--desk-ring); }
+
+input[type="search"] {
+  width: 14em;
+}
+
+:focus-visible { outline: 2px solid var(--desk-ring); outline-offset: 1px; }
+
+#tree:focus-visible, #raw:focus-visible { outline-offset: -2px; }
+
+#details:focus { outline: none; }
+
+#search-count {
+  max-width: 28em;
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#progress { margin: 8px 12px; }
+
+#note {
+  margin: 0;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--desk-border);
+  color: var(--data-warn);
+}
+
+main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+main > section {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#tree-pane { border-right: 1px solid var(--desk-border); }
+
+main[data-mode="tree"] > #tree-pane, main[data-mode="raw"] > #raw-pane { border-right: 0; }
+
+#tree,
+#raw {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--desk-background);
+}
+
+.spacer { position: relative; min-width: 100%; }
+
+.window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: 100%;
+}
+
+/* The key, its colon and its value are one line of text: nothing stands between them. */
+.desk-tree-row {
+  gap: 0;
+  height: var(--data-row);
+  overflow: hidden;
+}
+
+.desk-tree-twisty { margin-right: var(--desk-space-1); cursor: pointer; }
+
+#tree:focus-visible .desk-tree-row[aria-selected="true"] {
+  outline: 1px solid var(--desk-ring);
+  outline-offset: -1px;
+}
+
+.sep { white-space: pre; }
+
+.sep,
+.value.count,
+.value.kind-object,
+.value.kind-array,
+.value.kind-element {
+  color: var(--desk-text-muted);
+}
+
+.value { overflow: hidden; text-overflow: ellipsis; }
+
+.value.masked { color: var(--desk-text-muted); letter-spacing: 1px; }
+
+.badge {
+  margin-left: 6px;
+  padding: 0 5px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+
+.badge.warn { border-color: var(--data-warn); color: var(--data-warn); }
+
+.badge.error { border-color: var(--data-error); color: var(--data-error); }
+
+.desk-tree-row .reveal {
+  margin-left: 6px;
+  padding: 0 6px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+/* A value's editor, in its row (edit/field.js). */
+.desk-tree-row .edit {
+  flex: 1;
+  min-width: 12em;
+  max-width: 40em;
+  height: calc(var(--data-row) - 4px);
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--desk-ring);
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: inherit;
+}
+
+/* type: dense: the raw text is a code editor's lines. */
+.line {
+  display: flex;
+  height: var(--data-line);
+  font: var(--desk-text-xs)/var(--data-line) var(--desk-font-mono);
+  white-space: pre;
+}
+
+.line .ln {
+  flex: none;
+  width: 6ch;
+  padding-right: 1ch;
+  color: var(--desk-text-muted);
+  text-align: right;
+  user-select: none;
+}
+
+.line.current { background: var(--data-current); }
+
+.line.error {
+  background: color-mix(in srgb, var(--data-error) 14%, transparent);
+  box-shadow: inset 3px 0 0 var(--data-error);
+}
+
+.line.error .ln { color: var(--data-error); }
+
+.key, .tok-key, .tok-attr, .tok-section { color: var(--desk-code-property); }
+
+.kind-string, .tok-string { color: var(--desk-code-string); }
+
+.kind-number, .tok-number, .tok-offset,
+.kind-boolean, .kind-null, .tok-literal,
+.kind-date, .kind-binary, .tok-date { color: var(--desk-code-number); }
+
+.tok-punct { color: var(--desk-code-punctuation); }
+
+.tok-comment { color: var(--desk-code-comment); font-style: italic; }
+
+.tok-tag { color: var(--desk-code-tag); }
+
+#details { flex: 1; padding: 16px; }
+
+#details dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 12px;
+  margin: 12px 0 0;
+}
+
+#details dt { color: var(--desk-text-muted); }
+
+#details dd { margin: 0; }
+
+#where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 12px;
+  border-top: 1px solid var(--desk-border);
+}
+
+#where .label { color: var(--desk-text-muted); }
+
+#where code { font: var(--desk-text-sm) var(--desk-font-mono); user-select: text; }
+
+#where[data-root="true"] #pointer::before, #where[data-root="true"] #dotted::before { content: attr(data-root); color: var(--desk-text-muted); }
+
+#problems {
+  max-height: 30vh;
+  padding: 4px 12px;
+  overflow: auto;
+  border-top: 1px solid var(--desk-border);
+}
+
+#problems ul {
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+#problems li button {
+  width: 100%;
+  text-align: left;
+}
+
+.schema-state { margin: 0 0 4px; }
+
+.schema-state.invalid { color: var(--data-error); }
+
+.schema-state.valid { color: var(--desk-success-text); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+[hidden] { display: none !important; }
+
+/* Small windows: one thin line of header that scrolls sideways without a bar of its own, so the
+   panes keep the height; the path and the buttons that open or close every node give way, and the
+   controls take the design system's smallest height. */
+@media (max-width: 720px), (max-height: 480px) {
+  header {
+    flex-wrap: nowrap;
+    gap: 8px;
+    padding: 3px 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .title { display: flex; align-items: baseline; gap: 8px; }
+  #toolbar {
+    --desk-field-height: var(--desk-control-xs);
+    --desk-button-height: var(--desk-control-xs);
+    --desk-tab-height: var(--desk-control-xs);
+    flex-wrap: nowrap;
+    margin-left: 0;
+  }
+  #path, #expand-all, #collapse-all { display: none; }
+  input[type="search"] { width: 9em; }
+  #where { padding: 2px 8px; }
+  #problems { max-height: 22vh; padding: 2px 8px; }
+}
+
+/* A window's first size (326×169 at 1280×800) and smaller: the file comes first. Under the panes
+   only the status line and problems that need the person stay; the selected node's pointer and a
+   panel with nothing to act on give way. */
+@media (max-height: 300px) {
+  #where, #problems[data-quiet] { display: none; }
+  #problems { max-height: 3.5em; }
+}

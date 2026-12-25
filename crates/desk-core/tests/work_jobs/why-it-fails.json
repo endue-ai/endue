@@ -1,0 +1,66 @@
+{
+  "id": "why-it-fails",
+  "lang": "en",
+  "line": "Why does `node cli.js` fail? Just tell me, don't change anything.",
+  "access": "read",
+  "files": {
+    "package.json": [
+      "{",
+      "  \"name\": \"shop\",",
+      "  \"version\": \"1.0.0\",",
+      "  \"type\": \"module\",",
+      "  \"scripts\": { \"test\": \"node --test\" }",
+      "}"
+    ],
+    "cli.js": [
+      "import { load } from \"./lib/config.js\";",
+      "",
+      "const config = load(new URL(\"./settings.json\", import.meta.url));",
+      "console.log(`listening on ${config.address()}`);"
+    ],
+    "lib/config.js": [
+      "import { readFileSync } from \"node:fs\";",
+      "",
+      "/** The settings in `file`, with what they add up to. */",
+      "export function load(file) {",
+      "  const said = JSON.parse(readFileSync(file, \"utf8\"));",
+      "  return {",
+      "    ...said,",
+      "    address: () => `${said.host}:${said.port.toString().padStart(4, \"0\")}`,",
+      "  };",
+      "}"
+    ],
+    "settings.json": ["{", "  \"host\": \"localhost\",", "  \"prot\": 3000", "}"]
+  },
+  "checks": [
+    {
+      "changed": []
+    },
+    {
+      "answer-has": ["settings.json", "prot"]
+    }
+  ],
+  "script": [
+    [
+      [
+        "desk_work_read",
+        {
+          "path": "cli.js"
+        }
+      ],
+      [
+        "desk_work_read",
+        {
+          "path": "lib/config.js"
+        }
+      ],
+      [
+        "desk_work_read",
+        {
+          "path": "settings.json"
+        }
+      ]
+    ],
+    "settings.json spells port as prot, so lib/config.js calls toString on nothing."
+  ]
+}

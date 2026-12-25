@@ -1,0 +1,9 @@
+{
+  "target": "StudioKnowledgeRemoveParams",
+  "description": "a document is deleted at its version",
+  "instance": {
+    "agentId": "ag_fixture",
+    "documentId": "kd_fixture",
+    "scope": { "permission": "studio:manage" }
+  }
+}

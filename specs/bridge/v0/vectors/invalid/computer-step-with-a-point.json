@@ -1,0 +1,11 @@
+{
+  "target": "ComputerStep",
+  "description": "a step names no point on the screen",
+  "instance": {
+    "act": "press",
+    "app": "com.apple.Numbers",
+    "name": "Numbers",
+    "x": 120,
+    "y": 340
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "Eris presses a button in Numbers while the person writes in another app",
+  "instance": {
+    "event": "computer.activity",
+    "data": {
+      "state": "acting",
+      "caller": "endue.computer",
+      "agent": "eris",
+      "action": "press AXButton \"Add Row\"",
+      "app": "Numbers",
+      "runId": "run-4",
+      "behind": true
+    }
+  }
+}

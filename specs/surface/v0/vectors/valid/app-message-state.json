@@ -1,0 +1,14 @@
+{
+  "target": "SurfaceMessage",
+  "description": "a native app keeps its state with the desk, for its next wake",
+  "instance": {
+    "type": "app.message",
+    "surface": "main.example-native--wgpu",
+    "message": {
+      "type": "desk:state",
+      "state": {
+        "angle": 1.25
+      }
+    }
+  }
+}

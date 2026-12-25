@@ -1,0 +1,9 @@
+{
+  "id": "example.hello-answer",
+  "name": "Hello Answer",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "description": "The smallest page that answers: a savings plan in the design system's answer parts, whose sentence, numbers and chart follow a slider and a stepper.",
+  "surfaces": [{ "id": "main", "title": "Savings plan", "placement": "center" }]
+}

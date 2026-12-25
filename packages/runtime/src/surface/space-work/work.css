@@ -1,0 +1,16 @@
+[data-space-work] {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: var(--desk-space-2) var(--desk-space-3) var(--desk-space-3);
+}
+[data-space-work] > :where(label, article, details, p) { margin-block: var(--desk-space-2); }
+[data-space-work] .desk-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--desk-space-2); }
+/* Where the panel is. In a narrow window its places stand in two rows. */
+[data-space-work] > .segmented { flex-wrap: wrap; }
+[data-space-work] > .segmented > .segment { flex: 1 0 auto; padding-inline: var(--desk-tab-padding-x); }
+/* Its buttons follow one another as words do: room between two, and between two rows of them. */
+[data-space-work] > .btn { margin-block: var(--desk-space-1); margin-inline-end: var(--desk-space-2); }
+[data-space-work] > .desk-timeline { margin-block: var(--desk-space-3); }

@@ -1,0 +1,5 @@
+{
+  "command.mail.send": "发送邮件",
+  "command.mail.move": "移动邮件",
+  "command.mail.flag": "标记邮件"
+}

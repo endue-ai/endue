@@ -1,0 +1,32 @@
+{
+  "target": "CrashUpload",
+  "description": "a panic on a named thread, with where it happened and its backtrace, every home path as ~",
+  "instance": {
+    "install": "9f2c4b7e1a6d4c3b8e5f0a1b2c3d4e5f",
+    "report": {
+      "schema": 1,
+      "id": "0123456789abcdef0123456789abcdef",
+      "kind": "panic",
+      "at": "2026-12-19T09:00:00.001Z",
+      "version": "0.5.0",
+      "os": "linux",
+      "arch": "x86_64",
+      "message": "index out of bounds: the len is 3 but the index is 7",
+      "location": "crates/desk-core/src/views.rs:120:9",
+      "thread": "desk-crash-apps",
+      "backtrace": [
+        "0: desk_core::views::pick",
+        "1: ~/src/endue/crates/desk-core/src/views.rs:120"
+      ],
+      "apps": ["notes", "files"],
+      "device": {
+        "osName": "Ubuntu",
+        "osVersion": "24.04",
+        "cores": 8,
+        "memory": 17179869184,
+        "diskFree": 1,
+        "diskTotal": 2
+      }
+    }
+  }
+}

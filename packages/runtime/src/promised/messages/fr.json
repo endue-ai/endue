@@ -1,0 +1,59 @@
+{
+  "promised.row": "Promesse {n}",
+  "promised.meeting": "Réunion {when}",
+  "promised.due": "{what} · {by}",
+  "promised.drafting": "J'écris le brouillon en arrière-plan",
+  "promised.drafted": "Brouillon prêt · à vérifier avant l'envoi",
+  "promised.blanks": "Brouillon prêt · laissé vide : {things}",
+  "promised.noAddress": "Brouillon prêt · destinataire inconnu",
+  "promised.inviting": "Je prépare l'invitation",
+  "promised.invited": "Invitation prête",
+  "promised.failed": "Je n'ai pas pu écrire le brouillon",
+  "promised.todo": "Je vous en reparlerai avec les tâches après l'appel",
+  "promised.over": "L'appel est terminé",
+  "promised.ask": {
+    "one": "**J'ai déjà fait la chose que vous avez promise pendant l'appel.** Je l'envoie ?",
+    "many": "**J'ai déjà fait les {count} choses que vous avez promises pendant l'appel.** Je les envoie ?",
+    "other": "**J'ai déjà fait les {count} choses que vous avez promises pendant l'appel.** Je les envoie ?"
+  },
+  "promised.askSaid": {
+    "one": "J'ai déjà fait la chose que vous avez promise pendant l'appel. Je l'envoie ?",
+    "many": "J'ai déjà fait les {count} choses que vous avez promises pendant l'appel. Je les envoie ?",
+    "other": "J'ai déjà fait les {count} choses que vous avez promises pendant l'appel. Je les envoie ?"
+  },
+  "promised.look": "Je regarde d'abord",
+  "promised.sendOne": "Envoyer",
+  "promised.sendBoth": "Envoyer les deux",
+  "promised.sendAll": "Tout envoyer",
+  "promised.invite": "Invitation · {when}",
+  "promised.people": {
+    "one": "{name} et {count} autre",
+    "many": "{name} et {count} autres",
+    "other": "{name} et {count} autres"
+  },
+  "promised.nobody": "Pas d'adresse",
+  "promised.sending": "Envoi",
+  "promised.stop": "Arrêter",
+  "promised.soon": {
+    "one": "J'envoie dans {count} seconde.",
+    "many": "J'envoie dans {count} secondes.",
+    "other": "J'envoie dans {count} secondes."
+  },
+  "promised.pause": "J'envoie ce que vous avez promis dans {seconds} secondes. Dites « attends » pour arrêter.",
+  "promised.held": "Arrêté. Rien n'a été envoyé.",
+  "promised.again": "J'envoie quand vous avez regardé ?",
+  "promised.dont": "Ne pas envoyer",
+  "promised.kept": "Les brouillons restent tels quels.",
+  "promised.opened": "Les brouillons sont ouverts.",
+  "promised.sent": "C'est envoyé : {things}.",
+  "promised.notSent": "Je n'ai pas pu envoyer : {things}. Le brouillon est toujours là.",
+  "promised.notInCalendar": "La réunion n'est pas encore dans votre calendrier.",
+  "promised.drafts": "**J'ai préparé en brouillon ce que vous avez promis pendant l'appel.** Dites-moi à qui l'envoyer.",
+  "promised.draftsSaid": "J'ai préparé en brouillon ce que vous avez promis pendant l'appel. Dites-moi à qui l'envoyer.",
+  "promised.files": "Pour préparer ce que vous promettez pendant un appel, Eris lit vos anciens devis et documents qui s'y rapportent.",
+  "promised.columns": "Article|Quantité|Prix unitaire|Montant",
+  "promised.with": "Avec : {names}",
+  "promised.inviteSubject": "{title} · {when}",
+  "promised.inviteBody": "Bonjour,\n\n{title}\n{when}\n\nVous trouverez l'invitation en pièce jointe. À bientôt.\n\n{from}",
+  "promised.inviteName": "l'invitation à la réunion"
+}

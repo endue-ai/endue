@@ -1,0 +1,93 @@
+/* The ways in while nothing is open (connect-view.js): in the place of the grid, a title, a line
+   and a card for each way, in the shape Mail's ways in have. Colours, type and radii are the desk's
+   tokens. */
+.cal-connect {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: var(--desk-space-6) var(--desk-space-5);
+  overflow: auto;
+}
+
+.cal-connect h2 {
+  margin: 0;
+  font-size: var(--desk-text-xl);
+}
+
+.cal-connect-lead {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+.cal-ways {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  margin: var(--desk-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One way: an icon in its square, its name and line, its button at the end. */
+.cal-way {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+}
+
+/* The one recommended: the primary's soft tint and border. */
+.cal-way[data-recommended] {
+  border-color: var(--desk-primary-border);
+  background: var(--desk-primary-soft);
+}
+
+.cal-way-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-hover);
+}
+
+.cal-way-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cal-way-text strong {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-base);
+}
+
+.cal-way-hint {
+  color: var(--desk-text-muted);
+}
+
+.cal-way .desk-btn {
+  flex: none;
+}
+
+/* A narrow window: the button under the words, so neither is cut. */
+@media (max-width: 480px) {
+  .cal-way {
+    flex-wrap: wrap;
+  }
+
+  .cal-way .desk-btn {
+    margin-inline-start: calc(36px + var(--desk-space-3));
+  }
+}

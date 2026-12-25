@@ -1,0 +1,616 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/audio.schema.json",
+  "title": "endue bridge v0: audio",
+  "description": "Microphone capture, one app's sound for live subtitles (ADR 0850), and her voice: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word, scoped by audio:capture; audio.speaker.* learn the person's voice and tell whether a line is in it (ADR 0613). The runtime plays Eris's voice through the desk with audio.play and audio.hush, and hears audio.played when a line of hers ends: a capture with echo has that voice taken out (ADR 0610).",
+  "$defs": {
+    "AudioCaptureStartRequest": {
+      "description": "Start capturing the microphone, or with app one app's sound (the runtime alone, ADR 0850). With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.capture.start" },
+        "params": { "$ref": "#/$defs/AudioCaptureStartParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioCaptureStartParams": {
+      "description": "Parameters of audio.capture.start.",
+      "type": "object",
+      "properties": {
+        "wakeWord": {
+          "description": "Listen for the wake word first: nothing reaches the caller before it.",
+          "type": "boolean"
+        },
+        "sampleRate": {
+          "description": "Samples per second.",
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 48000
+        },
+        "transcribe": { "$ref": "#/$defs/AudioTranscribe" },
+        "echo": {
+          "description": "Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).",
+          "type": "boolean"
+        },
+        "app": { "$ref": "#/$defs/AudioApp" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AudioApp": {
+      "description": "Hear one app's sound instead of the microphone, for live subtitles (ADR 0850): a Core Audio tap of that process on macOS 14.2 and later, which macOS asks the person for itself (System Audio Recording); unsupported elsewhere and before. Only the runtime may ask: forbidden to every other caller. Such a capture sends no audio.frame, only its words (audio.heard), and echo does nothing for it; nothing it hears counts as someone speaking (ADR 0630). Without pid, the app of the meeting the desk reads on screen, else the app last in front other than the desk; not_found when there is none.",
+      "type": "object",
+      "properties": {
+        "pid": {
+          "description": "The process whose sound to hear.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "quiet": {
+          "description": "While it is heard, its sound is not played out loud: the other side of a call Eris makes shows as words (ADR 0966).",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "AudioAppHeard": {
+      "description": "The app a capture of an app's sound hears.",
+      "type": "object",
+      "properties": {
+        "pid": { "type": "integer", "minimum": 1 },
+        "name": {
+          "description": "Its name as the system shows it, when the desk knows it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "over": {
+          "description": "Where its largest window on the screen lies over the desk's own, in points from the top left of the desk's window, as the capture began: what the desk prepares meanwhile opens beside it (ADR 0951). Absent when either has no window on the screen, or the two do not touch.",
+          "$ref": "computer.schema.json#/$defs/ComputerRect"
+        }
+      },
+      "required": ["pid"],
+      "additionalProperties": false
+    },
+    "AudioTranscribe": {
+      "description": "Turn the capture into words on this computer, in the desk's language. No audio leaves the computer for recognition.",
+      "type": "object",
+      "properties": {
+        "lang": { "$ref": "#/$defs/AudioLang" },
+        "lines": {
+          "description": "Hear it line by line, for subtitles (ADR 0850): the recogniser starts again once 0.7 s of audio brought no new words, or a line ran 8 s, and its words come with punctuation where the recogniser adds it. audio.heard then carries each line's number, its words so far, and its final words once.",
+          "type": "boolean"
+        }
+      },
+      "required": ["lang"],
+      "additionalProperties": false
+    },
+    "AudioLang": {
+      "description": "A language a capture is transcribed in: one of the desk's six (ADR 0493).",
+      "type": "string",
+      "enum": ["ko", "en", "ja", "zh", "fr", "de"]
+    },
+    "AudioCaptureStartResult": {
+      "description": "Result of audio.capture.start.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "echo": {
+          "description": "Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.",
+          "type": "boolean"
+        },
+        "app": { "$ref": "#/$defs/AudioAppHeard" }
+      },
+      "required": ["captureId"],
+      "additionalProperties": false
+    },
+    "AudioCaptureStopRequest": {
+      "description": "Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.capture.stop" },
+        "params": { "$ref": "#/$defs/AudioCaptureStopParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioCaptureStopParams": {
+      "description": "Parameters of audio.capture.stop.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["captureId", "scope"],
+      "additionalProperties": false
+    },
+    "AudioCaptureStopResult": {
+      "description": "Result of audio.capture.stop.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioWakeLearnRequest": {
+      "description": "Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.wake.learn" },
+        "params": { "$ref": "#/$defs/AudioWakeLearnParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioWakeLearnParams": {
+      "description": "Parameters of audio.wake.learn.",
+      "type": "object",
+      "properties": {
+        "pcm": {
+          "description": "The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128000
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioWakeLearnResult": {
+      "description": "Result of audio.wake.learn.",
+      "type": "object",
+      "properties": {
+        "sayings": {
+          "description": "How many sayings the caller's wake word is learned from now.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": ["sayings"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetRequest": {
+      "description": "Forget every saying of the caller's wake word. Needs audio:capture with wakeWord.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.wake.forget" },
+        "params": { "$ref": "#/$defs/AudioWakeForgetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetParams": {
+      "description": "Parameters of audio.wake.forget.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetResult": {
+      "description": "Result of audio.wake.forget.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioSpeakerLearnRequest": {
+      "description": "Learn one saying of the person's voice, for the caller's voice checks (ADR 0613). The core keeps the speaker model's embedding of it, never the audio, in the caller's own store, five sayings at most: a sixth replaces the oldest. A saying with less than one second of speech is invalid_params; without the speaker model on this computer it is unsupported. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.learn" },
+        "params": { "$ref": "#/$defs/AudioSpeakerLearnParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerLearnParams": {
+      "description": "Parameters of audio.speaker.learn.",
+      "type": "object",
+      "properties": {
+        "pcm": { "$ref": "#/$defs/AudioSpeakerPcm" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerPcm": {
+      "description": "A line of speech: mono LINEAR16 at 16000 Hz, little-endian, base64; ten seconds at most.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 428000
+    },
+    "AudioSpeakerLearnResult": {
+      "description": "Result of audio.speaker.learn.",
+      "type": "object",
+      "properties": {
+        "sayings": {
+          "description": "How many sayings the caller's voice is learned from now.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required": ["sayings"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckRequest": {
+      "description": "Whether a line is in the voice the caller learned (ADR 0613), heard by the speaker model on this computer; the line is not kept. Before any saying is learned, or once the model changed since, it is not_found; without the model unsupported; a line with too little speech to tell is invalid_params. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.check" },
+        "params": { "$ref": "#/$defs/AudioSpeakerCheckParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckParams": {
+      "description": "Parameters of audio.speaker.check.",
+      "type": "object",
+      "properties": {
+        "pcm": { "$ref": "#/$defs/AudioSpeakerPcm" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckResult": {
+      "description": "Result of audio.speaker.check.",
+      "type": "object",
+      "properties": {
+        "same": {
+          "description": "The line is in the learned voice: its score reaches the model's threshold.",
+          "type": "boolean"
+        },
+        "score": {
+          "description": "How alike the line's voice and the learned one are, from -1 to 1.",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": ["same", "score"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetRequest": {
+      "description": "Forget every saying of the caller's learned voice. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.forget" },
+        "params": { "$ref": "#/$defs/AudioSpeakerForgetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetParams": {
+      "description": "Parameters of audio.speaker.forget.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetResult": {
+      "description": "Result of audio.speaker.forget.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioTurnCheckRequest": {
+      "description": "How likely the person's line is complete, from how it was said (ADR 0880): the line-end model on this computer hears its last eight seconds; the line is not kept. Without the model unsupported. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.turn.check" },
+        "params": { "$ref": "#/$defs/AudioTurnCheckParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioTurnCheckParams": {
+      "description": "Parameters of audio.turn.check.",
+      "type": "object",
+      "properties": {
+        "pcm": { "$ref": "#/$defs/AudioSpeakerPcm" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioTurnCheckResult": {
+      "description": "Result of audio.turn.check.",
+      "type": "object",
+      "properties": {
+        "ended": {
+          "description": "How likely the line is complete, from 0 to 1.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["ended"],
+      "additionalProperties": false
+    },
+    "AudioPlayRequest": {
+      "description": "Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.play" },
+        "params": { "$ref": "#/$defs/AudioPlayParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioPlayParams": {
+      "description": "Parameters of audio.play.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "Which of her lines the piece belongs to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pcm": {
+          "description": "The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.",
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 1300000
+        },
+        "sampleRate": {
+          "description": "Samples per second of pcm.",
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 48000
+        },
+        "last": {
+          "description": "This is the line's last piece: audio.played, done, follows once it has played.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's.",
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["line", "pcm", "sampleRate", "last"],
+      "additionalProperties": false
+    },
+    "AudioPlayResult": {
+      "description": "Result of audio.play: the piece is queued.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioHushRequest": {
+      "description": "End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.hush" },
+        "params": { "$ref": "#/$defs/AudioHushParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioHushParams": {
+      "description": "Parameters of audio.hush.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioHushResult": {
+      "description": "Result of audio.hush.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioPlayedEvent": {
+      "description": "One of her lines ended. Only the runtime hears it.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.played" },
+        "data": { "$ref": "#/$defs/AudioPlayedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioPlayedData": {
+      "description": "Payload of audio.played.",
+      "type": "object",
+      "properties": {
+        "line": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "$ref": "#/$defs/AudioPlayedReason" },
+        "heard": {
+          "description": "For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in.",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "captureId": {
+          "description": "For cut: the capture that heard the cut-in.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["line", "reason"],
+      "additionalProperties": false
+    },
+    "AudioPlayedReason": {
+      "description": "Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in).",
+      "type": "string",
+      "enum": ["done", "hushed", "cut"]
+    },
+    "AudioFrameEvent": {
+      "description": "20 ms of captured audio, for the caller that started the capture, in order.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.frame" },
+        "data": { "$ref": "#/$defs/AudioFrameData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioFrameData": {
+      "description": "Payload of audio.frame: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, sampleRate / 50 samples, and how loud it is in dBFS (silence reads -100).",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "atMs": {
+          "description": "Milliseconds since the capture started, of the first sample. Input the desk had no room for shows as a gap.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "sampleRate": { "type": "integer", "minimum": 8000, "maximum": 48000 },
+        "pcm": {
+          "description": "The samples, base64.",
+          "type": "string",
+          "contentEncoding": "base64",
+          "minLength": 1
+        },
+        "rmsDb": { "type": "number", "minimum": -100, "maximum": 0 },
+        "peakDb": { "type": "number", "minimum": -100, "maximum": 0 }
+      },
+      "required": ["captureId", "atMs", "sampleRate", "pcm", "rmsDb", "peakDb"],
+      "additionalProperties": false
+    },
+    "AudioHeardEvent": {
+      "description": "The words heard so far in a capture that transcribes, for the caller that started it, then the final words once, before audio.ended.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.heard" },
+        "data": { "$ref": "#/$defs/AudioHeardData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioHeardData": {
+      "description": "Payload of audio.heard.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "text": {
+          "description": "Every word heard since the capture started; empty when none were.",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "final": {
+          "description": "True once, for the final words, after the capture stopped; with transcribe.lines, once per line, for that line's final words.",
+          "type": "boolean"
+        },
+        "line": {
+          "description": "With transcribe.lines: which line the words are of, from 0; text is that line's words alone. A line's final words may come after the next line's first.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["captureId", "text", "final"],
+      "additionalProperties": false
+    },
+    "AudioEndedEvent": {
+      "description": "A capture ended; no audio.frame for it follows. Comes once per capture.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.ended" },
+        "data": { "$ref": "#/$defs/AudioEndedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioEndedData": {
+      "description": "Payload of audio.ended.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "reason": { "$ref": "#/$defs/AudioEndReason" },
+        "message": { "description": "What went wrong, for reason device.", "type": "string" }
+      },
+      "required": ["captureId", "reason"],
+      "additionalProperties": false
+    },
+    "AudioEndReason": {
+      "description": "Why a capture ended: its caller stopped it, the person stopped it from the chrome, the caller stopped, the caller's last surface closed, its grant was revoked, or the device failed or vanished.",
+      "type": "string",
+      "enum": ["stopped", "stopped_by_person", "app_stopped", "surface_closed", "revoked", "device"]
+    },
+    "AudioCapturingEvent": {
+      "description": "The captures in force changed. Only the runtime hears it, so the chrome shows that the microphone is on.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.capturing" },
+        "data": { "$ref": "#/$defs/AudioCapturingData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioCapturingData": {
+      "description": "Payload of audio.capturing: every capture in force, in the order they started; empty when nothing captures.",
+      "type": "object",
+      "properties": {
+        "captures": { "type": "array", "items": { "$ref": "#/$defs/AudioCaptureInForce" } }
+      },
+      "required": ["captures"],
+      "additionalProperties": false
+    },
+    "AudioCaptureInForce": {
+      "description": "One running capture and who started it.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "caller": {
+          "description": "The app id, or desk for the runtime.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": { "$ref": "#/$defs/AudioSource" }
+      },
+      "required": ["captureId", "caller"],
+      "additionalProperties": false
+    },
+    "AudioSource": {
+      "description": "What a capture hears: the microphone, or one app's sound (AudioApp); absent from a capture in force for the microphone.",
+      "type": "string",
+      "enum": ["microphone", "app"]
+    },
+    "AudioWakeEvent": {
+      "description": "The wake word was heard.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.wake" },
+        "data": { "$ref": "#/$defs/AudioWakeData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioWakeData": {
+      "description": "Payload of audio.wake.",
+      "type": "object",
+      "properties": {
+        "captureId": { "type": "string", "minLength": 1 },
+        "word": {
+          "description": "The wake word that was heard.",
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "atMs": {
+          "description": "Milliseconds since the capture started.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["captureId", "word", "confidence", "atMs"],
+      "additionalProperties": false
+    }
+  }
+}

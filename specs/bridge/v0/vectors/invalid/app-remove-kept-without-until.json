@@ -1,0 +1,5 @@
+{
+  "target": "AppRemoveResult",
+  "description": "a kept app says until when it can be put back",
+  "instance": { "kept": { "grants": 2, "keys": 14 } }
+}

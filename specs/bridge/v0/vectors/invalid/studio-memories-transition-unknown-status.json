@@ -1,0 +1,10 @@
+{
+  "target": "StudioMemoriesTransitionParams",
+  "description": "a promise stands open, waiting, done, cancelled or failed",
+  "instance": {
+    "agentId": "ag_fixture",
+    "memoryId": "mem_fixture",
+    "status": "later",
+    "scope": { "permission": "studio:manage" }
+  }
+}

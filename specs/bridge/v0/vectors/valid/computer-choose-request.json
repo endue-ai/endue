@@ -1,0 +1,17 @@
+{
+  "target": "BridgeRequest",
+  "description": "which control of a mail in Korean a step in English means",
+  "instance": {
+    "id": 4,
+    "method": "computer.choose",
+    "params": {
+      "step": "Send",
+      "around": "The app in front is Mail, its window “새로운 메시지”.",
+      "controls": ["Button: 보내기", "TextField: 받는 사람:", "CheckBox checked: 읽음 확인"],
+      "scope": {
+        "permission": "computer:see"
+      },
+      "invocationId": "inv-1"
+    }
+  }
+}

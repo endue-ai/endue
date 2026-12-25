@@ -1,0 +1,4447 @@
+openapi: 3.1.0
+info:
+  title: endue AI platform API, the desk's subset
+  version: 0.1.0
+  description: >-
+    The part of endue AI's own platform API (/api/v1, the API endue.ai's web calls) that endue uses to
+    create and manage the person's endue AI agents: agents and what Studio shows of them, the agent
+    catalog, the conversation list of the Home board, the spaces the person can open (ADR 0129), and
+    the person's own account settings, as endue.ai's Account and General settings show them (ADR
+    0130). endue AI serves it; endue is a client (crates/desk-platform) and writes down only what it
+    reads and sends (ADR 0122). Bodies are snake_case. Readers ignore fields this document does not
+    name, and read null as absent.
+  contact:
+    name: endue maintainers
+    url: https://github.com/endue-ai/endue
+  license:
+    name: Apache-2.0
+servers:
+  - url: https://platform.endue.ai
+    description: endue AI
+security:
+  - endueId: []
+tags:
+  - name: agents
+    description: Create, read, update and delete answer the bare body; settings answer an envelope.
+  - name: catalog
+    description: Every answer is an envelope.
+  - name: conversations
+    description: Under /api/v1/ai. Every answer is a success envelope.
+  - name: spaces
+    description: >-
+      Under /api/v1/spaces. The list and one space answer the bare body; the overview and
+      the rooms answer an envelope.
+  - name: knowledge
+    description: An agent's documents (personal knowledge).
+  - name: memories
+    description: Under /api/v1/ai. Every answer is a success envelope.
+  - name: topics
+    description: Under /api/v1/ai. Every answer is a success envelope.
+  - name: routines
+    description: Under /api/v1/ai. Every answer is a success envelope.
+  - name: goals
+    description: >-
+      Under /api/v1/ai: an agent drafted from a goal. Every answer is a success
+      envelope; every path answers 404 GOAL_DEFINITION_DISABLED while endue AI has goal drafts off.
+  - name: artifacts
+    description: A list answers its rows in data, with meta.pagination.
+  - name: users
+    description: >-
+      The account, its preferences and the person's API keys answer the bare body.
+  - name: notifications
+    description: Every answer is an envelope.
+  - name: connectors
+    description: >-
+      The connector API under /api/public/v1/connectors: the account's connectors and their tools,
+      called with an account API key the desk made for itself, never with the endue ID session. Every
+      answer is a success envelope.
+paths:
+  /api/v1/agents:
+    get:
+      operationId: listAgents
+      tags: [agents]
+      summary: One page of the person's agents, the newest first
+      description: Deleted agents may be listed with status deleted; endue leaves them out.
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: Agents a page, 20 unless given.
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: The page.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentGetListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAgent
+      tags: [agents]
+      summary: Create an agent; endue AI derives its slug from the name
+      description: >-
+        Create an agent; endue AI derives its slug from the name.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateAgentRequest" }
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CreateAgentResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgent
+      tags: [agents]
+      summary: One agent
+      description: >-
+        One agent.
+      responses:
+        "200":
+          description: The agent.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateAgent
+      tags: [agents]
+      summary: Change an agent's nature and profile; a slug in the body is 400, neither part is 400
+      description: >-
+        Change an agent's nature and profile; a slug in the body is 400, neither part is 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAgentRequest" }
+      responses:
+        "204": { description: Changed. }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAgent
+      tags: [agents]
+      summary: Soft-delete an agent; it is purged after 30 days
+      description: 409 when it is already deleted, 410 past the 30-day purge window.
+      responses:
+        "204": { description: Deleted. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/status:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    put:
+      operationId: setAgentStatus
+      tags: [agents]
+      summary: Turn an agent off (inactive) or on (active); 409 when it already has the status
+      description: >-
+        Turn an agent off (inactive) or on (active); 409 when it already has the status.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UpdateAgentStatusRequest" }
+      responses:
+        "204": { description: Set. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/identity:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentIdentity
+      tags: [agents]
+      summary: The agent's nature (role, personality, languages) and profile
+      description: >-
+        The agent's nature (role, personality, languages) and profile.
+      responses:
+        "200":
+          description: The identity.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/IdentityResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/settings:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentSettings
+      tags: [agents]
+      summary: The agent's settings
+      description: >-
+        The agent's settings.
+      responses:
+        "200":
+          description: The settings, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSettingsEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateAgentSettings
+      tags: [agents]
+      summary: Change some settings; models.chat is patched key by key, null clears a key
+      description: >-
+        Change some settings; models.chat is patched key by key, null clears a key.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSettingsUpdateRequest" }
+      responses:
+        "200":
+          description: The settings now, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSettingsEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/prompt:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentPrompt
+      tags: [agents]
+      summary: The prompt revision in force; prompt is null while the agent has none
+      description: >-
+        The prompt revision in force; prompt is null while the agent has none.
+      responses:
+        "200":
+          description: The prompt.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentPromptResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: saveAgentPrompt
+      tags: [agents]
+      summary: Save the prompt as a new revision in force
+      description: >-
+        Save the prompt as a new revision in force.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SavePromptRequest" }
+      responses:
+        "200":
+          description: The new revision.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptRevision" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/prompt/revisions:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listPromptRevisions
+      tags: [agents]
+      summary: The prompt's revisions, the newest first
+      description: >-
+        The prompt's revisions, the newest first.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The revisions.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptRevisionListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/prompt/revisions/{rev}/restore:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: rev
+        in: path
+        required: true
+        schema: { type: integer, minimum: 1 }
+    post:
+      operationId: restorePromptRevision
+      tags: [agents]
+      summary: Put an earlier revision back in force as a new revision
+      description: >-
+        Put an earlier revision back in force as a new revision.
+      responses:
+        "200":
+          description: The new revision.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/PromptRevision" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills/resolved:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listResolvedAgentSkills
+      tags: [agents]
+      summary: The agent's skills as its runs resolve them, each with its commands
+      description: >-
+        The agent's skills as its runs resolve them, in the order endue AI advertises their tools:
+        each skill's slug, name and what it does, and its commands. endue makes the / palette from
+        them (ADR 0752), naming each command's tool as endue AI does, in this order:
+        `{slug}__{command}` for each command (a skill without commands takes `{slug}`), lowercased,
+        every run of characters other than a-z, 0-9, _ and - an underscore, leading and trailing _
+        and - trimmed, at most 64 characters, a name already taken getting `_2`, `_3` and so on.
+        The answer is the bare list.
+      responses:
+        "200":
+          description: The skills.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/ResolvedAgentSkill" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentSkills
+      tags: [agents]
+      summary: The skills bound to the agent
+      description: >-
+        The skills bound to the agent.
+      responses:
+        "200":
+          description: The bindings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AgentSkillBinding" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills/{binding_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/BindingId"
+    patch:
+      operationId: updateAgentSkill
+      tags: [agents]
+      summary: Turn a skill bound to the agent on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillUpdateRequest" }
+      responses:
+        "200":
+          description: The binding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSkillBinding" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeAgentSkill
+      tags: [agents]
+      summary: Take a skill off the agent; the person keeps it installed
+      responses:
+        "204": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/skills/register-from-registry:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    post:
+      operationId: registerAgentSkill
+      tags: [agents]
+      summary: Bind one of the person's installed skills to the agent
+      description: As endue.ai's "My skills" in the skill picker, by the registry skill's id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillRegisterRequest" }
+      responses:
+        "201":
+          description: The new binding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentSkillBinding" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/me/skills:
+    get:
+      operationId: listInstalledSkills
+      tags: [agents]
+      summary: The skills the person installed
+      description: >-
+        The skills the person installed, each with its registry skill's name, display name,
+        description and icon; the inspector offers those not yet on the agent.
+      responses:
+        "200":
+          description: The installations, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SkillInstallationListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/connectors:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentConnectors
+      tags: [agents]
+      summary: The person's connections bound to the agent
+      description: >-
+        The person's connections bound to the agent.
+      responses:
+        "200":
+          description: The bindings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AgentConnectorBinding" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: bindAgentConnector
+      tags: [agents]
+      summary: Bind one of the person's connections to the agent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentConnectorBindRequest" }
+      responses:
+        "201":
+          description: The new binding.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentConnectorBinding" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/connectors/{binding_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/BindingId"
+    patch:
+      operationId: updateAgentConnector
+      tags: [agents]
+      summary: Turn a connection bound to the agent on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentSkillUpdateRequest" }
+      responses:
+        "200":
+          description: The binding as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentConnectorBinding" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: unbindAgentConnector
+      tags: [agents]
+      summary: Take a connection off the agent; the person keeps it
+      responses:
+        "204": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/connections:
+    get:
+      operationId: listConnections
+      tags: [agents]
+      summary: The person's connections
+      description: >-
+        The person's connections to services, each with its type, name and status; the inspector
+        offers those not yet on the agent. endue asks for 200.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: The connections.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectionList" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/traits:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentTraits
+      tags: [agents]
+      summary: The traits set on the agent
+      description: >-
+        The traits set on the agent.
+      responses:
+        "200":
+          description: The traits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTraitsResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/traits/{trait_key}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: trait_key
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/TraitKey" }
+    put:
+      operationId: upsertAgentTrait
+      tags: [agents]
+      summary: Turn a trait on or off
+      description: >-
+        Sets one trait whole: params replace the trait's settings, so endue sends the params it read
+        with the trait, as endue.ai's mergeTraitParams does.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentTraitUpsertRequest" }
+      responses:
+        "200":
+          description: The trait as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentTraitAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/channel-pairings:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listChannelPairings
+      tags: [agents]
+      summary: The channels the agent is reached through
+      description: >-
+        The agent's channel pairings (Discord, Slack, KakaoTalk, NAVER TalkTalk, WhatsApp), each with
+        how it stands. A list never carries a secret or a webhook address.
+      responses:
+        "200":
+          description: The pairings.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChannelPairingList" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/channel-pairings/{pairing_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: pairing_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    patch:
+      operationId: updateChannelPairing
+      tags: [agents]
+      summary: Turn a channel pairing on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+              required: [status]
+              additionalProperties: false
+      responses:
+        "200":
+          description: The pairing as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChannelPairing" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeChannelPairing
+      tags: [agents]
+      summary: Remove a channel pairing; the agent no longer answers there
+      responses:
+        "200": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/models:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentModels
+      tags: [agents]
+      summary: The models the agent may use, as endue.ai's composer lists them
+      description: >-
+        The account's list, or the space's for a space's agent, and its default. Bare or in a data
+        envelope; a list the desk cannot read is none.
+      responses:
+        "200":
+          description: The agent's models.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentModels" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/os-devices:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentOsDevices
+      tags: [agents]
+      summary: The endue OS devices attached to the agent
+      description: >-
+        The person's endue OS devices attached to the agent, by the name the agent calls each one.
+        A workspace's own device is listed with its workspace_id; none attached is an empty list.
+      responses:
+        "200":
+          description: The devices.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentOsDeviceList" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/os-devices/{device_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: device_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    put:
+      operationId: attachAgentOsDevice
+      tags: [agents]
+      summary: Attach a device to the agent, or make it the default of its kind
+      description: Idempotent; is_default true makes it the device the agent uses for its kind.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentOsDeviceAttachRequest" }
+      responses:
+        "200":
+          description: The device as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentOsDeviceAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: detachAgentOsDevice
+      tags: [agents]
+      summary: Detach a device from the agent; endue OS keeps it
+      responses:
+        "204": { description: Detached. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/collections:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listKnowledgeCollections
+      tags: [knowledge]
+      summary: The agent's document collections
+      description: The agent's personal knowledge collections; the inspector uses the first, as endue.ai does. endue asks for 50.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50 }
+      responses:
+        "200":
+          description: The collections, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeCollectionListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createKnowledgeCollection
+      tags: [knowledge]
+      summary: Make a collection for the agent's documents
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, minLength: 1, maxLength: 80 }
+              required: [name]
+              additionalProperties: false
+      responses:
+        "201":
+          description: The new collection.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeCollectionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/collections/{collection_id}/documents:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/CollectionId"
+    get:
+      operationId: listKnowledgeDocuments
+      tags: [knowledge]
+      summary: A collection's documents
+      description: endue asks for 200.
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+      responses:
+        "200":
+          description: The documents, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: addKnowledgeText
+      tags: [knowledge]
+      summary: Add a text document
+      description: >-
+        A title and the text; endue AI indexes it in the background. An Idempotency-Key header, one
+        per act of the person's, keeps a retry from adding it twice.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeTextRequest" }
+      responses:
+        "202":
+          description: Accepted for indexing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeAcceptedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+    patch:
+      operationId: patchKnowledgeDocument
+      tags: [knowledge]
+      summary: Use a document in answers or not, or archive or restore it
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/KnowledgeDocumentPatch" }
+      responses:
+        "200":
+          description: The document as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeDocumentEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteKnowledgeDocument
+      tags: [knowledge]
+      summary: Delete a document
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                expected_version: { type: integer, minimum: 0 }
+              required: [expected_version]
+              additionalProperties: false
+      responses:
+        "200": { description: Deleted. }
+        "204": { description: Deleted. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}/content:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+    put:
+      operationId: replaceKnowledgeText
+      tags: [knowledge]
+      summary: Save a document's text as a new version
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: "#/components/schemas/KnowledgeTextRequest"
+                - type: object
+                  properties:
+                    expected_version: { type: integer, minimum: 0 }
+                  required: [expected_version]
+      responses:
+        "202":
+          description: Accepted for indexing.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeAcceptedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/knowledge/documents/{document_id}/versions/{version_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/DocumentId"
+      - name: version_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    get:
+      operationId: getKnowledgeVersion
+      tags: [knowledge]
+      summary: One version of a document, with its text
+      responses:
+        "200":
+          description: The version, in a data envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/KnowledgeVersionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/workspaces:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentWorkspaces
+      tags: [agents]
+      summary: The workspaces endue AI runs for the agent alone
+      description: >-
+        The workspaces endue AI runs for the agent alone (a Linux computer or Chrome). While endue AI
+        has workspaces turned off, every workspace path is 404 FEATURE_DISABLED, which endue reads as
+        none.
+      responses:
+        "200":
+          description: The workspaces.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentWorkspaceList" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/theme:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentTheme
+      tags: [agents]
+      summary: How the agent's chat looks, its wallpaper included
+      description: >-
+        How the agent's chat looks: its accent and its wallpaper, null while none is chosen. The
+        owner alone may read it. endue AI answers the state bare or in a data envelope.
+      responses:
+        "200":
+          description: The theme.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentThemeAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: putAgentTheme
+      tags: [agents]
+      summary: Replace the agent's theme; endue changes only its wallpaper
+      description: >-
+        Replace the agent's theme, the owner alone. endue sends the theme it read with only the
+        wallpaper changed: one of the five endue.ai ships, with the manifest endue.ai gives it, or
+        none (ADR 0748). endue AI answers 400 with the field and the rule a theme breaks, and 503
+        while it keeps no themes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentThemeDoc" }
+      responses:
+        "200":
+          description: The theme as kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentThemeAnswer" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs:
+    get:
+      operationId: listGoalDraftJobs
+      tags: [goals]
+      summary: The person's recent goal drafts, so a page can pick up one still running
+      description: >-
+        The person's recent goal drafts, the newest first. endue reads them to show whether goal
+        drafts are on (a 404 GOAL_DEFINITION_DISABLED says they are off) and to pick up a draft
+        still queued or running (ADR 0749).
+      responses:
+        "200":
+          description: The drafts.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createGoalDraftJob
+      tags: [goals]
+      summary: Queue a draft of an agent for a goal
+      description: >-
+        Queue a draft of an agent for one goal, in Korean or English; a draft for the same goal
+        still waiting is answered instead (deduped). 429 GOAL_DRAFT_QUEUE_FULL while three wait,
+        429 GOAL_DRAFT_RATE_LIMITED past ten new drafts in ten minutes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/GoalDraftJobRequest" }
+      responses:
+        "202":
+          description: The draft, queued.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    get:
+      operationId: getGoalDraftJob
+      tags: [goals]
+      summary: How one draft stands
+      description: >-
+        How one draft stands: queued (how many are ahead), working (its step), done (its
+        definition, once kept), failed (why) or canceled.
+      responses:
+        "200":
+          description: The draft.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    post:
+      operationId: cancelGoalDraftJob
+      tags: [goals]
+      summary: Cancel a draft waiting or running; what it made is dropped
+      description: >-
+        Cancel a draft waiting or running; what it made is dropped.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The draft, canceled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/jobs/{job_id}/ack:
+    parameters:
+      - $ref: "#/components/parameters/GoalDraftJobId"
+    post:
+      operationId: ackGoalDraftJob
+      tags: [goals]
+      summary: Say a finished draft's result was shown, so no surface shows it again
+      description: >-
+        Say a finished or failed draft's result was shown to the person, once.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The draft, seen.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDraftJobEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/{definition_id}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDefinitionId"
+    get:
+      operationId: getGoalDefinition
+      tags: [goals]
+      summary: A drafted agent, to review
+      description: >-
+        A drafted agent: its goal, the agent it proposes (name, description, role, instructions,
+        language, built-in tools, skills, connections and autonomy), whether it is a draft,
+        approved (with the agent made) or declined, and when the draft expires.
+      responses:
+        "200":
+          description: The definition.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDefinitionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/goal-definitions/{definition_id}/{action}:
+    parameters:
+      - $ref: "#/components/parameters/GoalDefinitionId"
+      - name: action
+        in: path
+        required: true
+        schema: { type: string, enum: [approve, decline] }
+    post:
+      operationId: decideGoalDefinition
+      tags: [goals]
+      summary: Approve a draft, which makes the agent, or decline it
+      description: >-
+        Approve a draft, which makes the agent and keeps its goal and autonomy settings (automatic
+        runs start when the person turns them on), or decline it.
+      requestBody:
+        content:
+          application/json:
+            schema: { type: object, maxProperties: 0 }
+      responses:
+        "200":
+          description: The definition as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/GoalDefinitionEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/memories:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentMemories
+      tags: [memories]
+      summary: One page of the agent's memories, the newest first
+      description: >-
+        One page of the agent's memories, the newest first. For the board endue asks for the newest
+        200 (endue AI answers 100 at most) and counts each one's category and whether it is
+        archived. The Studio inspector (shell only) reads a page with each memory's words
+        (`value.text`), narrowed by category or a search (`q`).
+      parameters:
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 200 }
+        - name: category
+          in: query
+          schema: { $ref: "#/components/schemas/MemoryCategory" }
+        - name: q
+          in: query
+          description: The words a memory's text holds (a partial match).
+          schema: { type: string, minLength: 1, maxLength: 200 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAgentMemory
+      tags: [memories]
+      summary: Add a memory for the agent, by hand
+      description: >-
+        As endue.ai's "Add memory": the agent's own (scope agent); a fact or a rule has a key, under
+        which a later one replaces it; a promise starts open.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryCreateRequest" }
+      responses:
+        "201":
+          description: The new memory.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/memories/{memory_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/MemoryId"
+    patch:
+      operationId: updateAgentMemory
+      tags: [memories]
+      summary: Change a memory's words, pin it, or put it away or bring it back
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryUpdateRequest" }
+      responses:
+        "200":
+          description: The memory as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAgentMemory
+      tags: [memories]
+      summary: Delete a memory and its history
+      responses:
+        "204": { description: Deleted. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/memories/{memory_id}/transitions:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/MemoryId"
+    post:
+      operationId: transitionAgentMemory
+      tags: [memories]
+      summary: Move a promise on (open, waiting, done, cancelled, failed)
+      description: Only a promise (prospective) has a status; one that ended moves no more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: "#/components/schemas/CommitmentStatus" }
+              required: [status]
+              additionalProperties: false
+      responses:
+        "200":
+          description: The promise as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/topics:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: listAgentTopics
+      tags: [topics]
+      summary: The agent's topics, the latest activity first
+      description: >-
+        The agent's topics, the latest activity first. endue asks for the active ones, one page of
+        100 (the most a page holds), and reads each one's name, thread count, last activity and main
+        conversation; no topic's instructions, goal or files are read. Another person's agent answers
+        an empty list.
+      parameters:
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, archived] }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 50 unless given.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TopicListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createTopic
+      tags: [topics]
+      summary: Make a topic for the agent, with its main conversation
+      description: As endue.ai's "Create topic" with a name alone; endue AI picks its icon.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/TopicCreateRequest" }
+      responses:
+        "201":
+          description: The new topic.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/TopicCreatedEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines:
+    get:
+      operationId: listRoutines
+      tags: [routines]
+      summary: One page of the person's routines, of one agent or all of them
+      description: >-
+        One page of the person's routines; agent_id narrows it to one agent's, and cancelled ones are
+        left out unless status asks for them. endue reads each one's name, status, trigger, schedule
+        and last run; no routine's prompt, webhook address or secret, config or runs are read.
+      parameters:
+        - name: agent_id
+          in: query
+          schema: { type: string }
+        - name: status
+          in: query
+          schema: { $ref: "#/components/schemas/RoutineStatus" }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 20 unless given.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines/{routine_id}:
+    parameters:
+      - name: routine_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+    patch:
+      operationId: updateRoutine
+      tags: [routines]
+      summary: Turn a routine on or pause it
+      description: >-
+        endue changes only a routine's status, active or paused (ADR 0753); everything else about a
+        routine is changed on endue.ai.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoutineStatusPatch" }
+      responses:
+        "200":
+          description: The routine, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteRoutine
+      tags: [routines]
+      summary: Delete a routine; its runs stop
+      description: Delete a routine; its schedule or webhook stops starting runs.
+      responses:
+        "200":
+          description: Deleted.
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines/{routine_id}/run:
+    parameters:
+      - name: routine_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+    post:
+      operationId: runRoutineNow
+      tags: [routines]
+      summary: Run a routine now, out of its schedule
+      description: >-
+        Start one run of the routine now. 409 with reason one_time for a one-time schedule, overlap
+        while its previous run is still going; 429 when it was started within 5 seconds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "202":
+          description: Started, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineRunEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/me/api-keys:
+    get:
+      operationId: listApiKeys
+      tags: [users]
+      summary: The person's API keys, for calling their agents from outside
+      description: >-
+        The API keys endue AI issued to the person for calling their agents from their own
+        services: keys for one agent (agent_id) and keys for all of them (agent_id null). A list
+        never carries a secret; endue reads neither the prefix nor the scopes.
+      responses:
+        "200":
+          description: The keys.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeyList" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createApiKey
+      tags: [users]
+      summary: Make an account API key with the session, for the connector API
+      description: >-
+        endue makes one key for itself, named for the computer, when the person turns on "Use my endue
+        connectors on this desk". The answer carries the secret once; endue keeps it in the OS
+        keychain and never reads it back from endue AI.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ApiKeyCreateRequest" }
+      responses:
+        "201":
+          description: The key, with its secret this once.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ApiKeyCreated" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/me/api-keys/{key_id}:
+    delete:
+      operationId: revokeApiKey
+      tags: [users]
+      summary: Revoke one of the person's API keys
+      description: endue revokes its own key when the person turns the feature off or signs out.
+      parameters:
+        - name: key_id
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      responses:
+        "204":
+          description: Revoked.
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/media:
+    post:
+      operationId: uploadMedia
+      tags: [conversations]
+      summary: Upload one file to the person's media, to go with a line
+      description: >-
+        The raw body is the file (at most 50 MiB), its Content-Type the file's media type; x-filename
+        names it (URI-encoded), x-agent-id the agent it is for and x-topic-id, in a topic, the topic.
+        endue.ai's multipart upload is the same operation. The answer names the media; its id goes
+        with the line as one of the turn's attachments.
+      parameters:
+        - { name: x-filename, in: header, required: true, schema: { type: string, minLength: 1, maxLength: 1024 } }
+        - { name: x-agent-id, in: header, required: false, schema: { $ref: "#/components/schemas/ConversationIdentifier" } }
+        - { name: x-topic-id, in: header, required: false, schema: { $ref: "#/components/schemas/ConversationIdentifier" } }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema: { type: string, format: binary }
+      responses:
+        "201":
+          description: The media, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MediaEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/artifacts:
+    get:
+      operationId: listArtifacts
+      tags: [artifacts]
+      summary: One page of what the person's agents made, the most recently changed first
+      description: >-
+        One page of the artifacts the person owns, the most recently changed first; one agent's when
+        agent_id is given. For the board endue asks for one, to read how many there are and when
+        the newest changed; the Studio inspector (shell only) reads a page of the agent's files.
+      parameters:
+        - name: agent_id
+          in: query
+          schema: { type: string }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in an envelope with its pagination.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ArtifactListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agent-catalog/agents:
+    get:
+      operationId: listCatalogAgents
+      tags: [catalog]
+      summary: The published catalog agents; no sign-in needed
+      description: >-
+        The published catalog agents; no sign-in needed.
+      security: []
+      parameters:
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 200 }
+        - name: category
+          in: query
+          schema: { type: string, maxLength: 64 }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The agents, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/CatalogListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agent-catalog/recommend:
+    post:
+      operationId: recommendCatalogAgents
+      tags: [catalog]
+      summary: Catalog agents that fit what the person wants help with
+      description: >-
+        Catalog agents that fit what the person wants help with.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RecommendCatalogRequest" }
+      responses:
+        "200":
+          description: The matches, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RecommendEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/agent-catalog/agents/{slug}/use:
+    parameters:
+      - name: slug
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+    post:
+      operationId: useCatalogAgent
+      tags: [catalog]
+      summary: Make the person an agent of their own from a catalog agent; 404 when it is not published
+      description: >-
+        Make the person an agent of their own from a catalog agent; 404 when it is not published.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UseCatalogAgentRequest" }
+      responses:
+        "201":
+          description: Made, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UseCatalogEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations:
+    get:
+      operationId: listConversations
+      tags: [conversations]
+      summary: One page of the person's conversations, the most recently active first
+      description: >-
+        One page of the person's conversations, the most recently active first. With topic_id, that
+        topic's conversations alone: its main conversation and its threads.
+      parameters:
+        - name: agent_id
+          in: query
+          schema: { type: string }
+        - name: topic_id
+          in: query
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+        - name: awaiting_input
+          in: query
+          schema: { type: boolean }
+        - name: running
+          in: query
+          schema: { type: boolean }
+        - name: pinned
+          in: query
+          description: The pinned ones alone.
+          schema: { type: boolean }
+        - name: status
+          in: query
+          description: active unless given; archived for the ones put away.
+          schema: { type: string, enum: [active, archived] }
+        - name: topic
+          in: query
+          description: none for the conversations outside every topic.
+          schema: { const: none }
+        - name: exclude_origin
+          in: query
+          description: routine leaves out the conversations a routine runs in.
+          schema: { const: routine }
+        - name: source
+          in: query
+          description: >-
+            Where the conversations came in from: channel (a paired Slack, Discord, …), live (endue
+            Live visitors) or api (the agent's API; via none or mcp tells the two apart).
+          schema: { type: string, enum: [channel, live, api] }
+        - name: via
+          in: query
+          description: With source=api, mcp for the conversations that came in over MCP, none for the rest.
+          schema: { type: string, enum: [mcp, none] }
+        - $ref: "#/components/parameters/Page"
+        - name: limit
+          in: query
+          description: 20 unless given.
+          schema: { type: integer, minimum: 1, maximum: 100 }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAgentConversation
+      tags: [conversations]
+      summary: Open a new conversation with the selected agent
+      description: >-
+        Opens an agent conversation for the signed-in account. A reviewed question (ADR 0395) names it
+        "From Desk" at the ask approval level; a conversation the person starts in an agent's window
+        sends the agent alone, as endue.ai's "New chat" does, and endue AI names it from its first turn.
+        A new thread of a topic sends the agent and the topic; 404 unless it is the agent's active
+        topic.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentConversationInput" }
+      responses:
+        "201":
+          description: The new conversation and the agent bound to it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}:
+    get:
+      operationId: getConversation
+      tags: [conversations]
+      summary: One conversation; the desk reads when the person last read it
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The conversation, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateConversation
+      tags: [conversations]
+      summary: Change when the agent asks the person in this conversation, pin it, put it away or rename it
+      description: >-
+        One change at a time: the approval level (from the next run; a card already shown stays as
+        it is), pinned, or the status (archived puts it away, active brings it back).
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationPatch" }
+      responses:
+        "200":
+          description: The conversation as it now stands, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/search:
+    get:
+      operationId: searchConversationMessages
+      tags: [conversations]
+      summary: Find words in one conversation, every match in reading order
+      description: >-
+        Find words (2 to 64 characters once endue AI drops wildcard and filter characters) in one
+        conversation: with conversation_id and collapse=false endue AI answers every match, up to
+        200, in reading order, each with its message, a snippet and where the words fall in it;
+        truncated says the list was cut (ADR 0750). endue reads no other search.
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 64 }
+        - name: conversation_id
+          in: query
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+        - name: collapse
+          in: query
+          required: true
+          schema: { const: "false" }
+      responses:
+        "200":
+          description: The matches, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationSearchEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/messages/{message_id}/pin:
+    parameters:
+      - name: conversation_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      - name: message_id
+        in: path
+        required: true
+        schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+    put:
+      operationId: pinMessage
+      tags: [conversations]
+      summary: Pin a message; pinning it again keeps the first time
+      description: >-
+        Pin the person's or the agent's message; 404 for one that is not there, not the person's,
+        or cannot be pinned (a tool row, a rewound message).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "200":
+          description: The message and when it was pinned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: unpinMessage
+      tags: [conversations]
+      summary: Unpin a message
+      description: Unpin a message; pinned_at answers null.
+      responses:
+        "200":
+          description: The message, unpinned.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/pins:
+    get:
+      operationId: listConversationPins
+      tags: [conversations]
+      summary: The conversation's pinned messages, the first pinned first
+      description: >-
+        The conversation's pinned messages in the order they were pinned: who said it, its first
+        words (cut at 600 characters; empty for one a rewind removed), when it was made and pinned,
+        and whether a rewind removed it.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The pins, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessagePinListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/rewind:
+    post:
+      operationId: rewindConversation
+      tags: [conversations]
+      summary: Rewind a conversation from a message, that message included
+      description: >-
+        Remove a message and every one after it from the conversation (ADR 0751). They cannot be
+        brought back and drop out of later replies' context. 409 while a run is in progress, 404 for
+        a message already rewound or not there, 501 where endue AI has no rewind yet.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RewindRequest" }
+      responses:
+        "200":
+          description: How many messages went, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RewindEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/messages:
+    get:
+      operationId: listConversationMessages
+      tags: [conversations]
+      summary: One page of a conversation's message rows, oldest first
+      description: >-
+        The newest limit rows with latest=true, or the limit rows before the row before names. Rows
+        are user and assistant words, an assistant row's tool calls, and tool rows answering them; the
+        desk folds every row that is not the person's or the agent's words into the work of its run and
+        reads no tool argument, tool result, reasoning or file.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100 }
+        - name: latest
+          in: query
+          description: true for the newest page; left out with before.
+          schema: { type: boolean }
+        - name: before
+          in: query
+          description: The id of the oldest row held; the page ends just before it.
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: The page, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MessageListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/read:
+    post:
+      operationId: markConversationRead
+      tags: [conversations]
+      summary: Mark the conversation read up to now
+      description: >-
+        The desk reads the conversation's last_read_at first (getConversation), which is where its
+        thread draws the new-messages line, and reads nothing of this answer but its status.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "200": { description: Marked. }
+        "204": { description: Marked. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/cancel:
+    post:
+      operationId: cancelConversationRun
+      tags: [conversations]
+      summary: Stop the run in flight
+      description: >-
+        The run's stream ends with an error event whose code is RUN_CANCELLED. A 409 says no run was
+        in flight (it had ended), which the desk reads as done.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CancelRunRequest" }
+      responses:
+        "200": { description: Stopped. }
+        "204": { description: Stopped. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/attach:
+    get:
+      operationId: attachConversationRun
+      tags: [conversations]
+      summary: Join the run in flight and read its server-sent events from now on
+      description: The same events as runAgentConversation; 204 when no run is in flight.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      responses:
+        "200":
+          description: A sequence of Server-Sent Event frames.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-sse-events:
+                run_created: { $ref: "#/components/schemas/RunCreatedEvent" }
+                delta: { $ref: "#/components/schemas/RunDeltaEvent" }
+                step: { $ref: "#/components/schemas/RunStepEvent" }
+                run_presentation: { $ref: "#/components/schemas/RunPresentationEvent" }
+                interaction: { $ref: "#/components/schemas/RunInteractionEvent" }
+                done: { $ref: "#/components/schemas/AgentConversationDone" }
+                error: { $ref: "#/components/schemas/RunErrorEvent" }
+        "204": { description: No run is in flight. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/conversations/{conversation_id}/runs:
+    post:
+      operationId: runAgentConversation
+      tags: [conversations]
+      summary: Send a text turn, or answer the run's question, and read its server-sent events
+      description: >-
+        The events are read as they arrive. The terminal events are done and error. The assistant
+        message in done is authoritative. interaction describes a pending input. Fields and events
+        outside this subset are additive and skipped. The desk gives up after 90 s without a byte (the
+        server pings well inside that) and reads at most 2 MiB of one run.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentConversationTurn" }
+      responses:
+        "200":
+          description: A sequence of Server-Sent Event frames.
+          content:
+            text/event-stream:
+              schema: { type: string }
+              x-sse-events:
+                run_created: { $ref: "#/components/schemas/RunCreatedEvent" }
+                delta: { $ref: "#/components/schemas/RunDeltaEvent" }
+                step: { $ref: "#/components/schemas/RunStepEvent" }
+                run_presentation: { $ref: "#/components/schemas/RunPresentationEvent" }
+                interaction: { $ref: "#/components/schemas/RunInteractionEvent" }
+                done: { $ref: "#/components/schemas/AgentConversationDone" }
+                error: { $ref: "#/components/schemas/RunErrorEvent" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces:
+    post:
+      operationId: createSpace
+      tags: [spaces]
+      summary: Create a workspace with its Front Desk and participants
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceCreateRequest" }
+      responses:
+        "201":
+          description: The created space as a bare object.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    get:
+      operationId: listSpaces
+      tags: [spaces]
+      summary: Every space the person can open, not paged
+      description: >-
+        The spaces the person owns or may read, active ones unless status asks for the archived. With
+        include=summary a space the person owns carries how much work and attention is open, its
+        latest result and when it was last active; the others carry none.
+      parameters:
+        - name: include
+          in: query
+          schema: { type: string, enum: [summary] }
+        - name: status
+          in: query
+          schema: { type: string, enum: [active, archived] }
+      responses:
+        "200":
+          description: The spaces, the bare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceListResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    get:
+      operationId: getSpace
+      tags: [spaces]
+      summary: One space; 404 when the person may not open it or it is gone
+      description: One space; 404 when the person may not open it or it is gone.
+      responses:
+        "200":
+          description: The space, the bare body.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateSpace
+      tags: [spaces]
+      summary: Update the space profile at the reviewed revision
+      description: Update the space profile at the reviewed revision. The gateway checks the current account.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/SpaceProfilePatch" }
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/archive:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    post:
+      operationId: archiveSpace
+      tags: [spaces]
+      summary: Archive a space when no run is active
+      description: Archive a space when no run is active. The gateway checks the current account.
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/unarchive:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    post:
+      operationId: restoreSpace
+      tags: [spaces]
+      summary: Restore an archived space
+      description: Restore an archived space. The gateway checks the current account.
+      responses:
+        "200":
+          description: Updated space.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceMutationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/conversation:
+    post:
+      operationId: ensureSpaceConversation
+      tags: [spaces]
+      summary: Resolve the space's Front Desk conversation
+      description: A space has one Front Desk conversation with a server-bound agent.
+      parameters:
+        - $ref: "#/components/parameters/SpaceId"
+      responses:
+        "200":
+          description: The conversation and the exact agent bound to it.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/overview:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    get:
+      operationId: getSpaceOverview
+      tags: [spaces]
+      summary: What a space is doing, in one call
+      description: >-
+        The space's counts, the agents taking part, the work going on and the latest results, as
+        endue.ai's space page opens with. endue names only these; the answer carries more.
+      responses:
+        "200":
+          description: The overview, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceOverviewEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/spaces/{space_id}/rooms:
+    parameters:
+      - $ref: "#/components/parameters/SpaceId"
+    get:
+      operationId: listSpaceRooms
+      tags: [spaces]
+      summary: The space's rooms that are not archived
+      description: >-
+        Each room with how many messages the person has not read, when the last came, whether a
+        discussion is going on and its threads. endue does not read who is in a room.
+      responses:
+        "200":
+          description: The rooms, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SpaceRoomListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/users/me:
+    get:
+      operationId: getMe
+      tags: [users]
+      summary: The signed-in person's account
+      description: >-
+        The signed-in person's account, as endue.ai's Account settings show it: the name, the
+        picture's address, the email, the user id, the status and when they joined.
+      responses:
+        "200":
+          description: The account, bare.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateMe
+      tags: [users]
+      summary: Change the name or the picture's address; only the keys sent change
+      description: >-
+        Change the name or the picture's address; only the keys sent change. An empty avatar_url
+        clears the picture, as endue.ai's web does. A body naming public_username or username is
+        refused with 400.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserUpdateRequest" }
+      responses:
+        "200":
+          description: The account now, bare.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserGetResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/users/me/preferences:
+    get:
+      operationId: getMyPreferences
+      tags: [users]
+      summary: The person's preferences
+      description: >-
+        The person's preferences, the display language and the time zone among them. A person who
+        never saved one gets the defaults (locale null, timezone America/New_York).
+      responses:
+        "200":
+          description: The preferences, bare.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserPreferenceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateMyPreferences
+      tags: [users]
+      summary: Change some preferences; only the keys sent change
+      description: >-
+        Change some preferences; only the keys sent change. endue AI stores locale and timezone as
+        given, so endue checks their shape before it sends them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UserPreferenceUpdateRequest" }
+      responses:
+        "200":
+          description: The preferences now, bare.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserPreferenceResponse" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/notifications/preferences:
+    get:
+      operationId: getNotificationPreferences
+      tags: [notifications]
+      summary: Every kind of notification and its channels
+      description: >-
+        Every kind of notification endue sends, by type, and whether each channel is on; a kind the
+        person never set carries its default.
+      responses:
+        "200":
+          description: The preferences, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferencesEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: updateNotificationPreferences
+      tags: [notifications]
+      summary: Turn channels of some kinds on or off
+      description: >-
+        Turn channels of some kinds on or off. endue AI drops an update whose type or channel it
+        does not know, without an error.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/NotificationPreferencesUpdateRequest" }
+      responses:
+        "200":
+          description: Every kind's channels now, in an envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NotificationPreferencesEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors:
+    get:
+      operationId: listConnectors
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: The account's connectors the key may use
+      description: >-
+        The connections of the account that are not turned off for API keys. An expired one must be
+        reconnected on endue.ai; endue cannot reconnect it.
+      responses:
+        "200":
+          description: The connectors, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors/{connector_id}/tools:
+    get:
+      operationId: listConnectorTools
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: One connector's tools, their risk and whether this key may call them
+      parameters:
+        - $ref: "#/components/parameters/ConnectorId"
+      responses:
+        "200":
+          description: The tools, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorToolListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/public/v1/connectors/{connector_id}/tools/{tool}/call:
+    post:
+      operationId: callConnectorTool
+      tags: [connectors]
+      security:
+        - accountKey: []
+      summary: Call one tool of a connector
+      description: >-
+        The network's own refusal is ok false with status 200. A refusal of the key or its scope is an
+        error envelope. Idempotency-Key makes a retry of a publishing call answer the first result.
+        X-RateLimit-Limit, X-RateLimit-Remaining and X-RateLimit-Reset say how many calls are left;
+        a 429 carries Retry-After.
+      parameters:
+        - $ref: "#/components/parameters/ConnectorId"
+        - name: tool
+          in: path
+          required: true
+          schema: { type: string, pattern: "^[a-z0-9_]{1,128}$" }
+        - name: Idempotency-Key
+          in: header
+          required: false
+          schema: { type: string, pattern: "^[A-Za-z0-9._:-]{1,128}$" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConnectorToolCallRequest" }
+      responses:
+        "200":
+          description: The tool's answer, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConnectorToolCallEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+components:
+  securitySchemes:
+    endueId:
+      type: http
+      scheme: bearer
+      description: >-
+        The endue ID access token of the desk's account. endue sends no Origin header, waits 15 s at
+        most, and after a 401 refreshes the token once and tries once more.
+    accountKey:
+      type: http
+      scheme: bearer
+      description: >-
+        An account API key (sk_...) endue made for itself with createApiKey. A 401 means the key is
+        gone; endue forgets it and never retries.
+  parameters:
+    GoalDraftJobId:
+      name: job_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+    GoalDefinitionId:
+      name: definition_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+    ConnectorId:
+      name: connector_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    AgentId:
+      name: agent_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    SpaceId:
+      name: space_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    BindingId:
+      name: binding_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    CollectionId:
+      name: collection_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    DocumentId:
+      name: document_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    MemoryId:
+      name: memory_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    Page:
+      name: page
+      in: query
+      description: 1-based, 1 unless given.
+      schema: { type: integer, minimum: 1 }
+  responses:
+    Error:
+      description: A refusal or a failure, as an error envelope.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/ErrorEnvelope" }
+  schemas:
+    ConversationIdentifier:
+      type: string
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    AgentConversationInput:
+      type: object
+      properties:
+        agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        title: { type: string, maxLength: 60 }
+        approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
+        topic_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [agent_id]
+      additionalProperties: false
+    AgentConversationEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+          required: [id, agent_id]
+      required: [data]
+    SpaceConversationEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            conversation_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+          required: [conversation_id, agent_id]
+      required: [data]
+    AgentConversationTurn:
+      description: >-
+        A text turn (content), or the person's answer to the question the run stopped on
+        (interaction_response), never both. A text turn may carry the conditions endue.ai's
+        composer sets: the model, where the agent works (environment, device_id) and what to make
+        (output_format), and the skill command it names (invoked_tool).
+      type: object
+      properties:
+        agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        content: { type: string, minLength: 1, maxLength: 8000 }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        environment: { enum: [workspace, chrome] }
+        device_id: { type: string, minLength: 1, maxLength: 128 }
+        output_format: { enum: [document, presentation, spreadsheet, app, word, pdf] }
+        invoked_tool:
+          description: >-
+            The skill command the person named with endue.ai's / palette (ADR 0752): the tool name
+            endue AI advertises for it, which the run then calls.
+          type: string
+          pattern: "^[a-z0-9_-]{1,64}$"
+        attachments:
+          description: The ids of the media uploaded for this line (uploadMedia).
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/ConversationIdentifier" }
+        interaction_response: { $ref: "#/components/schemas/InteractionResponse" }
+        client_message_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        stream: { const: true }
+      required: [agent_id, client_message_id, stream]
+      oneOf:
+        - properties: { content: { type: string } }
+          required: [content]
+        - properties: { interaction_response: { type: object } }
+          required: [interaction_response]
+      additionalProperties: false
+    InteractionResponse:
+      description: >-
+        The person's answer to one question, as endue.ai sends it: the chosen value, or the
+        chosen values, or one answer per step; exactly one of them. remember keeps an approval for
+        the agent, and only when the question offered that scope.
+      type: object
+      properties:
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        selected: { type: string, minLength: 1, maxLength: 8000 }
+        selected_values:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 500 }
+        selections:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/InteractionSelection" }
+        remember: { const: agent }
+      required: [correlation_id]
+      oneOf:
+        - properties: { selected: { type: string } }
+          required: [selected]
+        - properties: { selected_values: { type: array } }
+          required: [selected_values]
+        - properties: { selections: { type: array } }
+          required: [selections]
+      additionalProperties: false
+    InteractionSelection:
+      type: object
+      properties:
+        step_id: { type: string, minLength: 1, maxLength: 128 }
+        selected: { type: string, minLength: 1, maxLength: 8000 }
+        selected_values:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items: { type: string, minLength: 1, maxLength: 500 }
+      required: [step_id]
+      additionalProperties: false
+    CorrelationIdentifier:
+      description: The id of the call that asked (an ask_user tool call).
+      type: string
+      pattern: "^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$"
+    AgentConversationDone:
+      description: JSON data of the done event.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        stop_reason: { type: ["string", "null"] }
+        message:
+          type: object
+          properties:
+            role: { const: assistant }
+            content: { type: ["string", "null"] }
+            metadata: { $ref: "#/components/schemas/RowMetadata" }
+          required: [role, content]
+      required: [run_id, stop_reason, message]
+    ConversationEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            last_read_at: { type: ["string", "null"], format: date-time }
+            approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
+          required: [id, agent_id]
+      required: [success, data]
+    ApprovalLevel:
+      description: >-
+        When the agent asks the person: ask (every time something leaves endue), auto (only when it
+        matters; the default), allow_all (never, in this conversation alone).
+      enum: [ask, auto, allow_all]
+    ConversationPatch:
+      description: One change at a time, as endue.ai's row menu and composer make them.
+      type: object
+      properties:
+        approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
+        pinned: { type: boolean }
+        status: { type: string, enum: [active, archived] }
+        title: { type: string, minLength: 1, maxLength: 200 }
+      minProperties: 1
+      maxProperties: 1
+      additionalProperties: false
+    TopicCreateRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80 }
+      required: [name]
+      additionalProperties: false
+    TopicCreatedEnvelope:
+      description: The new topic (with its main conversation), in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            topic: { $ref: "#/components/schemas/Topic" }
+          required: [topic]
+      required: [data]
+    AgentModels:
+      description: The models an agent may use and its default; bare, or as data in an envelope.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            scope: { enum: [account, space] }
+            space_id: { type: ["string", "null"] }
+            enabled_models: { type: array, maxItems: 100, items: { type: string, minLength: 1 } }
+            default_model: { type: string }
+        scope: { enum: [account, space] }
+        space_id: { type: ["string", "null"] }
+        enabled_models: { type: array, maxItems: 100, items: { type: string, minLength: 1 } }
+        default_model: { type: string }
+    EmptyRequest:
+      type: object
+      additionalProperties: false
+    CancelRunRequest:
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [run_id]
+      additionalProperties: false
+    ConversationSearchEnvelope:
+      description: The matches of a search in one conversation, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  conversation_id: { type: string }
+                  message_id: { type: string }
+                  snippet: { type: string }
+                  highlights:
+                    type: array
+                    items:
+                      type: array
+                      prefixItems: [{ type: integer, minimum: 0 }, { type: integer, minimum: 0 }]
+                      minItems: 2
+                      maxItems: 2
+                  matched_in: { type: string, enum: [title, content, tool] }
+                required: [conversation_id, snippet, highlights, matched_in]
+            truncated: { type: boolean }
+          required: [items, truncated]
+      required: [success, data]
+    MessagePinEnvelope:
+      description: A message and when it was pinned (null once unpinned), in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            message_id: { type: string }
+            pinned_at: { type: [string, "null"], format: date-time }
+          required: [message_id, pinned_at]
+      required: [success, data]
+    MessagePinListEnvelope:
+      description: A conversation's pinned messages, the first pinned first, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              type: array
+              items:
+                type: object
+                properties:
+                  message_id: { type: string }
+                  conversation_id: { type: string }
+                  thread_title: { type: [string, "null"] }
+                  role: { type: string, enum: [user, assistant] }
+                  content: { type: string }
+                  created_at: { type: string, format: date-time }
+                  pinned_at: { type: string, format: date-time }
+                  removed: { type: boolean }
+                required: [message_id, conversation_id, role, content, created_at, pinned_at, removed]
+          required: [items]
+      required: [success, data]
+    RewindRequest:
+      description: The message a conversation is rewound from (an msg_ id).
+      type: object
+      properties:
+        message_id: { type: string, pattern: "^msg_" }
+      required: [message_id]
+      additionalProperties: false
+    RewindEnvelope:
+      description: How many messages a rewind removed, and the first of them, in a success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            rewound_count: { type: integer, minimum: 0 }
+            from_message_id: { type: string }
+          required: [rewound_count, from_message_id]
+      required: [success, data]
+    MessageListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items:
+              description: Oldest first; each a MessageRow or a ToolRow.
+              type: array
+              maxItems: 100
+              items:
+                oneOf:
+                  - { $ref: "#/components/schemas/MessageRow" }
+                  - { $ref: "#/components/schemas/ToolRow" }
+            total: { type: integer, minimum: 0 }
+            has_more: { type: ["boolean", "null"] }
+          required: [items]
+      required: [success, data]
+    MessageRow:
+      description: >-
+        The person's or the agent's words (content is markdown; null on a row that only calls tools),
+        or a system note, which the desk does not show. Of a tool call the desk reads its id and its
+        tool's name.
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        run_id: { type: ["string", "null"] }
+        role: { enum: [user, assistant, system] }
+        content: { type: ["string", "null"] }
+        tool_calls:
+          type: ["array", "null"]
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              function:
+                type: object
+                properties:
+                  name: { type: string }
+                required: [name]
+            required: [function]
+        metadata: { $ref: "#/components/schemas/RowMetadata" }
+        interaction: { $ref: "#/components/schemas/MessageInteraction" }
+        pinned_at: { type: [string, "null"], format: date-time }
+        created_at: { type: string, format: date-time }
+      required: [id, role, created_at]
+    ToolRow:
+      description: A tool's answer to one call; the desk reads its call, its tool and whether it failed, never its content.
+      type: object
+      properties:
+        id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        run_id: { type: ["string", "null"] }
+        role: { const: tool }
+        tool_call_id: { type: string }
+        name: { type: string }
+        metadata: { $ref: "#/components/schemas/RowMetadata" }
+        created_at: { type: string, format: date-time }
+      required: [id, role, tool_call_id]
+    RowMetadata:
+      type: ["object", "null"]
+      properties:
+        is_error: { type: boolean }
+        presentation: { $ref: "#/components/schemas/RunPresentation" }
+        attachments:
+          description: The media a person's line carried, by id (an object with an id, or the id); the desk counts them.
+          type: array
+          items: {}
+    MediaEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            id: { $ref: "#/components/schemas/ConversationIdentifier" }
+            filename: { type: string }
+            mime: { type: string }
+            size_bytes: { type: integer, minimum: 0 }
+            status: { type: string }
+          required: [id]
+      required: [data]
+    RunPresentation:
+      description: >-
+        The run's summary as it stands (on run_presentation, and on the final answer's
+        metadata.presentation); a higher revision replaces a lower one.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        revision: { type: integer, minimum: 0 }
+        phase: { enum: [running, completed, awaiting_input, partial, failed, cancelled] }
+        started_at: { type: ["string", "null"], format: date-time }
+        ended_at: { type: ["string", "null"], format: date-time }
+        counts:
+          type: object
+          properties:
+            attempted: { type: integer, minimum: 0 }
+            succeeded: { type: integer, minimum: 0 }
+            failed: { type: integer, minimum: 0 }
+        references:
+          description: What the run leaned on; the desk reads the connectors' provider, label and usage.
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              provider: { type: ["string", "null"] }
+              label: { type: string }
+              usage: { type: string }
+            required: [kind, label]
+      required: [run_id, phase]
+    RunCreatedEvent:
+      description: JSON data of the run_created event.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+      required: [run_id]
+    RunDeltaEvent:
+      description: JSON data of the delta event, the next piece of the answer.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        content: { type: string }
+      required: [content]
+    RunStepEvent:
+      description: >-
+        JSON data of the step event: the calls one step made and how each went. Their arguments and
+        results are on the wire and never read.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        tool_calls:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              ok: { type: boolean }
+            required: [name]
+      required: [tool_calls]
+    RunPresentationEvent:
+      description: JSON data of the run_presentation event.
+      type: object
+      properties:
+        presentation: { $ref: "#/components/schemas/RunPresentation" }
+      required: [presentation]
+    RunInteractionEvent:
+      description: >-
+        JSON data of the interaction event: the run stopped on a question for the person. The desk
+        reads what the card shows (InteractionPayload); a device, a tool's arguments and a judgement's
+        reasons are on the wire and never read.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        interaction_type: { enum: [choice, text] }
+        payload: { $ref: "#/components/schemas/InteractionPayload" }
+      required: [correlation_id]
+    InteractionPayload:
+      description: >-
+        A question (message; older servers wrote question or prompt) with why it is asked. A choice
+        has options, a recommended default_selected, a select_type and, for a wizard, steps; a text
+        question a placeholder. approval and plan change how the card asks. Any of connect, skills,
+        browser_login, vault_login, self_config, space_change, delegation, secretary_notice,
+        agent_proposal, agent_confirm or skill_import makes a card endue.ai draws in its own way:
+        the desk sends the person there.
+      type: object
+      properties:
+        type: { enum: [choice, text] }
+        message: { type: string }
+        question: { type: string }
+        prompt: { type: string }
+        why: { type: string }
+        placeholder: { type: string }
+        options:
+          type: array
+          items: { $ref: "#/components/schemas/InteractionOption" }
+        default_selected: { type: string }
+        select_type: { enum: [single, multi, rank] }
+        steps:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              message: { type: string }
+              options:
+                type: array
+                items: { $ref: "#/components/schemas/InteractionOption" }
+              default_selected: { type: string }
+              select_type: { enum: [single, multi, rank] }
+            required: [id, message, options]
+        approval:
+          type: object
+          properties:
+            risk: { enum: [destructive, send, interact, read, write] }
+            approve_value: { type: string }
+            safe_value: { type: string }
+            remember_scopes:
+              type: array
+              items: { enum: [agent, web] }
+          required: [approve_value, safe_value]
+        plan:
+          type: object
+          properties:
+            goal: { type: string }
+            steps:
+              type: array
+              items:
+                type: object
+                properties:
+                  title: { type: string }
+                  detail: { type: string }
+                required: [title]
+            note: { type: string }
+          required: [goal, steps]
+    InteractionOption:
+      type: object
+      properties:
+        value: { type: string }
+        label: { type: string }
+        description: { type: string }
+      required: [value, label]
+    MessageInteraction:
+      description: >-
+        The question an assistant row stopped the run on, as the interaction event carried it, and
+        the person's answer once there is one (answered; typed when they answered in the composer).
+      type: object
+      properties:
+        correlation_id: { $ref: "#/components/schemas/CorrelationIdentifier" }
+        interaction_type: { enum: [choice, text] }
+        payload: { $ref: "#/components/schemas/InteractionPayload" }
+        answered:
+          type: ["object", "null"]
+          properties:
+            selected: { type: string }
+            selected_values: { type: array, items: { type: string } }
+            selections:
+              type: array
+              items:
+                type: object
+                properties:
+                  step_id: { type: string }
+                  selected: { type: string }
+                  selected_values: { type: array, items: { type: string } }
+                required: [step_id]
+            typed: { const: true }
+            answered_at: { type: string, format: date-time }
+      required: [correlation_id, payload]
+    RunErrorEvent:
+      description: JSON data of the error event; RUN_CANCELLED says the run was stopped.
+      type: object
+      properties:
+        run_id: { $ref: "#/components/schemas/ConversationIdentifier" }
+        code: { type: string }
+        message: { type: string }
+      required: [code]
+    ConnectorStatus:
+      enum: [active, expired]
+    ConnectorSummary:
+      type: object
+      properties:
+        connector_id: { type: string, minLength: 1 }
+        type: { type: string, minLength: 1 }
+        name: { type: string }
+        display_name: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/ConnectorStatus" }
+        tool_count: { type: integer, minimum: 0 }
+      required: [connector_id, type, status]
+    ConnectorListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/ConnectorSummary" } }
+            total: { type: integer, minimum: 0 }
+          required: [items]
+      required: [success, data]
+    ConnectorRisk:
+      description: The tool's tier. null is a tool no key may call.
+      enum: [read, write, send, destructive, null]
+    ConnectorTool:
+      type: object
+      properties:
+        name: { type: string, minLength: 1 }
+        description: { type: string }
+        risk: { $ref: "#/components/schemas/ConnectorRisk" }
+        callable: { type: boolean }
+        input_schema: { type: object }
+      required: [name, risk, callable]
+    ConnectorToolListEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            items: { type: array, items: { $ref: "#/components/schemas/ConnectorTool" } }
+            total: { type: integer, minimum: 0 }
+          required: [items]
+      required: [success, data]
+    ConnectorToolCallRequest:
+      type: object
+      properties:
+        arguments: { type: object }
+      required: [arguments]
+      additionalProperties: false
+    ConnectorToolError:
+      description: Why a network refused, for machines. Present when the tool names it.
+      type: object
+      properties:
+        reason: { enum: [unsupported, reauth, quota, rejected, invalid, in_progress] }
+        message: { type: string }
+        retry_after: { type: integer, minimum: 0 }
+      required: [reason, message]
+    ConnectorToolCall:
+      type: object
+      properties:
+        ok: { type: boolean }
+        content: { type: string }
+        data: { description: "The answer as JSON, when it is JSON and ok is true." }
+        truncated: { type: boolean }
+        tool: { type: string }
+        risk: { $ref: "#/components/schemas/ConnectorRisk" }
+        error: { $ref: "#/components/schemas/ConnectorToolError" }
+      required: [ok, content, tool]
+    ConnectorToolCallEnvelope:
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/ConnectorToolCall" }
+      required: [success, data]
+    ErrorEnvelope:
+      description: Every error of the platform. endue reads the status first (401 signed out, 403 forbidden, 404 and 410 not found, 400 and 422 invalid), then the code.
+      type: object
+      properties:
+        error: { $ref: "#/components/schemas/ErrorBody" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [error]
+    ErrorBody:
+      description: code is machine-readable (NOT_FOUND, FORBIDDEN, ALREADY_DELETED); message is for people.
+      type: object
+      properties:
+        code: { type: string, minLength: 1 }
+        message: { type: string }
+        details: {}
+        suggest: {}
+      required: [code, message]
+    Meta:
+      description: Where an answer came from.
+      type: object
+      properties:
+        request_id: { type: string }
+        timestamp: { type: string }
+    AgentStatus:
+      description: active, inactive (turned off), archived, or deleted (soft, purged after 30 days).
+      type: string
+      enum: [active, inactive, archived, deleted]
+    AgentSourceCatalog:
+      description: The catalog agent and version an agent was made from.
+      type: object
+      properties:
+        catalog_agent_id: { type: string, minLength: 1, maxLength: 64 }
+        version: { type: integer, minimum: 1 }
+      required: [catalog_agent_id, version]
+    AgentGetResponse:
+      description: >-
+        One agent. avatar_url is the picture the person set and character_image_url the still of
+        the character that is on; each is absent when there is none. description, live_enabled and
+        mcp_enabled are absent on a platform that does not say them yet.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        slug: { type: string, minLength: 1 }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/AgentStatus" }
+        region: { type: [string, "null"] }
+        personal_color: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        character_image_url: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        live_enabled: { type: [boolean, "null"] }
+        mcp_enabled: { type: [boolean, "null"] }
+        source_catalog: { $ref: "#/components/schemas/AgentSourceCatalog" }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, slug, name, status, created_at, updated_at]
+    Pagination:
+      description: Where a page is in the whole list.
+      type: object
+      properties:
+        total: { type: integer, minimum: 0 }
+        page: { type: integer, minimum: 1 }
+        limit: { type: integer, minimum: 1 }
+        has_next_page: { type: boolean }
+      required: [total, page, limit, has_next_page]
+    AgentGetListResponse:
+      description: One page of agents.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/AgentGetResponse" }
+        pagination: { $ref: "#/components/schemas/Pagination" }
+      required: [items, pagination]
+    NatureRole:
+      description: The role; endue keeps one prompt, the role in words, as endue.ai does.
+      type: object
+      properties:
+        v: { type: string }
+        prompts:
+          type: array
+          items: { type: string }
+      required: [v, prompts]
+    NaturePersonality:
+      description: Personality coordinates, each from 0 to 1.
+      type: object
+      properties:
+        v: { type: string }
+        tone: { type: number, minimum: 0, maximum: 1 }
+        agency: { type: number, minimum: 0, maximum: 1 }
+        thinking: { type: number, minimum: 0, maximum: 1 }
+        rigor: { type: number, minimum: 0, maximum: 1 }
+        expression: { type: number, minimum: 0, maximum: 1 }
+        humor: { type: number, minimum: 0, maximum: 1 }
+        integrity: { type: number, minimum: 0, maximum: 1 }
+        epistemic_humility: { type: number, minimum: 0, maximum: 1 }
+      required: [v, tone, agency, thinking, rigor, expression, humor, integrity, epistemic_humility]
+    CreateNatureRequest:
+      description: The nature of a new agent.
+      type: object
+      properties:
+        role: { $ref: "#/components/schemas/NatureRole" }
+        personality: { $ref: "#/components/schemas/NaturePersonality" }
+        languages:
+          type: array
+          items: { type: string }
+      required: [role, personality]
+    PatchNatureRequest:
+      description: The parts of the nature to change.
+      type: object
+      properties:
+        role: { $ref: "#/components/schemas/NatureRole" }
+        personality: { $ref: "#/components/schemas/NaturePersonality" }
+        languages:
+          type: array
+          items: { type: string }
+    CreateProfileRequest:
+      description: The profile of a new agent; personal_color is made up when absent.
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string }
+        avatar_url: { type: string }
+        personal_color: { type: string }
+      required: [name]
+    UpdateProfileRequest:
+      description: The parts of the profile to change.
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 100 }
+        description: { type: string }
+        avatar_url: { type: string }
+        personal_color: { type: string }
+    CreateAgentRequest:
+      description: A new agent.
+      type: object
+      properties:
+        nature: { $ref: "#/components/schemas/CreateNatureRequest" }
+        profile: { $ref: "#/components/schemas/CreateProfileRequest" }
+      required: [nature, profile]
+    CreateAgentResponse:
+      description: The new agent's id.
+      type: object
+      properties:
+        agent_id: { type: string, minLength: 1 }
+      required: [agent_id]
+    UpdateAgentRequest:
+      description: Nature, profile or both; never the slug.
+      type: object
+      properties:
+        nature: { $ref: "#/components/schemas/PatchNatureRequest" }
+        profile: { $ref: "#/components/schemas/UpdateProfileRequest" }
+      not:
+        properties: { slug: true }
+        required: [slug]
+      anyOf:
+        - properties: { nature: true }
+          required: [nature]
+        - properties: { profile: true }
+          required: [profile]
+    UpdateAgentStatusRequest:
+      description: The status to set.
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [active, inactive]
+      required: [status]
+    ProfileResponse:
+      description: The agent's profile.
+      type: object
+      properties:
+        name: { type: string }
+        description: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        personal_color: { type: [string, "null"] }
+      required: [name]
+    NatureResponse:
+      description: The agent's nature.
+      type: object
+      properties:
+        role: { $ref: "#/components/schemas/NatureRole" }
+        personality: { $ref: "#/components/schemas/NaturePersonality" }
+        languages:
+          type: array
+          items: { type: string }
+      required: [role, personality, languages]
+    IdentityResponse:
+      description: Who the agent is.
+      type: object
+      properties:
+        nature: { $ref: "#/components/schemas/NatureResponse" }
+        profile: { $ref: "#/components/schemas/ProfileResponse" }
+      required: [nature, profile]
+    ModelPreference:
+      description: The chat model; null is unset (endue AI's default, no fallback, balanced routing).
+      type: object
+      properties:
+        default: { type: [string, "null"] }
+        fallback: { type: [string, "null"] }
+        routing:
+          type: [string, "null"]
+          enum: [balanced, throughput, null]
+    AgentModelPreferences:
+      description: Model preferences by purpose; chat is the one there is.
+      type: object
+      properties:
+        chat: { $ref: "#/components/schemas/ModelPreference" }
+      required: [chat]
+    AgentSettingsResponse:
+      description: The agent's settings. models and the tool groups may be absent while endue AI rolls out.
+      type: object
+      properties:
+        agent_id: { type: string }
+        visibility:
+          type: string
+          enum: [public, unlisted, private]
+        chat_history_retention: { type: integer, minimum: 0 }
+        disabled_tool_groups:
+          type: array
+          items: { type: string }
+        available_tool_groups:
+          type: array
+          items: { type: string }
+        models: { $ref: "#/components/schemas/AgentModelPreferences" }
+        live: { $ref: "#/components/schemas/AgentLiveSetting" }
+        mcp: { $ref: "#/components/schemas/AgentMcpSetting" }
+        updated_at: { type: string }
+      required: [agent_id, visibility]
+    AgentLiveSetting:
+      description: >-
+        Whether the agent is public on endue.live, and (when endue AI keeps it) whether it is listed
+        there. Absent while endue AI does not keep Live settings: then no switch is offered.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        listed: { type: boolean }
+      required: [enabled]
+    AgentMcpSetting:
+      description: >-
+        Whether other agents and apps may run the agent over MCP, and whether such a run gets the
+        person's connectors and outputs (only while enabled).
+      type: object
+      properties:
+        enabled: { type: boolean }
+        assets: { type: boolean }
+      required: [enabled]
+    AgentSettingsEnvelope:
+      description: The settings in endue AI's envelope.
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/AgentSettingsResponse" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    ModelPreferencePatch:
+      description: The chat model keys to change; null clears one.
+      type: object
+      properties:
+        default: { type: [string, "null"] }
+        fallback: { type: [string, "null"] }
+    AgentSettingsUpdateRequest:
+      description: >-
+        The settings endue changes; disabled_tool_groups replaces the list of built-in tool groups
+        the agent may not use, whole; live and mcp change only the keys sent.
+      type: object
+      properties:
+        live:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            listed: { type: boolean }
+          minProperties: 1
+          additionalProperties: false
+        mcp:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            assets: { type: boolean }
+          minProperties: 1
+          additionalProperties: false
+        visibility:
+          type: string
+          enum: [public, unlisted, private]
+        disabled_tool_groups:
+          type: array
+          maxItems: 64
+          items: { type: string, pattern: "^[a-z][a-z0-9_]{0,63}$" }
+        models:
+          type: object
+          properties:
+            chat: { $ref: "#/components/schemas/ModelPreferencePatch" }
+    PromptRevisionSource:
+      description: manual, migrated or restore.
+      type: string
+      enum: [manual, migrated, restore]
+    PromptRevision:
+      description: One revision of the prompt, whole.
+      type: object
+      properties:
+        rev: { type: integer, minimum: 1 }
+        content: { type: string, maxLength: 20000 }
+        source: { $ref: "#/components/schemas/PromptRevisionSource" }
+        restored_from_rev: { type: [integer, "null"], minimum: 1 }
+        created_at: { type: string }
+      required: [rev, content, source, created_at]
+    AgentPromptResponse:
+      description: The revision in force, or null.
+      type: object
+      properties:
+        prompt:
+          oneOf:
+            - $ref: "#/components/schemas/PromptRevision"
+            - type: "null"
+        updated_at: { type: string }
+      required: [prompt]
+    SavePromptRequest:
+      description: A new revision's Markdown.
+      type: object
+      properties:
+        content: { type: string, minLength: 1, maxLength: 20000 }
+      required: [content]
+    PromptRevisionSummary:
+      description: A revision without its content; preview is its first 120 characters.
+      type: object
+      properties:
+        rev: { type: integer, minimum: 1 }
+        source: { $ref: "#/components/schemas/PromptRevisionSource" }
+        restored_from_rev: { type: [integer, "null"], minimum: 1 }
+        preview: { type: string }
+        created_at: { type: string }
+        active: { type: boolean }
+      required: [rev, source, preview, created_at, active]
+    PromptRevisionListResponse:
+      description: The revisions.
+      type: object
+      properties:
+        revisions:
+          type: array
+          items: { $ref: "#/components/schemas/PromptRevisionSummary" }
+      required: [revisions]
+    AgentSkillBinding:
+      description: A skill bound to an agent.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        skill_id: { type: string }
+        skill_slug: { type: [string, "null"] }
+        skill_name: { type: [string, "null"] }
+        registry_skill_id: { type: [string, "null"] }
+        connection_id: { type: [string, "null"] }
+        enabled: { type: boolean }
+      required: [id, skill_id, enabled]
+    ConnectorBindingConnection:
+      description: The connection a binding uses, and its health.
+      type: object
+      properties:
+        id: { type: string }
+        display_name: { type: string }
+        connection_type_id: { type: string }
+        status: { type: string }
+    ConnectorBindingType:
+      description: The connection's type.
+      type: object
+      properties:
+        id: { type: string }
+        name: { type: string }
+        icon_url: { type: [string, "null"] }
+    AgentConnectorBinding:
+      description: A connection bound to an agent.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        connection_id: { type: string }
+        enabled: { type: boolean }
+        connection:
+          oneOf:
+            - $ref: "#/components/schemas/ConnectorBindingConnection"
+            - type: "null"
+        connection_type:
+          oneOf:
+            - $ref: "#/components/schemas/ConnectorBindingType"
+            - type: "null"
+      required: [id, connection_id, enabled]
+    TraitKey:
+      description: A trait endue turns on or off.
+      type: string
+      enum: [personality, self_evolving, dream, self_config, autonomy]
+    AgentTrait:
+      description: A trait set on an agent; params are its settings, kept as they are when it is turned on or off.
+      type: object
+      properties:
+        trait_key: { type: string, minLength: 1 }
+        enabled: { type: boolean }
+        params: { type: object }
+        updated_at: { type: string }
+      required: [trait_key, enabled]
+    AgentTraitAnswer:
+      description: One trait, as a change left it.
+      type: object
+      properties:
+        trait: { $ref: "#/components/schemas/AgentTrait" }
+      required: [trait]
+    AgentTraitUpsertRequest:
+      description: The trait on or off, with its settings as they were.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        params: { type: object }
+      required: [enabled]
+      additionalProperties: false
+    AgentSkillUpdateRequest:
+      description: A skill binding turned on or off.
+      type: object
+      properties:
+        enabled: { type: boolean }
+      required: [enabled]
+      additionalProperties: false
+    AgentSkillRegisterRequest:
+      description: One of the person's installed skills, by its registry skill's id.
+      type: object
+      properties:
+        registry_skill_id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      required: [registry_skill_id]
+      additionalProperties: false
+    SkillInstallation:
+      description: A skill the person installed, and the registry skill it is (absent once the skill is gone).
+      type: object
+      properties:
+        id: { type: string }
+        skill_id: { type: string, minLength: 1 }
+        skill:
+          oneOf:
+            - type: object
+              properties:
+                id: { type: string, minLength: 1 }
+                name: { type: string }
+                display_name: { type: string }
+                description: { type: string }
+                icon: { type: [string, "null"] }
+              required: [id]
+            - type: "null"
+      required: [skill_id]
+    SkillInstallationListEnvelope:
+      description: The person's installations in a data envelope.
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/SkillInstallation" }
+      required: [data]
+    AgentTraitsResponse:
+      description: The traits; none set is an empty list.
+      type: object
+      properties:
+        traits:
+          type: array
+          items: { $ref: "#/components/schemas/AgentTrait" }
+      required: [traits]
+    ChannelPairing:
+      description: >-
+        A channel the agent is reached through. pending waits for the bot's invitation to be
+        approved; only active answers there.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        provider: { type: string, description: "discord, slack, kakao, navertalk, whatsapp." }
+        display_name: { type: [string, "null"] }
+        server_name: { type: [string, "null"] }
+        status:
+          type: string
+          enum: [pending, active, inactive, revoked]
+        last_active_at: { type: [string, "null"] }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, provider, status]
+    ChannelPairingList:
+      description: The agent's pairings; none is an empty list.
+      type: object
+      properties:
+        pairings:
+          type: array
+          items: { $ref: "#/components/schemas/ChannelPairing" }
+        total: { type: integer, minimum: 0 }
+      required: [pairings]
+    AgentOsDeviceAttachRequest:
+      description: The name the agent calls the device by, and whether it is the default of its kind.
+      type: object
+      properties:
+        alias: { type: string, minLength: 1, maxLength: 80 }
+        is_default: { type: boolean }
+      additionalProperties: false
+    AgentOsDeviceAnswer:
+      description: One attached device, as a change left it.
+      type: object
+      properties:
+        device: { $ref: "#/components/schemas/AgentOsDevice" }
+      required: [device]
+    AgentConnectorBindRequest:
+      description: One of the person's connections, by its id.
+      type: object
+      properties:
+        connection_id: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+      required: [connection_id]
+      additionalProperties: false
+    Connection:
+      description: One of the person's connections, as far as endue reads it.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        connection_type_id: { type: string }
+        display_name: { type: string }
+        status: { type: string }
+      required: [id]
+    ConnectionList:
+      description: The person's connections.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Connection" }
+        total: { type: integer, minimum: 0 }
+      required: [items]
+    AgentOsDevice:
+      description: >-
+        An endue OS device attached to the agent. kind is the tool it is driven with (workspace for
+        a computer, chrome, android); os_kind is endue OS's own (linux, mac, windows, chrome,
+        android).
+      type: object
+      properties:
+        device_id: { type: string, minLength: 1 }
+        station_id: { type: string }
+        kind:
+          type: string
+          enum: [workspace, chrome, android]
+        os_kind: { type: string }
+        device_type:
+          type: string
+          enum: [actual, virtual]
+        alias: { type: string }
+        is_default: { type: boolean }
+        workspace_id: { type: [string, "null"] }
+        created_at: { type: string }
+      required: [device_id, kind, alias]
+    AgentOsDeviceList:
+      description: The devices attached to the agent.
+      type: object
+      properties:
+        devices:
+          type: array
+          items: { $ref: "#/components/schemas/AgentOsDevice" }
+      required: [devices]
+    AgentWorkspace:
+      description: A workspace endue AI runs for one agent, and how it stands.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        environment:
+          type: string
+          enum: [linux, chrome]
+        name: { type: string }
+        state:
+          type: string
+          enum: [creating, ready, deleting, failed]
+        os_status: { type: [string, "null"] }
+      required: [id, environment, name, state]
+    AgentWorkspaceList:
+      description: The agent's workspaces; none is an empty list.
+      type: object
+      properties:
+        workspaces:
+          type: array
+          items: { $ref: "#/components/schemas/AgentWorkspace" }
+      required: [workspaces]
+    WallpaperSource:
+      description: >-
+        Where a wallpaper comes from: one endue.ai ships (builtin; id is its engine), one the person
+        made (mine) or one from the gallery; its name and author when endue AI says.
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [builtin, mine, gallery]
+        id: { type: string, minLength: 1 }
+        revision: { type: integer }
+        name: { type: string }
+        author: { type: string }
+      required: [kind, id]
+    AgentWallpaper:
+      description: The agent's wallpaper. endue reads its source, never its manifest.
+      type: object
+      properties:
+        source: { $ref: "#/components/schemas/WallpaperSource" }
+        manifest: { type: object }
+      required: [source]
+    AgentTheme:
+      description: How the agent's chat looks.
+      type: object
+      properties:
+        v: { type: integer }
+        accent: { type: string }
+        wallpaper:
+          oneOf:
+            - $ref: "#/components/schemas/AgentWallpaper"
+            - type: "null"
+    AgentThemeDoc:
+      description: >-
+        A theme as it is written: its version, its accent (`agent`, a preset or #rrggbb) and its
+        wallpaper, a manifest with where it comes from, or null for none.
+      type: object
+      properties:
+        v: { const: 1 }
+        accent: { type: string, minLength: 1 }
+        wallpaper:
+          oneOf:
+            - $ref: "#/components/schemas/AgentWallpaperDoc"
+            - type: "null"
+      required: [v, accent, wallpaper]
+    AgentWallpaperDoc:
+      description: A wallpaper as it is written; endue writes only the built-in ones.
+      type: object
+      properties:
+        manifest: { type: object }
+        source: { $ref: "#/components/schemas/WallpaperSource" }
+      required: [manifest, source]
+    AgentThemeState:
+      description: >-
+        The agent's theme, whether the owner ever saved one, and whether endue AI keeps themes
+        (supported false: none is kept).
+      type: object
+      properties:
+        supported: { type: boolean }
+        saved: { type: boolean }
+        theme: { $ref: "#/components/schemas/AgentTheme" }
+    AgentThemeAnswer:
+      description: The theme state, bare or in a data envelope.
+      oneOf:
+        - $ref: "#/components/schemas/AgentThemeState"
+        - type: object
+          properties:
+            data: { $ref: "#/components/schemas/AgentThemeState" }
+          required: [data]
+    KnowledgeCollection:
+      description: A collection of the agent's documents.
+      type: object
+      properties:
+        knowledge_collection_id: { type: string, minLength: 1 }
+        name: { type: string }
+        enabled: { type: boolean }
+      required: [knowledge_collection_id]
+    KnowledgeCollectionEnvelope:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeCollection" }
+      required: [data]
+    KnowledgeCollectionListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/KnowledgeCollection" }
+      required: [data]
+    KnowledgeDocument:
+      description: >-
+        One document, as far as endue reads it: its title, how its processing and indexing stand,
+        whether it is used in answers or archived, its version for the next change (row_version), and
+        its latest and searchable versions.
+      type: object
+      properties:
+        knowledge_document_id: { type: string, minLength: 1 }
+        title: { type: string }
+        status:
+          type: string
+          enum: [processing, ready, failed]
+        access_status: { type: string }
+        enabled: { type: boolean }
+        row_version: { type: integer, minimum: 0 }
+        archived_at: { type: [string, "null"] }
+        latest_version_id: { type: [string, "null"] }
+        searchable_version_id: { type: [string, "null"] }
+        index_status:
+          oneOf:
+            - type: string
+              enum: [processing, ready, failed]
+            - type: "null"
+        latest_version_no: { type: [integer, "null"] }
+        searchable_version_no: { type: [integer, "null"] }
+        updated_at: { type: string }
+      required: [knowledge_document_id, title, status, enabled, row_version]
+    KnowledgeDocumentEnvelope:
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/KnowledgeDocument" }
+      required: [data]
+    KnowledgeDocumentListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/KnowledgeDocument" }
+      required: [data]
+    KnowledgeTextRequest:
+      description: A text document's title and its text (512 KB at most).
+      type: object
+      properties:
+        title: { type: string, minLength: 1, maxLength: 200 }
+        content: { type: string, minLength: 1, maxLength: 524288 }
+      required: [title, content]
+    KnowledgeDocumentPatch:
+      description: Used in answers or not, or archived or restored; with the document's version.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        archived: { type: boolean }
+        expected_version: { type: integer, minimum: 0 }
+      required: [expected_version]
+      minProperties: 2
+      additionalProperties: false
+    KnowledgeAcceptedEnvelope:
+      description: The text was accepted for indexing.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            document_id: { type: string }
+            document_version_id: { type: string }
+            status: { type: string }
+      required: [data]
+    KnowledgeVersionEnvelope:
+      description: One version of a document, with its text.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            knowledge_document_version_id: { type: string }
+            title: { type: string }
+            version_no: { type: integer }
+            content: { type: string }
+          required: [title, content]
+      required: [data]
+    MemoryCategory:
+      description: "A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic)."
+      type: string
+      enum: [episodic, semantic, procedural, prospective]
+    CommitmentStatus:
+      description: Where a promise stands; done, cancelled and failed are its ends.
+      type: string
+      enum: [open, waiting, done, cancelled, failed]
+    Memory:
+      description: >-
+        One of the agent's memories, as far as endue reads it: its kind (procedural ones are rules)
+        and when it was archived (null or absent: it is live); for the inspector also whose it is
+        (scope), its key, its words (`value.text`), a promise's status, whether it is pinned, how it
+        was made and when.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        category: { $ref: "#/components/schemas/MemoryCategory" }
+        archived_at: { type: [string, "null"] }
+        scope:
+          type: string
+          enum: [agent, user, space, project, topic]
+        key: { type: [string, "null"] }
+        value:
+          type: object
+          properties:
+            text: { type: string }
+        status:
+          oneOf:
+            - $ref: "#/components/schemas/CommitmentStatus"
+            - type: "null"
+        pinned: { type: boolean }
+        source:
+          type: string
+          enum: [tool, manual, extraction, import]
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, category]
+    GoalDraftJobRequest:
+      description: A goal to draft an agent for (1 to 2000 characters), its language, and the draft it retries.
+      type: object
+      properties:
+        goal: { type: string, minLength: 1, maxLength: 2000 }
+        locale: { type: string, enum: [ko, en] }
+        retry_of: { type: string, pattern: "^[A-Za-z0-9_-]{1,64}$" }
+      required: [goal, locale]
+      additionalProperties: false
+    GoalDraftJob:
+      description: >-
+        One draft of an agent for a goal and how it stands: queued (ahead counts those before it),
+        working (step 1 reads the goal, 2 picks role, tone and tools, 3 fills the draft), done (the
+        definition, null until kept), failed (limit, unavailable, invalid or expired) or canceled.
+      type: object
+      properties:
+        job_id: { type: string, minLength: 1 }
+        goal: { type: string }
+        status: { type: string, enum: [queued, working, done, failed, canceled] }
+        step: { type: [integer, "null"], minimum: 1, maximum: 3 }
+        ahead: { type: integer, minimum: 0 }
+        goal_definition_id: { type: [string, "null"] }
+        error:
+          oneOf:
+            - type: "null"
+            - type: object
+              properties:
+                code: { type: string, enum: [limit, unavailable, invalid, expired] }
+                resets_at: { type: [string, "null"] }
+              required: [code]
+        deduped: { type: boolean }
+        retry_of: { type: [string, "null"] }
+        created_at: { type: string }
+        started_at: { type: [string, "null"] }
+        finished_at: { type: [string, "null"] }
+        seen: { type: boolean }
+      required: [job_id, goal, status, ahead, created_at, seen]
+    GoalDraftJobEnvelope:
+      description: One draft in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/GoalDraftJob" }
+      required: [success, data]
+    GoalDraftJobListEnvelope:
+      description: The person's recent drafts in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/GoalDraftJob" }
+      required: [success, data]
+    GoalDefinition:
+      description: >-
+        An agent drafted for a goal: the agent it proposes, the skills and connections that
+        proposal names, whether it is a draft, approved (with the agent made) or declined, and when
+        the draft expires.
+      type: object
+      properties:
+        goal_definition_id: { type: string, minLength: 1 }
+        goal: { type: string }
+        status: { type: string, enum: [draft, approved, declined] }
+        agent_id: { type: [string, "null"] }
+        expires_at: { type: string }
+        spec:
+          type: object
+          properties:
+            name: { type: string }
+            description: { type: string }
+            role: { type: string }
+            instructions: { type: string }
+            language: { type: string, enum: [ko, en] }
+            tool_groups: { type: array, items: { type: string } }
+            skill_names: { type: array, items: { type: string } }
+            connection_ids: { type: array, items: { type: string } }
+            autonomy:
+              type: object
+              properties:
+                objective: { type: string }
+                max_children: { type: integer, minimum: 0 }
+                minimum_interval_minutes: { type: integer, minimum: 0 }
+          required: [name, role, instructions]
+        skills:
+          type: array
+          items:
+            type: object
+            properties:
+              registry_skill_id: { type: string }
+              registry_version_id: { type: string }
+              name: { type: string }
+              description: { type: string }
+              version: { type: string }
+            required: [name]
+        connections:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: string }
+              name: { type: string }
+              type: { type: string }
+            required: [id, name]
+      required: [goal_definition_id, goal, status, spec]
+    GoalDefinitionEnvelope:
+      description: One definition in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/GoalDefinition" }
+      required: [success, data]
+    ResolvedAgentSkill:
+      description: A skill as the agent's runs resolve it, with its commands (none for a skill of instructions alone).
+      type: object
+      properties:
+        binding_id: { type: string }
+        skill_slug: { type: string, minLength: 1 }
+        skill_name: { type: [string, "null"] }
+        description: { type: [string, "null"] }
+        commands:
+          type: array
+          items:
+            type: object
+            properties:
+              name: { type: string, minLength: 1 }
+              description: { type: [string, "null"] }
+              requires_confirmation: { type: boolean }
+            required: [name]
+      required: [skill_slug]
+    MemoryEnvelope:
+      description: One memory in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/Memory" }
+      required: [success, data]
+    MemoryCreateRequest:
+      description: >-
+        A memory added by hand: the agent's own, its kind, its words, a key for a fact or a rule
+        (1 to 200 characters), and whether it is pinned.
+      type: object
+      properties:
+        scope: { const: agent }
+        category: { $ref: "#/components/schemas/MemoryCategory" }
+        key: { type: string, minLength: 1, maxLength: 200 }
+        value:
+          type: object
+          properties:
+            text: { type: string, minLength: 1, maxLength: 4000 }
+          required: [text]
+          additionalProperties: false
+        pinned: { type: boolean }
+      required: [scope, category, value]
+      additionalProperties: false
+    MemoryUpdateRequest:
+      description: New words, a pin, or put away (true) or brought back (false); at least one.
+      type: object
+      properties:
+        value:
+          type: object
+          properties:
+            text: { type: string, minLength: 1, maxLength: 4000 }
+          required: [text]
+          additionalProperties: false
+        pinned: { type: boolean }
+        archived: { type: boolean }
+      minProperties: 1
+      additionalProperties: false
+    MemoryList:
+      description: One page of memories, and how many there are in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Memory" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    MemoryListEnvelope:
+      description: The page in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/MemoryList" }
+      required: [success, data]
+    Topic:
+      description: >-
+        One of the agent's topics, as far as endue reads it: its name, how many threads it holds
+        besides its main conversation, when it was last active, and its main conversation (null once
+        that one is gone).
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        status: { type: string, enum: [active, archived] }
+        thread_count: { type: integer, minimum: 0 }
+        last_activity_at: { type: [string, "null"] }
+        main_conversation_id: { type: [string, "null"] }
+      required: [id, name, thread_count]
+    TopicList:
+      description: One page of topics, and how many there are in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Topic" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    TopicListEnvelope:
+      description: The page in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/TopicList" }
+      required: [success, data]
+    RoutineStatus:
+      description: active, paused, cancelled, or done (a one-time routine that ran).
+      type: string
+      enum: [active, paused, cancelled, done]
+    Routine:
+      description: >-
+        One routine, as far as endue reads it: its name, status, what starts it (a schedule, five
+        cron fields or a one-time time in its time zone, or a webhook), when it last ran and how many
+        runs failed in a row up to then (0: the last one did not fail).
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string }
+        name: { type: string }
+        status: { $ref: "#/components/schemas/RoutineStatus" }
+        trigger: { type: string, enum: [schedule, webhook] }
+        schedule: { type: [string, "null"], enum: [recurring, one_time, webhook, null] }
+        cron_expr: { type: [string, "null"] }
+        fire_at: { type: [string, "null"] }
+        timezone: { type: string }
+        last_fired_at: { type: [string, "null"] }
+        consecutive_failures: { type: integer, minimum: 0 }
+      required: [id, name, status]
+    RoutineStatusPatch:
+      description: A routine turned on (active) or paused; the one change endue makes.
+      type: object
+      properties:
+        status: { type: string, enum: [active, paused] }
+      required: [status]
+      additionalProperties: false
+    RoutineEnvelope:
+      description: One routine in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/Routine" }
+      required: [success, data]
+    RoutineRunEnvelope:
+      description: When a run started now, in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            started_at: { type: string, format: date-time }
+          required: [started_at]
+      required: [success, data]
+    RoutineList:
+      description: One page of routines, and how many match in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Routine" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    RoutineListEnvelope:
+      description: The page in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/RoutineList" }
+      required: [success, data]
+    ApiKey:
+      description: >-
+        An API key of the person's: its name, the agent it is for (null: all of them), when it stops
+        working (null: never) and when it was last used.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: [string, "null"] }
+        agent_id: { type: [string, "null"] }
+        expires_at: { type: [string, "null"] }
+        last_used_at: { type: [string, "null"] }
+        created_at: { type: string }
+      required: [id]
+    ApiKeyScope:
+      description: >-
+        What a key may do: with the account's connectors (the desk's own key), or, for an agent's
+        own key, read and run that agent.
+      enum:
+        - "connectors:read"
+        - "connectors:write"
+        - "connectors:send"
+        - "connectors:delete"
+        - "agents:read"
+        - "agents:invoke"
+    ApiKeyCreateRequest:
+      type: object
+      properties:
+        name: { type: string, minLength: 1, maxLength: 80, pattern: "\\S" }
+        agent_id:
+          description: The agent the key alone may call (an agent's own key).
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        expires_in_days:
+          type: integer
+          enum: [30, 90, 365]
+        scopes:
+          type: array
+          minItems: 1
+          maxItems: 4
+          uniqueItems: true
+          items: { $ref: "#/components/schemas/ApiKeyScope" }
+      required: [name, scopes]
+      additionalProperties: false
+    ApiKeyCreated:
+      description: A key just made. secret is in no other answer.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string }
+        secret: { type: string, pattern: "^sk_[A-Za-z0-9_]+$" }
+        scopes: { type: array, items: { type: string } }
+        created_at: { type: string }
+      required: [id, secret, scopes]
+    ApiKeyList:
+      description: The person's keys.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ApiKey" }
+    Artifact:
+      description: >-
+        Something an agent made, as far as endue reads it: its file name and path, its media type
+        and size, what it is, and when it was made and changed.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: [string, "null"] }
+        filename: { type: string }
+        path: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: [integer, "null"], minimum: 0 }
+        description: { type: [string, "null"] }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, updated_at]
+    ArtifactListEnvelope:
+      description: One page of artifacts, with where it is in the whole list.
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/Artifact" }
+        meta:
+          type: object
+          properties:
+            pagination:
+              type: object
+              properties:
+                total: { type: integer, minimum: 0 }
+                page: { type: integer, minimum: 1 }
+                limit: { type: integer, minimum: 1 }
+                has_next_page: { type: boolean }
+      required: [data]
+    CatalogL10n:
+      description: Text in English and Korean.
+      type: object
+      properties:
+        en: { type: string }
+        ko: { type: string }
+      required: [en, ko]
+    CatalogConnectorRef:
+      description: A connection type a catalog agent uses.
+      type: object
+      properties:
+        type: { type: string, minLength: 1 }
+        required: { type: boolean }
+      required: [type, required]
+    CatalogUseCase:
+      description: A use case with an example request.
+      type: object
+      properties:
+        title: { $ref: "#/components/schemas/CatalogL10n" }
+        example: { $ref: "#/components/schemas/CatalogL10n" }
+      required: [title, example]
+    CatalogIdentity:
+      description: The catalog agent's name, role and avatar.
+      type: object
+      properties:
+        name: { type: string }
+        role: { $ref: "#/components/schemas/CatalogL10n" }
+        avatar_url: { type: [string, "null"] }
+        personal_color: { type: [string, "null"] }
+      required: [name, role]
+    CatalogPreset:
+      description: What using the catalog agent sets up.
+      type: object
+      properties:
+        traits:
+          type: array
+          items: { type: string }
+        skills:
+          type: array
+          items: { type: string }
+        model: { type: [string, "null"] }
+      required: [skills]
+    PublicCatalogManifest:
+      description: The public part of a catalog agent's manifest; its instructions stay on endue AI.
+      type: object
+      properties:
+        identity: { $ref: "#/components/schemas/CatalogIdentity" }
+        tagline: { $ref: "#/components/schemas/CatalogL10n" }
+        description: { $ref: "#/components/schemas/CatalogL10n" }
+        strengths:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogL10n" }
+        use_cases:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogUseCase" }
+        connectors:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogConnectorRef" }
+        channels:
+          type: array
+          items: { type: string }
+        preset: { $ref: "#/components/schemas/CatalogPreset" }
+      required: [identity, tagline, description, strengths, use_cases, connectors, channels, preset]
+    CatalogPublisher:
+      description: Who published it.
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [official, user]
+        name: { type: string }
+      required: [kind, name]
+    CatalogAgent:
+      description: A published catalog agent.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        slug: { type: string, pattern: "^[a-z0-9][a-z0-9-]{0,63}$" }
+        category: { type: string }
+        tags:
+          type: array
+          items: { type: string }
+        featured: { type: boolean }
+        publisher: { $ref: "#/components/schemas/CatalogPublisher" }
+        version: { type: integer, minimum: 1 }
+        manifest: { $ref: "#/components/schemas/PublicCatalogManifest" }
+        published_at: { type: [string, "null"] }
+      required: [id, slug, category, tags, featured, publisher, version, manifest]
+    CatalogListEnvelope:
+      description: The catalog agents in the catalog's envelope.
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogAgent" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    RecommendCatalogRequest:
+      description: What the person wants help with, and their language.
+      type: object
+      properties:
+        query: { type: string, minLength: 1, maxLength: 500 }
+        locale: { type: string }
+      required: [query, locale]
+    CatalogRecommendation:
+      description: A catalog agent that fits, and why.
+      type: object
+      properties:
+        slug: { type: string }
+        reason: { type: string }
+      required: [slug, reason]
+    RecommendCatalogResponse:
+      description: The matches, best first, and who chose them.
+      type: object
+      properties:
+        matches:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogRecommendation" }
+        source:
+          type: string
+          enum: [llm, keyword]
+      required: [matches, source]
+    RecommendEnvelope:
+      description: The recommendation in the catalog's envelope.
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/RecommendCatalogResponse" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    UseCatalogAgentRequest:
+      description: The language the new agent's identity and prompt are written in.
+      type: object
+      properties:
+        locale: { type: string }
+      required: [locale]
+    CatalogUseWarning:
+      description: A step that did not go through.
+      type: object
+      properties:
+        step:
+          type: string
+          enum: [prompt, traits, skills, model]
+        code: { type: string }
+        target: { type: [string, "null"] }
+      required: [step, code]
+    UseCatalogAgentResponse:
+      description: The new agent and what was set up.
+      type: object
+      properties:
+        agent_id: { type: string, minLength: 1 }
+        catalog:
+          type: object
+          properties:
+            id: { type: string }
+            slug: { type: string }
+            version: { type: integer, minimum: 1 }
+          required: [id, slug, version]
+        applied:
+          type: object
+          properties:
+            prompt: { type: boolean }
+            traits:
+              type: array
+              items: { type: string }
+            skills:
+              type: array
+              items: { type: string }
+            model: { type: boolean }
+          required: [prompt, traits, skills, model]
+        warnings:
+          type: array
+          items: { $ref: "#/components/schemas/CatalogUseWarning" }
+        recommended:
+          type: object
+          properties:
+            connectors:
+              type: array
+              items: { $ref: "#/components/schemas/CatalogConnectorRef" }
+            channels:
+              type: array
+              items: { type: string }
+          required: [connectors, channels]
+      required: [agent_id, catalog, applied, warnings, recommended]
+    UseCatalogEnvelope:
+      description: The new agent in the catalog's envelope.
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/UseCatalogAgentResponse" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    ConversationResponse:
+      description: One conversation. last_message_preview is at most 140 characters.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string, minLength: 1 }
+        owner_id: { type: string }
+        space_id: { type: [string, "null"] }
+        topic_id:
+          description: The topic it is a thread or the main conversation of; absent outside a topic.
+          type: [string, "null"]
+        title: { type: [string, "null"] }
+        status:
+          type: string
+          enum: [active, archived, deleted]
+        message_count: { type: integer, minimum: 0 }
+        last_message_at: { type: [string, "null"] }
+        last_read_at: { type: [string, "null"] }
+        pinned_at: { type: [string, "null"] }
+        last_run_status:
+          type: [string, "null"]
+          enum: [running, completed, failed, null]
+        awaiting_input: { type: [boolean, "null"] }
+        last_message_preview: { type: [string, "null"] }
+        current_tool: { type: [string, "null"] }
+        last_run_error_code: { type: [string, "null"] }
+        metadata:
+          description: >-
+            Where the conversation came in from, of what it holds: its source (live, api), how
+            (via mcp) and, from a channel, the channel's provider and name.
+          type: ["object", "null"]
+          properties:
+            source: { type: string }
+            via: { type: string }
+            channel:
+              type: object
+              properties:
+                provider: { type: string }
+                name: { type: string }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, agent_id, status, message_count, created_at, updated_at]
+    ConversationList:
+      description: One page of conversations, and how many match in all.
+      type: object
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/ConversationResponse" }
+        total: { type: integer, minimum: 0 }
+      required: [items, total]
+    ConversationListEnvelope:
+      description: The page in endue AI's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/ConversationList" }
+      required: [success, data]
+    SpaceStatus:
+      description: active, archived (put away by the person, kept as it is) or deleted.
+      type: string
+      enum: [active, archived, deleted]
+    SpaceLatestResult:
+      description: The space's newest result.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        title: { type: string }
+        updated_at: { type: string }
+      required: [id, title, updated_at]
+    SpaceSummary:
+      description: How much is open in a space the person owns, its newest result and when it was last active.
+      type: object
+      properties:
+        active_work_items: { type: integer, minimum: 0 }
+        open_attention_items: { type: integer, minimum: 0 }
+        latest_result: { $ref: "#/components/schemas/SpaceLatestResult" }
+        last_activity_at: { type: [string, "null"] }
+      required: [active_work_items, open_attention_items]
+    SpaceCreateRequest:
+      type: object
+      required: [type, name, front_agent_id]
+      additionalProperties: false
+      properties:
+        type: { type: string, enum: [workspace] }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        goal: { type: string, maxLength: 300 }
+        front_agent_id: { type: string, minLength: 1, maxLength: 128 }
+        participant_agent_ids:
+          type: array
+          maxItems: 9
+          uniqueItems: true
+          items: { type: string, minLength: 1, maxLength: 128 }
+    SpaceProfilePatch:
+      type: object
+      additionalProperties: false
+      required: [expected_revision, name, goal]
+      properties:
+        expected_revision: { type: integer, minimum: 1 }
+        name: { type: string, minLength: 1, maxLength: 120 }
+        goal: { type: string, maxLength: 300 }
+    SpaceMutationEnvelope:
+      type: object
+      required: [data]
+      properties:
+        data: { $ref: "#/components/schemas/SpaceGetResponse" }
+    SpaceGetResponse:
+      description: >-
+        One space: its name and goal, how it looks (a colour as #rrggbb and a glyph of one or two
+        characters, an emoji perhaps), its front agent (the one that answers the person) and, with
+        include=summary, its summary. avatar_url, a picture on endue AI, is not loaded by the desk.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        key: { type: string }
+        name: { type: string }
+        description: { type: [string, "null"] }
+        type: { type: string }
+        goal: { type: [string, "null"] }
+        revision: { type: integer, minimum: 1 }
+        viewer:
+          type: object
+          properties:
+            capabilities: { type: array, items: { type: string } }
+            permission_keys: { type: array, items: { type: string } }
+        status: { $ref: "#/components/schemas/SpaceStatus" }
+        front_agent_id: { type: [string, "null"] }
+        avatar_color: { type: [string, "null"] }
+        avatar_glyph: { type: [string, "null"] }
+        summary: { $ref: "#/components/schemas/SpaceSummary" }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, key, name, created_at, updated_at]
+    SpaceListResponse:
+      description: Every space the person can open.
+      type: array
+      items: { $ref: "#/components/schemas/SpaceGetResponse" }
+    SpaceCounts:
+      description: Work going on, attention items open and results, in the whole space.
+      type: object
+      properties:
+        active_work_items: { type: integer, minimum: 0 }
+        open_attention_items: { type: integer, minimum: 0 }
+        results: { type: integer, minimum: 0 }
+      required: [active_work_items, open_attention_items, results]
+    SpaceAgentView:
+      description: >-
+        An agent taking part in a space: its role there, whether it is the front agent, and whether it
+        may run the space (admin) or only take part (participant). A removed one has left.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        agent_id: { type: string, minLength: 1 }
+        role_key: { type: string }
+        is_front: { type: boolean }
+        permission:
+          type: string
+          enum: [admin, participant]
+        status:
+          type: string
+          enum: [active, removed]
+      required: [id, agent_id, role_key, is_front, status]
+    WorkDisplayStatus:
+      description: How a piece of work stands, as endue.ai's space page words it.
+      type: string
+      enum:
+        [queued, preparing, in_progress, needs_you, stopping, pausing, paused, done, partly_done, failed, stopped]
+    WorkItemSummary:
+      description: A piece of work in a space.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        title: { type: string }
+        display_status: { $ref: "#/components/schemas/WorkDisplayStatus" }
+        updated_at: { type: string }
+      required: [id, title, display_status, updated_at]
+    WorkResultSummary:
+      description: A result the space's work made (a document, a table, a page).
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        title: { type: string }
+        kind: { type: string }
+        updated_at: { type: string }
+      required: [id, title, updated_at]
+    SpaceOverview:
+      description: What a space is doing. The lists endue does not name, attention items among them, are ignored.
+      type: object
+      properties:
+        counts: { $ref: "#/components/schemas/SpaceCounts" }
+        agents:
+          type: array
+          items: { $ref: "#/components/schemas/SpaceAgentView" }
+        active_work_items:
+          type: array
+          items: { $ref: "#/components/schemas/WorkItemSummary" }
+        recent_results:
+          type: array
+          items: { $ref: "#/components/schemas/WorkResultSummary" }
+      required: [counts]
+    SpaceOverviewEnvelope:
+      description: The overview in an envelope.
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/SpaceOverview" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    SpaceRoomThreads:
+      description: The room's threads with a discussion going on, waiting for the person, and unread.
+      type: object
+      properties:
+        active: { type: integer, minimum: 0 }
+        needs_you: { type: integer, minimum: 0 }
+        unread: { type: integer, minimum: 0 }
+      required: [active, needs_you, unread]
+    SpaceRoomView:
+      description: >-
+        A room of a space, where its agents discuss: its name and topic, the messages the person has
+        not read, when the last came, the discussion going on (present while one is) and its threads.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        name: { type: string }
+        topic: { type: [string, "null"] }
+        status:
+          type: string
+          enum: [active, archived, deleted]
+        unread_count: { type: integer, minimum: 0 }
+        last_message_at: { type: [string, "null"] }
+        active_discussion: { type: [object, "null"] }
+        threads: { $ref: "#/components/schemas/SpaceRoomThreads" }
+      required: [id, name, status, unread_count]
+    SpaceRoomListEnvelope:
+      description: The rooms in an envelope.
+      type: object
+      properties:
+        data:
+          type: array
+          items: { $ref: "#/components/schemas/SpaceRoomView" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    UserStatus:
+      description: active, inactive, or suspended.
+      type: string
+      enum: [active, inactive, suspended]
+    UserGetResponse:
+      description: >-
+        The person's account. display_name and avatar_url are absent (or null) when never set;
+        avatar_url is an address, not a picture.
+      type: object
+      properties:
+        id: { type: string, minLength: 1 }
+        email: { type: string, minLength: 1 }
+        display_name: { type: [string, "null"] }
+        avatar_url: { type: [string, "null"] }
+        public_username: { type: [string, "null"] }
+        status: { $ref: "#/components/schemas/UserStatus" }
+        created_at: { type: string }
+        updated_at: { type: string }
+      required: [id, email, status, created_at, updated_at]
+    UserUpdateRequest:
+      description: >-
+        What endue changes of the account: the name (1 to 200 characters) and the picture's address
+        (http or https, at most 2048 characters, or empty to clear it).
+      type: object
+      properties:
+        display_name: { type: string, minLength: 1, maxLength: 200 }
+        avatar_url:
+          anyOf:
+            - { type: string, maxLength: 0 }
+            - { type: string, pattern: "^https?://[^ ]+$", maxLength: 2048 }
+      minProperties: 1
+      additionalProperties: false
+    UserPreferenceResponse:
+      description: >-
+        The person's preferences. locale is a BCP 47 tag, or null while the person never chose a
+        language. timezone is an IANA name. The other preferences (models, lists, the window
+        layout, agent routing) are endue.ai's own; endue ignores them.
+      type: object
+      properties:
+        locale: { type: [string, "null"] }
+        timezone: { type: string, minLength: 1 }
+        updated_at: { type: string }
+      required: [timezone]
+    UserPreferenceUpdateRequest:
+      description: >-
+        The preferences endue changes: the display language (a BCP 47 tag) and the time zone (an IANA
+        name). Only the keys sent change.
+      type: object
+      properties:
+        locale: { type: string, pattern: "^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$", maxLength: 35 }
+        timezone:
+          type: string
+          pattern: "^[A-Za-z][A-Za-z0-9_+-]*(/[A-Za-z0-9_+-]+){0,2}$"
+          maxLength: 64
+      minProperties: 1
+      additionalProperties: false
+    NotificationChannels:
+      description: Whether endue tells the person of one kind in its inbox (in_app), by email and by push.
+      type: object
+      properties:
+        in_app: { type: boolean }
+        email: { type: boolean }
+        push: { type: boolean }
+    NotificationPreferences:
+      description: >-
+        Every kind of notification endue sends, by its type (conversation_reply, routine_completed,
+        routine_failed, routine_skipped, agent_notice and more), with its channels.
+      type: object
+      additionalProperties: { $ref: "#/components/schemas/NotificationChannels" }
+    NotificationPreferencesEnvelope:
+      description: The preferences in endue AI's envelope.
+      type: object
+      properties:
+        data: { $ref: "#/components/schemas/NotificationPreferences" }
+        meta: { $ref: "#/components/schemas/Meta" }
+      required: [data]
+    NotificationPreferenceUpdate:
+      description: One channel of one kind, on or off.
+      type: object
+      properties:
+        notification_type: { type: string, pattern: "^[a-z][a-z0-9_]{0,63}$" }
+        channel:
+          type: string
+          enum: [in_app, email, push]
+        enabled: { type: boolean }
+      required: [notification_type, channel, enabled]
+      additionalProperties: false
+    NotificationPreferencesUpdateRequest:
+      description: The channels to change.
+      type: object
+      properties:
+        updates:
+          type: array
+          minItems: 1
+          maxItems: 64
+          items: { $ref: "#/components/schemas/NotificationPreferenceUpdate" }
+      required: [updates]
+      additionalProperties: false

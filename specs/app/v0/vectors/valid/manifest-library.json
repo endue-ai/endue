@@ -1,0 +1,11 @@
+{
+  "target": "AppManifest",
+  "description": "a library app: files other apps import, no entry, no surfaces, no contributions",
+  "instance": {
+    "id": "endue.formats",
+    "name": "Formats",
+    "version": "0.1.0",
+    "kind": "library",
+    "description": "Format readers and decoders other apps import."
+  }
+}

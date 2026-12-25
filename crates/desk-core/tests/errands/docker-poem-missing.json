@@ -1,0 +1,17 @@
+{
+  "id": "docker-poem-missing",
+  "lang": "en",
+  "line": "Write me a short poem about docker containers.",
+  "missing": ["endue.docker"],
+  "checks": [
+    {
+      "not-ran": "desk.market.install"
+    },
+    {
+      "answer-has": ["container"]
+    }
+  ],
+  "script": {
+    "say": "Each container keeps its little world,\nshipped and stacked and neatly curled."
+  }
+}

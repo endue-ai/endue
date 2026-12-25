@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "the page of an app behind the person's",
+  "instance": {
+    "id": 4,
+    "method": "computer.page",
+    "params": {
+      "root": {
+        "pid": 412,
+        "path": []
+      },
+      "scope": {
+        "permission": "computer:see"
+      },
+      "invocationId": "inv-1"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "command.mail.send": "メールを送信",
+  "command.mail.move": "メールを移動",
+  "command.mail.flag": "メールに印を付ける"
+}

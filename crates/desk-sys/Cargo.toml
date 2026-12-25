@@ -1,0 +1,615 @@
+[package]
+name = "desk-sys"
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), contacts (Contacts), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# Dependencies used only here are declared here; they move to [workspace.dependencies] when a second
+# crate needs them.
+
+[features]
+## File primitives: read, list, stat, atomic write, mkdir, rename, copy, trash (the trash crate) and
+## watch.
+fs = ["dep:notify", "dep:trash"]
+## Processes: spawn without a shell, in pipes or a PTY (with a UTF-8 `LANG` when no locale is set), write,
+## resize, signals, confined to a policy where the OS confines (desk-confine); and the OS process
+## table, read only (`/proc` on Linux, libproc on macOS).
+proc = ["dep:portable-pty", "dep:shared_child", "dep:libc", "dep:objc2-foundation", "dep:desk-confine"]
+## HTTP(S) fetch, WebSocket (tungstenite) and server-sent event streams over rustls, with a host
+## allowlist checked on every redirect, through the system proxy and PAC (boa) or the environment's.
+## Where a name may lead is desk-confine's rule, the same for a confined program's connections.
+net = [
+  "dep:desk-confine",
+  "dep:ureq",
+  "dep:url",
+  "dep:tungstenite",
+  "dep:rustls",
+  "dep:rustls-platform-verifier",
+  "dep:boa_engine",
+  "dep:system-configuration",
+  "dep:windows-registry",
+]
+## Links and files handed to the system: open http, https and mailto URLs, show files in the file manager.
+shell = ["dep:url"]
+## Calendars, events and reminders, read only: EventKit on macOS, `unsupported` elsewhere, and a fake.
+calendar = [
+  "dep:time",
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-app-kit",
+  "dep:objc2-event-kit",
+  "dep:objc2-foundation",
+]
+## The person's contacts, read only: name, addresses, numbers and organisation, and a note, birthday
+## or photo only when asked for each. The Contacts framework on macOS, `unsupported` elsewhere, and a
+## fake.
+contacts = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-contacts",
+  "dep:objc2-foundation",
+]
+## Native notifications: post, ask the OS for permission and report a click. UserNotifications on
+## macOS, toasts on Windows, freedesktop notifications over D-Bus on Linux, and a fake.
+notification = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-foundation",
+  "dep:objc2-user-notifications",
+  "dep:windows",
+  "dep:zbus",
+  "dep:futures-core",
+]
+## Start at login: register or remove the desk as a login item (a LaunchAgent on macOS, the Run key
+## on Windows, an XDG autostart entry on Linux) and check it against the setting, and a fake.
+login = ["dep:windows-registry"]
+## Text on the clipboard: read, write, change detection and a watch, with the concealed and transient
+## marks password managers set. NSPasteboard on macOS, user32 on Windows, Wayland's data-control
+## protocol or X11's selection on Linux (pure-Rust clients), and a fake.
+clipboard = [
+  "dep:objc2",
+  "dep:objc2-app-kit",
+  "dep:objc2-foundation",
+  "dep:x11rb",
+  "dep:wayland-client",
+  "dep:wayland-protocols-wlr",
+]
+## Microphone capture: list input devices and capture one as mono 16-bit frames of 20 ms at 16 kHz
+## (8 to 48 kHz) with a level meter, after the OS grants the microphone. cpal (CoreAudio, WASAPI,
+## ALSA: Linux builds need libasound2-dev), AVFoundation's grant on macOS, and a fake.
+audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-foundation"]
+## Audio types, processing and the in-memory input used by the core: her voice's speaker and the
+## echo canceller that takes it out of a capture (WebRTC AEC3 as the pure Rust `sonora`, ADR 0610).
+audio-api = ["dep:sonora", "dep:sonora-aec3"]
+## One app's sound, for live subtitles (ADR 0850): a Core Audio process tap of that app and its
+## helpers in a private aggregate device on macOS 14.2 and later, which macOS asks for itself
+## (System Audio Recording); none elsewhere. The trait and its fake come with `audio-api`.
+app-sound = [
+  "audio-api",
+  "dep:objc2",
+  "dep:objc2-foundation",
+  "dep:objc2-core-audio",
+  "dep:objc2-core-audio-types",
+  "dep:objc2-core-foundation",
+]
+## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
+## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
+## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
+speech = [
+  "audio-api",
+  "dep:serde_json",
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-foundation",
+  "dep:objc2-speech",
+  "dep:objc2-avf-audio",
+]
+## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
+## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
+## screenshot; Wi-Fi, Bluetooth, brightness, do-not-disturb, keeping awake and the settings panes
+## (ADR 0471). macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
+## (ADR 0492), and a fake.
+system = ["dep:windows", "dep:windows-registry", "dep:serde_json", "dep:libc"]
+## Hands in front of the camera (ADR 0510): each hand's 21 points about 30 times a second, after the
+## OS grants the camera. AVFoundation's capture and Vision's hand pose on macOS, none elsewhere yet,
+## and a fake. Frames never leave the computer and are never kept.
+hands = [
+  "audio-api",
+  "dep:block2",
+  "dep:dispatch2",
+  "dep:objc2",
+  "dep:objc2-av-foundation",
+  "dep:objc2-core-media",
+  "dep:objc2-core-video",
+  "dep:objc2-foundation",
+  "dep:objc2-vision",
+]
+## Video files (ADR 0831): pictures held for their times, written as an H.264 MP4. AVFoundation's
+## AVAssetWriter on macOS, `unsupported` elsewhere.
+video = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-av-foundation",
+  "dep:objc2-core-media",
+  "dep:objc2-core-video",
+  "dep:objc2-foundation",
+]
+## What the computer tells of the person for reading the room (ADR 0630): time since the last input
+## and the last key, a microphone used by another program, a camera running, the screen captured,
+## the OS's presenting state and where sound goes; only flags and timers, never a frame. CoreGraphics,
+## Core Audio and CoreMediaIO on macOS, user32, the shell, Core Audio's endpoints and the privacy
+## store on Windows, X11 and /proc on Linux, and a fake.
+attention = ["dep:libc", "dep:windows", "dep:windows-registry", "dep:x11rb"]
+## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
+## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
+shortcuts = []
+## The desk's own scripts for macOS apps (ADR 0765): JavaScript for Automation run by macOS's own
+## /usr/bin/osascript, params and answer as JSON, a time limit and a stop each, and macOS's answer
+## per app (Apple Events) read without asking or asked on purpose; none elsewhere, and a fake.
+scripting = ["dep:serde_json"]
+## The text of PDF, Word (docx) and Excel (xlsx) files with the places a reader cites: pages, sheets
+## and rows, headings, lists and tables. docx and xlsx read here (zip, roxmltree); PDF through PDFKit
+## on macOS and poppler's pdftotext where it is installed elsewhere.
+documents = ["dep:zip", "dep:flate2", "dep:roxmltree", "dep:objc2", "dep:objc2-foundation"]
+# stdout and stderr that never make the process wait (ADR 0731).
+stdio = ["dep:libc"]
+## Secrets in the OS keychain: get, set and delete one string under a service and an account.
+## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
+## Linux (zbus, pure Rust crypto), a fake (ADR 0239), and a private file for the builds macOS would
+## ask the keychain password of after every rebuild (ADR 0730, 0927).
+keychain = [
+  "dep:serde_json",
+  "dep:keyring-core",
+  "dep:apple-native-keyring-store",
+  "dep:security-framework",
+  "dep:windows-native-keyring-store",
+  "dep:zbus-secret-service-keyring-store",
+]
+
+[dependencies]
+desk-bridge.workspace = true
+# A spawn confined to what it was granted (`proc`, ADR 0590).
+desk-confine = { workspace = true, optional = true }
+desk-env.workspace = true
+notify = { workspace = true, optional = true }
+trash = { version = "5.4", optional = true }
+portable-pty = { version = "0.9", optional = true }
+shared_child = { version = "1.1", optional = true, default-features = false }
+ureq = { version = "3.5", optional = true, default-features = false, features = ["rustls", "platform-verifier", "socks-proxy"] }
+url = { version = "2.5", optional = true }
+tungstenite = { version = "0.30", optional = true, default-features = false, features = ["handshake"] }
+# The same ring provider and OS trust store as ureq, for wss.
+rustls = { version = "0.23", optional = true, default-features = false, features = ["ring", "std", "tls12"] }
+rustls-platform-verifier = { version = "0.7", optional = true }
+# PAC files: a pure-Rust JavaScript engine, no C.
+boa_engine = { version = "0.22", optional = true, default-features = false }
+time = { version = "0.3.47", optional = true, default-features = false, features = ["formatting", "parsing"] }
+# Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
+cpal = { version = "0.18", optional = true }
+# WebRTC audio processing in pure Rust (AEC3): her voice out of the microphone (ADR 0610).
+sonora = { version = "0.3", optional = true, default-features = false }
+sonora-aec3 = { version = "0.3", optional = true }
+keyring-core = { version = "1", optional = true }
+# The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
+serde_json = { workspace = true, optional = true }
+# docx and xlsx are zip archives of XML, for `documents`; no DTDs are read.
+zip = { version = "9.2.1", optional = true, default-features = false, features = ["deflate-flate2"] }
+# zip's deflate needs a flate2 backend: the default one, miniz_oxide, already in the tree.
+flate2 = { version = "1.1.10", optional = true }
+roxmltree = { version = "0.20", optional = true }
+
+[target.'cfg(unix)'.dependencies]
+libc = { version = "0.2", optional = true }
+
+# EventKit, for `calendar` on macOS; AppKit for a calendar's color and, for `clipboard`, NSPasteboard;
+# the dynamic store's proxy settings, for `net`; AVFoundation's microphone grant, for `audio`;
+# NSLocale, for the locale a `proc` PTY starts in.
+[target.'cfg(target_os = "macos")'.dependencies]
+system-configuration = { version = "0.7", optional = true }
+block2 = { version = "0.6", optional = true }
+objc2 = { version = "0.6.2", optional = true }
+objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "NSColor",
+  "NSBitmapImageRep",
+  "NSColorSpace",
+  "NSImageRep",
+  "NSPasteboard",
+  "NSPasteboardItem",
+  "objc2-core-foundation",
+] }
+objc2-event-kit = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "bitflags",
+  "block2",
+  "EKCalendar",
+  "EKCalendarItem",
+  "EKEvent",
+  "EKEventStore",
+  "EKObject",
+  "EKParticipant",
+  "EKRecurrenceDayOfWeek",
+  "EKRecurrenceEnd",
+  "EKRecurrenceRule",
+  "EKReminder",
+  "EKSource",
+  "EKTypes",
+] }
+objc2-contacts = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "CNContact",
+  "CNContactFetchRequest",
+  "CNContactFormatter",
+  "CNContactStore",
+  "CNFetchRequest",
+  "CNLabeledValue",
+  "CNPhoneNumber",
+] }
+objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "NSArray",
+  "NSBundle",
+  "NSCalendar",
+  "NSData",
+  "NSDate",
+  "NSDictionary",
+  "NSEnumerator",
+  "NSError",
+  "NSLocale",
+  "NSOperation",
+  "NSSet",
+  "NSString",
+  "NSTimeZone",
+  "NSURL",
+  "NSValue",
+] }
+objc2-av-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "dispatch2",
+  "objc2-core-media",
+  "AVCaptureDevice",
+  "AVCaptureInput",
+  "AVCaptureOutputBase",
+  "AVCaptureSession",
+  "AVCaptureSessionPreset",
+  "AVCaptureVideoDataOutput",
+  "AVMediaFormat",
+  "AVAssetWriter",
+  "AVAssetWriterInput",
+  "AVVideoSettings",
+  "objc2-core-video",
+] }
+# Vision's hand pose and the capture's sample buffers, for `hands` on macOS.
+objc2-vision = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "objc2-core-media",
+  "VNDetectHumanHandPoseRequest",
+  "VNDetectedPoint",
+  "VNGeometry",
+  "VNObservation",
+  "VNRequest",
+  "VNRequestHandler",
+  "VNTypes",
+] }
+objc2-core-media = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "objc2-core-video",
+  "CMSampleBuffer",
+  "CMTime",
+] }
+# Pixel buffers for the video writer (`video` on macOS), and the size of a camera's picture (`hands`).
+objc2-core-video = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CVBase",
+  "CVBuffer",
+  "CVImageBuffer",
+  "CVPixelBuffer",
+  "CVReturn",
+] }
+dispatch2 = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2"] }
+# A process tap, its aggregate device and their CoreFoundation values, for `app-sound` on macOS.
+objc2-core-audio = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "AudioHardware",
+  "objc2",
+  "objc2-core-audio-types",
+  "objc2-foundation",
+] }
+objc2-core-audio-types = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CoreAudioBaseTypes",
+] }
+objc2-core-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CFArray",
+  "CFDictionary",
+  "CFNumber",
+  "CFString",
+] }
+# Speech and AVFAudio's PCM buffers, for `speech` on macOS.
+objc2-speech = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "objc2-avf-audio",
+  "SFSpeechRecognitionRequest",
+  "SFSpeechRecognitionResult",
+  "SFSpeechRecognitionTask",
+  "SFSpeechRecognizer",
+  "SFTranscription",
+  "SFTranscriptionSegment",
+] }
+objc2-avf-audio = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "AVAudioBuffer",
+  "AVAudioFormat",
+  "AVAudioTypes",
+] }
+# The login Keychain, for `keychain` on macOS.
+apple-native-keyring-store = { version = "1", optional = true, features = ["keychain"] }
+# Code signing, for `keychain` on macOS: whether the keychain keeps this build's access (ADR 0927).
+security-framework = { version = "3.7", optional = true }
+# UserNotifications, for `notification` on macOS.
+objc2-user-notifications = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "UNNotification",
+  "UNNotificationAction",
+  "UNNotificationCategory",
+  "UNNotificationContent",
+  "UNNotificationRequest",
+  "UNNotificationResponse",
+  "UNNotificationSettings",
+  "UNNotificationSound",
+  "UNNotificationTrigger",
+  "UNUserNotificationCenter",
+] }
+
+# WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`;
+# Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`;
+# the last input, the shell's notification state, the privacy store, the session's lock and the
+# screen saver, for `attention`.
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.62", optional = true, features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Power",
+  "Win32_System_RemoteDesktop",
+  "Win32_System_Shutdown",
+  "Win32_Storage_FileSystem",
+  "Win32_System_SystemInformation",
+  "Win32_System_Variant",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem",
+  "Win32_UI_WindowsAndMessaging",
+] }
+windows-registry = { version = "0.6", optional = true }
+# Credential Manager, for `keychain` on Windows.
+windows-native-keyring-store = { version = "1", optional = true, default-features = false }
+
+# The login test's own key, deleted after it.
+[target.'cfg(windows)'.dev-dependencies]
+windows-registry = "0.6"
+
+# A path as Core Foundation takes it, for the code-signing tests on macOS.
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+core-foundation = "0.10"
+
+# D-Bus, for `notification` on Linux. One zbus with the vendored single-instance app's features, so
+# the app builds it once on one runtime.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "6.2", optional = true, default-features = false, features = ["tokio", "service"] }
+futures-core = { version = "0.3", optional = true }
+# The Secret Service, for `keychain` on Linux: zbus on tokio with pure-Rust crypto, no libdbus.
+zbus-secret-service-keyring-store = { version = "1", optional = true, features = ["rt-tokio-crypto-rust"] }
+# The clipboard on Linux: X11's selection with XFixes' change events, and Wayland's data-control
+# protocol, both pure-Rust clients that need no libxcb or libwayland; X11's screen saver extension
+# for the time since the last input (`attention`).
+x11rb = { version = "0.13", optional = true, features = ["xfixes", "screensaver"] }
+wayland-client = { version = "0.31", optional = true }
+wayland-protocols-wlr = { version = "0.3", optional = true, features = ["client"] }
+
+# The tests' org.freedesktop.Notifications server: a peer-to-peer connection serving an interface.
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "6.2", default-features = false, features = ["tokio", "service", "p2p"] }
+# Another X11 client for the Linux clipboard test: it copies while the desk watches.
+x11rb = "0.13"
+
+
+[dev-dependencies]
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
+[[test]]
+name = "fs"
+required-features = ["fs"]
+
+[[test]]
+name = "fs_watch_all"
+required-features = ["fs"]
+
+[[test]]
+name = "fs_ops"
+required-features = ["fs"]
+
+[[test]]
+name = "fs_trash"
+required-features = ["fs"]
+
+[[test]]
+name = "stdio"
+required-features = ["stdio"]
+
+[[test]]
+name = "video"
+required-features = ["video"]
+
+[[test]]
+name = "proc"
+required-features = ["proc"]
+
+[[test]]
+name = "proc_locale"
+required-features = ["proc"]
+
+[[test]]
+name = "proc_table"
+required-features = ["proc"]
+
+[[test]]
+name = "proc_confined"
+required-features = ["proc"]
+
+[[test]]
+name = "net"
+required-features = ["net"]
+
+[[test]]
+name = "net_ws"
+required-features = ["net"]
+
+[[test]]
+name = "net_sse"
+required-features = ["net"]
+
+[[test]]
+name = "net_proxy"
+required-features = ["net"]
+
+[[test]]
+name = "calendar"
+required-features = ["calendar"]
+
+[[test]]
+name = "calendar_writes"
+required-features = ["calendar"]
+
+[[test]]
+name = "contacts"
+required-features = ["contacts"]
+
+[[test]]
+name = "notification"
+required-features = ["notification"]
+
+[[test]]
+name = "notification_freedesktop"
+required-features = ["notification"]
+
+[[test]]
+name = "login"
+required-features = ["login"]
+
+[[test]]
+name = "clipboard"
+required-features = ["clipboard"]
+
+[[test]]
+name = "clipboard_linux"
+required-features = ["clipboard"]
+
+[[test]]
+name = "clipboard_kinds"
+required-features = ["clipboard"]
+
+[[test]]
+name = "audio"
+required-features = ["audio"]
+
+[[test]]
+name = "wake"
+required-features = ["audio-api"]
+
+[[test]]
+name = "echo"
+required-features = ["audio-api"]
+
+[[test]]
+name = "keychain"
+required-features = ["keychain"]
+
+[[test]]
+name = "shell"
+required-features = ["shell"]
+
+[[test]]
+name = "system"
+required-features = ["system"]
+
+[[test]]
+name = "system_linux"
+required-features = ["system"]
+
+[[test]]
+name = "system_windows"
+required-features = ["system"]
+
+[[test]]
+name = "speech_local"
+required-features = ["speech"]
+
+[[test]]
+name = "speech_words"
+required-features = ["speech"]
+
+[[test]]
+name = "speech_sure"
+required-features = ["speech"]
+
+[[example]]
+name = "speech_names"
+required-features = ["speech"]
+
+[[test]]
+name = "shortcuts"
+required-features = ["shortcuts"]
+
+[[test]]
+name = "scripting"
+required-features = ["scripting"]
+
+[[test]]
+name = "scripting_apps"
+required-features = ["scripting"]
+
+[[test]]
+name = "scripting_browsers"
+required-features = ["scripting"]
+
+[[test]]
+name = "scripting_mail_inbox"
+required-features = ["scripting"]
+
+[[test]]
+name = "documents"
+required-features = ["documents"]
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+required-features = ["attention", "audio", "audio-api", "calendar", "clipboard", "contacts", "documents", "fs", "hands", "keychain", "login", "net", "notification", "proc", "scripting", "shell", "shortcuts", "speech", "stdio", "system", "video"]
+
+[lints]
+workspace = true
+
+[[test]]
+name = "hands"
+required-features = ["hands"]
+
+[[test]]
+name = "attention"
+required-features = ["attention"]

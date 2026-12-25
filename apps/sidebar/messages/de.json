@@ -1,0 +1,16 @@
+{
+  "title": "Apps",
+  "list.label": "Installierte Apps",
+  "hold.init": "Für diesen Start ausgeschaltet: init.yaml führt sie unter apps.disabled auf",
+  "hold.safeMode": "Für diesen Start ausgeschaltet: abgesicherter Modus",
+  "hold.quarantine": "Für diesen Start ausgeschaltet: sie hat einen früheren Start gestoppt",
+  "load.failed": "Nicht geladen.",
+  "load.cause": "In ihrer app.json stimmt etwas nicht.",
+  "load.fix": "Korrigieren Sie, was in den Details steht, oder zeigen Sie sie Eris.",
+  "toggle.on": "{name} konnte nicht eingeschaltet werden.",
+  "toggle.off": "{name} konnte nicht ausgeschaltet werden.",
+  "status": {
+    "one": "{count} installiert · {key} öffnet Einstellungen › Apps",
+    "other": "{count} installiert · {key} öffnet Einstellungen › Apps"
+  }
+}

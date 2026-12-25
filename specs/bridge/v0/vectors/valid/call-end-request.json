@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "hang up",
+  "instance": {
+    "id": 52,
+    "method": "call.end",
+    "params": {
+      "call": "call-1"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "target": "StudioOutputsListResult",
+  "description": "a page of an agent's files, with more after it",
+  "instance": {
+    "outputs": [
+      {
+        "id": "art_01",
+        "name": "report.md",
+        "path": "/q4/report.md",
+        "contentType": "text/markdown",
+        "sizeBytes": 2048,
+        "description": "Q4 summary",
+        "createdAt": "2026-12-12T09:00:00Z",
+        "updatedAt": "2026-12-13T09:00:00Z"
+      },
+      { "id": "art_02", "name": "chart.png", "updatedAt": "2026-12-11T09:00:00Z" }
+    ],
+    "more": true
+  }
+}

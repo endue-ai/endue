@@ -1,0 +1,23 @@
+[package]
+name = "desk-trace"
+description = "The start-up trace (DESK_TRACE=1): phases written as a Chrome trace into the data folder, and the summary desk doctor --trace prints."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-env.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+# The test files as one program (scripts/test-suites.mjs), which `just test-rust` runs.
+[[test]]
+name = "suite"
+path = "tests/suites/suite.rs"
+test = false
+
+[lints]
+workspace = true

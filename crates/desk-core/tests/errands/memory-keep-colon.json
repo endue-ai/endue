@@ -1,0 +1,16 @@
+{
+  "id": "memory-keep-colon",
+  "lang": "ko",
+  "line": "기억해: 회의록은 Notion에 정리해",
+  "checks": [
+    {
+      "remembered": ["회의록", "Notion"]
+    },
+    {
+      "answer-has": ["기억해 둘게요"]
+    }
+  ],
+  "script": {
+    "say": "기억해 둘게요."
+  }
+}

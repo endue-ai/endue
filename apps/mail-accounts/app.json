@@ -1,0 +1,340 @@
+{
+  "id": "endue.mail-accounts",
+  "name": "Mail accounts",
+  "version": "0.1.0",
+  "kind": "connector",
+  "messages": "messages",
+  "description": "Mail from the Gmail and Outlook accounts connected to your endue account, for the desk's Mail: the inbox, sent mail and their text, and sending, moving and marking through them.",
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.mail-accounts.mail.send",
+        "title": "Send a message",
+        "titleMessage": "command.mail.send",
+        "description": "Send a message from one mail account: to, cc and bcc, a subject and plain text, or a reply to a message. An invitation's answer is not sent this way: these accounts send plain text only.",
+        "keywords": ["mail", "email", "send", "reply"],
+        "irreversible": true,
+        "risk": "send",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "to", "subject", "body"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "to": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              },
+              "minItems": 1
+            },
+            "cc": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              }
+            },
+            "bcc": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                },
+                "required": ["email"],
+                "additionalProperties": false
+              }
+            },
+            "subject": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string",
+              "description": "Plain text."
+            },
+            "inReplyTo": {
+              "type": "string",
+              "description": "The Message-ID of the message this answers."
+            },
+            "references": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "replyTo": {
+              "type": "object",
+              "description": "The message this answers, in the desk's index.",
+              "properties": {
+                "source": {
+                  "type": "object"
+                },
+                "id": {
+                  "type": "string"
+                }
+              },
+              "required": ["id"]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.mail-accounts.mail.move",
+        "title": "Move a message",
+        "titleMessage": "command.mail.move",
+        "description": "Move a message to the inbox, the archive, the trash or junk. Anything moved can be moved back.",
+        "keywords": ["mail", "email", "archive", "trash", "move"],
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "id", "mailbox"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message."
+            },
+            "mailbox": {
+              "type": "string",
+              "enum": ["inbox", "archive", "trash", "junk"]
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.mail-accounts.mail.flag",
+        "title": "Mark a message",
+        "titleMessage": "command.mail.flag",
+        "description": "Mark a message read or unread, flagged or not.",
+        "keywords": ["mail", "email", "read", "unread", "flag"],
+        "agent": true,
+        "args": {
+          "type": "object",
+          "required": ["instance", "id"],
+          "properties": {
+            "instance": {
+              "type": "string",
+              "description": "The instance: the account connector it acts through."
+            },
+            "id": {
+              "type": "string",
+              "description": "The message."
+            },
+            "unread": {
+              "type": "boolean"
+            },
+            "flagged": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false
+        }
+      }
+    ]
+  },
+  "connector": {
+    "binding": "endue",
+    "auth": {
+      "kind": "endue"
+    },
+    "resources": [
+      {
+        "kind": "message",
+        "actions": [
+          "endue.mail-accounts.mail.send",
+          "endue.mail-accounts.mail.move",
+          "endue.mail-accounts.mail.flag"
+        ]
+      }
+    ],
+    "sync": {
+      "mode": "pull",
+      "intervalSeconds": 300
+    },
+    "endue": {
+      "tools": ["mail_read", "mail_update", "mail_send"],
+      "requests": [
+        {
+          "tool": "mail_read",
+          "arguments": {
+            "operation": {
+              "const": "messages"
+            },
+            "folder": {
+              "const": "inbox"
+            },
+            "limit": {
+              "const": 25
+            },
+            "cursor": {
+              "page": true
+            }
+          },
+          "items": "/items",
+          "next": "/next_cursor",
+          "maxPages": 4,
+          "map": "message"
+        },
+        {
+          "tool": "mail_read",
+          "arguments": {
+            "operation": {
+              "const": "messages"
+            },
+            "folder": {
+              "const": "sent"
+            },
+            "limit": {
+              "const": 25
+            },
+            "cursor": {
+              "page": true
+            }
+          },
+          "items": "/items",
+          "next": "/next_cursor",
+          "maxPages": 2,
+          "map": "message"
+        }
+      ],
+      "maps": {
+        "message": {
+          "kind": "message",
+          "fields": {
+            "id": "/id",
+            "title": {
+              "pointer": "/subject",
+              "default": ""
+            },
+            "from": "/from",
+            "to": "/to",
+            "receivedAt": "/received_at",
+            "updatedAt": "/received_at",
+            "unread": "/unread",
+            "snippet": "/snippet",
+            "body": "/body",
+            "thread": "/thread_id",
+            "deepLink": "/url",
+            "raw": {
+              "object": {
+                "mailbox": "/folder",
+                "flagged": "/flagged",
+                "cc": "/cc",
+                "messageId": "/message_id",
+                "inReplyTo": "/in_reply_to",
+                "references": "/references",
+                "cut": "/body_truncated",
+                "attachments": "/has_attachments",
+                "network": {
+                  "instance": "type"
+                },
+                "account": {
+                  "instance": "title"
+                }
+              }
+            }
+          }
+        }
+      },
+      "actions": {
+        "endue.mail-accounts.mail.send": {
+          "tool": "mail_send",
+          "risk": "send",
+          "arguments": {
+            "to": {
+              "arg": "to"
+            },
+            "cc": {
+              "arg": "cc"
+            },
+            "bcc": {
+              "arg": "bcc"
+            },
+            "subject": {
+              "arg": "subject"
+            },
+            "body": {
+              "arg": "body"
+            },
+            "in_reply_to": {
+              "arg": "inReplyTo"
+            },
+            "references": {
+              "arg": "references"
+            },
+            "reply_to": {
+              "arg": "replyTo"
+            }
+          }
+        },
+        "endue.mail-accounts.mail.move": {
+          "tool": "mail_update",
+          "risk": "write",
+          "arguments": {
+            "operation": {
+              "const": "move"
+            },
+            "id": {
+              "arg": "id"
+            },
+            "folder": {
+              "arg": "mailbox"
+            }
+          }
+        },
+        "endue.mail-accounts.mail.flag": {
+          "tool": "mail_update",
+          "risk": "write",
+          "arguments": {
+            "operation": {
+              "const": "flag"
+            },
+            "id": {
+              "arg": "id"
+            },
+            "unread": {
+              "arg": "unread"
+            },
+            "flagged": {
+              "arg": "flagged"
+            }
+          }
+        }
+      },
+      "budget": 12
+    }
+  }
+}

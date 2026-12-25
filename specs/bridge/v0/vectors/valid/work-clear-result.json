@@ -1,0 +1,7 @@
+{
+  "target": "WorkClearResult",
+  "description": "there was a folder",
+  "instance": {
+    "cleared": true
+  }
+}

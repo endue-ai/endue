@@ -1,0 +1,21 @@
+{
+  "target": "CrashReport",
+  "description": "fields a newer desk adds are kept, so the platform reads what it does not know yet",
+  "instance": {
+    "schema": 1,
+    "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "kind": "panic",
+    "at": "2026-12-19T08:08:49.379Z",
+    "version": "0.6.0",
+    "os": "macos",
+    "arch": "aarch64",
+    "message": "m",
+    "backtrace": [],
+    "apps": [],
+    "safeMode": false,
+    "device": {
+      "osName": "macOS",
+      "displays": 2
+    }
+  }
+}

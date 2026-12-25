@@ -1,0 +1,162 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-sheet.schema.json",
+  "title": "endue bridge v0: the rest of an endue AI agent's Studio sheet, in its window",
+  "description": "What the window's Studio inspector reads and changes of the rest of an agent's sheet, as endue.ai's Outputs and Wallpaper panels do (ADR 0748): a page of the files the agent made (studio.outputs.list, the shell's alone), and its wallpaper set to one endue.ai ships, or none (studio.agents.wallpaper).",
+  "$defs": {
+    "StudioOutputsListRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.outputs.list"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioOutputsListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioOutputsListParams": {
+      "description": "Parameters of studio.outputs.list: a page (from 1) of the files the agent made, the most recently changed first.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "page": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioOutputsListResult": {
+      "description": "Result of studio.outputs.list: the page's files, and whether more follow.",
+      "type": "object",
+      "properties": {
+        "outputs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioOutput"
+          },
+          "maxItems": 100
+        },
+        "more": {
+          "type": "boolean"
+        }
+      },
+      "required": ["outputs", "more"],
+      "additionalProperties": false
+    },
+    "StudioOutput": {
+      "description": "A file the agent made: its id, its name and path, its media type and size, what it is when endue AI says, and when it was made and changed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "path": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "contentType": {
+          "type": "string",
+          "maxLength": 255
+        },
+        "sizeBytes": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "updatedAt"],
+      "additionalProperties": false
+    },
+    "StudioAgentsWallpaperRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.agents.wallpaper"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioAgentsWallpaperParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioBuiltinWallpaper": {
+      "description": "A wallpaper endue.ai ships, by its engine.",
+      "type": "string",
+      "enum": ["glyphs", "constellation", "flow", "ripple", "nebula"]
+    },
+    "StudioWallpaperChoice": {
+      "description": "A built-in wallpaper, or null for none.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StudioBuiltinWallpaper"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "StudioAgentsWallpaperParams": {
+      "description": "Parameters of studio.agents.wallpaper: set the agent's wallpaper to a built-in one, or none; the rest of its theme stays.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "wallpaper": {
+          "$ref": "#/$defs/StudioWallpaperChoice"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "wallpaper", "scope"],
+      "additionalProperties": false
+    },
+    "StudioAgentsWallpaperResult": {
+      "description": "Result of studio.agents.wallpaper: the theme as endue AI now keeps it.",
+      "type": "object",
+      "properties": {
+        "theme": {
+          "$ref": "studio.schema.json#/$defs/StudioTheme"
+        }
+      },
+      "required": ["theme"],
+      "additionalProperties": false
+    }
+  }
+}

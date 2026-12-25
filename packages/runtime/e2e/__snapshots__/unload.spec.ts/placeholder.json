@@ -1,0 +1,334 @@
+{
+ "tag": "section",
+ "class": "surface",
+ "role": "region",
+ "aria-label": "Counter",
+ "data-surface": "test.counter",
+ "box": [
+  104,
+  190,
+  381,
+  261
+ ],
+ "style": {
+  "background": "rgb(29, 28, 25)",
+  "border": "solid rgb(50, 48, 43)"
+ },
+ "children": [
+  {
+   "tag": "header",
+   "class": "surface-title",
+   "children": [
+    {
+     "tag": "span",
+     "class": "surface-heading",
+     "children": [
+      {
+       "tag": "span",
+       "class": "desk-app-mark is-sm",
+       "style": {
+        "background": "rgb(35, 33, 30)",
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "C"
+      },
+      {
+       "tag": "span",
+       "class": "surface-name",
+       "style": {
+        "color": "rgb(179, 175, 165)"
+       },
+       "text": "Counter"
+      }
+     ]
+    },
+    {
+     "tag": "span",
+     "class": "surface-tools",
+     "children": [
+      {
+       "tag": "span",
+       "class": "surface-mark",
+       "role": "img",
+       "aria-label": "Pinned",
+       "hidden": "",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "pin"
+        }
+       ]
+      },
+      {
+       "tag": "span",
+       "class": "surface-mark",
+       "role": "img",
+       "aria-label": "Floating",
+       "hidden": "",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "floating"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button tool",
+       "aria-label": "Window menu",
+       "aria-expanded": "false",
+       "box": [
+        400,
+        197,
+        24,
+        24
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "more"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button tool",
+       "aria-label": "Pop out",
+       "box": [
+        426,
+        197,
+        24,
+        24
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "pop-out"
+        }
+       ]
+      },
+      {
+       "tag": "button",
+       "class": "icon-button tool",
+       "aria-label": "Close",
+       "box": [
+        452,
+        197,
+        24,
+        24
+       ],
+       "style": {
+        "border": "solid rgba(0, 0, 0, 0)"
+       },
+       "children": [
+        {
+         "tag": "svg",
+         "icon": "close"
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tag": "div",
+   "class": "surface-body",
+   "children": [
+    {
+     "tag": "div",
+     "class": "tabs",
+     "children": [
+      {
+       "tag": "div",
+       "class": "tab-strip",
+       "role": "tablist",
+       "style": {
+        "display": "none"
+       },
+       "children": [
+        {
+         "tag": "div",
+         "class": "tab is-active",
+         "role": "tab",
+         "children": [
+          {
+           "tag": "span",
+           "class": "tab-name",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "text": "Counter",
+           "children": [
+            {
+             "tag": "span",
+             "class": "desk-app-mark is-xs",
+             "style": {
+              "background": "rgb(35, 33, 30)",
+              "color": "rgb(243, 241, 236)"
+             },
+             "text": "C"
+            }
+           ]
+          },
+          {
+           "tag": "button",
+           "class": "icon-button tool tab-close",
+           "aria-label": "Close tab · Counter",
+           "box": [
+            0,
+            0,
+            0,
+            0
+           ],
+           "style": {
+            "border": "solid rgba(0, 0, 0, 0)"
+           },
+           "children": [
+            {
+             "tag": "svg",
+             "icon": "close"
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "pane",
+       "role": "group",
+       "aria-label": "Counter",
+       "children": [
+        {
+         "tag": "div",
+         "class": "pane-body",
+         "children": [
+          {
+           "tag": "div",
+           "class": "app-pane",
+           "children": [
+            {
+             "tag": "section",
+             "class": "desk-surface desk-surface--windowed",
+             "data-surface": "test.counter",
+             "style": {
+              "background": "rgb(29, 28, 25)"
+             },
+             "children": [
+              {
+               "tag": "div",
+               "class": "desk-surface-placeholder",
+               "style": {
+                "background": "rgb(29, 28, 25)"
+               },
+               "children": [
+                {
+                 "tag": "p",
+                 "class": "desk-surface-placeholder-title",
+                 "style": {
+                  "color": "rgb(243, 241, 236)"
+                 },
+                 "text": "Counter"
+                },
+                {
+                 "tag": "p",
+                 "style": {
+                  "color": "rgb(179, 175, 165)"
+                 },
+                 "text": "Unloaded while out of sight. It loads again when shown."
+                },
+                {
+                 "tag": "button",
+                 "class": "btn desk-surface-reload",
+                 "style": {
+                  "color": "rgb(243, 241, 236)",
+                  "border": "solid rgba(0, 0, 0, 0)"
+                 },
+                 "text": "Reload"
+                }
+               ]
+              }
+             ]
+            }
+           ]
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "surface-resize",
+   "style": {
+    "color": "rgb(243, 241, 236)"
+   }
+  }
+ ]
+}

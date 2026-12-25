@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a question is tier 2 or 3",
+  "instance": {
+    "id": 25,
+    "method": "phone.asks",
+    "params": { "items": [{ "id": "held:r1", "line": "할까요?", "tier": 4 }] }
+  }
+}

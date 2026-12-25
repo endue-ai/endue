@@ -1,0 +1,86 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-work-methods-5.schema.json",
+  "title": "Native space work, results and insights",
+  "$defs": {
+    "StudioWorkAnalyticsParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "days": {
+          "type": "integer",
+          "enum": [7, 30, 90],
+          "minimum": 1
+        }
+      },
+      "required": ["scope", "spaceId", "days"],
+      "additionalProperties": false
+    },
+    "StudioWorkAnalyticsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.analytics"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkAnalyticsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkAnalyticsResult": {
+      "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkAnalytics"
+    },
+    "StudioWorkAuditParams": {
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        },
+        "spaceId": {
+          "$ref": "studio-spaces.schema.json#/$defs/StudioSpaceId"
+        },
+        "cursor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        }
+      },
+      "required": ["scope", "spaceId", "limit"],
+      "additionalProperties": false
+    },
+    "StudioWorkAuditRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.work.audit"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioWorkAuditParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioWorkAuditResult": {
+      "$ref": "studio-work-insights.schema.json#/$defs/StudioWorkAudit"
+    }
+  }
+}

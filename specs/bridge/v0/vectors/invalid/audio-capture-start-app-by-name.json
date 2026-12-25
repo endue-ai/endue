@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app is named by its process, not its name",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": {
+      "app": {
+        "name": "zoom.us"
+      },
+      "scope": {
+        "permission": "audio:capture"
+      }
+    }
+  }
+}

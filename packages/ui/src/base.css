@@ -1,0 +1,111 @@
+/*
+ * @endue-ai/ui base sheet for app pages: what every frame used to copy. Colours and sizes come
+ * only from the --desk-* tokens (tokens.css, and the theme the runtime applies), so a theme restyles
+ * the page without a change here. Link it after tokens.css:
+ *   <link rel="stylesheet" href="/_desk/tokens.css" />
+ *   <link rel="stylesheet" href="/_desk/base.css" />
+ * It holds what belongs to a page alone: the reset, the type, the links and the focus ring. The build
+ * joins the kit's classes to it (sheets.ts), so a page links one sheet and has both; the desk's own
+ * windows load the kit's sheets without this one.
+ */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font-family: var(--desk-font-sans);
+  font-size: var(--desk-text-sm);
+  letter-spacing: var(--desk-tracking);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Korean breaks a line between words, never inside one ("알려 드려요", not "알려 드려 / 요"); a
+   word longer than its line still breaks rather than spill out. Chinese and Japanese break
+   between characters, so the rule is Korean's alone; it is inherited, so a part that says how
+   it breaks keeps its own. */
+html:lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* The theme's grain (material.noise) over the page: invisible at the default of 0. */
+html::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+  opacity: var(--desk-noise);
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 0 0.5 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* Headings are medium and drawn tight (endue.ai/design); a page's own rule wins. */
+:where(h1, h2, h3, h4, h5, h6) {
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+/* A link is told apart by its underline, not by colour. */
+a {
+  color: var(--desk-primary-text);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--desk-input);
+  text-underline-offset: 3px;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+
+::selection {
+  background: var(--desk-primary);
+  color: var(--desk-primary-foreground);
+}
+
+code,
+kbd,
+pre,
+samp {
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+
+:focus-visible {
+  outline: var(--desk-focus-width) solid var(--desk-ring);
+  outline-offset: var(--desk-focus-offset);
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

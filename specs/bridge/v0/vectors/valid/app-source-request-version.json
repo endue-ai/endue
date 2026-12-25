@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.source reads an earlier version the core keeps",
+  "instance": {
+    "id": 73,
+    "method": "app.source",
+    "params": {
+      "app": "local.todo-list",
+      "version": "0.1.1",
+      "scope": {
+        "permission": "app:manage"
+      }
+    }
+  }
+}

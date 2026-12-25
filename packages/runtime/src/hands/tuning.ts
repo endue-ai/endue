@@ -1,0 +1,30 @@
+/** How long and how far a movement goes before the recogniser calls it a gesture (ADR 0510). */
+
+/** Times in milliseconds; distances in screen fractions, divided by the sensitivity. */
+export const TUNING = {
+  holdMs: 700,
+  stillMs: 400,
+  still: 0.06,
+  sweepMs: 350,
+  swipe: 0.35,
+  push: 0.3,
+  nearMs: 300,
+  nearer: 0.3,
+  waveMs: 900,
+  waveSwing: 0.08,
+  waveTurns: 3,
+  cooldownMs: 700,
+  doubleMs: 450,
+  dragStart: 0.03,
+  edge: 0.04,
+  flick: 2.2,
+  scrollStep: 0.04,
+  callMs: 500,
+  circleMs: 1500,
+  circleLength: 0.8,
+  spread: 1.35,
+  squeeze: 0.72,
+  settleMs: 200,
+  lostMs: 3000,
+  downY: 0.85,
+} as const;

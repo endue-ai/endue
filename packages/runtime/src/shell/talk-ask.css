@@ -1,0 +1,43 @@
+/* Her question over the talk line (talk-ask.ts, ADR 0725): a card the width of the line, on top of
+   what the line carries over it (talk-over.css; under it all when the line sits high), in the
+   warning tone that marks what waits on the person. The line keeps the same tone at its edge while
+   the question waits, folded too. */
+.talk-pill[data-asking] { overflow: visible; border-color: var(--desk-warning-border); }
+.talk-ask {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  /* As wide as the capsule: the stack it is in reaches a gap past it on each side. */
+  margin: 0 calc(1px + var(--talk-gap));
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--desk-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-card);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  text-align: left;
+  white-space: normal;
+}
+.talk-ask[hidden] { display: none; }
+/* The heading in the text colour, with the tone as a dot: warning text is too light on light themes. */
+.talk-ask-heading { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; }
+.talk-ask-heading::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--desk-warning); }
+.talk-ask-line { margin: 0; font-size: var(--text-base); line-height: 1.45; }
+/* All of a command her question says only the beginning of: it wraps, and scrolls when it is long. */
+.talk-ask-whole { max-height: min(10lh, 20vh); }
+.talk-ask-whole[hidden] { display: none; }
+/* What her question is about, as on her island: names on the left, values on the right. */
+.talk-ask-facts { display: flex; flex-direction: column; margin: 0; font-size: var(--text-xs); color: var(--desk-text-muted); }
+.talk-ask-facts[hidden] { display: none; }
+.talk-ask-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); min-height: var(--space-6); }
+.talk-ask-facts dt { flex: none; max-width: 40%; overflow-wrap: anywhere; }
+.talk-ask-facts dd { min-width: 0; margin: 0; color: var(--desk-text); font-weight: 600; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.talk-ask-hints { margin: 0; font-size: var(--text-xs); color: var(--desk-text-muted); }
+.talk-ask-hints[hidden] { display: none; }
+/* Her question's answers as buttons, Allow first (ADR 0921). */
+.talk-ask-reply { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-1); }
+.talk-ask-reply[hidden] { display: none; }
+/* Open with nothing typed, the answers are the list's rows (ADR 0755): the card neither says them
+   again nor shows their buttons. */
+.talk-pill.is-open[data-listed]:not([data-question]) .talk-ask-hints,
+.talk-pill.is-open[data-listed]:not([data-question]) .talk-ask-reply { display: none; }

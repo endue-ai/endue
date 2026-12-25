@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a plan lists at least one step",
+  "instance": {
+    "id": 13,
+    "method": "computer.plan",
+    "params": {
+      "pid": 530,
+      "steps": [],
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

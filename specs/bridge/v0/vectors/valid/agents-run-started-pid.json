@@ -1,0 +1,25 @@
+{
+  "target": "BridgeEvent",
+  "description": "the run as it starts carries its program's process id",
+  "instance": {
+    "event": "agents.run",
+    "data": {
+      "runId": "run-4",
+      "agent": "codex",
+      "kind": "started",
+      "run": {
+        "runId": "run-4",
+        "agent": "codex",
+        "caller": "desk",
+        "prompt": "Rename the loader",
+        "cwd": "/home/person/work/app",
+        "access": "agent",
+        "state": "running",
+        "startedAt": "2026-11-05T09:10:00Z",
+        "text": "",
+        "tools": 0,
+        "pid": 48213
+      }
+    }
+  }
+}

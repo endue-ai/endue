@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "ask a friend by their handle",
+  "instance": {
+    "id": 51,
+    "method": "friends.add",
+    "params": {
+      "handle": "@eris-b"
+    }
+  }
+}

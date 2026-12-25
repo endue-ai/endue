@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Explorer</title>
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 id="title" class="desk-header-title sr-only" data-t="heading"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="tools desk-header-actions" role="toolbar" data-label="tools.label">
+        <!-- The set's icons (<desk-icon>, @endue-ai/ui), as every page's. -->
+        <button id="add-folder" class="desk-icon-btn" type="button" data-title="tool.addFolder" data-label="tool.addFolder">
+          <desk-icon name="folder-plus"></desk-icon>
+        </button>
+        <button id="new-file" class="desk-icon-btn" type="button" data-title="tool.newFile" data-label="tool.newFile">
+          <desk-icon name="file-plus"></desk-icon>
+        </button>
+        <button id="toggle-preview" class="desk-icon-btn" type="button" aria-controls="preview" aria-expanded="false" data-title="tool.previewTitle" data-label="tool.preview">
+          <desk-icon name="eye"></desk-icon>
+        </button>
+        <button id="refresh" class="desk-icon-btn" type="button" data-title="tool.refresh" data-label="tool.refresh">
+          <desk-icon name="refresh"></desk-icon>
+        </button>
+        <button id="toggle-hidden" class="desk-icon-btn" type="button" data-label="tool.dotfiles" aria-pressed="false">
+          <desk-icon name="eye-off"></desk-icon>
+        </button>
+      </div>
+    </header>
+    <form id="find" role="search" data-label="find.label" hidden>
+      <input id="find-query" class="desk-field" type="search" data-label="find.filter" data-example="find.example" autocomplete="off" spellcheck="false" />
+      <button id="find-below" class="desk-btn" type="button" aria-pressed="false" data-label="find.below" data-title="find.belowTitle" data-t="find.belowShort"></button>
+      <button id="find-close" class="desk-icon-btn" type="button" data-title="find.closeTitle" data-label="find.close"><desk-icon name="close"></desk-icon></button>
+    </form>
+    <main>
+      <ul id="results" role="listbox" data-label="find.results" hidden></ul>
+      <ul id="tree" class="desk-tree" role="tree" aria-labelledby="title" aria-multiselectable="true" tabindex="0"></ul>
+      <div id="empty-state" class="desk-empty" hidden>
+        <p id="empty" class="desk-empty-title"></p>
+        <button id="empty-add" class="desk-btn" type="button" data-t="tool.addFolder" hidden></button>
+      </div>
+    </main>
+    <section id="preview" role="region" aria-labelledby="preview-title" hidden>
+      <div class="preview-tools">
+        <h2 id="preview-title"></h2>
+        <button id="preview-open" class="desk-btn desk-btn-quiet" type="button" data-title="preview.openTitle" data-t="preview.open"></button>
+        <button id="preview-close" class="desk-icon-btn" type="button" data-title="preview.closeTitle" data-label="preview.close"><desk-icon name="close"></desk-icon></button>
+      </div>
+      <p id="preview-detail"></p>
+      <div id="preview-content"></div>
+    </section>
+    <div id="status" class="desk-status-line" role="status"></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

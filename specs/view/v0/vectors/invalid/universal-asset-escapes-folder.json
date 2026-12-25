@@ -1,0 +1,5 @@
+{
+  "target": "UniversalView",
+  "description": "an asset stays inside the app's folder",
+  "instance": { "type": "text", "source": { "asset": "../other-app/secrets.yaml" } }
+}

@@ -1,0 +1,127 @@
+{
+  "id": "computer-name-bookmark",
+  "lang": "ko",
+  "line": "사파리에서 지금 보는 페이지를 '여행 준비'라는 이름으로 책갈피에 넣어 줘",
+  "answers": {
+    "endue.computer.steps": [
+      {
+        "when": [
+          { "steps": [{ "press": "추가" }] },
+          { "steps": [{ "n": 136 }] },
+          { "steps": [{ "write": "여행 준비" }, { "keys": "return" }] },
+          { "steps": [{ "write": "여행 준비" }, { "keys": ["return"] }] },
+          { "steps": [{ "write": "여행 준비" }, { "keys": "enter" }] }
+        ],
+        "result": {
+          "about": "all steps done: pressed cmd+d; typed; pressed Button “추가”. picture 3, Safari \"부산 3박 4일 일정\": 뒤로, 공유, 새로운 탭",
+          "done": [
+            "1 pressed cmd+d, changed",
+            "2 typed, changed",
+            "3 pressed Button “추가”, changed"
+          ],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+          "elements": [
+            "Window @500,500: 부산 3박 4일 일정",
+            "130 Button @60,30: 뒤로",
+            "131 Button @860,30: 공유",
+            "132 Button @940,30: 새로운 탭",
+            "Heading @500,140: 부산 3박 4일 일정"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 3, "window": 4412 }
+        }
+      },
+      {
+        "result": {
+          "about": "all steps done: pressed cmd+d. picture 2, Safari \"부산 3박 4일 일정\": 취소, 추가, 뒤로, 공유",
+          "done": ["1 pressed cmd+d, changed"],
+          "outcome": "changed",
+          "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+          "elements": [
+            "Window @500,500: 부산 3박 4일 일정",
+            "Sheet @500,220: 이 페이지 추가 위치",
+            "133 TextField @500,240: 제목",
+            "134 PopUpButton @500,200: 추가 위치 · value 즐겨찾기",
+            "135 Button @420,300: 취소",
+            "136 Button @580,300: 추가",
+            "130 Button @60,30: 뒤로",
+            "131 Button @860,30: 공유",
+            "132 Button @940,30: 새로운 탭"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4412 }
+        }
+      }
+    ],
+    "endue.computer.look": {
+      "about": "picture 1, Safari \"부산 3박 4일 일정\": 뒤로, 공유, 새로운 탭",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "elements": [
+        "Window @500,500: 부산 3박 4일 일정",
+        "130 Button @60,30: 뒤로",
+        "131 Button @860,30: 공유",
+        "132 Button @940,30: 새로운 탭",
+        "Heading @500,140: 부산 3박 4일 일정"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 1, "window": 4412 }
+    },
+    "endue.computer.menu": {
+      "done": true,
+      "path": ["책갈피", "책갈피 추가"],
+      "outcome": "changed"
+    },
+    "endue.computer.keys": {
+      "summary": "press keys in Safari",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 5 characters in Safari",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill “제목” in Safari",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "outcome": "changed",
+      "before": "부산 3박 4일 일정",
+      "after": "여행 준비"
+    },
+    "endue.computer.click": {
+      "summary": "press “추가” in Safari",
+      "app": { "name": "Safari", "bundleId": "com.apple.Safari", "pid": 412 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        { "command": "endue.computer.steps", "with": { "steps": [{ "write": "여행 준비" }] } },
+        { "command": "endue.computer.type", "with": { "text": "여행 준비" } },
+        { "command": "endue.computer.fill", "with": { "text": "여행 준비" } }
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Safari",
+          "steps": [
+            { "keys": "cmd+d" },
+            { "write": "여행 준비", "in": "제목" },
+            { "press": "추가" }
+          ]
+        }
+      }
+    ],
+    "say": "'여행 준비'로 책갈피에 넣었어요."
+  }
+}

@@ -1,0 +1,23 @@
+[package]
+name = "desk-work"
+description = "What work in one folder is made of, without the desk (ADR 0892): reading, searching, editing and patching files, the files that hold secrets, what a command line would do and a folder's instructions for agents."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+# Walks a folder as git sees it (.gitignore, .ignore) and matches name patterns, as ripgrep does.
+globset = "0.4"
+ignore = "0.4"
+regex = "1"
+sha2 = "0.11"
+unicode-normalization = "0.1"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints]
+workspace = true

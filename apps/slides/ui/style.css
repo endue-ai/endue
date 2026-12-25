@@ -1,0 +1,351 @@
+/* Every colour, font, size, radius and duration of the viewer comes from the theme's --desk-* tokens
+   (/_desk/tokens.css, then the runtime's values for the theme in force). Inside a slide the file's
+   colours and faces rule; where it names none, a slide is the desk's paper (.desk-paper, Ink's
+   page in every theme) with its ink, in this face. */
+:root {
+  --slides-font: -apple-system, "SUIT", "Inter", system-ui, sans-serif; /* theme: content */
+  --slides-rail: 164px;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 1.5 var(--desk-font-sans);
+}
+
+/* The page header (.desk-header): the deck's name and its format line, then Play, the one fill. */
+header {
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--desk-border);
+}
+
+#deck-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+
+#deck-badge {
+  padding: 0 6px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+}
+
+:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+#deck {
+  display: grid;
+  flex: 1;
+  grid-template-columns: var(--slides-rail) 1fr;
+  min-height: 0;
+}
+
+#rail-nav {
+  overflow-y: auto;
+  border-right: 1px solid var(--desk-border);
+}
+
+#rail {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+/* A slide of the rail: the hover surface when pointed at, and when it is the one on screen. */
+#rail button {
+  display: flex;
+  gap: 4px;
+  align-items: flex-start;
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--desk-radius-md);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+#rail button:hover,
+#rail button[aria-current="true"] {
+  background: var(--desk-hover);
+}
+
+#rail .number {
+  min-width: 14px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+  text-align: right;
+}
+
+#rail .is-hidden .thumb {
+  opacity: 0.4;
+}
+
+#rail .is-hidden .number::after {
+  content: "\2298";
+  display: block;
+}
+
+.thumb {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: var(--desk-paper);
+  pointer-events: none;
+}
+
+#viewer {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+#stage {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--desk-background);
+}
+
+#slide-frame,
+#player-stage {
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--desk-shadow-md);
+}
+
+#notes {
+  max-height: 28%;
+  overflow-y: auto;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-top: 1px solid var(--desk-border);
+}
+
+/* A section's title: text-sm at 600, as the list pattern's header. */
+h2 {
+  margin: 0 0 2px;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+#notes-text {
+  white-space: pre-wrap;
+}
+
+#notes-text:empty::before {
+  content: "No notes.";
+  color: var(--desk-text-muted);
+}
+
+/* A slide, drawn in points and scaled by its frame. */
+.slide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+  background: var(--desk-paper);
+  color: var(--desk-paper-text);
+  font-family: var(--slides-font);
+  line-height: 1.2;
+  text-align: left;
+  user-select: text;
+}
+
+.slide .el {
+  position: absolute;
+  box-sizing: border-box;
+}
+
+.slide .fill,
+.slide .text {
+  position: absolute;
+  inset: 0;
+}
+
+.slide .stroke {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+}
+
+.slide .text {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+.slide p {
+  margin: 0;
+}
+
+.slide .bullet {
+  display: inline-block;
+  text-indent: 0;
+}
+
+.slide .picture {
+  overflow: hidden;
+}
+
+.slide .picture img {
+  position: absolute;
+  max-width: none;
+  user-select: none;
+}
+
+.slide .missing {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--desk-paper-border);
+  background: color-mix(in srgb, var(--desk-paper-text) 6%, transparent);
+  color: var(--desk-paper-text-muted);
+  font-size: var(--desk-text-sm);
+}
+
+.slide table {
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.slide td {
+  overflow: hidden;
+}
+
+#details {
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+}
+
+#details h2 {
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+}
+
+#details .why {
+  max-width: 60ch;
+  margin: 4px 0 12px;
+}
+
+#details dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 0 0 12px;
+  color: var(--desk-text-muted);
+}
+
+#details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+#details .label {
+  margin: 0;
+  color: var(--desk-text-muted);
+}
+
+#details .url {
+  margin: 2px 0 0;
+  user-select: all;
+}
+
+#details .preview {
+  display: block;
+  max-width: 100%;
+  max-height: 70vh;
+  border: 1px solid var(--desk-border);
+}
+
+#player {
+  display: flex;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: var(--desk-background);
+}
+
+#player-stage {
+  cursor: pointer;
+}
+
+#player-bar {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  height: 36px;
+  color: var(--desk-text-muted);
+}
+
+#player-bar p {
+  margin: 0;
+}
+
+#player-leave {
+  border-color: color-mix(in srgb, var(--desk-input) 60%, transparent);
+}
+
+/* A small window keeps the slide: the rail and then the notes give way. */
+@media (max-width: 560px) {
+  header {
+    padding: 4px 8px;
+  }
+
+  h1 {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #deck-format {
+    display: none;
+  }
+
+  #deck {
+    grid-template-columns: 1fr;
+  }
+
+  #rail-nav {
+    display: none;
+  }
+}
+
+@media (max-height: 360px) {
+  #notes {
+    display: none;
+  }
+}
+
+[hidden] {
+  display: none !important;
+}
+
+#opening { flex: none; padding: 8px 12px; }
+.slide .link { cursor: pointer; }

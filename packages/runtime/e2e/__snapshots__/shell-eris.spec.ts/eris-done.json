@@ -1,0 +1,89 @@
+{
+ "tag": "div",
+ "class": "eris",
+ "role": "button",
+ "aria-label": "Eris",
+ "data-state": "done",
+ "box": [
+  656,
+  690,
+  128,
+  138
+ ],
+ "children": [
+  {
+   "tag": "span",
+   "class": "eris-ring",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "border": "dashed rgb(133, 129, 119)",
+    "opacity": "0",
+    "transform": "matrix(1, 0, 0, 1, -74, -74)"
+   }
+  },
+  {
+   "tag": "span",
+   "class": "eris-anchor",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "transform": "matrix(1, 0, 0, 1, -52, -52)"
+   }
+  },
+  {
+   "tag": "div",
+   "class": "eris-body",
+   "style": {
+    "transform": "matrix(1, 0, 0, 1, 0, 2.34)"
+   },
+   "children": [
+    {
+     "tag": "span",
+     "class": "eris-halo",
+     "style": {
+      "color": "rgb(243, 241, 236)",
+      "transform": "matrix(1, 0, 0, 1, -80, -80)"
+     }
+    },
+    {
+     "tag": "canvas",
+     "class": "eris-mesh",
+     "data-mesh": "dots=406 links=236 h=3f928e74",
+     "data-rings": "1.35 1.23 1.11 0.98 0.84 0.71 0.59 0.47 0.36",
+     "data-voice": "idle",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "canvas",
+     "class": "eris-cloud",
+     "data-cloud": "0.00 0.00 0.00",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    },
+    {
+     "tag": "span",
+     "class": "eris-moon-box",
+     "style": {
+      "transform": "matrix(0.946689, -0.32215, 0.32215, 0.946689, -9, -9)"
+     },
+     "children": [
+      {
+       "tag": "canvas",
+       "class": "eris-moon",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "svg",
+     "class": "eris-mind",
+     "icon": null
+    }
+   ]
+  }
+ ]
+}

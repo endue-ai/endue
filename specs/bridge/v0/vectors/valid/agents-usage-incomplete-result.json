@@ -1,0 +1,38 @@
+{
+  "target": "AgentsUsageResult",
+  "description": "the first count has reached the files changed since 4 November, 13:00",
+  "instance": {
+    "rows": [
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "day": "2026-11-03",
+        "input": 2200,
+        "output": 350,
+        "cacheRead": 900,
+        "cacheWrite": 0,
+        "reasoning": 100,
+        "turns": 3,
+        "side": 0,
+        "firstAt": "2026-11-03T11:01:00Z",
+        "lastAt": "2026-11-03T16:00:30Z"
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "day": "2026-11-04",
+        "input": 1450,
+        "output": 300,
+        "cacheRead": 750,
+        "cacheWrite": 0,
+        "reasoning": 60,
+        "turns": 5,
+        "side": 2,
+        "firstAt": "2026-11-04T09:00:00Z",
+        "lastAt": "2026-11-04T13:10:00Z"
+      }
+    ],
+    "complete": false,
+    "countedThrough": "2026-11-04T13:00:00Z"
+  }
+}

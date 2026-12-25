@@ -1,0 +1,21 @@
+{
+  "target": "BridgeEvent",
+  "description": "a costly button waits at every call and its card says what it costs",
+  "instance": {
+    "event": "perm.approval",
+    "data": {
+      "approvalId": "a-10",
+      "caller": "agent:eris",
+      "action": "computer.input.click",
+      "permission": {
+        "permission": "computer:control"
+      },
+      "target": "Safari (com.apple.Safari)",
+      "preview": {
+        "kind": "input",
+        "text": "Safari에서 “결제하기” 버튼 클릭"
+      },
+      "risk": "pay"
+    }
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "target": "MemoryTombstone",
+  "description": "a forgotten fact",
+  "instance": {
+    "id": "fact_01jc8x7p2q8r",
+    "device": "dev_4k2m9x7p1qzt",
+    "at": "2026-12-05T06:00:00Z"
+  }
+}

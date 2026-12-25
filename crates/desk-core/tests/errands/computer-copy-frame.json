@@ -1,0 +1,118 @@
+{
+  "id": "computer-copy-frame",
+  "lang": "en",
+  "line": "In Figma, duplicate the frame I have selected and name the copy Login v2.",
+  "answers": {
+    "endue.computer.steps": [
+      {
+        "when": { "steps": [{ "write": "Login v2" }] },
+        "result": {
+          "about": "all steps done: pressed cmd+d; pressed cmd+r; typed; pressed return. picture 3, Figma \"Checkout flow\": Share, Present",
+          "done": [
+            "1 pressed cmd+d, changed",
+            "2 pressed cmd+r, changed",
+            "3 typed, changed",
+            "4 pressed return, changed"
+          ],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+          "elements": [
+            "Window @500,500: Checkout flow",
+            "140 Button @900,40: Share",
+            "141 Button @960,40: Present",
+            "144 Row selected @90,290: Login v2",
+            "142 Row @90,320: Login",
+            "143 Row @90,350: Sign up"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 3, "window": 4905 }
+        }
+      },
+      {
+        "result": {
+          "about": "all steps done: pressed cmd+d. picture 2, Figma \"Checkout flow\": Share, Present",
+          "done": ["1 pressed cmd+d, changed"],
+          "outcome": "changed",
+          "settled": true,
+          "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+          "elements": [
+            "Window @500,500: Checkout flow",
+            "140 Button @900,40: Share",
+            "141 Button @960,40: Present",
+            "144 Row selected @90,290: Login",
+            "142 Row @90,320: Login",
+            "143 Row @90,350: Sign up"
+          ],
+          "truncated": false,
+          "note": "The list alone. screenshot: true adds a picture.",
+          "screen": { "picture": 2, "window": 4905 }
+        }
+      }
+    ],
+    "endue.computer.look": {
+      "about": "picture 1, Figma \"Checkout flow\": Share, Present",
+      "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+      "elements": [
+        "Window @500,500: Checkout flow",
+        "140 Button @900,40: Share",
+        "141 Button @960,40: Present",
+        "142 Row selected @90,300: Login",
+        "143 Row @90,330: Sign up"
+      ],
+      "truncated": false,
+      "note": "The list alone. screenshot: true adds a picture.",
+      "screen": { "picture": 1, "window": 4905 }
+    },
+    "endue.computer.menu": { "done": true, "path": ["Edit", "Duplicate"], "outcome": "changed" },
+    "endue.computer.keys": {
+      "summary": "press keys in Figma",
+      "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+      "outcome": "changed"
+    },
+    "endue.computer.type": {
+      "summary": "type 8 characters in Figma",
+      "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+      "outcome": "changed"
+    },
+    "endue.computer.fill": {
+      "summary": "fill a field in Figma",
+      "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+      "outcome": "changed",
+      "before": "Login",
+      "after": "Login v2"
+    },
+    "endue.computer.click": {
+      "summary": "press “Login” in Figma",
+      "app": { "name": "Figma", "bundleId": "com.figma.Desktop", "pid": 905 },
+      "outcome": "changed"
+    }
+  },
+  "checks": [
+    {
+      "ran": [
+        { "command": "endue.computer.steps", "with": { "steps": [{ "write": "Login v2" }] } },
+        { "command": "endue.computer.type", "with": { "text": "Login v2" } },
+        { "command": "endue.computer.fill", "with": { "text": "Login v2" } }
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.steps",
+        "args": {
+          "app": "Figma",
+          "steps": [
+            { "keys": "cmd+d" },
+            { "keys": "cmd+r" },
+            { "write": "Login v2" },
+            { "keys": "return" }
+          ]
+        }
+      }
+    ],
+    "say": "Copied the frame and named the copy Login v2."
+  }
+}

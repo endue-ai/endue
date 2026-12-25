@@ -1,0 +1,23 @@
+{
+  "target": "MarketEntry",
+  "description": "an entry naming the fields a desk must read to offer it",
+  "instance": {
+    "id": "acme.tracker",
+    "kind": "app",
+    "name": "Tracker",
+    "version": "2.2.0",
+    "publisher": "Acme",
+    "license": "Apache-2.0",
+    "url": "https://market.acme.test/tracker-2.2.0.desk-app",
+    "sha256": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+    "size": 48211,
+    "permissions": [
+      {
+        "permission": "net:fetch",
+        "hosts": ["api.acme.test"]
+      }
+    ],
+    "needs": ["permissions", "notes"],
+    "notes": "Asks for the tracker's API host."
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "object": "list",
+  "data": [
+    { "id": "sample-7b-instruct", "object": "model", "created": 1762000000, "owned_by": "local" },
+    {
+      "id": "sample-3b-instruct",
+      "object": "model",
+      "created": 1762000000,
+      "owned_by": "local",
+      "status": { "value": "unloaded" }
+    }
+  ]
+}

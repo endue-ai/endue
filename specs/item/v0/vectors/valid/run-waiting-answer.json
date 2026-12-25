@@ -1,0 +1,22 @@
+{
+  "target": "Item",
+  "description": "a run waits for the answer to what its agent asked",
+  "instance": {
+    "id": "run-7",
+    "source": {
+      "connector": "desk.agents.local",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Review the open changes",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "claude",
+    "state": "waiting",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "cwd": "/home/person/work/api",
+    "access": "read-only",
+    "waitingFor": "answer",
+    "question": "Which branch should I compare against?",
+    "activeAt": "2026-11-05T09:39:58Z"
+  }
+}

@@ -1,0 +1,22 @@
+app: com.microsoft.teams2
+names: [Teams, Microsoft Teams, 팀즈, ティームズ]
+verbs:
+  new:
+    paths:
+      - keys: "cmd+n"
+  send:
+    paths:
+      - keys: "cmd+enter"
+  find:
+    paths:
+      - keys: "cmd+e"
+        then: type
+  mute:
+    paths:
+      - keys: "cmd+shift+m"
+  camera:
+    paths:
+      - keys: "cmd+shift+o"
+  leave:
+    paths:
+      - keys: "cmd+shift+h"

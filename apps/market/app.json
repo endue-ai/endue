@@ -1,0 +1,33 @@
+{
+  "id": "desk.market",
+  "name": "Market",
+  "version": "0.1.0",
+  "kind": "policy",
+  "description": "Where the market for every kind reads from: views, packs and apps, beside the theme and design system markets.",
+  "contributes": {
+    "settings": {
+      "desk.market.indexes": {
+        "kind": "array",
+        "default": [
+          "https://raw.githubusercontent.com/endue-ai/endue/main/market/views/index.json"
+        ],
+        "description": "The markets Settings, Market lists besides the theme markets, by the https URL of each index (specs/market/v0), in order: the first that lists an id wins. Code installs only from the endue index; the default is this repository's market/views."
+      },
+      "desk.market.update-notices": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Say quietly when market apps have a newer version, once per version (ADR 0913). The desk reads the markets every four hours either way: their withdrawn lists turn off what must not run. A read never sends which apps are installed."
+      },
+      "desk.market.submit": {
+        "kind": "string",
+        "default": "",
+        "description": "The market Submit… sends an app made on the desk to, by its address ending in / (ADR 0967). For now only a market on this computer: an address every name of which leads to 127.0.0.1 or ::1. Export… and Submit… show in Settings, Apps only in a development build, and only while this names such a market; empty, they do not show."
+      },
+      "desk.market.auto-update": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Install a market app's update by itself when it changes nothing for the person (ADR 0914): its market's signature checked it, it comes from the market and publisher the app came from, its version is higher, it asks for no new permission and the app has no open window. Each update is noted with Go back. Off, every update asks, as each app's own Updates choice can."
+      }
+    }
+  }
+}
